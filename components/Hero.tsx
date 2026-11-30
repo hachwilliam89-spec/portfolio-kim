@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useTheme } from './ThemeProvider';
-import { SiReact, SiNextdotjs, SiNodedotjs, SiTypescript, SiSpring, SiDocker, SiNestjs, SiOpenjdk } from 'react-icons/si';
+import { SiAngular, SiReact, SiNextdotjs, SiNodedotjs, SiTypescript, SiSpring, SiDocker, SiNestjs, SiOpenjdk } from 'react-icons/si';
 import { HiArrowDown } from 'react-icons/hi';
 import { useLanguage, fr, en } from '@/lib/i18n';
 import InkLandscape from './InkLandscape';
@@ -57,6 +57,7 @@ const batmanSprite = (pose: BatmanPose, frame: number) =>
     `/pip/batman-v2/${pose}/${String(frame).padStart(2, '0')}.webp`;
 
 const technologies = [
+    { name: 'Angular', icon: SiAngular },
     { name: 'React', icon: SiReact }, { name: 'Next.js', icon: SiNextdotjs },
     { name: 'TypeScript', icon: SiTypescript }, { name: 'NestJS', icon: SiNestjs },
     { name: 'Node.js', icon: SiNodedotjs }, { name: 'Java', icon: SiOpenjdk },

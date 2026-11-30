@@ -8,7 +8,7 @@ export const person = {
     '@id': `${SITE_URL}/#william-kim-hach`,
     name: 'William Kim HACH',
     url: `${SITE_URL}/`,
-    description: 'Développeur full-stack en formation à l’UHA 4.0, en reconversion après quatre ans comme responsable logistique.',
+    description: 'Développeur full-stack en formation à l’UHA 4.0, en reconversion après quatre ans et demi comme responsable logistique.',
     sameAs: [
         'https://github.com/hachwilliam89-spec',
         'https://www.linkedin.com/in/william-hach-31117b407/',

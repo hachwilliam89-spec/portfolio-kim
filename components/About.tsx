@@ -2,66 +2,46 @@
 
 import { motion } from 'framer-motion';
 import type { IconType } from 'react-icons';
-import { SiReact, SiNextdotjs, SiTypescript, SiTailwindcss, SiFramer, SiNodedotjs, SiNestjs, SiPrisma, SiPostgresql, SiMysql, SiDocker, SiGit, SiGitlab, SiSpring, SiMariadb, SiMongodb, SiOpenjdk, SiPython, SiExpo, SiSwagger, SiJsonwebtokens, SiGithubactions, SiJest, SiVitest, SiJira, SiOdoo, SiOpenai, SiDrizzle, SiZod, SiAngular, SiRabbitmq, SiNx, SiKeycloak, SiTraefikproxy } from 'react-icons/si';
+import { SiAngular, SiReact, SiExpo, SiNextdotjs, SiTypescript, SiTailwindcss, SiNestjs, SiSpring, SiPython, SiPostgresql, SiMongodb, SiSqlite, SiRabbitmq, SiRedis, SiKeycloak, SiVitest, SiPytest, SiDocker, SiGithubactions, SiGit, SiNx } from 'react-icons/si';
 import SectionTitle from './SectionTitle';
 import { useLanguage, fr, en } from '@/lib/i18n';
 
 const techIcons: Record<string, IconType | null> = {
     'Angular': SiAngular,
     'React': SiReact,
-    'React Native': SiReact,
-    'Expo': SiExpo,
+    'React Native / Expo': SiExpo,
     'Next.js': SiNextdotjs,
     'TypeScript': SiTypescript,
     'Tailwind CSS': SiTailwindcss,
-    'Framer Motion': SiFramer,
-    'Phaser': null,
-    'NestJS': SiNestjs,
-    'Node.js': SiNodedotjs,
-    'Java': SiOpenjdk,
-    'Spring Boot': SiSpring,
+    'NestJS / Node.js': SiNestjs,
+    'Spring Boot / Java': SiSpring,
     'Python': SiPython,
-    'POO': null,
-    'Architecture hexagonale': null,
     'API REST': null,
-    'WebSocket': null,
-    'RabbitMQ': SiRabbitmq,
-    'Keycloak / OIDC': SiKeycloak,
-    'OR-Tools CP-SAT': null,
-    'JWT': SiJsonwebtokens,
-    'Swagger': SiSwagger,
-    'Prisma': SiPrisma,
-    'Drizzle ORM': SiDrizzle,
-    'Zod': SiZod,
     'PostgreSQL': SiPostgresql,
     'MongoDB': SiMongodb,
-    'MariaDB': SiMariadb,
-    'MySQL': SiMysql,
-    'OpenAI / Anthropic': SiOpenai,
-    'n8n': null,
-    'Odoo': SiOdoo,
-    'Nx': SiNx,
-    'Docker': SiDocker,
-    'Traefik': SiTraefikproxy,
-    'BDD': null,
+    'SQLite': SiSqlite,
+    'RabbitMQ': SiRabbitmq,
+    'Redis': SiRedis,
+    'Keycloak / OIDC': SiKeycloak,
+    'Jest / Vitest': SiVitest,
+    'pytest': SiPytest,
     'Playwright': null,
-    'CI/CD GitHub Actions': SiGithubactions,
+    'Docker': SiDocker,
+    'GitHub Actions / GitLab CI': SiGithubactions,
     'Git': SiGit,
-    'GitLab': SiGitlab,
-    'Husky': null,
-    'TDD': null,
-    'Jest': SiJest,
-    'Vitest': SiVitest,
+    'Architecture hexagonale': null,
+    'Nx': SiNx,
     'Scrum': null,
-    'Jira': SiJira,
 };
 
 const skillKeys = [
-    { key: 'frontend' as const, items: ['Angular', 'React', 'React Native', 'Expo', 'Next.js', 'TypeScript', 'Tailwind CSS', 'Framer Motion', 'Phaser'] },
-    { key: 'backend' as const, items: ['NestJS', 'Node.js', 'Java', 'Spring Boot', 'Python', 'OR-Tools CP-SAT', 'POO', 'Architecture hexagonale', 'API REST', 'WebSocket', 'RabbitMQ', 'Keycloak / OIDC', 'JWT', 'Swagger', 'Prisma', 'Drizzle ORM', 'Zod'] },
-    { key: 'database' as const, items: ['PostgreSQL', 'MongoDB', 'MariaDB', 'MySQL'] },
-    { key: 'ai' as const, items: ['OpenAI / Anthropic', 'n8n', 'Odoo'] },
-    { key: 'devops' as const, items: ['Nx', 'Docker', 'Traefik', 'BDD', 'CI/CD GitHub Actions', 'Git', 'GitLab', 'Husky', 'TDD', 'Jest', 'Vitest', 'Playwright', 'Scrum', 'Jira'] },
+    { key: 'frontend' as const, items: ['Angular', 'React', 'Next.js', 'React Native / Expo', 'TypeScript', 'Tailwind CSS'] },
+    { key: 'backend' as const, items: ['NestJS / Node.js', 'Spring Boot / Java', 'Python', 'API REST'] },
+    { key: 'database' as const, items: ['PostgreSQL', 'MongoDB', 'SQLite'] },
+    { key: 'messaging' as const, items: ['RabbitMQ', 'Redis', 'Keycloak / OIDC'] },
+    { key: 'testing' as const, items: ['Jest / Vitest', 'pytest', 'Playwright'] },
+    { key: 'devops' as const, items: ['Docker', 'GitHub Actions / GitLab CI', 'Git'] },
+    { key: 'practices' as const, items: ['Architecture hexagonale', 'Nx', 'Scrum'] },
 ];
 
 function ChineseSeal() {
@@ -154,13 +134,16 @@ export default function About() {
                                                 className="text-xs bg-gold/15 text-ink border border-gold/30 px-3 py-1.5 rounded-full font-medium flex items-center gap-1.5"
                                             >
                                                 {Icon && <Icon className="text-sm" aria-hidden="true" />}
-                                                {lang === 'en' ? ({ POO: 'OOP', 'API REST': 'REST API', 'Architecture hexagonale': 'Hexagonal architecture' }[skill] ?? skill) : skill}
+                                                {lang === 'en' ? ({ 'API REST': 'REST API', 'Architecture hexagonale': 'Hexagonal architecture' }[skill] ?? skill) : skill}
                                             </span>
                                         );
                                     })}
                                 </div>
                             </div>
                         ))}
+                        <p className="border-t border-gold/30 pt-4 text-sm leading-6 text-ink">
+                            <strong>PHP / Laravel</strong> — {t.about.laravelExercise}
+                        </p>
                     </div>
                 </motion.div>
             </div>

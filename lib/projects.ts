@@ -6,14 +6,14 @@ export const projects: Project[] = [
         slug: 'trame',
         title: 'Trame',
         caseStudy: {
-            need: 'Pendant **quatre ans comme responsable logistique**, j’ai construit les plannings d’entrepôt à la main : couvrir chaque poste avec des personnes habilitées, tenir les contrats et le Code du travail, repérer les trous avant qu’ils ne coûtent une journée. Trame calcule la semaine et montre ce qui manque.',
-            role: 'Projet personnel mené seul, en **développement agentique** : des agents IA (Claude et Codex) écrivent le code ; je conçois et cadre chaque évolution, relis les changements, vérifie les tests avant chaque fusion et exploite l’application sur mon VPS. Le projet réunit ce que j’ai pratiqué en équipe sur XIP Telecom, RecycleDashboard et Evaluation RH, avec de nouvelles briques comme Angular et Keycloak.',
+            need: 'Pendant **quatre ans et demi comme responsable logistique**, j’ai construit les plannings d’entrepôt à la main : couvrir chaque poste avec des personnes habilitées, tenir les contrats et le Code du travail, repérer les trous avant qu’ils ne coûtent une journée. Trame calcule la semaine et montre ce qui manque.',
+            role: 'Projet personnel mené seul : **besoin métier, architecture, revue du code, vérification des tests et déploiement** sur mon VPS. J’utilise Claude et Codex pour produire le code à partir des évolutions que je cadre ; je relis les changements et les vérifie avant chaque fusion. Le projet réunit ce que j’ai pratiqué en équipe sur XIP Telecom, RecycleDashboard et Evaluation RH, avec de nouvelles briques comme Angular et Keycloak.',
             result: 'Une démonstration en ligne, sur compte. Le manager choisit un site et une semaine, lance la génération et suit sa progression, puis consulte le planning de **12 salariés** en vue Semaine, Jour ou Employé, avec la couverture de chaque créneau et les règles vérifiées. Sur la semaine fictive du 23 novembre 2026, **50 places sur 51** sont pourvues et le manque du samedi matin est signalé : 2 caristes pour 3 requis.',
             challenge: 'Rendre un résultat d’optimisation **fiable et vérifiable** : un moteur **CP-SAT** sans état qui reçoit par RabbitMQ un instantané complet de la semaine, des règles écrites une seule fois pour contraindre le calcul et contrôler un planning, et des contrats d’échange partagés entre TypeScript et Python.',
         },
         caseStudyEn: {
-            need: 'During **four years as a logistics manager**, I built warehouse schedules by hand: staffing every position with qualified people, respecting contracts and labour law, and spotting gaps before they cost a day. Trame computes the week and shows what is missing.',
-            role: 'Solo personal project built through **agentic development**: AI agents (Claude and Codex) write the code; I design and frame every change, review the changes, check the tests before each merge and run the application on my VPS. The project brings together what I practised in teams on XIP Telecom, RecycleDashboard and Evaluation RH, with new building blocks such as Angular and Keycloak.',
+            need: 'During **four and a half years as a logistics manager**, I built warehouse schedules by hand: staffing every position with qualified people, respecting contracts and labour law, and spotting gaps before they cost a day. Trame computes the week and shows what is missing.',
+            role: 'Solo personal project: **business requirements, architecture, code review, test verification and deployment** to my VPS. I use Claude and Codex to produce code from the changes I define; I review and verify the changes before each merge. The project brings together what I practised in teams on XIP Telecom, RecycleDashboard and Evaluation RH, with new building blocks such as Angular and Keycloak.',
             result: 'A live demo, account required. A manager picks a site and a week, starts the generation and follows its progress, then reviews the schedule of **12 employees** in Week, Day or Employee view, with the coverage of each shift and the rules that were checked. On the fictional week of 23 November 2026, **50 of 51 slots** are filled and the Saturday-morning gap is flagged: 2 forklift drivers for 3 required.',
             challenge: 'Making an optimization result **reliable and verifiable**: a stateless **CP-SAT** engine that receives a complete snapshot of the week through RabbitMQ, rules written once both to constrain the solver and to check a schedule, and message contracts shared between TypeScript and Python.',
         },
@@ -21,7 +21,7 @@ export const projects: Project[] = [
         imageKind: 'brand',
         shortDescription: 'Mon projet personnel le plus ambitieux : générer le planning hebdomadaire d’un entrepôt en respectant habilitations, contrats et temps de repos, puis montrer clairement où il manque du monde.',
         shortDescriptionEn: 'My most ambitious personal project: generating a warehouse’s weekly schedule that respects qualifications, contracts and rest periods, then showing clearly where people are missing.',
-        description: '**Mon projet personnel le plus ambitieux.** Il part de mes quatre ans en logistique et réunit ce que mes projets précédents m’ont appris, avec de nouvelles technologies pour aller plus loin.\n\n' +
+        description: '**Mon projet personnel le plus ambitieux.** Il part de mes quatre ans et demi en logistique et réunit ce que mes projets précédents m’ont appris, avec de nouvelles technologies pour aller plus loin.\n\n' +
             '**Repris de mes projets précédents :**\n' +
             '- **RecycleDashboard** : un planning métier en vues jour et semaine, un moteur d’optimisation (VROOM) et la procédure d’évaluation (PE) qui juge un planning. Trame les reprend avec des vues Semaine, Jour et Employé, le solveur CP-SAT et des règles capables de juger un planning.\n' +
             '- **XIP Telecom v2** : un monorepo en équipe, des schémas Zod et une API couverte par 104 tests Vitest. Trame partage ses schémas Zod jusqu’au moteur Python.\n' +
@@ -41,7 +41,7 @@ export const projects: Project[] = [
             '**Contrats partagés :** les messages sont décrits une seule fois avec Zod, exportés en JSON Schema puis convertis en modèles Pydantic. Les mêmes exemples valides et invalides sont testés des deux côtés.\n\n' +
             '**Qualité et livraison :** comportements cadrés en BDD, correctifs couverts en TDD, tests d’intégration avec Keycloak, PostgreSQL, RabbitMQ et le vrai worker, parcours navigateur **Playwright** sur Chromium, Firefox et WebKit avec contrôles d’accessibilité axe. CI **GitHub Actions**, CodeQL et scans Trivy ; images publiées sur GHCR avec SBOM, **signées avec cosign**, puis déployées sur mon VPS OVH après une répétition et une approbation, avec un retour arrière prêt.\n\n' +
             '**La suite :** expliquer chaque manque (règle et article en cause), modifier le planning avec évaluation instantanée, puis ouvrir un accès visiteur. Un assistant IA reste une piste pour plus tard.',
-        descriptionEn: '**My most ambitious personal project.** It starts from my four years in logistics and brings together what my previous projects taught me, with new technologies to go further.\n\n' +
+        descriptionEn: '**My most ambitious personal project.** It starts from my four and a half years in logistics and brings together what my previous projects taught me, with new technologies to go further.\n\n' +
             '**Carried over from previous projects:**\n' +
             '- **RecycleDashboard**: a business schedule with day and week views, an optimization engine (VROOM) and the evaluation procedure that judges a schedule. Trame builds on them with Week, Day and Employee views, the CP-SAT solver and rules that can judge a schedule.\n' +
             '- **XIP Telecom v2**: a team monorepo, Zod schemas and an API covered by 104 Vitest tests. Trame shares its Zod schemas all the way to the Python engine.\n' +
@@ -118,8 +118,8 @@ export const projects: Project[] = [
         tech: ['React Native', 'TypeScript', 'Expo', 'NestJS', 'MongoDB', 'SQLite', 'Docker', 'GitHub Actions', 'Jest'],
         image: '/images/equilibre-logo.png',
         links: {
-            demo: 'https://equilibre.164-132-246-49.sslip.io',
-            apk: 'https://equilibre.164-132-246-49.sslip.io/telechargements/equilibre.apk',
+            demo: 'https://equilibre.wkhach.dev',
+            apk: 'https://equilibre.wkhach.dev/telechargements/equilibre.apk',
         },
         screenshots: [
             { url: '/images/equilibre-suivi-poids.jpg?v=smartphone-20261009', title: 'Suivi du poids', shortTitle: 'Poids', description: 'La dernière pesée, la cible et la trajectoire sont visibles côté utilisateur et côté coach.', titleEn: 'Weight tracking', shortTitleEn: 'Weight', descriptionEn: 'The latest weigh-in, target and planned trajectory are visible to both user and coach.' },
