@@ -53,6 +53,14 @@ strong { font-weight: 600; color: var(--ink); }
 .pitch { font-family: 'Playfair Display', serif; font-style: italic; font-size: 10pt; color: var(--ink-soft); margin-top: 1.2mm; }
 .contact { margin-top: 2.2mm; display: flex; flex-wrap: wrap; gap: .6mm 3.2mm; font-size: 7.6pt; color: var(--ink-soft); }
 .contact span::before { content: ''; display: inline-block; width: 1.2mm; height: 1.2mm; border-radius: 50%; background: var(--gold); margin-right: 1.4mm; vertical-align: middle; position: relative; top: -.15mm; }
+.portfolio-link {
+    display: inline-flex; align-items: center; gap: 2.4mm; margin-top: 2mm;
+    padding: 1.1mm 2.4mm; border: .3mm solid var(--gold-line); border-left: 1mm solid var(--vermillon);
+    border-radius: 1mm; background: var(--washi-deep);
+}
+.portfolio-label { font-size: 6.8pt; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-soft); }
+.portfolio-domain { font-size: 11pt; font-weight: 700; color: var(--vermillon); }
+.portfolio-note { font-size: 7.2pt; color: var(--ink-soft); }
 .seal { width: 11mm; flex-shrink: 0; align-self: flex-start; margin-top: 1mm; transform: rotate(2deg); opacity: .92; }
 
 /* ── Bandeau stage ──────────────────────────────────────── */

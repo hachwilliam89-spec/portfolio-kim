@@ -14,15 +14,18 @@
         <div class="identity">
             <p class="eyebrow">Développeur full-stack · web &amp; mobile</p>
             <h1 class="name">William Kim <b>HACH</b></h1>
-            <p class="pitch">Je transforme des idées en applications web et mobiles, pensées pour être fiables et évoluer dans le temps.</p>
             <div class="contact">
                 <span>07 83 16 19 89</span>
                 <span><a href="mailto:hach.william89@outlook.fr">hach.william89@outlook.fr</a></span>
                 <span>Colmar, France</span>
-                <span><a href="https://wkhach.dev">wkhach.dev</a></span>
                 <span><a href="https://www.linkedin.com/in/william-hach-31117b407/">linkedin.com/in/william-hach-31117b407</a></span>
                 <span><a href="https://github.com/hachwilliam89-spec">github.com/hachwilliam89-spec</a></span>
             </div>
+            <a class="portfolio-link" href="https://wkhach.dev">
+                <span class="portfolio-label">Portfolio</span>
+                <span class="portfolio-domain">wkhach.dev</span>
+                <span class="portfolio-note">Projets &amp; démos</span>
+            </a>
         </div>
         <img class="seal" src="seal.svg" alt="">
     </header>
@@ -37,7 +40,7 @@
 
             <section class="section">
                 <h2 class="section-title">Profil</h2>
-                <p class="lead">Après <strong>4 ans et demi comme responsable logistique</strong>, je me suis reconverti dans le développement. J’y apporte la rigueur du terrain, l’habitude de coordonner une équipe sous contrainte et une lecture business héritée de ma licence d’économie : comprendre le besoin avant d’écrire le code, puis livrer quelque chose de testé et maintenable.</p>
+                <p class="lead">Après <strong>quatre ans et demi à gérer un dépôt et son équipe</strong>, j’ai repris mes études à l’UHA 4.0. J’y développe des applications en équipe et je poursuis mes propres projets. Avec <strong>Trame</strong>, j’automatise la préparation des plannings d’entrepôt que je faisais à la main.</p>
             </section>
 
             <section class="section">
@@ -45,54 +48,57 @@
 
                 <div class="item">
                     <div class="item-head">
-                        <span class="item-title">Équilibre</span>
+                        <span class="item-title"><a href="https://wkhach.dev/projets/trame">Trame</a></span>
                         <span class="tag">En cours</span>
+                        <span class="item-meta">Projet personnel · démo déployée sur compte</span>
+                    </div>
+                    <p class="stack">Angular · NestJS · Python · PostgreSQL · RabbitMQ · Keycloak · OR-Tools CP-SAT</p>
+                    <ul>
+                        <li>Planning d’entrepôt sous contraintes d’habilitation, de contrat et de repos : génération asynchrone, suivi du calcul et vues <strong>Semaine, Jour et Employé</strong>.</li>
+                        <li><strong>Cadrage métier et architecture</strong>, revue du code produit avec des agents IA, vérification des tests et déploiement sur mon VPS.</li>
+                    </ul>
+                </div>
+
+                <div class="item">
+                    <div class="item-head">
+                        <span class="item-title">Équilibre</span>
+
                         <span class="item-meta">Projet de fin d’études · seul</span>
                     </div>
-                    <p class="stack">React Native · Expo · TypeScript · NestJS · MongoDB · Jest · Docker · Swagger</p>
+                    <p class="stack">React Native · Expo · TypeScript · NestJS · MongoDB · SQLite</p>
                     <ul>
-                        <li>Application mobile de suivi alimentaire reliant <strong>coach et client</strong> : espaces par rôle, plans personnalisés et suivi des pesées (simulateur de balance connectée).</li>
-                        <li>Mené <strong>de bout en bout</strong> : cahier des charges complet, <strong>TDD</strong>, API NestJS en architecture hexagonale, prise en main de MongoDB.</li>
+                        <li>Application Android reliant <strong>coach et utilisateur</strong> : plans personnalisés, suivi du poids et journal alimentaire <strong>hors ligne</strong> synchronisé avec l’API.</li>
+                        <li>API en architecture hexagonale, tests unitaires et d’intégration, images Docker et mises à jour mobiles via EAS.</li>
+                    </ul>
+                </div>
+
+                <div class="item">
+                    <div class="item-head">
+                        <span class="item-title">War Seasons</span>
+
+                        <span class="item-meta">Anciennement KCD Formes · <a href="https://kcd-formes.fr">kcd-formes.fr</a></span>
+                    </div>
+                    <p class="stack">Java · Spring Boot · PostgreSQL · Next.js · Phaser · WebSocket</p>
+                    <ul>
+                        <li>Jeu de stratégie multijoueur : <strong>simulation côté serveur</strong>, duel et coopération en temps réel, quatre cartes saisonnières.</li>
+                        <li>Architecture hexagonale, tests du moteur et déploiement automatique sur mon VPS avec <strong>Docker et GitHub Actions</strong>.</li>
                     </ul>
                 </div>
 
                 <div class="item">
                     <div class="item-head">
                         <span class="item-title">XIP Telecom v2</span>
-                        <span class="item-meta">Plateforme B2B de courtage télécom · équipe de 4</span>
+
+                        <span class="item-meta">Plateforme B2B · équipe de 4</span>
                     </div>
-                    <p class="stack">Next.js · TypeScript · Python · PostgreSQL · Drizzle · OpenAI / Anthropic · Odoo · n8n · Vitest</p>
+                    <p class="stack">Next.js · TypeScript · Python · PostgreSQL · Odoo · Vitest</p>
                     <ul>
-                        <li>Couche d’<strong>agents IA orchestrés</strong> : routage des demandes, scoring des prospects, préparation des rendez-vous, fournisseur LLM abstrait.</li>
-                        <li>Synchronisation <strong>Odoo CRM</strong>, rapports d’audit PDF stockés sur Nextcloud, API documentée et <strong>104 tests</strong> unitaires.</li>
+                        <li>Couche d’<strong>agents IA orchestrés</strong> pour le routage des demandes, le scoring des prospects et la préparation des rendez-vous.</li>
+                        <li>Intégration Odoo CRM, rapports PDF stockés sur Nextcloud, API documentée et <strong>104 tests unitaires</strong>.</li>
                     </ul>
                 </div>
 
-                <div class="item">
-                    <div class="item-head">
-                        <span class="item-title">KCD Formes v2</span>
-                        <span class="item-meta">Jeu multijoueur en ligne · seul · <a href="https://kcd-formes.fr">kcd-formes.fr</a></span>
-                    </div>
-                    <p class="stack">Java 21 · Spring Boot · PostgreSQL · Next.js · Phaser · WebSocket · Docker · GitHub Actions</p>
-                    <ul>
-                        <li>Refonte complète en <strong>architecture hexagonale</strong> : duel 1v1 et coop en temps réel, simulation côté serveur, <strong>100+ tests</strong>.</li>
-                        <li>Mis en production sur mon VPS : Docker, HTTPS, <strong>CI/CD</strong> avec déploiement automatique à chaque push.</li>
-                    </ul>
-                </div>
-
-                <div class="item">
-                    <div class="item-head">
-                        <span class="item-title">RecycleDashboard</span>
-                        <span class="item-meta">Gestion des collectes de biodéchets · Scrum Master</span>
-                    </div>
-                    <p class="stack">Next.js · TypeScript · PostgreSQL · Docker · Leaflet · VROOM</p>
-                    <ul>
-                        <li><strong>Scrum Master</strong> de l’équipe : cérémonies, backlog Jira, coordination des sprints.</li>
-                        <li>Évaluation des retards de tournée (3 cas), redistribution en glisser-déposer, <strong>15 routes API</strong> documentées.</li>
-                    </ul>
-                </div>
-
-                <p class="more">Aussi : COS Strasbourg (client réel, annotation de documents), Évaluation RH (backend NestJS), Miyazaki Garden — détails sur wkhach.dev</p>
+                <p class="more"><strong>RecycleDashboard</strong> · Scrum Master, création du planning jour/semaine et redistribution des collectes. Aussi : COS Strasbourg, Évaluation RH et Miyazaki Garden — sur wkhach.dev</p>
             </section>
 
             <section class="section">
@@ -140,35 +146,21 @@
 
         <aside class="side">
             <section class="section">
-                <h2 class="section-title">Infos</h2>
-                <div class="facts">
-                    <div>Né le 16/01/1989</div>
-                    <div>Célibataire, mobile</div>
-                </div>
-            </section>
-
-            <section class="section">
                 <h2 class="section-title">Compétences</h2>
-                <div class="skill-group"><p class="skill-label">Frontend &amp; mobile</p><p class="skill-list">React, Next.js, React Native (Expo), TypeScript, Tailwind CSS, Phaser</p></div>
-                <div class="skill-group"><p class="skill-label">Backend</p><p class="skill-list">Node.js, NestJS, Spring Boot (Java), Python, API REST, WebSocket, JWT, Swagger</p></div>
-                <div class="skill-group"><p class="skill-label">Données</p><p class="skill-list">PostgreSQL, MongoDB, MySQL / MariaDB, Prisma, Drizzle</p></div>
-                <div class="skill-group"><p class="skill-label">Qualité &amp; DevOps</p><p class="skill-list">TDD, Jest, Vitest, Husky, Docker, CI/CD GitHub Actions, Git</p></div>
-                <div class="skill-group"><p class="skill-label">IA &amp; intégrations</p><p class="skill-list">OpenAI, Anthropic, n8n, Odoo, Nextcloud</p></div>
-                <div class="skill-group"><p class="skill-label">Méthodes</p><p class="skill-list">POO, architecture hexagonale, Scrum, Jira</p></div>
+                <div class="skill-group"><p class="skill-label">Frontend &amp; mobile</p><p class="skill-list">Angular, React, Next.js, React Native / Expo, TypeScript, Tailwind CSS</p></div>
+                <div class="skill-group"><p class="skill-label">Backend</p><p class="skill-list">NestJS / Node.js, Spring Boot / Java, Python, API REST, WebSocket</p></div>
+                <div class="skill-group"><p class="skill-label">Données</p><p class="skill-list">PostgreSQL, MongoDB, SQLite, Prisma, Drizzle</p></div>
+                <div class="skill-group"><p class="skill-label">Asynchrone &amp; accès</p><p class="skill-list">RabbitMQ, Redis, Keycloak / OIDC, JWT</p></div>
+                <div class="skill-group"><p class="skill-label">Tests</p><p class="skill-list">Jest, Vitest, pytest, Playwright, tests unitaires, intégration et E2E</p></div>
+                <div class="skill-group"><p class="skill-label">Livraison</p><p class="skill-list">Docker, GitHub Actions, GitLab CI, Git, déploiement VPS</p></div>
+                <div class="skill-group"><p class="skill-label">Méthodes</p><p class="skill-list">Architecture hexagonale, Nx, BDD / TDD, Scrum, Jira</p></div>
+                <div class="skill-group"><p class="skill-label">PHP / Laravel</p><p class="skill-list">Exercice API : Eloquent, cache Redis, jobs et tests</p></div>
             </section>
 
             <section class="section">
                 <h2 class="section-title">Langues</h2>
                 <div class="lang"><b>Français</b><span>Langue maternelle</span></div>
                 <div class="lang"><b>Anglais</b><span>B2</span></div>
-            </section>
-
-            <section class="section">
-                <h2 class="section-title">Atouts</h2>
-                <div class="trait"><p class="trait-name">Gestion d’équipe</p><p class="trait-text">4 ans ½ de management, Scrum Master sur RecycleDashboard.</p></div>
-                <div class="trait"><p class="trait-name">Communication</p><p class="trait-text">Je sais vulgariser la technique pour le client.</p></div>
-                <div class="trait"><p class="trait-name">Rigueur</p><p class="trait-text">Je teste, je documente et je respecte les standards du projet.</p></div>
-                <div class="trait"><p class="trait-name">À l’écoute</p><p class="trait-text">Ouvert aux retours pour progresser.</p></div>
             </section>
 
             <section class="section">
