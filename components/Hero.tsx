@@ -223,7 +223,7 @@ export default function Hero() {
         <section id="home" ref={sectionRef} className="ink-hero relative isolate overflow-hidden" data-running="false">
             <InkLandscape />
             <div className="hero-content relative z-10 mx-auto max-w-3xl px-6 text-center">
-                <p className="mb-7 inline-flex items-center gap-2 px-3 sm:px-4 py-2 rounded-full border border-vermillon/30 bg-vermillon/10 text-[10px] sm:text-xs font-medium tracking-[.08em] sm:tracking-[.25em] uppercase text-balance text-vermillon dark:text-[#e98c70]">
+                <p className="mb-5 inline-flex items-center gap-2 px-3 sm:px-4 py-2 rounded-full border border-vermillon/30 bg-vermillon/10 text-[10px] sm:text-xs font-medium tracking-[.08em] sm:tracking-[.25em] uppercase text-balance text-vermillon dark:text-[#e98c70]">
                     <span className="relative flex h-2 w-2" aria-hidden="true">
                         <span className="absolute inline-flex h-full w-full rounded-full bg-vermillon opacity-75 motion-safe:animate-ping" />
                         <span className="relative inline-flex h-2 w-2 rounded-full bg-vermillon" />
@@ -255,19 +255,25 @@ export default function Hero() {
                         </span>
                     </span></span>
                 </h1>
-                <div className="mx-auto my-7 h-px w-20 bg-vermillon/65" />
+                <div className="mx-auto my-5 h-px w-20 bg-vermillon/65" />
                 <p className="mx-auto max-w-xl text-lg sm:text-xl leading-relaxed font-medium text-balance">{t.hero.pitch}</p>
-                <p className="mx-auto mt-4 max-w-xl text-sm sm:text-base leading-relaxed text-ink/65 text-balance" dangerouslySetInnerHTML={{ __html: t.hero.subtitle.replace(/<highlight>(.*?)<\/highlight>/g, '<span class="text-ink font-medium">$1</span>') }} />
+                <p className="mx-auto mt-3 max-w-xl text-sm sm:text-base leading-relaxed text-ink/65 text-balance" dangerouslySetInnerHTML={{ __html: t.hero.subtitle.replace(/<highlight>(.*?)<\/highlight>/g, '<span class="text-ink font-medium">$1</span>') }} />
                 <p className="mx-auto mt-1 max-w-xl text-xs sm:text-sm text-ink/50">{t.hero.subtitleDetail}</p>
-                <div className="mt-7 inline-flex flex-col gap-2 border-y border-gold/35 px-2 py-4">
-                    <span className="text-sm font-semibold text-vermillon dark:text-[#e98c70] text-balance">{t.hero.internship}</span>
-                    <span className="text-xs sm:text-sm text-ink/65 text-balance">{t.hero.internshipDetails}</span>
+                <div className="mx-auto mt-6 max-w-xl rounded-2xl border border-gold/30 border-l-2 border-l-vermillon/75 bg-washi/90 p-4 text-left shadow-sm shadow-ink/5 sm:px-5">
+                    <h2 className="font-display text-xl font-bold leading-tight text-ink sm:text-2xl">{t.hero.internship}</h2>
+                    <p className="mt-1 text-xs leading-relaxed text-ink/70 sm:text-sm">{t.hero.internshipSchool}</p>
+                    <p className="mt-2 text-sm leading-relaxed text-ink/85">{t.hero.internshipMission}</p>
+                    <p className="mt-2 text-xs leading-relaxed text-ink/70">{t.hero.internshipDetails}</p>
                 </div>
-                <div className="mt-6 flex flex-wrap justify-center gap-x-5 gap-y-3">
-                    {technologies.map(({ name, icon: Icon }) => <span key={name} className="flex items-center gap-2 text-xs text-ink/65"><Icon className="text-gold" aria-hidden="true" />{name}</span>)}
+                <div className="mt-4 flex flex-wrap items-center justify-center gap-x-5 gap-y-1">
+                    <Link href="/projets/trame" className="inline-flex min-h-11 items-center gap-2 rounded-full bg-vermillon px-5 text-sm font-semibold text-white transition-colors hover:bg-vermillon-dark dark:bg-[#e98c70] dark:text-washi dark:hover:bg-[#f2a58d]">{t.hero.flagship}<span aria-hidden="true">→</span></Link>
+                    <a href="#projects" className="inline-flex min-h-11 items-center gap-2 rounded-full px-3 text-sm font-medium text-ink/75 transition-colors hover:text-vermillon dark:hover:text-[#e98c70]">{t.hero.discover}<HiArrowDown className="h-4 w-4" aria-hidden="true" /></a>
                 </div>
-                <Link href="/projets/trame" className="mt-7 inline-block rounded-full border border-vermillon/40 px-5 py-3 text-sm font-semibold text-vermillon dark:text-[#e98c70] hover:bg-vermillon/10 transition-colors">{t.hero.flagship}<span aria-hidden="true"> →</span></Link>
-                <a href="#projects" aria-label={t.hero.scrollProjects} className="mt-9 inline-flex items-center gap-3 py-3 text-xs uppercase tracking-[.18em] text-ink/70 hover:text-vermillon dark:hover:text-[#e98c70] transition-colors">{t.hero.discover}<HiArrowDown className="h-4 w-4" aria-hidden="true" /></a>
+                <ul role="list" className="mx-auto mt-6 grid max-w-sm grid-cols-3 gap-x-2 gap-y-3 md:flex md:max-w-none md:justify-center md:gap-x-3 lg:gap-x-4">
+                    {technologies.map(({ name, icon: Icon }) => (
+                        <li key={name} className="flex items-center justify-center gap-1.5 whitespace-nowrap text-xs text-ink/70"><Icon className="shrink-0 text-gold" aria-hidden="true" />{name}</li>
+                    ))}
+                </ul>
             </div>
         </section>
     );
