@@ -116,3 +116,26 @@
   html { scroll-behavior: auto !important; }
   .ink-landscape *, .ink-landscape { animation: none !important; transition: none !important; }
 }
+
+/* Cadre du stage : halo vermillon en clair, lueur de lanterne qui tourne en sombre. */
+@property --frame-angle { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+.internship-frame {
+  position: relative;
+  border: 1px solid rgb(199 62 29 / .28);
+  box-shadow: 0 0 22px -8px rgb(199 62 29 / .35);
+}
+.dark .internship-frame {
+  border-color: rgb(233 140 112 / .3);
+  box-shadow: 0 0 26px -6px rgb(233 140 112 / .25), inset 0 0 18px -10px rgb(233 140 112 / .4);
+}
+.dark .internship-frame::before {
+  content: ""; position: absolute; inset: -1px; padding: 1px; border-radius: inherit; pointer-events: none;
+  background: conic-gradient(from var(--frame-angle), transparent 0 78%, rgb(255 196 168 / .95) 88%, transparent 97%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  animation: frame-orbit 7s linear infinite;
+}
+.ink-hero[data-running="false"] .internship-frame::before { animation-play-state: paused; }
+@keyframes frame-orbit { to { --frame-angle: 360deg; } }
+@media (prefers-reduced-motion: reduce) { .dark .internship-frame::before { animation: none; opacity: 0; } }
