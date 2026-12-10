@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
-import Link from 'next/link';
 import { useTheme } from './ThemeProvider';
 import { SiAngular, SiReact, SiNextdotjs, SiNodedotjs, SiTypescript, SiSpring, SiDocker, SiNestjs, SiOpenjdk } from 'react-icons/si';
 import { HiArrowDown } from 'react-icons/hi';
@@ -258,18 +257,13 @@ export default function Hero() {
                 <div className="mx-auto my-5 h-px w-20 bg-vermillon/65" />
                 <p className="mx-auto max-w-xl text-lg sm:text-xl leading-relaxed font-medium text-balance">{t.hero.pitch}</p>
                 <p className="mx-auto mt-3 max-w-xl text-sm sm:text-base leading-relaxed text-ink/65 text-balance" dangerouslySetInnerHTML={{ __html: t.hero.subtitle.replace(/<highlight>(.*?)<\/highlight>/g, '<span class="text-ink font-medium">$1</span>') }} />
-                <p className="mx-auto mt-1 max-w-xl text-xs sm:text-sm text-ink/50">{t.hero.subtitleDetail}</p>
-                <div className="mx-auto mt-6 max-w-xl rounded-2xl border border-gold/30 border-l-2 border-l-vermillon/75 bg-washi/90 p-4 text-left shadow-sm shadow-ink/5 sm:px-5">
-                    <h2 className="font-display text-xl font-bold leading-tight text-ink sm:text-2xl">{t.hero.internship}</h2>
-                    <p className="mt-1 text-xs leading-relaxed text-ink/70 sm:text-sm">{t.hero.internshipSchool}</p>
-                    <p className="mt-2 text-sm leading-relaxed text-ink/85">{t.hero.internshipMission}</p>
-                    <p className="mt-2 text-xs leading-relaxed text-ink/70">{t.hero.internshipDetails}</p>
+                <div className="mx-auto mt-7 max-w-xl border-l-2 border-vermillon/75 pl-4 text-left dark:border-[#e98c70]/75">
+                    <h2 className="font-sans text-base font-semibold text-ink sm:text-lg">{t.hero.internship}</h2>
+                    <p className="mt-0.5 text-xs text-ink/60 sm:text-sm">{t.hero.internshipMeta}</p>
+                    <p className="mt-2 text-sm leading-relaxed text-ink/80">{t.hero.internshipMission}</p>
                 </div>
-                <div className="mt-4 flex flex-wrap items-center justify-center gap-x-5 gap-y-1">
-                    <Link href="/projets/trame" className="inline-flex min-h-11 items-center gap-2 rounded-full bg-vermillon px-5 text-sm font-semibold text-white transition-colors hover:bg-vermillon-dark dark:bg-[#e98c70] dark:text-washi dark:hover:bg-[#f2a58d]">{t.hero.flagship}<span aria-hidden="true">→</span></Link>
-                    <a href="#projects" className="inline-flex min-h-11 items-center gap-2 rounded-full px-3 text-sm font-medium text-ink/75 transition-colors hover:text-vermillon dark:hover:text-[#e98c70]">{t.hero.discover}<HiArrowDown className="h-4 w-4" aria-hidden="true" /></a>
-                </div>
-                <ul role="list" className="mx-auto mt-6 grid max-w-sm grid-cols-3 gap-x-2 gap-y-3 md:flex md:max-w-none md:justify-center md:gap-x-3 lg:gap-x-4">
+                <a href="#projects" className="mt-5 inline-flex min-h-11 items-center gap-2 px-3 text-sm font-medium text-ink/70 transition-colors hover:text-vermillon dark:hover:text-[#e98c70]">{t.hero.discover}<HiArrowDown className="h-4 w-4" aria-hidden="true" /></a>
+                <ul role="list" className="mx-auto mt-4 grid max-w-sm grid-cols-3 gap-x-2 gap-y-3 md:flex md:max-w-none md:justify-center md:gap-x-3 lg:gap-x-4">
                     {technologies.map(({ name, icon: Icon }) => (
                         <li key={name} className="flex items-center justify-center gap-1.5 whitespace-nowrap text-xs text-ink/70"><Icon className="shrink-0 text-gold" aria-hidden="true" />{name}</li>
                     ))}
