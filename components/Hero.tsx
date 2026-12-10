@@ -256,10 +256,13 @@ export default function Hero() {
                 </h1>
                 <div className="mx-auto my-5 h-px w-20 bg-vermillon/65" />
                 <p className="mx-auto max-w-xl text-sm sm:text-base leading-relaxed text-ink/65 text-balance" dangerouslySetInnerHTML={{ __html: t.hero.subtitle.replace(/<highlight>(.*?)<\/highlight>/g, '<span class="text-ink font-medium">$1</span>') }} />
-                <div className="internship-frame mx-auto mt-6 w-fit max-w-xl rounded-xl px-5 py-3">
+                <div data-pip-project className="internship-frame mx-auto mt-6 w-fit max-w-xl rounded-xl px-5 py-3">
                     <p className="text-sm text-ink/80 text-balance sm:text-base">
-                        <span className="mr-2 inline-block h-1.5 w-1.5 rounded-full bg-vermillon align-middle dark:bg-[#e98c70]" aria-hidden="true" />
-                        <span dangerouslySetInnerHTML={{ __html: t.hero.internship.replace(/<highlight>(.*?)<\/highlight>/g, '<strong class="font-semibold text-ink">$1</strong>') }} />
+                        <span className="relative mr-2 inline-flex h-1.5 w-1.5 align-middle" aria-hidden="true">
+                            <span className="absolute inline-flex h-full w-full rounded-full bg-vermillon opacity-60 motion-safe:animate-[ping_2.4s_cubic-bezier(0,0,.2,1)_infinite] dark:bg-[#e98c70]" />
+                            <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-vermillon dark:bg-[#e98c70]" />
+                        </span>
+                        <span dangerouslySetInnerHTML={{ __html: t.hero.internship.replace(/<highlight>(.*?)<\/highlight>/g, '<strong class="font-semibold text-vermillon dark:text-[#e98c70]">$1</strong>') }} />
                     </p>
                     <p className="mt-1 text-xs leading-relaxed text-ink/55 text-balance sm:text-sm">{t.hero.internshipMission}</p>
                 </div>
