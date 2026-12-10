@@ -38,7 +38,7 @@ export const metadata: Metadata = {
                 url: SOCIAL_IMAGE,
                 width: 1200,
                 height: 630,
-                alt: 'William Kim HACH — Développeur full-stack web et mobile, stage de 6 mois dès janvier 2027',
+                alt: SITE_TITLE,
             },
         ],
     },

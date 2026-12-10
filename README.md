@@ -1,7 +1,7 @@
 # wkhach.dev — Portfolio de William Kim HACH
 
 Portfolio de développeur full-stack web et mobile, en ligne sur **[wkhach.dev](https://wkhach.dev)**.
-Je recherche un **stage de fin d'études de 6 mois à partir de janvier 2027**, en France ou à l'étranger.
+Mon **stage de fin d’études est prévu à l’ENSISA**, à Mulhouse, à partir du 4 janvier 2027.
 
 ![Aperçu du portfolio](public/og-image-encre.png)
 

@@ -260,8 +260,8 @@ export default function Hero() {
                 <p className="mx-auto mt-4 max-w-xl text-sm sm:text-base leading-relaxed text-ink/65 text-balance" dangerouslySetInnerHTML={{ __html: t.hero.subtitle.replace(/<highlight>(.*?)<\/highlight>/g, '<span class="text-ink font-medium">$1</span>') }} />
                 <p className="mx-auto mt-1 max-w-xl text-xs sm:text-sm text-ink/50">{t.hero.subtitleDetail}</p>
                 <div className="mt-7 inline-flex flex-col gap-2 border-y border-gold/35 px-2 py-4">
-                    <span className="text-sm font-semibold text-vermillon dark:text-[#e98c70] text-balance">{t.hero.cta}</span>
-                    <span className="text-xs sm:text-sm text-ink/65 text-balance">{t.hero.mobility}</span>
+                    <span className="text-sm font-semibold text-vermillon dark:text-[#e98c70] text-balance">{t.hero.internship}</span>
+                    <span className="text-xs sm:text-sm text-ink/65 text-balance">{t.hero.internshipDetails}</span>
                 </div>
                 <div className="mt-6 flex flex-wrap justify-center gap-x-5 gap-y-3">
                     {technologies.map(({ name, icon: Icon }) => <span key={name} className="flex items-center gap-2 text-xs text-ink/65"><Icon className="text-gold" aria-hidden="true" />{name}</span>)}
