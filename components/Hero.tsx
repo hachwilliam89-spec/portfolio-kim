@@ -257,12 +257,14 @@ export default function Hero() {
                 <div className="mx-auto my-5 h-px w-20 bg-vermillon/65" />
                 <p className="mx-auto max-w-xl text-lg sm:text-xl leading-relaxed font-medium text-balance">{t.hero.pitch}</p>
                 <p className="mx-auto mt-3 max-w-xl text-sm sm:text-base leading-relaxed text-ink/65 text-balance" dangerouslySetInnerHTML={{ __html: t.hero.subtitle.replace(/<highlight>(.*?)<\/highlight>/g, '<span class="text-ink font-medium">$1</span>') }} />
-                <div className="mx-auto mt-7 max-w-xl border-l-2 border-vermillon/75 pl-4 text-left dark:border-[#e98c70]/75">
-                    <h2 className="font-sans text-base font-semibold text-ink sm:text-lg">{t.hero.internship}</h2>
-                    <p className="mt-0.5 text-xs text-ink/60 sm:text-sm">{t.hero.internshipMeta}</p>
-                    <p className="mt-2 text-sm leading-relaxed text-ink/80">{t.hero.internshipMission}</p>
+                <div className="mx-auto mt-6 max-w-xl">
+                    <p className="text-sm text-ink/80 text-balance sm:text-base">
+                        <span className="mr-2 inline-block h-1.5 w-1.5 rounded-full bg-vermillon align-middle dark:bg-[#e98c70]" aria-hidden="true" />
+                        <span dangerouslySetInnerHTML={{ __html: t.hero.internship.replace(/<highlight>(.*?)<\/highlight>/g, '<strong class="font-semibold text-ink">$1</strong>') }} />
+                    </p>
+                    <p className="mt-1 text-xs leading-relaxed text-ink/55 text-balance sm:text-sm">{t.hero.internshipMission}</p>
                 </div>
-                <a href="#projects" className="mt-5 inline-flex min-h-11 items-center gap-2 px-3 text-sm font-medium text-ink/70 transition-colors hover:text-vermillon dark:hover:text-[#e98c70]">{t.hero.discover}<HiArrowDown className="h-4 w-4" aria-hidden="true" /></a>
+                <a href="#projects" className="mt-4 inline-flex min-h-11 items-center gap-2 px-3 text-sm font-medium text-ink/70 transition-colors hover:text-vermillon dark:hover:text-[#e98c70]">{t.hero.discover}<HiArrowDown className="h-4 w-4" aria-hidden="true" /></a>
                 <ul role="list" className="mx-auto mt-4 grid max-w-sm grid-cols-3 gap-x-2 gap-y-3 md:flex md:max-w-none md:justify-center md:gap-x-3 lg:gap-x-4">
                     {technologies.map(({ name, icon: Icon }) => (
                         <li key={name} className="flex items-center justify-center gap-1.5 whitespace-nowrap text-xs text-ink/70"><Icon className="shrink-0 text-gold" aria-hidden="true" />{name}</li>
