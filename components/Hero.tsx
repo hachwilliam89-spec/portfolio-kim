@@ -255,8 +255,7 @@ export default function Hero() {
                     </span></span>
                 </h1>
                 <div className="mx-auto my-5 h-px w-20 bg-vermillon/65" />
-                <p className="mx-auto max-w-xl text-lg sm:text-xl leading-relaxed font-medium text-balance">{t.hero.pitch}</p>
-                <p className="mx-auto mt-3 max-w-xl text-sm sm:text-base leading-relaxed text-ink/65 text-balance" dangerouslySetInnerHTML={{ __html: t.hero.subtitle.replace(/<highlight>(.*?)<\/highlight>/g, '<span class="text-ink font-medium">$1</span>') }} />
+                <p className="mx-auto max-w-xl text-sm sm:text-base leading-relaxed text-ink/65 text-balance" dangerouslySetInnerHTML={{ __html: t.hero.subtitle.replace(/<highlight>(.*?)<\/highlight>/g, '<span class="text-ink font-medium">$1</span>') }} />
                 <div className="mx-auto mt-6 max-w-xl">
                     <p className="text-sm text-ink/80 text-balance sm:text-base">
                         <span className="mr-2 inline-block h-1.5 w-1.5 rounded-full bg-vermillon align-middle dark:bg-[#e98c70]" aria-hidden="true" />

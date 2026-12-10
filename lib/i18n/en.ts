@@ -22,7 +22,6 @@ export const en: Translations = {
     },
     hero: {
         badge: 'Full Stack Developer in Training',
-        pitch: 'I turn ideas into web and mobile applications, built to be reliable and evolve over time.',
         subtitle: 'Studying for a <highlight>Professional Bachelor\'s in Computer Science</highlight> at UHA 4.0, Mulhouse',
         internship: 'Final-year internship at <highlight>ENSISA</highlight>\u00a0· Mulhouse\u00a0· January 2027',
         internshipMission: 'UHA engineering school — web tools to visualise and experiment with algorithms in lab classes.',
