@@ -141,6 +141,33 @@ const front = plane(frontRandom, frontStems, [
     fan(frontRandom, joint(frontStems[1], 2), 1, 20, 34, 4, 96),
 ]);
 
+/**
+ * Sous le hero, jusqu'à l'arrivée sur les projets : trois tiges du premier plan continuent vers le bas, dans le même
+ * calque (même inclinaison, même épaisseur, même rythme de nœuds), pour que l'œil les suive d'un écran à l'autre.
+ * Celle qui penche vers la gauche sort par le bord ; les deux plus droites se perdent derrière un éventail de feuilles
+ * et dans une tache de lavis (LAVIS_FOOT).
+ */
+export const BAMBOO_FOOT = 680;
+const footRandom = seeded(20261295);
+const down = (stem: Stem): number => (stem.joints[0].angle + 180);
+const footFront = [
+    // La tige de devant, presque droite : elle descend et s'arrête dans le lavis.
+    stalk(footRandom, [84, 1120], internodes(footRandom, 3, 122), 18, down(frontStems[0]) - 1.5, 0.4, -0.08, 1.25),
+    // La grosse tige à moitié hors cadre : elle penche vers la gauche et sort par le bord.
+    stalk(footRandom, [-12, 1120], internodes(footRandom, 3, 134), 26, down(frontStems[1]) + 2, 2.2, -0.06, 1.3),
+];
+const footMid = [stalk(footRandom, [46, 1120], internodes(footRandom, 3, 126), 12, down(midStems[1]) - 1, 0.3, -0.08, 1.1)];
+const lastJoint = (stem: Stem) => stem.joints[stem.joints.length - 1].at;
+export const BAMBOO_TAIL = {
+    front: plane(footRandom, footFront, [
+        fan(footRandom, footFront[0].joints[1].at, 1, 18, 58, 7, 108),
+        fan(footRandom, footFront[0].joints[0].at, -1, 22, 40, 4, 96),
+    ]),
+    mid: plane(footRandom, footMid, [fan(footRandom, footMid[0].joints[1].at, 1, 26, 50, 6, 88)]),
+};
+/** La tache de lavis où les tiges droites se perdent, au pied du bosquet. */
+export const LAVIS_FOOT: Point = [lastJoint(footFront[0])[0] - 10, lastJoint(footFront[0])[1] - 30];
+
 export const BAMBOO = { far, back, mid, front };
 
 /** Repères de Pip : la feuille qui tombe vers lui (milieu d'une vraie feuille) et sa place au pied du bosquet. */

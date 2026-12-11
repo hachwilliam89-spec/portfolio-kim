@@ -1,7 +1,7 @@
 'use client';
 
 import { Fragment, useEffect, useRef, useSyncExternalStore, type CSSProperties, type ReactNode, type RefObject } from 'react';
-import { BAMBOO, PIP_BAMBOO_REST, PIP_LEAF_START, type BambooPlane } from './ink-bamboo';
+import { BAMBOO, BAMBOO_FOOT, BAMBOO_TAIL, LAVIS_FOOT, PIP_BAMBOO_REST, PIP_LEAF_START, type BambooPlane } from './ink-bamboo';
 import { useInkWind } from './ink-wind';
 import { RIDGE_ART } from './ink-ridges';
 import { MOON, SUN } from './ink-sky';
@@ -204,9 +204,6 @@ function Grove({ art, className, dilute, bend }: { art: BambooPlane; className: 
  * Calque gauche, en deux : d'abord les détails animés (étoiles, nuages, feuilles qui tombent), puis le bosquet
  * peint. Celui-ci n'a aucune animation interne : le vent le balance en bloc (transform du calque, sans repeindre).
  */
-/** Pied du bosquet sous le bord du hero : les tiges continuent vers la section suivante et s'y fondent dans le papier. */
-const BAMBOO_FOOT = 220;
-
 function BambooLayer() {
     return (
         <>
@@ -243,11 +240,28 @@ function BambooLayer() {
                     <filter id="ink-dilute-far" x="-10%" y="-10%" width="120%" height="120%">
                         <feGaussianBlur stdDeviation="2.6" />
                     </filter>
+                    {/* Lavis au pied du bosquet, sous le hero : une encre très mouillée, aux bords qui ont bu le papier. */}
+                    <filter id="ink-lavis-foot" x="-40%" y="-80%" width="180%" height="260%">
+                        <feTurbulence type="fractalNoise" baseFrequency=".02 .06" numOctaves="3" seed="12" result="noise" />
+                        <feDisplacementMap in="SourceGraphic" in2="noise" scale="40" result="moved" />
+                        <feGaussianBlur in="moved" stdDeviation="9" />
+                    </filter>
                 </defs>
                 <Plane depth={DEPTH.bambooFar}><Grove art={BAMBOO.far} className="ink-grove-far" dilute="far" bend={0.25} /></Plane>
                 <Plane depth={DEPTH.bambooBack}><Grove art={BAMBOO.back} className="ink-grove-back" dilute="near" bend={0.45} /></Plane>
-                <Plane depth={DEPTH.bambooMid}><Grove art={BAMBOO.mid} className="ink-grove-mid" bend={0.7} /></Plane>
-                <Plane depth={DEPTH.bambooFront}><Grove art={BAMBOO.front} className="ink-grove-front" bend={1} /></Plane>
+                <Plane depth={DEPTH.bambooMid}>
+                    {/* Sous le hero, les tiges droites se perdent dans ce lavis. */}
+                    <g className="ink-lavis-foot" filter="url(#ink-lavis-foot)" fill="currentColor">
+                        <ellipse cx={LAVIS_FOOT[0]} cy={LAVIS_FOOT[1]} rx="150" ry="46" fillOpacity=".5" />
+                        <ellipse cx={LAVIS_FOOT[0] + 70} cy={LAVIS_FOOT[1] + 18} rx="90" ry="26" fillOpacity=".35" />
+                    </g>
+                    <Grove art={BAMBOO.mid} className="ink-grove-mid" bend={0.7} />
+                    <Grove art={BAMBOO_TAIL.mid} className="ink-grove-mid" bend={0.7} />
+                </Plane>
+                <Plane depth={DEPTH.bambooFront}>
+                    <Grove art={BAMBOO.front} className="ink-grove-front" bend={1} />
+                    <Grove art={BAMBOO_TAIL.front} className="ink-grove-front" bend={1} />
+                </Plane>
                 {/* Feuilles détachées par le vent ou par le curseur (ajoutées et retirées par ink-wind.ts). */}
                 <g className="ink-litter" data-ink-litter="" />
                 {/* Repères de Pip : ils suivent le bosquet pour qu'il mesure le bambou là où on le voit. */}

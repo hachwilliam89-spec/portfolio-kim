@@ -1322,6 +1322,13 @@ export default function PipCompanion() {
             window.setTimeout(() => follow(bird, duration), 200);
         };
         window.addEventListener('ink:bird-flight', onBirdFlight);
+        // Le tigre sort de sa tanière en grondant : Pip sursaute et file tout en haut de la page.
+        const onTigerRoar = () => {
+            setStartle(count => count + 1);
+            if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+            window.setTimeout(() => window.scrollTo({ top: 0, behavior: 'smooth' }), 650);
+        };
+        window.addEventListener('ink:tiger-roar', onTigerRoar);
 
         const onMove = (event: PointerEvent) => {
             if (event.pointerType === 'touch' || following) return;
@@ -1364,6 +1371,7 @@ export default function PipCompanion() {
             window.removeEventListener('ink:leaf', onLeafFalling);
             window.removeEventListener('batman:say', onBatman);
             window.removeEventListener('ink:bird-flight', onBirdFlight);
+            window.removeEventListener('ink:tiger-roar', onTigerRoar);
             window.removeEventListener('pointermove', onMove);
             window.removeEventListener('focusin', onFocus);
             window.removeEventListener('pointerout', onPointerOut);

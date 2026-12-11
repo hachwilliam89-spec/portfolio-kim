@@ -1,103 +1,121 @@
 'use client';
 
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
-import { seeded, stalk } from './ink-brush';
+import { dryStroke, seeded, stalk, type Point } from './ink-brush';
 import { fan, plane, type BambooPlane } from './ink-bamboo';
+import TigerDen, { tigerHitArea } from './TigerDen';
 
 /**
- * Le bosquet de l'accueil continue le long du bord gauche, jusqu'en bas de la page : une forêt de bambous
- * qu'on longe en descendant. Mêmes tiges que dans le hero (positions, largeurs, valeurs d'encre), avec
- * leurs nœuds, leurs rameaux et leurs éventails de feuilles. Elle passe derrière les cartes et les sections ;
- * l'encre reste forte au ras du bord et pâlit vers la zone de lecture.
- * Au défilement, les plans glissent à des vitesses différentes (le fond traîne, le devant file), comme dans le hero,
- * et chaque tige reprend là où celle du hero s'arrête.
+ * Après l'accueil, la forêt ne fait plus une bordure : quelques bosquets espacés, comme dans un paysage.
+ * (Les tiges de l'accueil continuent elles-mêmes jusqu'aux projets, dans le calque du hero : ink-bamboo.ts.)
+ * - Le long des cartes : surtout du papier, quelques tiges fines et pâles au loin.
+ * - À l'approche d'« À propos » : un petit bosquet dans la marge gauche, en écho au sakura à droite.
+ * - Près du contact : le dernier bosquet, ancré dans une tache de lavis, devant une tanière creusée dans la roche.
+ * Chaque bosquet est placé d'après la position réelle de sa section, à l'échelle du bambou du hero.
+ * Au défilement, les plans glissent à leur vitesse, comme dans le hero.
  */
-type Trunk = { x: number; width: number; dryness: number };
-type Layer = { className: string; depth: number; dilute?: 'near' | 'far'; trunks: Trunk[];
-    /** Éventails : un tous les `every` unités environ, feuilles de taille `size`, `count` feuilles. */
-    leaves?: { every: number; size: number; count: number };
-    /** Tiges en plus, plus courtes, qui naissent et se perdent dans la brume : une tous les `every` unités. */
-    extra?: { every: number; width: [number, number]; dryness: number } };
-
-/** Pieds des tiges du hero (ink-bamboo.ts), en unités du viewBox 500 × 900. */
-const LAYERS: Layer[] = [
-    { className: 'ink-grove-far', depth: 0.06, dilute: 'far', trunks: [
-        { x: 10, width: 8, dryness: 0.5 }, { x: 122, width: 7, dryness: 0.5 }, { x: 232, width: 8, dryness: 0.5 }, { x: 318, width: 6, dryness: 0.5 }],
-    extra: { every: 260, width: [5, 9], dryness: 0.5 } },
-    { className: 'ink-grove-back', depth: 0.14, dilute: 'near', trunks: [
-        { x: 30, width: 11, dryness: 0.7 }, { x: 150, width: 10, dryness: 0.7 }, { x: 272, width: 9, dryness: 0.7 }],
-    leaves: { every: 420, size: 115, count: 5 }, extra: { every: 380, width: [7, 11], dryness: 0.7 } },
-    { className: 'ink-grove-mid', depth: 0.3, trunks: [{ x: 178, width: 13, dryness: 1.2 }, { x: 46, width: 12, dryness: 1.1 }],
-        leaves: { every: 360, size: 90, count: 5 }, extra: { every: 640, width: [9, 13], dryness: 1.1 } },
-    { className: 'ink-grove-front', depth: 0.55, trunks: [{ x: 84, width: 18, dryness: 1.25 }, { x: -12, width: 26, dryness: 1.3 }],
-        leaves: { every: 520, size: 108, count: 6 } },
+type Tone = 'far' | 'back' | 'mid' | 'front';
+const TONES: { tone: Tone; className: string; depth: number; dilute?: 'near' | 'far' }[] = [
+    { tone: 'far', className: 'ink-grove-far', depth: 0.06, dilute: 'far' },
+    { tone: 'back', className: 'ink-grove-back', depth: 0.14, dilute: 'near' },
+    { tone: 'mid', className: 'ink-grove-mid', depth: 0.3 },
+    { tone: 'front', className: 'ink-grove-front', depth: 0.55 },
 ];
-/** Le hero laisse ses tiges dépasser de 220 unités sous son bord : la suite prend le relais en fondu. */
-const HANDOVER = 200;
-/** Vitesse du défilement des plans (la même que dans le hero : ink-scroll × 0,3 × profondeur). */
-const DRIFT = 0.3;
+const DRYNESS: Record<Tone, number> = { far: 0.5, back: 0.7, mid: 1.15, front: 1.25 };
+const LEAF: Record<Tone, number> = { far: 0, back: 112, mid: 90, front: 106 };
 
-/** Une tige courte : son dessin et l'étendue (haut, bas) sur laquelle elle apparaît puis s'efface. */
-type Wisp = { art: BambooPlane; from: number; to: number };
-type Painted = { scale: number; left: number; height: number; planes: { art: BambooPlane; wisps: Wisp[] }[] };
+/** Une tige : elle apparaît puis s'efface entre `from` et `to` (brume en haut, lavis ou brume en bas). */
+type Wisp = { art: BambooPlane; from: number; to: number; soft: [number, number] };
+type Den = { wash: string; rock: string; cave: string; base: [number, number] };
+type Scene = { tone: Tone; wisps: Wisp[] }[];
+type Pool = { at: Point; rx: number; ry: number };
+/** `origin` : haut de la forêt dans la page (px) ; `view` : hauteur de l'écran (px). */
+type Painted = { scale: number; left: number; height: number; origin: number; view: number; scene: Scene; den: Den; pools: Pool[]; ground: number };
+/** Haut de chaque section, en unités du bambou, depuis le haut de la forêt. */
+type Marks = { projects: number; about: number; contact: number; contactEnd: number };
 
-function paint(height: number, travel: number): Painted['planes'] {
-    return LAYERS.map((layer, layerIndex) => {
-        const random = seeded(20261290 + layerIndex);
-        // Les plans remontent au défilement : chaque tige est assez longue pour ne jamais montrer son bout.
-        const length = height + travel * layer.depth + 80;
-        const stems = layer.trunks.map(trunk => {
-            const lengths: number[] = [];
-            for (let total = 0; total < length;) {
-                const next = Math.round(118 + random() * 26);
-                lengths.push(next);
-                total += next;
-            }
-            return stalk(random, [trunk.x, 0], lengths, trunk.width, 90, 0, 0, trunk.dryness);
-        });
-        const sprays: Parameters<typeof plane>[2] = [];
-        if (layer.leaves) {
-            const { every, size, count } = layer.leaves;
-            // Pas d'éventail dans le raccord avec le hero : on commence un peu plus bas.
-            for (let y = HANDOVER + random() * every; y < length - 60; y += every * (0.7 + random() * 0.6)) {
-                const stem = stems[Math.floor(random() * stems.length)];
-                const joint = stem.joints.reduce((best, item) => Math.abs(item.at[1] - y) < Math.abs(best.at[1] - y) ? item : best);
-                // Surtout vers la page (à droite), parfois vers le bord, rameau qui monte un peu puis retombe.
-                const side = random() < 0.72 ? 1 : -1;
-                sprays.push(fan(random, joint.at, side, 14 + random() * 30, 36 + random() * 34, count - 1 + Math.floor(random() * 3), size * (0.85 + random() * 0.3)));
-            }
-        }
-        // Tiges courtes, à des hauteurs variées, un peu penchées : elles épaississent la forêt sans la barrer de haut en bas.
-        const wisps: Wisp[] = [];
-        if (layer.extra) {
-            const { every, width, dryness } = layer.extra;
-            for (let y = HANDOVER * 0.5 + random() * every; y < length - 300; y += every * (0.6 + random() * 0.8)) {
-                const reach = 520 + random() * 900;
-                const x = -10 + random() * 350;
-                const lengths: number[] = [];
-                for (let total = 0; total < reach;) {
-                    const next = Math.round(110 + random() * 30);
-                    lengths.push(next);
-                    total += next;
-                }
-                const lean = 90 + (random() - 0.5) * 5;
-                const stem = stalk(random, [x, y], lengths, width[0] + random() * (width[1] - width[0]), lean, (random() - 0.5) * 0.3, 0.12, dryness);
-                const twigs: Parameters<typeof plane>[2] = [];
-                if (layer.leaves && random() < 0.6) {
-                    const { size, count } = layer.leaves;
-                    const joint = stem.joints[Math.min(stem.joints.length - 1, 1 + Math.floor(random() * 3))];
-                    twigs.push(fan(random, joint.at, random() < 0.7 ? 1 : -1, 16 + random() * 26, 34 + random() * 30, count - 1, size * 0.9));
-                }
-                wisps.push({ art: plane(random, [stem], twigs, 0.26), from: y, to: y + reach });
-            }
-        }
-        return { art: plane(random, stems, sprays, 0.26), wisps };
-    });
+function internodes(random: () => number, reach: number, base: number) {
+    const lengths: number[] = [];
+    for (let total = 0; total < reach;) {
+        const next = Math.round(base * (0.85 + random() * 0.3));
+        lengths.push(next);
+        total += next;
+    }
+    return lengths;
+}
+
+/**
+ * Une tige qui part de `top` vers le bas sur `reach` unités, penchée de `lean` degrés, avec `leaves` éventails
+ * sur ses nœuds. `soft` : part fondue en haut et en bas (0 → 1).
+ */
+function wisp(random: () => number, tone: Tone, x: number, top: number, reach: number, width: number, lean: number, leaves: number, soft: [number, number]): Wisp {
+    const stem = stalk(random, [x, top], internodes(random, reach, 124), width, 90 + lean, (random() - 0.5) * 0.4, -0.06, DRYNESS[tone]);
+    const sprays: Parameters<typeof plane>[2] = [];
+    const usable = stem.joints.slice(0, Math.max(1, stem.joints.length - 2));
+    for (let index = 0; index < leaves && usable.length; index++) {
+        const joint = usable[Math.floor(random() * usable.length)];
+        sprays.push(fan(random, joint.at, random() < 0.7 ? 1 : -1, 14 + random() * 30, 34 + random() * 32, 4 + Math.floor(random() * 3), LEAF[tone] * (0.85 + random() * 0.3)));
+    }
+    return { art: plane(random, [stem], sprays, 0.26), from: top, to: top + reach, soft };
+}
+
+function paint(marks: Marks): { scene: Scene; den: Den; pools: Pool[]; ground: number } {
+    const random = seeded(20261296);
+    const scene: Scene = TONES.map(({ tone }) => ({ tone, wisps: [] }));
+    const add = (tone: Tone, item: Wisp) => scene.find(entry => entry.tone === tone)?.wisps.push(item);
+
+    // Le long des cartes : quelques tiges fines et pâles, au loin, qui naissent et se perdent dans la brume.
+    const cardsFrom = marks.projects + 260;
+    const cardsTo = marks.about - 420;
+    for (let y = cardsFrom; y < cardsTo - 400; y += 520 + random() * 380) {
+        add('far', wisp(random, 'far', 14 + random() * 120, y, 700 + random() * 600, 5 + random() * 3, (random() - 0.5) * 3, 0, [0.3, 0.3]));
+    }
+
+    // À l'approche d'« À propos » : un petit bosquet dans la marge gauche.
+    const about = marks.about - 380;
+    add('back', wisp(random, 'back', 108, about - 120, 1100, 10, -1.2, 2, [0.25, 0.35]));
+    add('back', wisp(random, 'back', 18, about + 60, 900, 9, 0.8, 1, [0.3, 0.35]));
+    add('mid', wisp(random, 'mid', 62, about - 40, 1000, 12, -0.6, 3, [0.25, 0.35]));
+    add('front', wisp(random, 'front', 6, about + 140, 760, 17, 1.4, 2, [0.3, 0.4]));
+
+    // Entre les deux : une tige pâle, pour que le papier ne soit jamais tout à fait vide.
+    if (marks.contact - marks.about > 1400) {
+        add('far', wisp(random, 'far', 90, marks.about + 700, 800, 6, 1, 0, [0.35, 0.35]));
+    }
+
+    // Près du contact : le dernier bosquet sort d'une tache de lavis, à côté de la tanière.
+    const ground = Math.min(marks.contactEnd - 120, marks.contact + 980);
+    const pools: Pool[] = [{ at: [110, ground + 6], rx: 200, ry: 38 }, { at: [250, ground + 20], rx: 130, ry: 22 }];
+    const rise = (tone: Tone, x: number, reach: number, width: number, lean: number, leaves: number) =>
+        add(tone, wisp(random, tone, x, ground - reach, reach + 30, width, lean, leaves, [0.35, 0.06]));
+    rise('far', 150, 1150, 6, 1.5, 0);
+    rise('back', 40, 1050, 10, -1, 2);
+    rise('back', 236, 820, 9, 1.8, 2);
+    rise('mid', 92, 980, 13, -0.8, 3);
+    rise('front', 30, 900, 18, 1.2, 2);
+    rise('front', 132, 620, 15, -1.6, 2);
+
+    // La tanière : un rocher au lavis, creusé d'une entrée sombre, au pied du bosquet (place pour le tigre devant).
+    const denRandom = seeded(20261297);
+    const base: Point = [178, ground];
+    const k = 0.72;
+    const outline: Point[] = ([
+        [-150, 0], [-140, -70], [-95, -128], [-30, -156], [45, -150], [110, -112], [150, -52], [168, 0],
+    ] as Point[]).map(([x, y]): Point => [base[0] + x * k, base[1] + y * k]);
+    const wash = `M${outline.map(point => point.join(' ')).join('L')}Z`;
+    const rock = outline.slice(0, -1).map((point, index) => {
+        const stroke = dryStroke(denRandom, point, outline[index + 1], 7 - Math.abs(index - 3) * 0.9, 1.3);
+        return stroke.dense + stroke.light;
+    }).join('');
+    const cave = `M${base[0] - 70 * k} ${base[1]}C${base[0] - 70 * k} ${base[1] - 70 * k} ${base[0] - 30 * k} ${base[1] - 96 * k} ${base[0] + 12 * k} ${base[1] - 96 * k}`
+        + `C${base[0] + 58 * k} ${base[1] - 96 * k} ${base[0] + 82 * k} ${base[1] - 62 * k} ${base[0] + 86 * k} ${base[1]}Z`;
+    return { scene, den: { wash, rock, cave, base: [base[0], base[1]] }, pools, ground };
 }
 
 export default function BambooTrail() {
     const ref = useRef<HTMLDivElement>(null);
     const [painted, setPainted] = useState<Painted | null>(null);
+    const [pokes, setPokes] = useState(0);
 
     useEffect(() => {
         const host = ref.current;
@@ -105,6 +123,7 @@ export default function BambooTrail() {
         const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
         let frame = 0;
         let scrollFrame = 0;
+        let key = '';
         const measure = () => {
             frame = 0;
             const grove = document.querySelector<SVGSVGElement>('.ink-bamboo');
@@ -112,11 +131,21 @@ export default function BambooTrail() {
             const box = grove.getBoundingClientRect();
             const scale = box.width / 500;
             if (!(scale > 0)) return;
+            const top = host.getBoundingClientRect().top;
+            const at = (selector: string, end = false) => {
+                const element = document.querySelector(selector);
+                if (!element) return 0;
+                const rect = element.getBoundingClientRect();
+                return Math.round(((end ? rect.bottom : rect.top) - top) / scale);
+            };
+            const marks: Marks = { projects: at('#projects'), about: at('#about'), contact: at('#contact'), contactEnd: at('#contact', true) };
             const height = Math.ceil(host.offsetHeight / scale);
-            const travel = Math.ceil(document.documentElement.scrollHeight * DRIFT / scale);
-            setPainted(previous => previous && Math.abs(previous.scale - scale) < 0.002 && previous.height === height && previous.left === Math.round(box.left)
-                ? previous
-                : { scale, left: Math.round(box.left), height, planes: paint(height, travel) });
+            const origin = Math.round(top + window.scrollY);
+            const view = window.innerHeight;
+            const next = [scale.toFixed(3), Math.round(box.left), height, origin, view, marks.projects, marks.about, marks.contact, marks.contactEnd].join('|');
+            if (next === key) return;
+            key = next;
+            setPainted({ scale, left: Math.round(box.left), height, origin, view, ...paint(marks) });
         };
         const schedule = () => { if (!frame) frame = requestAnimationFrame(measure); };
         const scroll = () => {
@@ -139,42 +168,68 @@ export default function BambooTrail() {
         };
     }, []);
 
+    if (!painted) return <div ref={ref} className="ink-trail" aria-hidden="true" />;
+    const { scale, left, height, origin, view, scene, den, pools, ground } = painted;
+    // Défilement auquel un point du dessin passe au milieu de l'écran : c'est là que son plan est à sa place.
+    const anchor = (y: number) => `${Math.round(origin + y * scale - view / 2)}`;
+    const hit = tigerHitArea(den.base);
     return (
+        <>
         <div ref={ref} className="ink-trail" aria-hidden="true">
-            {painted && (
-                <svg viewBox={`0 0 500 ${painted.height}`} preserveAspectRatio="xMinYMin meet" fill="currentColor" focusable="false"
-                    style={{ left: painted.left, width: painted.scale * 500, '--trail-in': `${(HANDOVER * painted.scale).toFixed(0)}px` } as CSSProperties}>
-                    {LAYERS.map((layer, index) => {
-                        const { art, wisps } = painted.planes[index];
-                        return (
-                            <g key={layer.className} className={`ink-trail-plane ${layer.className}`} style={{ '--depth': layer.depth } as CSSProperties}
-                                filter={layer.dilute ? `url(#ink-dilute-${layer.dilute})` : undefined}>
-                                <Grove art={art} />
-                                {wisps.map((wisp, item) => {
-                                    const id = `ink-wisp-${index}-${item}`;
-                                    return (
-                                        <g key={id}>
-                                            <defs>
-                                                <linearGradient id={`${id}-g`} gradientUnits="userSpaceOnUse" x1="0" y1={wisp.from} x2="0" y2={wisp.to}>
-                                                    <stop offset="0" stopColor="#fff" stopOpacity="0" />
-                                                    <stop offset=".25" stopColor="#fff" />
-                                                    <stop offset=".7" stopColor="#fff" />
-                                                    <stop offset="1" stopColor="#fff" stopOpacity="0" />
-                                                </linearGradient>
-                                                <mask id={id} maskUnits="userSpaceOnUse" x="-200" y={wisp.from - 200} width="900" height={wisp.to - wisp.from + 400}>
-                                                    <rect x="-200" y={wisp.from} width="900" height={wisp.to - wisp.from} fill={`url(#${id}-g)`} />
-                                                </mask>
-                                            </defs>
-                                            <g mask={`url(#${id})`}><Grove art={wisp.art} /></g>
-                                        </g>
-                                    );
-                                })}
-                            </g>
-                        );
-                    })}
-                </svg>
-            )}
+            <svg viewBox={`0 0 500 ${height}`} preserveAspectRatio="xMinYMin meet" fill="currentColor" focusable="false"
+                style={{ left, width: scale * 500 }}>
+                <defs>
+                    <filter id="ink-trail-wash" x="-40%" y="-80%" width="180%" height="260%">
+                        <feTurbulence type="fractalNoise" baseFrequency=".02 .06" numOctaves="3" seed="21" result="noise" />
+                        <feDisplacementMap in="SourceGraphic" in2="noise" scale="34" result="moved" />
+                        <feGaussianBlur in="moved" stdDeviation="8" />
+                    </filter>
+                </defs>
+                {/* Le sol du dernier bosquet : une tache de lavis, et la tanière dans la roche. */}
+                <g className="ink-trail-ground ink-trail-item" style={{ '--depth': 0.3, '--anchor': anchor(ground) } as CSSProperties}>
+                    {pools.map(pool => (
+                        <ellipse key={pool.at.join()} cx={pool.at[0]} cy={pool.at[1]} rx={pool.rx} ry={pool.ry} filter="url(#ink-trail-wash)" fillOpacity=".45" />
+                    ))}
+                    <g className="ink-den">
+                        <path d={den.wash} filter="url(#ink-trail-wash)" fillOpacity=".32" />
+                        <path d={den.cave} filter="url(#ink-dilute-near)" fillOpacity=".8" />
+                        <path d={den.rock} fillOpacity=".85" />
+                    </g>
+                </g>
+                {/* Le tigre, devant sa tanière et derrière les tiges du bosquet. */}
+                <g className="ink-trail-item ink-den" style={{ '--depth': 0.3, '--anchor': anchor(ground) } as CSSProperties}>
+                    <TigerDen base={den.base} pokes={pokes} />
+                </g>
+                {TONES.map(({ tone, className, depth, dilute }) => (
+                    <g key={tone} className={className} filter={dilute ? `url(#ink-dilute-${dilute})` : undefined}>
+                        {scene.find(entry => entry.tone === tone)?.wisps.map((item, index) => {
+                            const id = `ink-wisp-${tone}-${index}`;
+                            const span = item.to - item.from;
+                            return (
+                                <g key={id} className="ink-trail-item" style={{ '--depth': depth, '--anchor': anchor((item.from + item.to) / 2) } as CSSProperties}>
+                                    <defs>
+                                        <linearGradient id={`${id}-g`} gradientUnits="userSpaceOnUse" x1="0" y1={item.from} x2="0" y2={item.to}>
+                                            <stop offset="0" stopColor="#fff" stopOpacity="0" />
+                                            <stop offset={item.soft[0]} stopColor="#fff" />
+                                            <stop offset={1 - item.soft[1]} stopColor="#fff" />
+                                            <stop offset="1" stopColor="#fff" stopOpacity="0" />
+                                        </linearGradient>
+                                        <mask id={id} maskUnits="userSpaceOnUse" x="-300" y={item.from - 300} width="1100" height={span + 600}>
+                                            <rect x="-300" y={item.from} width="1100" height={span} fill={`url(#${id}-g)`} />
+                                        </mask>
+                                    </defs>
+                                    <g mask={`url(#${id})`}><Grove art={item.art} /></g>
+                                </g>
+                            );
+                        })}
+                    </g>
+                ))}
+            </svg>
         </div>
+            {/* La forêt passe sous les sections : le clic sur la tanière passe par ce bouton invisible, posé au-dessus. */}
+            <button type="button" className="ink-tiger-button" tabIndex={-1} aria-hidden="true" onClick={() => setPokes(count => count + 1)}
+                style={{ left: left + hit.x * scale, top: hit.y * scale, width: hit.width * scale, height: hit.height * scale }} />
+        </>
     );
 }
 

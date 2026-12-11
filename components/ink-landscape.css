@@ -15,13 +15,13 @@
    (62.5vw = ratio 1440/900 du dessin). La composition est donc la même sur tous les écrans. */
 .ink-layer { position: absolute; bottom: 0; display: block; width: auto; height: min(100%, 62.5vw); overflow: hidden; }
 .ink-layer-left { left: 0; aspect-ratio: 500 / 900; }
-/* Le bosquet descend sous le hero (viewBox 500 × 1120, dont 220 sous le bord) : même échelle que le reste,
-   les tiges continuent derrière le début des projets et se fondent dans le papier au lieu d'être coupées. */
+/* Le bosquet descend sous le hero (viewBox 500 × 1580, dont 680 sous le bord) : même échelle que le reste,
+   trois tiges continuent jusqu'à l'arrivée sur les projets (ink-bamboo.ts, BAMBOO_TAIL) puis se perdent. */
 .ink-bamboo {
   --ink-h: min(100%, 62.5vw);
-  height: calc(var(--ink-h) * 1120 / 900); bottom: calc(var(--ink-h) * -220 / 900); aspect-ratio: 500 / 1120;
-  -webkit-mask-image: linear-gradient(to bottom, #000 78%, rgb(0 0 0 / .45) 88%, transparent 98%);
-  mask-image: linear-gradient(to bottom, #000 78%, rgb(0 0 0 / .45) 88%, transparent 98%);
+  height: calc(var(--ink-h) * 1580 / 900); bottom: calc(var(--ink-h) * -680 / 900); aspect-ratio: 500 / 1580;
+  -webkit-mask-image: linear-gradient(to bottom, #000 86%, transparent 99%);
+  mask-image: linear-gradient(to bottom, #000 86%, transparent 99%);
 }
 .ink-layer-right { right: 0; aspect-ratio: 880 / 900; }
 /* Le ciel est ancré en haut : le soleil reste sous la navigation même quand le hero est plus haut que le dessin. */
@@ -88,7 +88,7 @@
 .ink-hero[data-switch="light"] .ink-kira-sun .ink-kira-star,
 .ink-hero[data-switch="dark"] .ink-kira-moon .ink-kira-star { animation: ink-kira-star .9s ease-out 1.35s both; }
 /* Le vent balance le bosquet en bloc, autour du pied des tiges (le calque entier : rien n'est repeint). */
-.ink-bamboo { transform-origin: 17% 80.4%; animation: ink-sway 12s ease-in-out infinite alternate; }
+.ink-bamboo { transform-origin: 17% 57%; animation: ink-sway 12s ease-in-out infinite alternate; }
 .ink-birds { animation: ink-flight 22s ease-in-out infinite alternate; }
 /* Les oiseaux : composition large sur ordinateur, resserrée dans le petit ciel de la tablette. La nuit, un gris
    chaud et doux : la lune reste le point le plus lumineux du ciel. */
@@ -219,7 +219,7 @@
   /* Mobile : la forêt monte derrière tout le texte, en filigrane ; ses tiges se fondent dans le papier
      en haut et en bas du hero au lieu d'y être coupées net. */
   .ink-layer-left { height: 100%; }
-  .ink-bamboo { --ink-h: 100%; height: calc(100% * 1120 / 900); }
+  .ink-bamboo { --ink-h: 100%; height: calc(100% * 1580 / 900); }
   /* La zone de lecture reste au papier : les tiges gardent leur encre au ras du bord gauche et pâlissent
      dès qu'elles passent derrière le badge, le stage et les technos. */
   .ink-layer-left {
@@ -232,9 +232,9 @@
   }
   /* Le bosquet, plus haut que le hero : même fondu en haut, et un pied qui se perd sous le bord. */
   .ink-bamboo {
-    -webkit-mask-image: linear-gradient(to bottom, transparent, #000 15%, #000 76%, rgb(0 0 0 / .4) 87%, transparent 98%),
+    -webkit-mask-image: linear-gradient(to bottom, transparent, #000 10%, #000 84%, transparent 99%),
       linear-gradient(to right, #000 0, #000 9%, rgb(0 0 0 / .32) 19%, rgb(0 0 0 / .1) 32%, rgb(0 0 0 / .06));
-    mask-image: linear-gradient(to bottom, transparent, #000 15%, #000 76%, rgb(0 0 0 / .4) 87%, transparent 98%),
+    mask-image: linear-gradient(to bottom, transparent, #000 10%, #000 84%, transparent 99%),
       linear-gradient(to right, #000 0, #000 9%, rgb(0 0 0 / .32) 19%, rgb(0 0 0 / .1) 32%, rgb(0 0 0 / .06));
   }
 }
@@ -425,31 +425,49 @@
 .ink-crane.ink-crane-away { opacity: 0; transition: none; }
 @media (prefers-reduced-motion: reduce) { .ink-flyer { display: none; } }
 
-/* Suite du bosquet le long du bord gauche (BambooTrail) : fûts sans feuilles, encre au ras du bord,
-   presque effacés dans la zone de lecture. Ils prennent le relais du hero en fondu et s'éteignent en bas. */
+/* Bosquets espacés le long de la page (BambooTrail) : encre au ras du bord gauche, pâle vers la zone de lecture. */
 .ink-trail { position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none;
   color: color-mix(in oklab, var(--color-ink) 58%, #5f7a55); }
 .dark .ink-trail { color: var(--color-ink); }
 .ink-trail svg {
-  position: absolute; top: 0; height: 100%;
-  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 var(--trail-in), #000 calc(100% - 16rem), transparent),
-    linear-gradient(to right, #000 0, #000 24%, rgb(0 0 0 / .5) 38%, rgb(0 0 0 / .24) 56%, rgb(0 0 0 / .14));
-  -webkit-mask-composite: source-in;
-  mask-image: linear-gradient(to bottom, transparent, #000 var(--trail-in), #000 calc(100% - 16rem), transparent),
-    linear-gradient(to right, #000 0, #000 24%, rgb(0 0 0 / .5) 38%, rgb(0 0 0 / .24) 56%, rgb(0 0 0 / .14));
-  mask-composite: intersect;
+  position: absolute; top: 0; height: 100%; overflow: hidden;
+  -webkit-mask-image: linear-gradient(to right, #000 0, #000 52%, rgb(0 0 0 / .45) 66%, rgb(0 0 0 / .2) 82%, rgb(0 0 0 / .1));
+  mask-image: linear-gradient(to right, #000 0, #000 52%, rgb(0 0 0 / .45) 66%, rgb(0 0 0 / .2) 82%, rgb(0 0 0 / .1));
 }
-/* Même relief que le hero : le curseur décale les plans, et au défilement ils remontent à leur vitesse. */
-.ink-trail-plane { transform: translate(calc(var(--ink-x, 0) * var(--depth, 0) * -32px), calc(var(--trail-scroll, 0) * .3 * var(--depth, 0) * -1px)); }
+/* Chaque tige glisse autour de sa place : à sa place quand elle passe au milieu de l'écran (--anchor),
+   plus bas avant, plus haut après, d'autant plus qu'elle est devant. Le curseur la décale comme dans le hero. */
+.ink-trail-item { transform: translate(calc(var(--ink-x, 0) * var(--depth, 0) * -32px), calc((var(--trail-scroll, 0) - var(--anchor, 0)) * .2 * var(--depth, 0) * -1px)); }
 @media (max-width: 767px) {
-  /* Mobile : en filigrane comme le hero, et seulement au ras du bord. */
+  /* Mobile : en filigrane comme le hero, et seulement au ras du bord ; la tanière reste sur grand écran. */
   .ink-trail { opacity: .35; }
   .ink-trail svg {
-    -webkit-mask-image: linear-gradient(to bottom, transparent, #000 var(--trail-in), #000 calc(100% - 12rem), transparent),
-      linear-gradient(to right, #000 0, #000 9%, rgb(0 0 0 / .32) 19%, rgb(0 0 0 / .1) 32%, rgb(0 0 0 / .06));
-    mask-image: linear-gradient(to bottom, transparent, #000 var(--trail-in), #000 calc(100% - 12rem), transparent),
-      linear-gradient(to right, #000 0, #000 9%, rgb(0 0 0 / .32) 19%, rgb(0 0 0 / .1) 32%, rgb(0 0 0 / .06));
+    -webkit-mask-image: linear-gradient(to right, #000 0, #000 9%, rgb(0 0 0 / .32) 19%, rgb(0 0 0 / .1) 32%, rgb(0 0 0 / .06));
+    mask-image: linear-gradient(to right, #000 0, #000 9%, rgb(0 0 0 / .32) 19%, rgb(0 0 0 / .1) 32%, rgb(0 0 0 / .06));
   }
+  .ink-den { display: none; }
 }
-.ink-trail svg { overflow: hidden; }
-@media (prefers-reduced-motion: reduce) { .ink-trail-plane { transform: none; } }
+/* Lavis au pied des tiges qui descendent du hero, et sol du dernier bosquet. */
+.ink-lavis-foot { opacity: .3; }
+.ink-trail-ground { opacity: .55; }
+.dark .ink-lavis-foot { opacity: .22; }
+.dark .ink-trail-ground { opacity: .4; }
+@media (prefers-reduced-motion: reduce) { .ink-trail-item { transform: none; } }
+
+/* Le tigre de la tanière (TigerDen) : encre du thème, corps couleur papier ; yeux jaunes qui s'allument par moments. */
+.ink-tiger { color: var(--color-ink); }
+.ink-tiger-fill { fill: var(--color-washi); }
+.ink-tiger-eyes { fill: #f2c14e; opacity: 0; }
+.ink-tiger-eyes[data-hidden] { display: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .ink-tiger-eyes { animation: ink-tiger-eyes 7s ease-in-out 1.5s infinite; }
+}
+@media (prefers-reduced-motion: reduce) { .ink-tiger-eyes { opacity: .9; } }
+@keyframes ink-tiger-eyes {
+  0%, 38% { opacity: 0; }
+  46%, 62% { opacity: .95; }
+  64% { opacity: .1; }
+  67%, 82% { opacity: .95; }
+  90%, 100% { opacity: 0; }
+}
+.ink-tiger-button { position: absolute; z-index: 3; pointer-events: auto; cursor: pointer; background: none; border: 0; padding: 0; }
+@media (max-width: 767px) { .ink-tiger-button { display: none; } }
