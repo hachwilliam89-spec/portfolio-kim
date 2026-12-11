@@ -477,9 +477,7 @@
 .ink-tiger-button:focus { outline: none; }
 @media (max-width: 767px) { .ink-tiger-button { display: none; } }
 
-/* Le dragon de Kim (SkyDragon) : une bande de six poses en masque, à l'encre du thème (pâle et fantomatique la nuit). */
+/* Le dragon de Kim (SkyDragon) : dessiné dans un canvas, à l'encre du thème (pâle et fantomatique la nuit). */
 .ink-dragon { position: absolute; left: 0; top: 0; opacity: 0; pointer-events: none; color: var(--color-ink); will-change: transform, opacity; }
-.ink-dragon-pose { position: absolute; inset: 0; opacity: 0; background: currentColor;
-  -webkit-mask: url(/yokai/dragon.webp) var(--pose) 0 / 600% 100% no-repeat; mask: url(/yokai/dragon.webp) var(--pose) 0 / 600% 100% no-repeat; }
-.dark .ink-dragon-pose { background: #d9d2c4; }
+.dark .ink-dragon { color: #d9d2c4; }
 @media (max-width: 767px), (prefers-reduced-motion: reduce) { .ink-dragon { display: none; } }

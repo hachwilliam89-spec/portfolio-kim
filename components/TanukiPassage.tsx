@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { MOON, SUN } from './ink-sky';
-import { MISTS, PASSAGE, PETALS, RIDGES, STAIR_BANKS, STAIR_RISERS, STAIR_SIDES, STAIR_TREADS, STAIR_TUFTS, STEPS, TORII, TORII_TOP } from './ink-torii';
+import { MISTS, MOMIJI, PASSAGE, PETALS, RIDGES, STAIR_BANKS, STAIR_RISERS, STAIR_SIDES, STAIR_TREADS, STAIR_TUFTS, STEPS, TORII, TORII_TOP } from './ink-torii';
 import './not-found.css';
 
 /**
@@ -195,6 +195,17 @@ function Scene({ view, spot, pose, vanishing, puffs, onTrick }: {
                 {STAIR_SIDES.map(side => <path key={side.slice(0, 20)} d={side} fillOpacity=".55" />)}
                 <path d={STAIR_TUFTS} fillOpacity=".6" />
             </g>
+
+            {/* Érables momiji le long des marches : tronc à l'encre, feuillage en lavis vermillon. */}
+            {MOMIJI.map((tree, index) => (
+                <g key={index} className="ink-404-momiji" style={{ '--sway': `${5 + index * 1.3}s` } as CSSProperties}>
+                    <path d={tree.trunk} className="ink-404-trunk" />
+                    <g filter={`url(#ink-404-wash-${view})`}>
+                        {tree.leaves.map(leaf => <path key={leaf.d.slice(0, 24)} d={leaf.d} className="ink-404-vermillon" style={{ fillOpacity: leaf.tone.toFixed(2) }} />)}
+                    </g>
+                    <path d={tree.stars} className="ink-404-momiji-star" />
+                </g>
+            ))}
 
             {/* Quelques pétales vermillon emportés par le vent devant le passage. */}
             <g className="ink-404-petals">

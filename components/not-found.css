@@ -83,3 +83,12 @@
 /* La nuit, l'encre du thème est claire : l'escalier et les arêtes des crêtes sont baissés pour ne pas briller. */
 .dark .ink-404-stairs { opacity: .55; }
 .dark .ink-404-ridge-edge { fill-opacity: .05; }
+
+/* Érables momiji : tronc à l'encre (adouci la nuit, où l'encre du thème est claire), feuilles vermillon. */
+.ink-404-trunk { fill: var(--color-ink); fill-opacity: .82; }
+.dark .ink-404-trunk { fill-opacity: .38; }
+.ink-404-momiji-star { fill: #a33318; fill-opacity: .8; }
+.dark .ink-404-momiji-star { fill: #c73e1d; fill-opacity: .6; }
+/* Feuillage de momiji : un vermillon plus profond que celui du torii, comme les érables des références. */
+.ink-404-momiji .ink-404-vermillon { fill: #b8321a; }
+.dark .ink-404-momiji .ink-404-vermillon { fill: #a02c16; }
