@@ -57,7 +57,7 @@ export default function Hero() {
     }, []);
 
     return (
-        <section id="home" ref={sectionRef} className="ink-hero relative isolate overflow-hidden" data-running="false">
+        <section id="home" ref={sectionRef} className="ink-hero relative isolate" data-running="false">
             <InkLandscape />
             {/* Le cachet du peintre, au coin de l'estampe. */}
             <InkSeal className="ink-seal pointer-events-none absolute z-[5] text-vermillon" />

@@ -39,8 +39,8 @@ export default function Home() {
             <BrushSeparator />
 
             <div className="relative overflow-x-clip">
-                {/* Une branche de cerisier entre par la gauche, au-dessus du titre, en écho au pin des projets. */}
-                <SakuraBranch className="ink-branch ink-sakura" />
+                {/* Une branche de cerisier entre par la droite, au-dessus du titre ; la gauche reste au pied des bambous. */}
+                <SakuraBranch className="ink-branch ink-sakura ink-mirror" />
                 <About />
             </div>
 

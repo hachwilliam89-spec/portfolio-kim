@@ -31,17 +31,20 @@ export function useBranchWind(ref: RefObject<SVGSVGElement | null>, kind: Kind, 
         const litter = new Set<HTMLElement>();
 
         const still = () => motion.matches || !visible || document.hidden;
+        /** Une branche retournée en miroir (CSS scaleX(-1), classe ink-mirror) : x se lit depuis la droite. */
+        const mirror = svg.classList.contains('ink-mirror');
+        const screenX = (box: DOMRect, x: number) => mirror ? box.right - (x - view[0]) / view[2] * box.width : box.left + (x - view[0]) / view[2] * box.width;
 
         /** Un point du dessin, à l'écran. */
         const spotOnScreen = () => {
             const box = svg.getBoundingClientRect();
             const [x, y] = spots[Math.floor(Math.random() * spots.length)];
-            return { x: box.left + (x - view[0]) / view[2] * box.width, y: box.top + (y - view[1]) / view[3] * box.height };
+            return { x: screenX(box, x), y: box.top + (y - view[1]) / view[3] * box.height };
         };
         /** Un point donné du dessin, à l'écran, à quelques unités près. */
         const near = ([x, y]: Point, spread: number) => {
             const box = svg.getBoundingClientRect();
-            return { x: box.left + (x + between(-spread, spread) - view[0]) / view[2] * box.width,
+            return { x: screenX(box, x + between(-spread, spread)),
                 y: box.top + (y + between(-spread * 0.5, spread * 0.5) - view[1]) / view[3] * box.height };
         };
         /** Un pétale (ou une aiguille) se détache d'un point du dessin et tombe en tournoyant. */
@@ -107,7 +110,8 @@ export function useBranchWind(ref: RefObject<SVGSVGElement | null>, kind: Kind, 
             frame = requestAnimationFrame(() => {
                 frame = 0;
                 const box = svg.getBoundingClientRect();
-                const inside = clientX > box.left + box.width * 0.15 && clientX < box.right && clientY > box.top + box.height * 0.1 && clientY < box.bottom - box.height * 0.05;
+                const [from, to] = mirror ? [box.left, box.right - box.width * 0.15] : [box.left + box.width * 0.15, box.right];
+                const inside = clientX > from && clientX < to && clientY > box.top + box.height * 0.1 && clientY < box.bottom - box.height * 0.05;
                 if (inside) shiver();
             });
         };

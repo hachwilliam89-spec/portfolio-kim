@@ -204,6 +204,9 @@ function Grove({ art, className, dilute, bend }: { art: BambooPlane; className: 
  * Calque gauche, en deux : d'abord les détails animés (étoiles, nuages, feuilles qui tombent), puis le bosquet
  * peint. Celui-ci n'a aucune animation interne : le vent le balance en bloc (transform du calque, sans repeindre).
  */
+/** Pied du bosquet sous le bord du hero : les tiges continuent vers la section suivante et s'y fondent dans le papier. */
+const BAMBOO_FOOT = 220;
+
 function BambooLayer() {
     return (
         <>
@@ -231,7 +234,7 @@ function BambooLayer() {
                     </g>
                 </Plane>
             </svg>
-            <svg className="ink-layer ink-layer-left ink-bamboo" viewBox={`0 0 ${LEFT_WIDTH} 900`} preserveAspectRatio="xMinYMax meet" fill="none" focusable="false">
+            <svg className="ink-layer ink-layer-left ink-bamboo" viewBox={`0 0 ${LEFT_WIDTH} ${900 + BAMBOO_FOOT}`} preserveAspectRatio="xMinYMin meet" fill="none" focusable="false">
                 <defs>
                     {/* Feuillage dilué : bords fondus, comme une encre très allongée d'eau. */}
                     <filter id="ink-dilute-near" x="-10%" y="-10%" width="120%" height="120%">
