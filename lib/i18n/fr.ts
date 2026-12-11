@@ -101,6 +101,12 @@ export const fr = {
         copied: 'Copié !',
         copyError: "Impossible de copier l'adresse",
     },
+    notFound: {
+        title: 'Page introuvable',
+        text: 'Ce passage ne mène nulle part…',
+        trick: 'Un tanuki farceur t’a peut-être égaré.',
+        back: 'Retour à l’accueil',
+    },
     footer: {
         copyright: "© 2026 William Kim HACH\u00a0· Étudiant en Licence Pro Métiers de l'informatique\u00a0· UHA 4.0",
     },

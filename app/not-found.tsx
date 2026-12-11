@@ -1,87 +1,42 @@
 'use client';
 
-import { motion } from 'framer-motion';
 import Link from 'next/link';
+import BrushRule from '@/components/BrushRule';
+import TanukiPassage from '@/components/TanukiPassage';
+import { useLanguage, fr, en } from '@/lib/i18n';
 
+/**
+ * Page 404 : un passage mystique. Un escalier de pierre monte dans la brume jusqu'à un torii vermillon,
+ * des montagnes sans fin derrière ; le tanuki farceur, assis sur les marches, est celui qui a égaré la page.
+ */
 export default function NotFound() {
+    const { lang } = useLanguage();
+    const t = (lang === 'fr' ? fr : en).notFound;
     return (
-        <main className="min-h-svh flex items-center justify-center px-4 pt-20">
-            <div className="text-center">
-                {/* 404 avec style asiatique */}
-                <motion.div
-                    initial={{ opacity: 0, y: 20 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.6 }}
-                    className="relative inline-block mb-8"
-                >
-                    {/* Encadré coins chinois */}
-                    <svg
-                        className="absolute inset-0 w-full h-full pointer-events-none"
-                        viewBox="0 0 200 100"
-                        preserveAspectRatio="none"
-                        xmlns="http://www.w3.org/2000/svg"
-                    >
-                        <motion.g
-                            stroke="#c73e1d"
-                            strokeWidth="2"
-                            fill="none"
-                            strokeLinecap="square"
-                            animate={{ opacity: [0.5, 0.9, 0.5] }}
-                            transition={{ duration: 3, repeat: Infinity, ease: "easeInOut" }}
-                        >
-                            {/* Coin haut gauche */}
-                            <path d="M 2 20 L 2 2 L 20 2" />
-                            <path d="M 6 14 L 6 6 L 14 6" />
-
-                            {/* Coin haut droit */}
-                            <path d="M 180 2 L 198 2 L 198 20" />
-                            <path d="M 186 6 L 194 6 L 194 14" />
-
-                            {/* Coin bas gauche */}
-                            <path d="M 2 80 L 2 98 L 20 98" />
-                            <path d="M 6 86 L 6 94 L 14 94" />
-
-                            {/* Coin bas droit */}
-                            <path d="M 180 98 L 198 98 L 198 80" />
-                            <path d="M 186 94 L 194 94 L 194 86" />
-                        </motion.g>
+        <main className="relative isolate flex min-h-svh overflow-hidden px-6 pt-24 pb-10 lg:items-center lg:px-[6vw]">
+            <svg width="0" height="0" className="absolute" aria-hidden="true" focusable="false">
+                <filter id="ink-404-brush" x="-5%" y="-10%" width="110%" height="120%">
+                    <feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="3" result="grain" />
+                    <feDisplacementMap in="SourceGraphic" in2="grain" scale="3.5" result="edge" />
+                    <feTurbulence type="fractalNoise" baseFrequency=".06 .35" numOctaves="2" seed="11" result="streak" />
+                    <feColorMatrix in="streak" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -1.6 1.62" result="dry" />
+                    <feComposite in="edge" in2="dry" operator="in" />
+                </filter>
+            </svg>
+            <TanukiPassage />
+            <div className="relative z-10 max-w-md">
+                <div className="ink-404-veil" aria-hidden="true" />
+                <p className="ink-404-title font-display text-[5.5rem] leading-none font-bold text-ink md:text-[10rem]" aria-hidden="true">404</p>
+                <h1 className="mt-2 font-display md:mt-4 text-2xl font-bold text-ink md:text-3xl">{t.title}</h1>
+                <BrushRule className="mt-3" />
+                <p className="mt-4 text-ink/75 md:mt-5">{t.text}</p>
+                <p className="mt-1 text-ink/60 text-sm italic">{t.trick}</p>
+                <Link href="/" className="mt-4 inline-flex min-h-11 md:mt-8 items-center gap-2 text-sm font-semibold text-vermillon transition-colors hover:text-vermillon-dark dark:text-[#e98c70] dark:hover:text-[#f2a58e]">
+                    <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" />
                     </svg>
-
-                    <h1 className="font-display text-8xl md:text-9xl font-bold text-ink px-12 py-6">
-                        404
-                    </h1>
-                </motion.div>
-
-                {/* Message */}
-                <motion.div
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    transition={{ duration: 0.6, delay: 0.2 }}
-                >
-                    <h2 className="font-display text-2xl md:text-3xl font-bold text-ink mb-4">
-                        Page introuvable
-                    </h2>
-                    <p className="text-ink/70 mb-8 max-w-md mx-auto">
-                        Cette page semble s&apos;être égarée dans la brume...
-                    </p>
-                </motion.div>
-
-                {/* Bouton retour */}
-                <motion.div
-                    initial={{ opacity: 0, y: 10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.6, delay: 0.4 }}
-                >
-                    <Link
-                        href="/"
-                        className="inline-flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-vermillon to-gold text-washi font-semibold rounded-lg shadow-md hover:shadow-lg hover:scale-105 transition-all duration-200"
-                    >
-                        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" />
-                        </svg>
-                        Retour à l&apos;accueil
-                    </Link>
-                </motion.div>
+                    {t.back}
+                </Link>
             </div>
         </main>
     );

@@ -476,3 +476,8 @@
 .ink-tiger-button { position: absolute; z-index: 3; pointer-events: auto; cursor: pointer; background: none; border: 0; padding: 0; }
 .ink-tiger-button:focus { outline: none; }
 @media (max-width: 767px) { .ink-tiger-button { display: none; } }
+
+/* Le dragon de Kim (SkyDragon) : dessiné dans un canvas, à l'encre du thème (pâle et fantomatique la nuit). */
+.ink-dragon { position: absolute; left: 0; top: 0; opacity: 0; pointer-events: none; color: var(--color-ink); will-change: transform, opacity; }
+.dark .ink-dragon { color: #d9d2c4; }
+@media (max-width: 767px), (prefers-reduced-motion: reduce) { .ink-dragon { display: none; } }
