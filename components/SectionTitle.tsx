@@ -1,6 +1,14 @@
 'use client';
 
+import { useId } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
+import { dryStroke, seeded } from './ink-brush';
+
+/**
+ * Trait de pinceau sous le titre, comme une signature : un seul geste au pinceau à demi sec,
+ * légèrement montant, qui se trace de gauche à droite quand le titre entre à l'écran.
+ */
+const underline = dryStroke(seeded(20261215), [6, 9], [214, 5], 7, 1.3);
 
 interface SectionTitleProps {
     children: React.ReactNode;
@@ -9,6 +17,7 @@ interface SectionTitleProps {
 
 export default function SectionTitle({ children, className = '' }: SectionTitleProps) {
     const reduceMotion = useReducedMotion();
+    const maskId = useId();
     return (
         <div className={`relative w-full text-center ${className || 'mb-12'}`}>
             <motion.div
@@ -62,6 +71,21 @@ export default function SectionTitle({ children, className = '' }: SectionTitleP
                 <h2 className="font-display text-4xl md:text-5xl font-bold text-ink relative z-10">
                     {children}
                 </h2>
+                <svg aria-hidden="true" viewBox="0 0 220 14" className="pointer-events-none absolute left-1/2 top-full mt-2 h-3.5 w-[min(220px,70%)] -translate-x-1/2 overflow-visible text-ink">
+                    <defs>
+                        <mask id={maskId} maskUnits="userSpaceOnUse" x="0" y="-6" width="220" height="26">
+                            <motion.path d="M0 9L220 5" stroke="white" strokeWidth="18" fill="none"
+                                initial={{ pathLength: reduceMotion ? 1 : 0 }}
+                                whileInView={{ pathLength: 1 }}
+                                viewport={{ once: true }}
+                                transition={{ duration: reduceMotion ? 0 : 0.75, delay: reduceMotion ? 0 : 0.55, ease: [0.45, 0, 0.2, 1] }} />
+                        </mask>
+                    </defs>
+                    <g fill="currentColor" mask={`url(#${maskId})`} opacity=".8">
+                        <path d={underline.dense} />
+                        <path d={underline.light} fillOpacity=".55" />
+                    </g>
+                </svg>
             </motion.div>
         </div>
     );
