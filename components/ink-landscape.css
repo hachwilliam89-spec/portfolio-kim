@@ -224,12 +224,15 @@
 .ink-pine { top: -34px; right: -14px; width: clamp(220px, 30vw, 440px); color: color-mix(in oklab, var(--color-ink) 70%, #4f6a4a); }
 .ink-plum { bottom: 0; right: 0; width: clamp(240px, 26vw, 400px); }
 .ink-plum-wash { fill: #a7a0cf; fill-opacity: .32; }
-.ink-plum-petals { fill: #f2a0b1; fill-opacity: .58; }
-.ink-plum-buds { fill: #e07c93; fill-opacity: .85; }
-.ink-plum-hearts { fill: #b8304f; fill-opacity: .7; }
+.ink-plum-petals { fill: #ffcdd0; fill-opacity: .92; }
+.ink-plum-blush { fill: #f5969c; fill-opacity: .72; }
+.ink-plum-buds { fill: #f5969c; fill-opacity: .9; }
+.ink-plum-stamens { fill: #241b1b; fill-opacity: .88; }
+.ink-plum-fallen { fill: #f5a9ae; fill-opacity: .4; }
 .dark .ink-branch { opacity: .55; }
 .dark .ink-pine { color: var(--color-ink); }
-.dark .ink-plum-petals { fill: #d48a9a; fill-opacity: .55; }
+.dark .ink-plum-petals { fill: #f0b4b8; fill-opacity: .62; }
+.dark .ink-plum-stamens { fill: #f0ede8; fill-opacity: .7; }
 .dark .ink-plum-wash { fill: #8f8aa8; fill-opacity: .2; }
 @media (max-width: 767px) {
   /* Mobile : juste un bout de branche dans le coin, en filigrane. */

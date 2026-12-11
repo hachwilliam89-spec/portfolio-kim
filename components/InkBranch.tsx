@@ -109,8 +109,11 @@ function PlumPainting({ className }: { className?: string }) {
                     <feDisplacementMap in="SourceGraphic" in2="noise" scale="2.5" result="moved" />
                     <feMorphology in="moved" operator="erode" radius=".7" result="inside" />
                     <feComposite in="moved" in2="inside" operator="out" result="rim" />
-                    <feColorMatrix in="rim" type="matrix" values="0 0 0 0 .78  0 0 0 0 .3  0 0 0 0 .4  0 0 0 .55 0" result="rimColor" />
+                    <feColorMatrix in="rim" type="matrix" values="0 0 0 0 .93  0 0 0 0 .5  0 0 0 0 .54  0 0 0 .6 0" result="rimColor" />
                     <feMerge><feMergeNode in="moved" /><feMergeNode in="rimColor" /></feMerge>
+                </filter>
+                <filter id="plum-blush" x="-20%" y="-20%" width="140%" height="140%">
+                    <feGaussianBlur stdDeviation=".75" />
                 </filter>
             </defs>
             <g filter="url(#plum-wash)"><path d={plum.wash} className="ink-plum-wash" /></g>
@@ -120,9 +123,13 @@ function PlumPainting({ className }: { className?: string }) {
                 <path d={plum.light} opacity=".5" />
                 <path d={plum.twigs} opacity=".85" />
             </g>
-            <g filter="url(#plum-bloom)"><path d={plum.petals} className="ink-plum-petals" /></g>
+            <path d={plum.fallen} className="ink-plum-fallen" />
+            <g filter="url(#plum-bloom)">
+                <path d={plum.petals} className="ink-plum-petals" />
+            </g>
+            <g filter="url(#plum-blush)"><path d={plum.blush} className="ink-plum-blush" /></g>
             <path d={plum.buds} className="ink-plum-buds" />
-            <path d={plum.hearts} className="ink-plum-hearts" />
+            <path d={plum.stamens} className="ink-plum-stamens" />
         </svg>
     );
 }

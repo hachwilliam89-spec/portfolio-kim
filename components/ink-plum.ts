@@ -143,34 +143,85 @@ function twig(random: Random, start: Point, angle: number, segments: [length: nu
     return { shape: polygon([...left, tip, ...right.reverse()]), corners, tip };
 }
 
-/** Fleur de prunier en lavis : cinq pétales ronds qui se fondent, bord plus soutenu, cœur rouge. */
-function blossom(random: Random, centre: Point, size: number, facing: number, open: number) {
-    const turn = random() * 72;
-    const squash = 1 - open * 0.45;
-    const rotate = (x: number, y: number): Point => {
-        const a = rad(facing);
-        y *= squash;
-        return [centre[0] + x * Math.cos(a) - y * Math.sin(a), centre[1] + x * Math.sin(a) + y * Math.cos(a)];
-    };
+/** Forme ronde un peu irrégulière (pétale, bouton). */
+function round(random: Random, centre: Point, rx: number, ry: number, angle: number, points = 14) {
+    const r = noise(random, points);
+    return polygon(Array.from({ length: points }, (_, i) => {
+        const a = i / points * Math.PI * 2;
+        const k = 1 + r(i * 1.3) * 0.12;
+        const x = Math.cos(a) * rx * k, y = Math.sin(a) * ry * k;
+        return [centre[0] + x * Math.cos(angle) - y * Math.sin(angle), centre[1] + x * Math.sin(angle) + y * Math.cos(angle)] as Point;
+    }));
+}
+
+/** Touche d'encre effilée : étamine, sépale, pointe de calice. */
+function hair(from: Point, angle: number, length: number, width: number) {
+    const a = rad(angle);
+    const side = a + Math.PI / 2;
+    const tip: Point = [from[0] + Math.cos(a) * length, from[1] + Math.sin(a) * length];
+    return polygon([[from[0] + Math.cos(side) * width, from[1] + Math.sin(side) * width], tip,
+        [from[0] - Math.cos(side) * width, from[1] - Math.sin(side) * width]]);
+}
+
+/**
+ * Fleur de prunier comme dans les estampes : cinq pétales ronds au lavis rose pâle, plus soutenus vers le
+ * cœur, un cœur à l'encre avec de fines étamines noires terminées par un point. Vue de face (ouverte) ou de
+ * trois quarts (en coupe, trois ou quatre pétales, le calice noir dessous).
+ */
+function blossom(random: Random, centre: Point, size: number, facing: number, side: boolean) {
     const petals: string[] = [];
-    for (let p = 0; p < 5; p++) {
-        if (open > 0.5 && random() < 0.25) continue;
-        const a = rad(turn + p * 72 + between(random, -10, 10));
-        const cx = Math.cos(a) * size * 0.5, cy = Math.sin(a) * size * 0.5;
-        const r = size * between(random, 0.42, 0.52);
-        petals.push(polygon(Array.from({ length: 12 }, (_, step) => {
-            const b = step / 12 * Math.PI * 2;
-            const rr = r * (0.88 + random() * 0.18);
-            return rotate(cx + Math.cos(b) * rr, cy + Math.sin(b) * rr);
-        })));
+    const blush: string[] = [];
+    const ink: string[] = [];
+    const turn = random() * 72;
+    const tilt = side ? 0.55 : between(random, 0.8, 1);
+    const look = rad(facing);
+    const place = (x: number, y: number): Point => {
+        y *= tilt;
+        return [centre[0] + x * Math.cos(look) - y * Math.sin(look), centre[1] + x * Math.sin(look) + y * Math.cos(look)];
+    };
+    const count = side ? 4 : 5;
+    // Le rose s'accumule d'un côté de la fleur, là où le pinceau s'est posé.
+    const shade = rad(between(random, 0, 360));
+    for (let p = 0; p < count; p++) {
+        const a = side ? rad(-150 + p * 40 + between(random, -8, 8)) : rad(turn + p * 72 + between(random, -9, 9));
+        const reach = size * between(random, 0.34, 0.42);
+        const r = size * between(random, 0.42, 0.5);
+        const middle = place(Math.cos(a) * reach, Math.sin(a) * reach);
+        const angle = Math.atan2(middle[1] - centre[1], middle[0] - centre[0]);
+        petals.push(round(random, middle, r * 1.08, r * (side ? 0.8 : 0.95), angle));
+        // Le rose se dépose plus fort près du cœur.
+        const inner = place(Math.cos(a) * reach * 0.5 + Math.cos(shade) * size * 0.14, Math.sin(a) * reach * 0.5 + Math.sin(shade) * size * 0.14);
+        blush.push(round(random, inner, r * 0.8, r * 0.66, angle, 10));
     }
-    const heart = blot(random, rotate(0, 0), size * 0.11);
-    const stamens = Array.from({ length: 5 }, (_, i) => {
-        const a = rad(turn + i * 72 + 36);
-        const [x, y] = rotate(Math.cos(a) * size * 0.36, Math.sin(a) * size * 0.36);
-        return polygon([[x - .6, y - .6], [x + .6, y - .6], [x + .6, y + .6], [x - .6, y + .6]]);
-    }).join('');
-    return { petals: petals.join(''), heart: heart + stamens };
+    // Cœur et étamines à l'encre.
+    const heart = place(0, side ? size * 0.12 : 0);
+    ink.push(blot(random, heart, size * 0.06, 1.2, random() * 3));
+    // Les étamines se groupent d'un côté, en petit bouquet, comme sous un geste rapide.
+    const stamens = Math.round(between(random, 4, 6));
+    const toward = side ? facing - 90 : between(random, 0, 360);
+    for (let k = 0; k < stamens; k++) {
+        const angle = toward + (k - (stamens - 1) / 2) * between(random, 16, 26);
+        const length = size * between(random, 0.24, 0.38);
+        ink.push(hair(heart, angle, length, 0.3));
+        const a = rad(angle);
+        ink.push(blot(random, [heart[0] + Math.cos(a) * length, heart[1] + Math.sin(a) * length], between(random, 0.35, 0.6)));
+    }
+    if (side) {
+        // Calice : deux ou trois sépales noirs sous la coupe.
+        const base = place(0, size * 0.48);
+        ink.push(blot(random, base, size * 0.12, 1.4, look));
+        for (let k = 0; k < 3; k++) ink.push(hair(base, facing - 90 + 180 + (k - 1) * 40, size * 0.3, size * 0.07));
+    }
+    return { petals: petals.join(''), blush: blush.join(''), ink: ink.join('') };
+}
+
+/** Bouton : une goutte de rose bien ronde, posée sur un point d'encre. */
+function bud(random: Random, at: Point, size: number) {
+    const angle = between(random, 0, Math.PI * 2);
+    return {
+        petals: round(random, at, size, size * 0.92, angle, 10),
+        ink: blot(random, [at[0] + Math.cos(angle) * size * 0.9, at[1] + Math.sin(angle) * size * 0.9], size * 0.42, 1.3, angle),
+    };
 }
 
 export function paintPlum() {
@@ -299,10 +350,29 @@ export function paintPlum() {
     // Un long fouet nu qui s'échappe, comme un trait de calligraphie.
     twigs.push(twig(random, offsetAt(limb, indexAt(limb, 130), 4), 22, [[40, 0], [46, -6], [40, -8]], 1.8, 0.3).shape);
 
-    const flowers = flowerSpots.map(spot => blossom(random, spot.at, spot.size, spot.facing, spot.open));
-    const buds = budSpots.map(spot => blot(random, [spot[0] + between(random, -3, 3), spot[1] + between(random, -3, 3)], between(random, 1.6, 2.8), 1.2, random() * 3));
+    // Les fleurs ont leur propre graine : on peut les retoucher sans changer la branche.
+    const petal = seeded(20261219);
+    const flowers = flowerSpots.flatMap(spot => {
+        const size = spot.size * between(petal, 1.2, 1.6);
+        const main = blossom(petal, spot.at, size, spot.facing + between(petal, -30, 30), petal() < 0.35);
+        // Grappes : un voisin plus petit ou un bouton serré contre la fleur, parfois.
+        const near = petal();
+        if (near < 0.35) {
+            const a = between(petal, 0, Math.PI * 2);
+            return [main, blossom(petal, [spot.at[0] + Math.cos(a) * size * 0.95, spot.at[1] + Math.sin(a) * size * 0.95], size * 0.7,
+                between(petal, -60, 60), true)];
+        }
+        if (near < 0.7) {
+            const a = between(petal, 0, Math.PI * 2);
+            const b = bud(petal, [spot.at[0] + Math.cos(a) * size * 0.85, spot.at[1] + Math.sin(a) * size * 0.85], between(petal, 2.2, 3.2));
+            return [main, { petals: '', blush: '', ink: b.ink, bud: b.petals }];
+        }
+        return [main];
+    });
+    const buds = budSpots.map(spot => bud(petal, [spot[0] + between(petal, -2, 2), spot[1] + between(petal, -2, 2)], between(petal, 2, 3.8)));
     // Pétales tombés et éclaboussures d'encre.
-    const fallen = Array.from({ length: 7 }, () => blot(random, [between(random, 20, 200), between(random, 120, 560)], between(random, 1.8, 3.2), 1.3, random() * 3));
+    // Pétales qui flottent, très pâles.
+    const fallen = Array.from({ length: 9 }, () => round(petal, [between(petal, 20, 220), between(petal, 120, 580)], between(petal, 2, 4), between(petal, 1.6, 3), petal() * 3, 10));
     const specks = Array.from({ length: 22 }, () => {
         const i = indexAt(trunk, between(random, 0, trunk.length));
         const by = (random() < 0.5 ? -1 : 1) * tw(i) / 2 * between(random, 1.1, 1.9);
@@ -316,7 +386,9 @@ export function paintPlum() {
         light: light.join(''),
         twigs: twigs.join('') + nodes.join('') + specks.join(''),
         petals: flowers.map(flower => flower.petals).join(''),
-        hearts: flowers.map(flower => flower.heart).join(''),
-        buds: buds.join('') + fallen.join(''),
+        buds: flowers.map(flower => ('bud' in flower ? flower.bud : '')).join('') + buds.map(b => b.petals).join(''),
+        blush: flowers.map(flower => flower.blush).join(''),
+        stamens: flowers.map(flower => flower.ink).join('') + buds.map(b => b.ink).join(''),
+        fallen: fallen.join(''),
     };
 }
