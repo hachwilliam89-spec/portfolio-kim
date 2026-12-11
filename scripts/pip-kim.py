@@ -66,6 +66,7 @@ def shoot(size=220):
 
 def paint_shoot(cell, lx=352, ly=612, h=50):
     """Pousse de bambou blanche au pinceau, au centre du capot (sans logo sur la planche)."""
+    lx, ly = int(lx), int(ly)
     f, l = shoot(240)
     size = int(h * 1.35)
     f = cv2.resize(f, (size, size), interpolation=cv2.INTER_AREA)[..., None]
@@ -78,6 +79,32 @@ def paint_shoot(cell, lx=352, ly=612, h=50):
     reg = reg*(1-l*0.9) + inkc*l*0.9
     cell[py:py+size, px:px+size] = reg
 
+def erase_logo(cell, paint_only=False):
+    """Logo au trait fin sur le capot bleu : on le trouve (chapeau noir dans la zone bleutée), on l'efface et on
+    peint la pousse de bambou à sa place, à sa taille. paint_only : capot sans logo, pousse au centre du capot."""
+    blue = ((cell[..., 2] - cell[..., 0] > 8) & (cell.mean(2) > 150)).astype(np.uint8)
+    n, lab, st, _ = cv2.connectedComponentsWithStats(cv2.morphologyEx(blue, cv2.MORPH_CLOSE, disk(6)))
+    k = 1 + int(np.argmax(st[1:, 4]))
+    x, y, w, h = st[k, :4]
+    x0, y0, x1, y1 = x + w//8, y + h//8, x + w - w//8, y + h - h//8
+    if paint_only:
+        paint_shoot(cell, x + w/2, y + h/2, min(w, h) * 0.36)
+        return
+    lum = cell[y0:y1, x0:x1].mean(2)
+    bh = cv2.morphologyEx(lum, cv2.MORPH_BLACKHAT, disk(6))
+    m = (bh > 22).astype(np.uint8)
+    n, lab, st, cen = cv2.connectedComponentsWithStats(cv2.dilate(m, disk(3)))
+    cands = [j for j in range(1, n) if 15 < st[j, 2] < 90 and 15 < st[j, 3] < 90]
+    if not cands:
+        return
+    j = min(cands, key=lambda j: abs(cen[j][0] - (x1-x0)/2) + abs(cen[j][1] - (y1-y0)/2))
+    lx, ly, lw, lh = st[j, :4]
+    mask = np.zeros(cell.shape[:2], np.uint8)
+    mask[y0:y1, x0:x1] = cv2.dilate((lab == j).astype(np.uint8), disk(3)) * 255
+    cell[:] = cv2.inpaint(np.clip(cell, 0, 255).astype(np.uint8), mask, 9, cv2.INPAINT_TELEA).astype(np.float32)
+    paint_shoot(cell, x0 + lx + lw/2, y0 + ly + lh/2, lh)
+
+
 # Options : nombre de poses lues dans la grille, poses dont on voit le capot (pousse de bambou), poses couchées
 # (plus larges : réduites pour tenir dans le cadre, fermeture large partout).
 opts = dict(a.split('=', 1) for a in sys.argv[3:])
@@ -85,12 +112,18 @@ COUNT = int(opts.get('poses', 6))
 SHOOT = {int(v) for v in opts.get('capot', '0,1,2,3,4,5').split(',') if v}
 LYING = {int(v) for v in opts.get('couche', '').split(',') if v}
 RECALE = opts.get('recale') == '1'
+LOGO = opts.get('logo') == '1'      # la planche a un logo sur le capot : effacé, remplacé par la pousse
+AUTO = opts.get('pousse') == 'auto'  # capot ailleurs qu'au centre (ordinateur posé à côté) : on le cherche
+MIRROR = opts.get('miroir') == '1'  # écrit aussi les poses retournées (course vers la droite)
+ROUND = {int(v) for v in opts.get('boule', '').split(',') if v}  # poses en boule (culbute) : intérieur bouché par l'enveloppe convexe
 FEET_REF = 417.0  # milieu du bas du corps sur la planche du repos (scripts/pip-kim.py, recale=1)
 
 for i in range(COUNT):
     r, c = divmod(i, 3)
     cell = A[r*C:(r+1)*C, c*C:(c+1)*C].copy()
-    if i in SHOOT: paint_shoot(cell)
+    if LOGO and i in SHOOT: erase_logo(cell)
+    elif AUTO and i in SHOOT: erase_logo(cell, paint_only=True)
+    elif i in SHOOT: paint_shoot(cell)
     lum = cell.mean(2)
     sat = cell.max(2) - cell.min(2)
     bg = cv2.GaussianBlur(cv2.dilate(lum, np.ones((61, 61))), (0, 0), 20)
@@ -124,6 +157,10 @@ for i in range(COUNT):
     pad = np.zeros((C+2, C+2), np.uint8)
     cv2.floodFill(ff, pad, (0, 0), 128)
     sil = (ff != 128).astype(np.float32)
+    if i in ROUND:
+        hull = np.zeros_like(sil)
+        cv2.fillPoly(hull, [cv2.convexHull(cv2.findNonZero(solid.astype(np.uint8)))], 1.0)
+        sil = np.maximum(sil, cv2.erode(hull, disk(45)))  # bouche les trous, le bord reste celui du trait
     sil = cv2.GaussianBlur(cv2.erode(sil, disk(2)), (0, 0), 1.6)
     # au-delà de la silhouette : poils d'encre gardés selon leur noirceur
     stray = np.clip((ink - 20 - 60*floor) / 90, 0, 1)
@@ -139,9 +176,11 @@ for i in range(COUNT):
     if i in LYING:
         ys, xs = np.where(sil > .5)
         sx, sy = (xs.min() + xs.max()) / 2, ys.max()
-        scale = min(SCALE, (FW - 12) / (xs.max() - xs.min()))
+        scale = min(SCALE, (FW - 12) / (xs.max() - xs.min()), (FH - 12) / (ys.max() - ys.min()))
     big = im.resize((round(C*scale), round(C*scale)), Image.LANCZOS)
     f = Image.new('RGBA', (FW, FH), (0, 0, 0, 0))
     f.alpha_composite(big, (round(ANCHOR_DST[0]-sx*scale), round(ANCHOR_DST[1]-sy*scale)))
     print(i, f.getbbox())
     f.save(f'{out}/{i:02d}.webp', 'WEBP', quality=92, method=6)
+    if MIRROR:
+        f.transpose(Image.FLIP_LEFT_RIGHT).save(f'{out}-miroir/{i:02d}.webp', 'WEBP', quality=92, method=6)
