@@ -103,6 +103,12 @@ export const en: Translations = {
         copied: 'Copied!',
         copyError: 'Could not copy the address',
     },
+    notFound: {
+        title: 'Page not found',
+        text: 'This path leads nowhere…',
+        trick: 'A mischievous tanuki may have led you astray.',
+        back: 'Back to home',
+    },
     footer: {
         copyright: '© 2026 William Kim HACH\u00a0· Professional Bachelor\'s student in Computer Science\u00a0· UHA 4.0',
     },
