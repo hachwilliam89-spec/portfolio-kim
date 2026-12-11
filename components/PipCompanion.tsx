@@ -4,6 +4,7 @@ import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { motion, useAnimationControls } from 'framer-motion';
 import { useTheme } from './ThemeProvider';
 import { languageEvent, useLanguage } from '@/lib/i18n';
+import './pip-relief.css';
 
 type Pose = 'idle' | 'sleep' | 'eat' | 'roll' | 'wave' | 'edge' | 'run-left' | 'run-right' | 'look' | 'groom' | 'work'
     | 'travel-roll' | 'hurry' | 'stretch' | 'moon-look' | 'wake' | 'yawn' | 'doze' | 'dizzy' | 'roll-dizzy' | 'digest' | 'think' | 'work-tired' | 'rise';
@@ -178,6 +179,12 @@ const sweatTilt = (dx: number, dy: number) => Math.atan2(-dx, dy) * 180 / Math.P
 const startleLines = ['M34 30L16 14', 'M22 60L0 56', 'M158 30L176 14', 'M170 60L192 56'];
 // Horizontal side of each gaze direction (0 = right, clockwise).
 const gazeSide = [1, 1, 0, -1, -1, -1, 0, 1];
+// The whole body turns a little in depth toward his gaze (degrees, same eight directions):
+// to the right is a positive rotateY, looking up a positive rotateX around his feet.
+const gazeTurn = Array.from({ length: 8 }, (_, direction) => {
+    const angle = direction * Math.PI / 4;
+    return { y: Math.round(Math.cos(angle) * 16) || 0, x: Math.round(-Math.sin(angle) * 10) || 0 };
+});
 
 function inMealWindow(now: number) {
     const date = new Date(now);
@@ -1309,6 +1316,10 @@ export default function PipCompanion() {
     // A hovered project also makes him lean toward it, even with his mouth full.
     const leaning = !still && cardGaze && (pose === 'idle' || pose === 'work' || pose === 'eat');
     const lean = leaning && gaze !== null ? gazeSide[gaze] * 4 : 0;
+    // While he attends to the cursor or a project, he also turns toward it in depth.
+    const turn = !still && gaze !== null && (pose === 'idle' || (pose === 'work' && cardGaze)) ? gazeTurn[gaze] : null;
+    // A contact shadow only when he sits still (not while tumbling, climbing or running).
+    const grounded = !hurrying && movingPose === null && !rolling && pose !== 'travel-roll' && pose !== 'edge';
     const leanLift = leaning && gaze !== null && gaze >= 5 ? -placement.size * .03 : 0;
     const nose = pose === 'sleep' && !still ? napNoses[currentFrame] : null;
     const noseSide = currentFrame >= 11 ? 1 : -1;
@@ -1467,6 +1478,7 @@ export default function PipCompanion() {
                         scaleX: [1, 1, .55, .3], scaleY: [1, .22, .16, .1], opacity: [1, 1, 1, 0] }}
                     transition={{ duration: laptopStowDuration / 1000, times: [0, .35, .75, 1], ease: 'easeInOut' }} />
             )}
+            <span aria-hidden="true" data-pip-ground className={`pip-ground${grounded ? '' : ' pip-ground-off'}`} />
             {/* Transparent sprite frames; the button carries the accessible name. */}
             <motion.div
                 className="relative z-10 h-full w-full"
@@ -1474,12 +1486,12 @@ export default function PipCompanion() {
                 animate={{ x: offset }}
                 transition={{ duration: still ? 0 : pose === 'roll' ? .7 : .85, ease: travelEase }}
             >
-            <motion.div className="relative z-10 h-full w-full" style={{ transformOrigin: '50% 92%' }}
-                animate={{ rotate: lean, x: lean * placement.size * .004, y: leanLift }}
+            <motion.div className="relative z-10 h-full w-full" style={{ transformOrigin: '50% 92%', transformPerspective: 480 }}
+                animate={{ rotate: lean, x: lean * placement.size * .004, y: leanLift, rotateY: turn?.y ?? 0, rotateX: turn?.x ?? 0 }}
                 transition={{ type: 'spring', stiffness: 170, damping: 23 }}>
             <motion.div
-                className="relative z-10 h-full w-full"
-                style={{ transformOrigin: '50% 92%', filter: 'saturate(.88) sepia(.05) drop-shadow(0 3px 4px rgba(52, 37, 31, .16))' }}
+                className="pip-body relative z-10 h-full w-full"
+                style={{ transformOrigin: '50% 92%' }}
                 animate={bodyMotion}
                 transition={{ duration: still ? 0 : pose === 'hurry' ? hurryDuration / 1000 : walking ? .36 : 4.8,
                     repeat: still || pose === 'hurry' ? 0 : Infinity, ease: 'easeInOut' }}

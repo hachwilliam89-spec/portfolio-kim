@@ -1,6 +1,6 @@
 'use client';
 
-import { Fragment, useEffect, useRef, useState, type MouseEvent } from 'react';
+import { Fragment, useEffect, useRef, useState, type MouseEvent, type PointerEvent } from 'react';
 import Image from 'next/image';
 import { projects, currentProjects, projectPath } from '@/lib/projects';
 import { motion } from 'framer-motion';
@@ -21,6 +21,7 @@ import type { Project } from '@/lib/types';
 import { useLanguage, fr, en } from '@/lib/i18n';
 import BatmanSpeechBubble from './BatmanSpeechBubble';
 import './batman-visitor.css';
+import './tilt-card.css';
 
 type TechIconMap = Record<string, IconType | null>;
 
@@ -86,6 +87,49 @@ const FILTERS = [
     { label: 'Docker', value: 'Docker' },
 ];
 
+/** Inclinaison maximale d'une carte (degrés) : moins en hauteur, les cartes sont hautes. */
+const TILT_X = 3;
+const TILT_Y = 6;
+/** Après ce délai sans mouvement, la carte se remet à plat pour qu'on lise un texte net. */
+const SETTLE_DELAY = 650;
+const TILT_VARIABLES = ['--tilt-rx', '--tilt-ry', '--tilt-gx', '--tilt-gy', '--tilt-sx', '--tilt-sy'];
+const settleTimers = new WeakMap<HTMLElement, ReturnType<typeof setTimeout>>();
+
+function setTilt(card: HTMLElement, x: number, y: number, strength: number) {
+    card.style.setProperty('--tilt-rx', `${((y - .5) * 2 * TILT_X * strength).toFixed(2)}deg`);
+    card.style.setProperty('--tilt-ry', `${((.5 - x) * 2 * TILT_Y * strength).toFixed(2)}deg`);
+    card.style.setProperty('--tilt-sx', `${((.5 - x) * 28 * strength).toFixed(1)}px`);
+    card.style.setProperty('--tilt-sy', `${((.5 - y) * 20 * strength).toFixed(1)}px`);
+}
+
+/**
+ * La carte se tourne vers le curseur : le coin survolé vient vers l'avant, le reflet le suit
+ * et l'ombre glisse à l'opposé ; quand le curseur s'arrête, elle se remet à plat (toujours soulevée).
+ * Variables CSS seulement (tilt-card.css), souris uniquement.
+ */
+function onTiltMove(event: PointerEvent<HTMLElement>) {
+    if (event.pointerType !== 'mouse') return;
+    const card = event.currentTarget;
+    const box = card.getBoundingClientRect();
+    const x = Math.min(Math.max((event.clientX - box.left) / box.width, 0), 1);
+    const y = Math.min(Math.max((event.clientY - box.top) / box.height, 0), 1);
+    card.dataset.tilt = 'live';
+    setTilt(card, x, y, 1);
+    card.style.setProperty('--tilt-gx', `${(x * 100).toFixed(1)}%`);
+    card.style.setProperty('--tilt-gy', `${(y * 100).toFixed(1)}%`);
+    clearTimeout(settleTimers.get(card));
+    settleTimers.set(card, setTimeout(() => {
+        card.dataset.tilt = 'settled';
+        setTilt(card, x, y, 0);
+    }, SETTLE_DELAY));
+}
+
+function onTiltLeave(event: PointerEvent<HTMLElement>) {
+    const card = event.currentTarget;
+    clearTimeout(settleTimers.get(card));
+    delete card.dataset.tilt;
+    TILT_VARIABLES.forEach(name => card.style.removeProperty(name));
+}
 
 export default function Projects() {
     const { lang } = useLanguage();
@@ -178,119 +222,127 @@ export default function Projects() {
                         <motion.article
                             key={project.id}
                             data-pip-project
+                            data-project-card={project.id}
                             onMouseEnter={event => showBatmanOnJava(project, event.timeStamp)}
                             onMouseLeave={cancelBatmanHover}
                             onFocusCapture={event => showBatmanOnJava(project, event.timeStamp)}
                             onBlurCapture={event => {
                                 if (!event.currentTarget.contains(event.relatedTarget)) cancelBatmanHover();
                             }}
-                            initial={{ opacity: 0, y: 30 }}
-                            whileInView={{ opacity: 1, y: 0 }}
+                            onPointerMove={onTiltMove}
+                            onPointerLeave={onTiltLeave}
+                            // Les cartes se posent sur la table : elles basculent depuis l'arrière en apparaissant.
+                            initial={{ opacity: 0, y: 36, rotateX: 14 }}
+                            whileInView={{ opacity: 1, y: 0, rotateX: 0 }}
                             viewport={{ once: true }}
-                            transition={{ duration: 0.5, delay: index * 0.1 }}
-                            className="bg-white dark:bg-washi-dark border-2 border-gold/40 rounded-lg overflow-hidden hover:border-vermillon hover:shadow-2xl hover:shadow-vermillon/20 transition-all duration-300 group flex flex-col"
+                            transition={{ duration: 0.65, delay: index * 0.1, ease: [0.2, 0.8, 0.2, 1] }}
+                            style={{ transformPerspective: 900, originY: 1 }}
+                            className="tilt-card group row-span-6 grid grid-rows-subgrid gap-y-0"
                         >
-                            <a
-                                href={projectPath(project)}
-                                onClick={event => openProject(event, project)}
-                                aria-label={`${t.projects.details} : ${project.title}`}
-                                className="relative block h-48 w-full overflow-hidden shrink-0 focus-visible:outline-2 focus-visible:outline-vermillon focus-visible:outline-offset-[-4px]"
-                            >
-                                <ProjectCover project={project} />
-                                {batmanCameo?.projectId === project.id && !selectedProject && (
-                                    <span data-batman-project className="batman-project-cameo pointer-events-none absolute inset-0 z-10 block" aria-hidden="true">
-                                        <BatmanSpeechBubble text={javaLines[batmanCameo.line]}
-                                            className="absolute bottom-[66px] right-1 z-10" />
-                                        <Image src={`/pip/batman-v2/laptop/0${batmanLaptopFrame}.webp`} unoptimized alt=""
-                                            width={384} height={384}
-                                            className="batman-sprite absolute bottom-[-4px] right-3 h-[96px] w-[96px] object-contain drop-shadow-md"
-                                            data-batman-pose="laptop" data-batman-frame={batmanLaptopFrame} />
-                                    </span>
-                                )}
-                            </a>
-
-                            <div className="p-6 flex flex-col flex-1">
-                                {project.status === 'development' && (
-                                    <span className="self-start mb-3 rounded-full border border-gold/40 bg-gold/10 px-3 py-1 text-xs font-semibold text-ink">
-                                        {t.projects.inDevelopment}
-                                    </span>
-                                )}
-                                <h4 className="font-display text-2xl font-bold mb-3 text-ink group-hover:text-vermillon dark:group-hover:text-[#e98c70] transition-colors duration-300">
-                                    {project.title}
-                                </h4>
-                                <p className="text-ink text-sm mb-5 leading-relaxed font-medium">
-                                    {lang === 'en' && project.shortDescriptionEn ? project.shortDescriptionEn : project.shortDescription}
-                                </p>
-                                <div className="flex flex-wrap gap-2 mb-5">
-                                    {project.tech.slice(0, visibleTech).map((tech) => {
-                                        const Icon = techIcons[tech];
-                                        return (
-                                            <span
-                                                key={tech}
-                                                className="text-xs bg-gold/15 text-ink border border-gold/30 px-3 py-1.5 rounded-full font-medium flex items-center gap-1.5"
-                                            >
-                                                {Icon && <Icon className="text-sm" aria-hidden="true" />}
-                                                {tech}
-                                            </span>
-                                        );
-                                    })}
-                                    {project.tech.length > visibleTech && (
-                                        <span className="text-xs bg-gold/30 text-ink px-3 py-1.5 rounded-full font-semibold">
-                                            +{project.tech.length - visibleTech}
+                            {/* Le cadre visible tourne en 3D ; l'article garde l'apparition au défilement (framer-motion).
+                                Sous-grilles : image, badge, titre, texte, technos et liens s'alignent d'une carte à l'autre. */}
+                            <div className="tilt-card-inner relative row-span-6 grid grid-rows-subgrid gap-y-0 rounded-lg border-2 border-gold/40 bg-white dark:bg-washi-dark group-hover:border-vermillon">
+                                <a
+                                    href={projectPath(project)}
+                                    onClick={event => openProject(event, project)}
+                                    aria-label={`${t.projects.details} : ${project.title}`}
+                                    className="relative block h-48 w-full overflow-hidden rounded-t-[6px] focus-visible:outline-2 focus-visible:outline-vermillon focus-visible:outline-offset-[-4px]"
+                                >
+                                    <ProjectCover project={project} />
+                                    {batmanCameo?.projectId === project.id && !selectedProject && (
+                                        <span data-batman-project className="batman-project-cameo pointer-events-none absolute inset-0 z-10 block" aria-hidden="true">
+                                            <BatmanSpeechBubble text={javaLines[batmanCameo.line]}
+                                                className="absolute bottom-[66px] right-1 z-10" />
+                                            <Image src={`/pip/batman-v2/laptop/0${batmanLaptopFrame}.webp`} unoptimized alt=""
+                                                width={384} height={384}
+                                                className="batman-sprite absolute bottom-[-4px] right-3 h-[96px] w-[96px] object-contain drop-shadow-md"
+                                                data-batman-pose="laptop" data-batman-frame={batmanLaptopFrame} />
                                         </span>
                                     )}
-                                </div>
-                                {/* Pied de carte : « Découvrir » toujours en bas, le lien site éventuel juste au-dessus */}
-                                <div className="mt-auto flex flex-col items-start gap-4">
-                                    {(project.links?.demo || project.links?.github || project.links?.apk) && (
-                                    <div className="flex flex-wrap gap-2">
-                                    {project.links?.demo && (
-                                        <a
-                                            href={project.links.demo}
-                                            target="_blank"
-                                            rel="noopener noreferrer"
-                                            className="inline-flex items-center gap-2 px-4 py-2 bg-vermillon text-white text-xs font-semibold rounded-full hover:bg-vermillon-dark hover:shadow-lg hover:shadow-vermillon/30 hover:-translate-y-0.5 transition-all duration-300"
-                                            onClick={(e) => e.stopPropagation()}
-                                        >
-                                            {project.demoRequiresAccount ? t.projects.demoOnAccount : t.projects.visitSite}
-                                        </a>
-                                    )}
-                                    {project.links?.github && (
-                                        <a
-                                            href={project.links.github}
-                                            target="_blank"
-                                            rel="noopener noreferrer"
-                                            className="inline-flex items-center gap-2 px-4 py-2 border border-vermillon text-vermillon dark:border-[#e98c70] dark:text-[#e98c70] text-xs font-semibold rounded-full hover:bg-vermillon/10 transition-colors duration-300"
-                                            onClick={(e) => e.stopPropagation()}
-                                        >
-                                            {t.projects.viewCode}
-                                        </a>
-                                    )}
-                                    {project.links?.apk && (
-                                        <a
-                                            href={project.links.apk}
-                                            download
-                                            className="inline-flex items-center gap-2 px-4 py-2 bg-vermillon text-white text-xs font-semibold rounded-full hover:bg-vermillon-dark hover:shadow-lg hover:shadow-vermillon/30 hover:-translate-y-0.5 transition-all duration-300"
-                                            onClick={(e) => e.stopPropagation()}
-                                        >
-                                            {t.projects.downloadApk}
-                                        </a>
-                                    )}
-                                    {project.accessNote && <p className="basis-full text-xs text-ink/75">{lang === 'en' ? project.accessNoteEn ?? project.accessNote : project.accessNote}</p>}
-                                    </div>
-                                    )}
-                                    <a
-                                        href={projectPath(project)}
-                                        onClick={event => openProject(event, project)}
-                                        className="text-sm font-semibold text-vermillon dark:text-[#e98c70] underline underline-offset-4 hover:text-vermillon-dark dark:hover:text-[#f3b39f]"
-                                        aria-label={`${t.projects.details} : ${project.title}`}
-                                    >
-                                        {t.projects.details}
-                                    </a>
-                                </div>
-                            </div>
+                                </a>
 
-                            <div className="h-1 bg-gradient-to-r from-vermillon to-gold scale-x-0 group-hover:scale-x-100 transition-transform duration-300 origin-left shrink-0" aria-hidden="true" />
+                                <div className="tilt-card-body row-span-5 grid grid-rows-subgrid gap-y-0 px-6 pt-6 pb-6">
+                                    {project.status === 'development' && (
+                                        <span className="tilt-pop tilt-pop-badge row-start-1 self-start justify-self-start mb-3 rounded-full border border-gold/40 bg-gold/10 px-3 py-1 text-xs font-semibold text-ink">
+                                            {t.projects.inDevelopment}
+                                        </span>
+                                    )}
+                                    <h4 className="tilt-pop tilt-pop-title row-start-2 font-display text-2xl font-bold mb-3 text-ink group-hover:text-vermillon dark:group-hover:text-[#e98c70]">
+                                        {project.title}
+                                    </h4>
+                                    <p className="row-start-3 text-ink text-sm mb-5 leading-relaxed font-medium">
+                                        {lang === 'en' && project.shortDescriptionEn ? project.shortDescriptionEn : project.shortDescription}
+                                    </p>
+                                    <div className="tilt-pop tilt-pop-tags row-start-4 self-start flex flex-wrap gap-2 mb-5">
+                                        {project.tech.slice(0, visibleTech).map((tech) => {
+                                            const Icon = techIcons[tech];
+                                            return (
+                                                <span
+                                                    key={tech}
+                                                    className="text-xs bg-gold/15 text-ink border border-gold/30 px-3 py-1.5 rounded-full font-medium flex items-center gap-1.5"
+                                                >
+                                                    {Icon && <Icon className="text-sm" aria-hidden="true" />}
+                                                    {tech}
+                                                </span>
+                                            );
+                                        })}
+                                        {project.tech.length > visibleTech && (
+                                            <span className="text-xs bg-gold/30 text-ink px-3 py-1.5 rounded-full font-semibold">
+                                                +{project.tech.length - visibleTech}
+                                            </span>
+                                        )}
+                                    </div>
+                                    {/* Pied de carte : liens en haut de la rangée, « Découvrir » toujours en bas, aligné d'une carte à l'autre */}
+                                    <div className="tilt-pop tilt-pop-actions row-start-5 flex flex-col items-start gap-4">
+                                        {(project.links?.demo || project.links?.github || project.links?.apk) && (
+                                        <div className="flex flex-wrap gap-2">
+                                        {project.links?.demo && (
+                                            <a
+                                                href={project.links.demo}
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                                className="inline-flex items-center gap-2 px-4 py-2 bg-vermillon text-white text-xs font-semibold rounded-full hover:bg-vermillon-dark hover:shadow-lg hover:shadow-vermillon/30 hover:-translate-y-0.5 transition-all duration-300"
+                                                onClick={(e) => e.stopPropagation()}
+                                            >
+                                                {project.demoRequiresAccount ? t.projects.demoOnAccount : t.projects.visitSite}
+                                            </a>
+                                        )}
+                                        {project.links?.github && (
+                                            <a
+                                                href={project.links.github}
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                                className="inline-flex items-center gap-2 px-4 py-2 border border-vermillon text-vermillon dark:border-[#e98c70] dark:text-[#e98c70] text-xs font-semibold rounded-full hover:bg-vermillon/10 transition-colors duration-300"
+                                                onClick={(e) => e.stopPropagation()}
+                                            >
+                                                {t.projects.viewCode}
+                                            </a>
+                                        )}
+                                        {project.links?.apk && (
+                                            <a
+                                                href={project.links.apk}
+                                                download
+                                                className="inline-flex items-center gap-2 px-4 py-2 bg-vermillon text-white text-xs font-semibold rounded-full hover:bg-vermillon-dark hover:shadow-lg hover:shadow-vermillon/30 hover:-translate-y-0.5 transition-all duration-300"
+                                                onClick={(e) => e.stopPropagation()}
+                                            >
+                                                {t.projects.downloadApk}
+                                            </a>
+                                        )}
+                                        {project.accessNote && <p className="basis-full text-xs text-ink/75">{lang === 'en' ? project.accessNoteEn ?? project.accessNote : project.accessNote}</p>}
+                                        </div>
+                                        )}
+                                        <a
+                                            href={projectPath(project)}
+                                            onClick={event => openProject(event, project)}
+                                            className="mt-auto text-sm font-semibold text-vermillon dark:text-[#e98c70] underline underline-offset-4 hover:text-vermillon-dark dark:hover:text-[#f3b39f]"
+                                            aria-label={`${t.projects.details} : ${project.title}`}
+                                        >
+                                            {t.projects.details}
+                                        </a>
+                                    </div>
+                                </div>
+                                <span className="tilt-glare" aria-hidden="true" />
+                            </div>
                         </motion.article>
                         );
                     })}
