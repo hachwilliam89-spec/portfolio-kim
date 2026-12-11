@@ -66,9 +66,8 @@ const frames: Record<Pose, number[]> = {
     hurry: [0],
     // Paw half up, then high to say hello, two waggles, then back down instead of snapping to rest.
     wave: [0, 4, 5, 4, 5, 5, 4, 5, 4, 0],
-    // Climbing the page edge, laptop strapped on his back: tongue out with the effort,
-    // a glance up at the top (kim-escalade-miroir; the body bobs with each pull).
-    edge: [2, 2, 9, 9, 10, 10, 9, 9, 2, 2, 4, 4],
+    // Grip, reach above the other paw, then pull up and take a new grip.
+    edge: [4, 12, 8, 2, 9, 10],
     'run-left': [0, 1, 2, 3, 4, 5],
     'run-right': [0, 1, 2, 3, 4, 5],
     // A look over each shoulder (kim-etire).
@@ -85,10 +84,10 @@ const frames: Record<Pose, number[]> = {
     stretch: [...hold(0, 6), ...hold(1, 16), ...hold(0, 7)],
     // Wide-eyed wonder at the moon (kim-bonus).
     'moon-look': hold(1, 8),
-    // A fit of laughter, happy tears, then he catches his breath (kim-expr3).
-    laugh: [...hold(3, 4), ...hold(4, 3), ...hold(3, 3), ...hold(4, 4), ...hold(5, 6)],
-    // Hides behind his laptop, then peeks over the screen (kim-expr3).
-    hide: [...hold(1, 6), ...hold(2, 6), ...hold(1, 4)],
+    // Laugh, catch his breath, then laugh again, with happy tears.
+    laugh: [3, 3, 4, 4, 7, 7, 3, 3, 4, 4, 7, 7, 5, 5, 5, 5],
+    // Ducks below the lid, then peeks to the side before sitting up.
+    hide: [...hold(1, 3), ...hold(6, 6), ...hold(1, 2), ...hold(2, 4), ...hold(1, 2)],
     // Fur on end, wide eyes, paws up: the tiger just roared (kim-expr3).
     scared: hold(0, 3),
     // Closes the laptop and sets it down beside him, then picks it back up and opens it (kim-ordi).
@@ -111,7 +110,7 @@ const frames: Record<Pose, number[]> = {
     digest: [...hold(4, 6), ...hold(5, 4), ...hold(4, 6), ...hold(5, 3), ...hold(4, 3)],
 };
 const frameDelays: Partial<Record<Pose, number>> = {
-    'run-left': 90, 'run-right': 90, edge: 150, stow: 110, unstow: 110, laugh: 120, idle: 85, wave: 130, sleep: 520, look: 280, 'moon-look': 280,
+    'run-left': 90, 'run-right': 90, stow: 110, unstow: 110, laugh: 120, idle: 85, wave: 130, sleep: 520, look: 280, 'moon-look': 280,
     work: 180, 'work-tired': 200, groom: 220, wake: 90, yawn: 90, stretch: 100, doze: 90, roll: 54,
     dizzy: 90, 'roll-dizzy': 90, digest: 140, think: 200, rise: 110,
 };
@@ -198,6 +197,10 @@ const bubbleTexts: Record<BubbleMessage, { fr: string; en: string }> = {
     'welcome-back': { fr: 'Re-bonjour !', en: 'Welcome back!' },
 };
 const bubbleDurations: Record<BubbleMessage, number> = { hello: 2300, sent: 3200, 'welcome-back': 2600 };
+const reactionSounds = {
+    laugh: { fr: 'Hi hi !', en: 'Hee hee!' },
+    scared: { fr: 'Aah !', en: 'Eek!' },
+} as const;
 // The same browser is greeted again after half a day. Only this timestamp is
 // kept, in the visitor's own browser; nothing is sent anywhere.
 const lastVisitKey = 'pip-last-visit';
@@ -467,6 +470,25 @@ export default function PipCompanion() {
         let scrollSpeed = 0;
         let lastDownScroll = 0;
         let cancelRouteAnimation: (() => void) | undefined;
+        // A paw changes grip after travelling part of a body length. The
+        // minimum hold keeps each grip readable when the page scrolls fast.
+        const beginGripCycle = (size: number, descending = false) => {
+            const count = frames.edge.length;
+            let index = 0;
+            let distance = 0;
+            let lastGripTime: number | undefined;
+            setFrame({ pose: 'edge', index });
+            return (travelled: number, time: number) => {
+                if (reducedMotion) return;
+                lastGripTime ??= time;
+                distance += travelled;
+                if (distance < size * .2 || time - lastGripTime < 85) return;
+                distance = 0;
+                lastGripTime = time;
+                index = (index + (descending ? count - 1 : 1)) % count;
+                setFrame({ pose: 'edge', index });
+            };
+        };
         // A single clock drives both the sprite and its position. Each turn
         // covers roughly two body widths, with time to crouch and settle.
         // Scrolling changes the tempo, but never leaves him frozen mid-route.
@@ -606,6 +628,7 @@ export default function PipCompanion() {
         const climbHome = (route: number): Promise<Spot | null> => {
             const edge = edgeSpot();
             const start = currentSpot();
+            const updateGrip = beginGripCycle(edge.size);
             return new Promise(resolve => {
                 let animationFrame = 0;
                 let previousTime: number | undefined;
@@ -633,7 +656,9 @@ export default function PipCompanion() {
                     speed = Math.min(190 * pace, speed + 650 * pace * dt, Math.sqrt(1300 * pace * distance));
                     const fraction = Math.min(speed * dt / distance, 1);
                     x += (edge.x - x) * fraction;
-                    y += (targetY - y) * fraction;
+                    const rise = (targetY - y) * fraction;
+                    y += rise;
+                    updateGrip(Math.abs(rise), time);
                     controls.set({ x, y, width: edge.size, height: edge.size * spriteRatio });
                     animationFrame = requestAnimationFrame(tick);
                 };
@@ -646,6 +671,7 @@ export default function PipCompanion() {
         const descendToCorner = (target: Spot, route: number): Promise<boolean> => {
             const start = currentSpot();
             if (reducedMotion) { place(target); return Promise.resolve(route === routeRef.current); }
+            const updateGrip = beginGripCycle(target.size, target.y > start.y);
             return new Promise(resolve => {
                 let animationFrame = 0;
                 let previousTime: number | undefined;
@@ -666,7 +692,9 @@ export default function PipCompanion() {
                     const momentum = scrollSpeed * Math.exp(-Math.max(0, time - lastDownScroll) / 500);
                     const wanted = (290 + clamp(momentum / 1600, 0, 1) * 130) * pace;
                     speed = Math.min(wanted, speed + 1100 * pace * dt, Math.sqrt(1800 * pace * Math.abs(remaining)));
-                    y += Math.sign(remaining) * Math.min(Math.abs(remaining), speed * dt);
+                    const travelled = Math.min(Math.abs(remaining), speed * dt);
+                    y += Math.sign(remaining) * travelled;
+                    updateGrip(travelled, time);
                     controls.set({ x: target.x, y });
                     animationFrame = requestAnimationFrame(tick);
                 };
@@ -765,7 +793,7 @@ export default function PipCompanion() {
             let previousTime: number | undefined;
             let speed = 0;
             let y = window.scrollY;
-            let climbed = 0;
+            const updateGrip = beginGripCycle(perch.size);
             const stop = () => finish(false);
             const finish = (completed: boolean) => {
                 cancelAnimationFrame(animationFrame);
@@ -786,11 +814,10 @@ export default function PipCompanion() {
                 const dt = Math.min((time - (previousTime ?? time)) / 1000, .1);
                 previousTime = time;
                 speed = Math.min(2600 * pace, speed + 2600 * pace * dt, Math.sqrt(2 * 2200 * pace * Math.max(y, 0)) + 40);
-                y = Math.max(0, y - speed * dt);
-                climbed += speed * dt;
+                const travelled = Math.min(y, speed * dt);
+                y -= travelled;
+                updateGrip(travelled, time);
                 window.scrollTo({ top: y, behavior: 'instant' });
-                // Il grimpe : petites secousses à chaque prise, la page défile sous lui.
-                controls.set({ x: perch.x, y: perch.y + Math.sin(climbed / (26 * u)) * 3 * u });
                 if (y <= 0) { finish(true); return; }
                 animationFrame = requestAnimationFrame(tick);
             };
@@ -1521,7 +1548,7 @@ export default function PipCompanion() {
     }, [dayWorkAllowed]);
 
     useEffect(() => {
-        if (reducedMotion || !visible || pose === 'travel-roll') return;
+        if (reducedMotion || !visible || pose === 'travel-roll' || pose === 'edge') return;
         const delay = delayFor(pose);
         const interval = window.setInterval(() => setFrame(previous => ({
             pose, index: previous.pose === pose ? (previous.index + 1) % frames[pose].length : 0,
@@ -1679,7 +1706,8 @@ export default function PipCompanion() {
         : pose === 'hurry' ? { y: [0, -placement.size * .055, 0],
             rotate: [0, facingLeftEdge ? 2 : -2, 0], scaleX: [1, .96, 1], scaleY: [1, 1.045, 1] }
         : walking ? { y: [0, -1.2, 0], rotate: [0, .7, 0], scaleX: 1, scaleY: 1 }
-        : pose === 'edge' ? { y: [0, -placement.size * .035, 0], rotate: [0, -1.5, 0], scaleX: 1, scaleY: [1, 1.03, 1] }
+        : pose === 'edge' ? { y: currentFrame === 12 || currentFrame === 10 ? -placement.size * .025 : 0,
+            rotate: 0, scaleX: 1, scaleY: 1 }
                 : { y: 0, rotate: 0, scaleX: 1, scaleY: pose === 'idle' ? [1, 1.014, 1] : 1 };
     const rolling = pose === 'roll' || pose === 'roll-dizzy';
     // He glances up from his laptop at a hovered project, otherwise only between idle moves.
@@ -1693,7 +1721,9 @@ export default function PipCompanion() {
     // A contact shadow only when he sits still (not while tumbling, climbing or running).
     const grounded = !hurrying && movingPose === null && !rolling && pose !== 'travel-roll' && pose !== 'edge';
     const leanLift = leaning && gaze !== null && gaze >= 5 ? -placement.size * .03 : 0;
-    const typing = pose === 'work' || pose === 'work-tired' || pose === 'think';
+    const laptopOpen = pose === 'work' || pose === 'work-tired' || pose === 'think';
+    const lookingAtScreen = laptopOpen && pose !== 'think' && !gazing;
+    const reaction = !still && (pose === 'laugh' || pose === 'scared') ? reactionSounds[pose][lang] : null;
     const bubbleLines = bubble ? bubbleTexts[bubble.message][lang === 'fr' ? 'fr' : 'en'].split('\n') : [];
     const longestLine = Math.max(1, ...bubbleLines.map(line => line.length));
     const baseBubbleWidth = clamp(width * .09, 108, 128);
@@ -1760,6 +1790,16 @@ export default function PipCompanion() {
             initial={false}
             animate={controls}
         >
+            {reaction && !bubble && (
+                <motion.span key={pose} aria-hidden="true" data-pip-reaction
+                    className={`pointer-events-none absolute -top-3 z-40 whitespace-nowrap font-script text-sm font-semibold italic leading-none text-vermillon dark:text-[#e8b096] ${facingLeftEdge ? 'left-1/2' : 'right-1/2'}`}
+                    style={{ textShadow: '0 1px 5px var(--color-washi)' }}
+                    initial={{ opacity: 0, y: 3 }}
+                    animate={{ opacity: [0, 1, 1, 0], y: [3, -1, -3, -7] }}
+                    transition={{ duration: pose === 'laugh' ? .95 : .42, times: [0, .18, .64, 1], ease: 'easeOut' }}>
+                    {reaction}
+                </motion.span>
+            )}
             {bubble && (
                 // An ink-drawn manga balloon; only the tail moves toward the viewport edge.
                 <span aria-hidden="true" data-pip-speech
@@ -1879,40 +1919,47 @@ export default function PipCompanion() {
                 className="pip-body relative z-10 h-full w-full"
                 style={{ transformOrigin: '50% 92%' }}
                 animate={bodyMotion}
-                transition={{ duration: still ? 0 : pose === 'hurry' ? hurryDuration / 1000 : walking ? .36 : pose === 'edge' ? .3 : 4.8,
-                    repeat: still || pose === 'hurry' ? 0 : Infinity, ease: 'easeInOut' }}
+                transition={{ duration: still ? 0 : pose === 'hurry' ? hurryDuration / 1000 : walking ? .36 : pose === 'edge' ? .09 : 4.8,
+                    repeat: still || pose === 'hurry' || pose === 'edge' ? 0 : Infinity, ease: 'easeInOut' }}
             >
                 {/* Frames are already decoded; keep their URLs stable for sprite playback. */}
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={pose === 'hurry' ? gazeFile(hurryLook ?? (facingLeftEdge ? 4 : 0))
                     : gazing ? gazeFile(gaze) : spriteSource(pose, currentFrame)} alt=""
                     draggable={false} className="block h-full w-full object-contain" />
-                {typing && (
-                    <svg data-pip-glasses aria-hidden="true" viewBox="0 0 192 208" className="pointer-events-none absolute inset-0 h-full w-full">
+                {laptopOpen && (
+                    <svg data-pip-screen aria-hidden="true" viewBox="0 0 192 208" className="pointer-events-none absolute inset-0 h-full w-full">
                         <defs>
-                            <radialGradient id={screenGlowId} cx="50%" cy="100%" r="85%">
-                                <stop offset="0" stopColor="#86d8ff" stopOpacity=".32" />
-                                <stop offset="1" stopColor="#86d8ff" stopOpacity="0" />
+                            <radialGradient id={screenGlowId} cx="50%" cy="72%" r="66%">
+                                <stop offset="0" stopColor="#a5dfff" stopOpacity=".65" />
+                                <stop offset=".45" stopColor="#81caff" stopOpacity=".23" />
+                                <stop offset="1" stopColor="#81caff" stopOpacity="0" />
                             </radialGradient>
                         </defs>
-                        <g transform={gazing ? 'translate(-2 -11)' : glassesTransform(currentFrame)}>
-                        <ellipse cx="95.5" cy="102" rx="52" ry="28" fill={`url(#${screenGlowId})`} />
-                        <g fill="#dae9ed" fillOpacity=".12" stroke="#756354" strokeWidth="3.2" strokeLinejoin="round">
-                            <rect x="46" y="75" width="39" height="25" rx="4" />
-                            <rect x="106" y="75" width="39" height="25" rx="4" />
-                            <path d="M85 84Q95 79 106 84M39 80L46 82M145 82L152 80" fill="none" />
+                        {/* The light comes from the screen, even when Pip looks up. */}
+                        <g className="pip-screen-light">
+                            <ellipse cx="91" cy="117" rx="58" ry="46" fill={`url(#${screenGlowId})`} />
+                            <path d="M43 136Q93 132 131 138" stroke="#bceaff" strokeWidth="2.4" strokeOpacity=".75" strokeLinecap="round" fill="none" />
                         </g>
-                        <motion.g initial={false} animate={{ opacity: still ? .5 : [.4, .65, .48, .4] }}
-                            transition={{ duration: 4.4, repeat: still ? 0 : Infinity, ease: 'easeInOut' }}>
-                            <g fill="#8edcff">
-                                <rect x="49" y="78" width="33" height="19" rx="2" fillOpacity=".25" />
-                                <rect x="109" y="78" width="33" height="19" rx="2" fillOpacity=".25" />
-                                <path d="M50 94L65 79H72L54 97H50ZM110 94L125 79H132L114 97H110Z" fillOpacity=".65" />
+                        {lookingAtScreen && (
+                            <g data-pip-glasses transform={glassesTransform(currentFrame)}>
+                                <g fill="#dae9ed" fillOpacity=".12" stroke="#756354" strokeWidth="3.2" strokeLinejoin="round">
+                                    <rect x="46" y="75" width="39" height="25" rx="4" />
+                                    <rect x="106" y="75" width="39" height="25" rx="4" />
+                                    <path d="M85 84Q95 79 106 84M39 80L46 82M145 82L152 80" fill="none" />
+                                </g>
+                                <motion.g initial={false} animate={{ opacity: still ? .64 : [.56, .76, .64, .56] }}
+                                    transition={{ duration: 3.6, repeat: still ? 0 : Infinity, ease: 'easeInOut' }}>
+                                    <g fill="#8edcff">
+                                        <rect x="49" y="78" width="33" height="19" rx="2" fillOpacity=".25" />
+                                        <rect x="109" y="78" width="33" height="19" rx="2" fillOpacity=".25" />
+                                        <path d="M50 94L65 79H72L54 97H50ZM110 94L125 79H132L114 97H110Z" fillOpacity=".65" />
+                                    </g>
+                                    <path d="M62 90H77M62 94H72M122 90H137M122 94H132" stroke="#cbf3ff" strokeWidth="1.5" strokeLinecap="round" />
+                                </motion.g>
+                                <path d="M51 79H65M111 79H124" stroke="#fff" strokeOpacity=".5" strokeWidth="1.5" />
                             </g>
-                            <path d="M62 90H77M62 94H72M122 90H137M122 94H132" stroke="#cbf3ff" strokeWidth="1.5" strokeLinecap="round" />
-                        </motion.g>
-                        <path d="M51 79H65M111 79H124" stroke="#fff" strokeOpacity=".5" strokeWidth="1.5" />
-                        </g>
+                        )}
                     </svg>
                 )}
             </motion.div>

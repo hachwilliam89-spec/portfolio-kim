@@ -5,6 +5,9 @@
   filter: drop-shadow(1.3px -1.1px 0 rgb(232 205 151 / .45)) drop-shadow(0 0 7px rgb(216 191 137 / .14));
 }
 
+.pip-screen-light { opacity: .46; }
+.dark .pip-screen-light { opacity: .9; }
+
 /* Ombre de contact sous ses pattes, décalée à l'opposé de la lumière. */
 .pip-ground {
   position: absolute; left: 50%; bottom: 0; z-index: 0;
