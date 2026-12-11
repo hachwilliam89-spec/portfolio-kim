@@ -68,7 +68,7 @@ function roughen(points: Point[]): Point[] {
     for (let index = 1; index < points.length; index++) {
         const a = points[index - 1];
         const b = points[index];
-        split(a, b, Math.min(9, Math.hypot(b[0] - a[0], b[1] - a[1]) * 0.05), 4);
+        split(a, b, Math.min(9, Math.hypot(b[0] - a[0], b[1] - a[1]) * 0.05), 3);
     }
     return result;
 }

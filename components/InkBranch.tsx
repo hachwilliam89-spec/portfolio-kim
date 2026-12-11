@@ -1,10 +1,16 @@
+'use client';
+
+import { useSyncExternalStore } from 'react';
 import { dryStroke, polygon, seeded, type Point } from './ink-brush';
 
 /**
  * Branches peintes qui entrent par un bord de la page, comme dans les estampes : un pin au-dessus des projets
  * (sa branche descend vers la première carte et guide le regard), un rameau de prunier en fleurs dans un coin
- * du contact. Dessins fixes, calculés une fois ; ils restent derrière le contenu et ne bougent pas.
+ * du contact. Dessins fixes, calculés une fois dans le navigateur (pas dans le HTML, pour qu'il reste léger) ;
+ * ils restent derrière le contenu et ne bougent pas.
  */
+const subscribeNothing = () => () => {};
+const usePainted = () => useSyncExternalStore(subscribeNothing, () => true, () => false);
 
 type Random = ReturnType<typeof seeded>;
 const rad = (degrees: number) => degrees * Math.PI / 180;
@@ -105,6 +111,7 @@ const PLUM = {
 };
 
 export function PineBranch({ className }: { className?: string }) {
+    if (!usePainted()) return null;
     return (
         <svg viewBox="0 0 440 240" className={className} aria-hidden="true" focusable="false" fill="currentColor">
             <g className="ink-pine-needles-back" opacity=".22"><path d={PINE.back} /></g>
@@ -116,6 +123,7 @@ export function PineBranch({ className }: { className?: string }) {
 }
 
 export function PlumBranch({ className }: { className?: string }) {
+    if (!usePainted()) return null;
     return (
         <svg viewBox="0 0 380 280" className={className} aria-hidden="true" focusable="false" fill="currentColor">
             <path d={PLUM.dense} opacity=".8" />

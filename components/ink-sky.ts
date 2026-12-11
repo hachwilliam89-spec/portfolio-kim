@@ -40,7 +40,7 @@ const speck = (x: number, y: number, size: number) => {
     }));
 };
 const paperGrain: string[][] = [[], [], []];
-for (let index = 0; index < 2400 && paperGrain.flat().length < 760; index++) {
+for (let index = 0; index < 2400 && paperGrain.flat().length < 480; index++) {
     const angle = random() * 360;
     const radius = Math.sqrt(random()) * 72;
     const [x, y] = at(angle, radius);

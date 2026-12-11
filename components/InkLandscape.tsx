@@ -1,6 +1,6 @@
 'use client';
 
-import { Fragment, useEffect, useRef, type CSSProperties, type ReactNode, type RefObject } from 'react';
+import { Fragment, useEffect, useRef, useSyncExternalStore, type CSSProperties, type ReactNode, type RefObject } from 'react';
 import { BAMBOO, PIP_BAMBOO_REST, PIP_LEAF_START, type BambooPlane } from './ink-bamboo';
 import { useInkWind } from './ink-wind';
 import { RIDGE_ART } from './ink-ridges';
@@ -489,15 +489,27 @@ function useInkDepth(ref: RefObject<HTMLDivElement | null>) {
 }
 
 /** Dessin à l'encre statique ; seuls des calques et des plans entiers bougent (CSS). */
+const subscribeNothing = () => () => {};
+
+/**
+ * Le dessin (plusieurs centaines de Ko de tracés) n'est pas envoyé dans le HTML : il est calculé dans le
+ * navigateur, juste après le chargement, et apparaît en fondu pendant la mise au point des plans.
+ * Le HTML reste léger et le texte du hero s'affiche aussitôt.
+ */
 export default function InkLandscape() {
     const ref = useRef<HTMLDivElement>(null);
+    const painted = useSyncExternalStore(subscribeNothing, () => true, () => false);
     useInkDepth(ref);
-    useInkWind(ref);
+    useInkWind(ref, painted);
     return (
-        <div ref={ref} className="ink-landscape" aria-hidden="true">
-            <SkyLayer />
-            <MountainLayer />
-            <BambooLayer />
+        <div ref={ref} className="ink-landscape" aria-hidden="true" data-painted={painted ? '' : undefined}>
+            {painted && (
+                <>
+                    <SkyLayer />
+                    <MountainLayer />
+                    <BambooLayer />
+                </>
+            )}
             {/* Halo de lanterne qui suit le curseur la nuit, en écho aux lanternes des titres (CSS). */}
             <div className="ink-lantern" />
         </div>

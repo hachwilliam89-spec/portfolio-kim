@@ -25,13 +25,13 @@ const MAX_LEAVES = 9;
 
 const between = (low: number, high: number) => low + Math.random() * (high - low);
 
-export function useInkWind(ref: RefObject<HTMLDivElement | null>) {
+export function useInkWind(ref: RefObject<HTMLDivElement | null>, painted: boolean) {
     useEffect(() => {
         const landscape = ref.current;
         const hero = landscape?.closest<HTMLElement>('.ink-hero');
         const litter = landscape?.querySelector<SVGGElement>('[data-ink-litter]');
         const svg = litter?.ownerSVGElement;
-        if (!landscape || !hero || !litter || !svg) return;
+        if (!painted || !landscape || !hero || !litter || !svg) return;
         const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
         const timers = new Set<number>();
         const later = (run: () => void, delay: number) => {
@@ -173,5 +173,5 @@ export function useInkWind(ref: RefObject<HTMLDivElement | null>) {
             delete landscape.dataset.gust;
             litter.replaceChildren();
         };
-    }, [ref]);
+    }, [ref, painted]);
 }
