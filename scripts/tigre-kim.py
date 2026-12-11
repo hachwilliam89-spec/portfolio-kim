@@ -7,8 +7,9 @@ Chaque pose est recadrée dans un cadre identique, pattes posées sur la même l
 pour que le tigre ne saute pas d'une pose à l'autre. Une seconde bande (-fond) donne la silhouette pleine,
 peinte de la couleur du papier sous le trait, pour que les tiges de bambou ne se voient pas au travers.
 
-Ordre : 0 endormi, 1 couché tête levée, 2 dressé, 3 · 4 · 5 marche.
-Usage : python3 scripts/tigre-kim.py planche.png public/tiger/tigre.webp
+Ordre : 0 endormi, 1 couché tête levée, 2 dressé, 3 · 4 · 5 marche, 6 bond (pattes avant levées,
+pris dans la première planche de Kim, case du haut à droite).
+Usage : python3 scripts/tigre-kim.py planche2.png public/tiger/tigre.webp planche1.png
 """
 import sys
 
@@ -24,20 +25,27 @@ COLUMNS = (0, 840, 1680, 2496)
 ROWS = (60, 820, 1640)
 
 
-def main(src, out):
+def ink_of(src):
     grey = Image.open(src).convert('L')
-    alpha = grey.point(lambda v: 0 if v >= PAPER else 255 if v <= INK else int(255 * ((PAPER - v) / (PAPER - INK)) ** 1.3))
-    frames = []
-    for row in range(2):
-        for column in range(3):
-            cell = (COLUMNS[column], ROWS[row], COLUMNS[column + 1], ROWS[row + 1])
-            cut = alpha.crop(cell)
-            box = cut.point(lambda v: 255 if v > 160 else 0).getbbox()
-            cut = cut.crop(box)
-            cut = cut.resize((round(cut.width * SCALE), round(cut.height * SCALE)), Image.LANCZOS)
-            frame = Image.new('L', FRAME, 0)
-            frame.paste(cut, ((FRAME[0] - cut.width) // 2, GROUND - cut.height))
-            frames.append(frame)
+    return grey.point(lambda v: 0 if v >= PAPER else 255 if v <= INK else int(255 * ((PAPER - v) / (PAPER - INK)) ** 1.3))
+
+
+def pose(alpha, row, column):
+    cell = (COLUMNS[column], ROWS[row], COLUMNS[column + 1], ROWS[row + 1])
+    cut = alpha.crop(cell)
+    box = cut.point(lambda v: 255 if v > 160 else 0).getbbox()
+    cut = cut.crop(box)
+    cut = cut.resize((round(cut.width * SCALE), round(cut.height * SCALE)), Image.LANCZOS)
+    frame = Image.new('L', FRAME, 0)
+    frame.paste(cut, ((FRAME[0] - cut.width) // 2, GROUND - cut.height))
+    return frame
+
+
+def main(src, out, leap=None):
+    alpha = ink_of(src)
+    frames = [pose(alpha, row, column) for row in range(2) for column in range(3)]
+    if leap:
+        frames.append(pose(ink_of(leap), 0, 2))
     strip_alpha = Image.new('L', (FRAME[0] * len(frames), FRAME[1]), 0)
     for index, frame in enumerate(frames):
         strip_alpha.paste(frame, (index * FRAME[0], 0))
@@ -91,4 +99,4 @@ def attached(mask, core):
 
 
 if __name__ == '__main__':
-    main(*sys.argv[1:3])
+    main(*sys.argv[1:4])

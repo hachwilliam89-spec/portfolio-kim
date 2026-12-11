@@ -6,6 +6,7 @@ import { useInkWind } from './ink-wind';
 import { RIDGE_ART } from './ink-ridges';
 import { MOON, SUN } from './ink-sky';
 import { FAR_BIRD, SKY_BIRDS, type SkyBird } from './ink-birds';
+import { useSkyFlight } from './sky-flight';
 
 /**
  * Le paysage est découpé en trois calques ancrés aux coins de la section :
@@ -301,6 +302,15 @@ function InkBird({ bird, id, className }: { bird: SkyBird; id: string; className
     );
 }
 
+/** Un oiseau qui vole (sky-flight.ts) : son centre de repos sert de pivot. */
+function Flight({ bird, kind, seed, children }: { bird: SkyBird; kind: 'circle' | 'drift' | 'far'; seed: number; children: ReactNode }) {
+    return (
+        <g data-sky-flight={kind} data-seed={seed} data-cx={bird.x + bird.width / 2} data-cy={bird.y + bird.height / 2}>
+            {children}
+        </g>
+    );
+}
+
 /** Calque du ciel (ancré en haut à droite) : soleil / lune, éclats, oiseaux et étoiles de droite. */
 function SkyLayer() {
     return (
@@ -335,8 +345,12 @@ function SkyLayer() {
                 <g className="ink-birds" fill="currentColor">
                     {SKY_BIRDS.map((bird, index) => (
                         <Fragment key={bird.wide.src}>
-                            <InkBird bird={bird.wide} id={`ink-sky-bird-${index}`} className="ink-bird-wide" />
-                            <InkBird bird={bird.narrow} id={`ink-sky-bird-n${index}`} className="ink-bird-narrow" />
+                            <Flight bird={bird.wide} kind={index === 0 ? 'circle' : 'drift'} seed={index * 0.47}>
+                                <InkBird bird={bird.wide} id={`ink-sky-bird-${index}`} className="ink-bird-wide" />
+                            </Flight>
+                            <Flight bird={bird.narrow} kind={index === 0 ? 'circle' : 'drift'} seed={index * 0.47}>
+                                <InkBird bird={bird.narrow} id={`ink-sky-bird-n${index}`} className="ink-bird-narrow" />
+                            </Flight>
                         </Fragment>
                     ))}
                 </g>
@@ -400,7 +414,7 @@ function MountainLayer() {
                 </g>
                 {/* Un oiseau au loin, juste au-dessus de la crête de droite. */}
                 <Plane depth={DEPTH.midRidge}>
-                    <g className="ink-birds-far" fill="currentColor"><InkBird bird={FAR_BIRD} id="ink-far-bird" /></g>
+                    <g className="ink-birds-far" fill="currentColor"><Flight bird={FAR_BIRD} kind="far" seed={1.3}><InkBird bird={FAR_BIRD} id="ink-far-bird" /></Flight></g>
                 </Plane>
                 <Plane depth={DEPTH.ground}>
                     <path d="M713 841Q1000 805 1280 865M880 877Q1120 851 1435 885" stroke="currentColor" strokeOpacity=".13" strokeLinecap="round" />
@@ -556,6 +570,7 @@ export default function InkLandscape() {
     const painted = useSyncExternalStore(subscribeNothing, () => true, () => false);
     useInkDepth(ref);
     useInkWind(ref, painted);
+    useSkyFlight(ref, painted);
     return (
         <div ref={ref} className="ink-landscape" aria-hidden="true" data-painted={painted ? '' : undefined}>
             {painted && (

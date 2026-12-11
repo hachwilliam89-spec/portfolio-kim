@@ -89,7 +89,7 @@
 .ink-hero[data-switch="dark"] .ink-kira-moon .ink-kira-star { animation: ink-kira-star .9s ease-out 1.35s both; }
 /* Le vent balance le bosquet en bloc, autour du pied des tiges (le calque entier : rien n'est repeint). */
 .ink-bamboo { transform-origin: 17% 57%; animation: ink-sway 12s ease-in-out infinite alternate; }
-.ink-birds { animation: ink-flight 22s ease-in-out infinite alternate; }
+/* Les oiseaux du ciel volent par sky-flight.ts (cercles, dérive, battements). */
 /* Les oiseaux : composition large sur ordinateur, resserrée dans le petit ciel de la tablette. La nuit, un gris
    chaud et doux : la lune reste le point le plus lumineux du ciel. */
 .ink-bird-narrow { display: none; }

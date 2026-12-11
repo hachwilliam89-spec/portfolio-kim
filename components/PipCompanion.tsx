@@ -770,7 +770,8 @@ export default function PipCompanion() {
             window.addEventListener('keydown', stop);
             const tick = (time: number) => {
                 if (route !== routeRef.current) { finish(false); return; }
-                const dt = Math.min((time - (previousTime ?? time)) / 1000, .05);
+                // Pas plafonné à 0,1 s : même sur un écran lent, la montée garde sa durée.
+                const dt = Math.min((time - (previousTime ?? time)) / 1000, .1);
                 previousTime = time;
                 speed = Math.min(2600 * pace, speed + 2600 * pace * dt, Math.sqrt(2 * 2200 * pace * Math.max(y, 0)) + 40);
                 y = Math.max(0, y - speed * dt);

@@ -107,13 +107,14 @@ function paint(marks: Marks): { scene: Scene; den: Den; mist: Painted['mist']; g
     rise('mid', 246, 860, 12, 1.4, 2);
     // Devant : une grosse tige qui sort par le bord gauche, et une tige nette qui passe devant le tigre.
     rise('front', -18, 1300, 22, 2, 2);
-    rise('front', 238, 640, 15, -1.2, 2);
+    rise('front', 214, 640, 15, -1.2, 2);
 
     // La tanière : un rocher au lavis, contours au pinceau qui suivent la courbe, quelques rides de roche,
     // et une entrée sombre dont le tigre occupe le seuil.
     const denRandom = seeded(20261297);
-    const base: Point = [272, ground];
-    const k = 0.78;
+    // Assez loin de Pip, à droite, et un peu relevée pour ne pas toucher le bas de la page.
+    const base: Point = [350, ground - 26];
+    const k = 0.62;
     const shape: Point[] = ([
         [-156, 6], [-150, -58], [-134, -122], [-104, -176], [-58, -196], [-16, -170], [30, -158], [84, -132], [128, -88], [156, -38], [170, 6],
     ] as Point[]).map(([x, y]): Point => [base[0] + x * k, base[1] + y * k]);
@@ -169,9 +170,11 @@ function paint(marks: Marks): { scene: Scene; den: Den; mist: Painted['mist']; g
         ribbon(smooth(([[-132, -30], [-120, -100], [-90, -150], [-60, -168]] as Point[]).map(([x, y]): Point => [base[0] + x * k, base[1] + y * k]), 5), t => 0.5 + 2.4 * press(t), 0.8),
     ];
     const rock = rockStrokes.join('');
-    const mouth = (spread: number, rise: number) => `M${base[0] - spread * k} ${base[1] + 6}`
-        + `C${base[0] - spread * k} ${base[1] - rise * 0.8 * k} ${base[0] - spread * 0.5 * k} ${base[1] - rise * k} ${base[0] + 8 * k} ${base[1] - rise * k}`
-        + `C${base[0] + spread * 0.7 * k} ${base[1] - rise * k} ${base[0] + spread * 1.1 * k} ${base[1] - rise * 0.7 * k} ${base[0] + spread * 1.15 * k} ${base[1] + 6}Z`;
+    // L'entrée, centrée sur `base` (là où le tigre se couche), un peu plus grande que le rocher ne le voudrait.
+    const c = 0.9;
+    const mouth = (spread: number, rise: number) => `M${base[0] - spread * c} ${base[1] + 6}`
+        + `C${base[0] - spread * c} ${base[1] - rise * 0.8 * c} ${base[0] - spread * 0.5 * c} ${base[1] - rise * c} ${base[0]} ${base[1] - rise * c}`
+        + `C${base[0] + spread * 0.5 * c} ${base[1] - rise * c} ${base[0] + spread * c} ${base[1] - rise * 0.8 * c} ${base[0] + spread * c} ${base[1] + 6}Z`;
     const cave = mouth(80, 104);
     const hollow = mouth(58, 82);
     return { scene, den: { wash, rock, cave, hollow, base: [base[0], base[1]] }, mist, ground };
