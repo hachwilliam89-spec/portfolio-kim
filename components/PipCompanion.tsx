@@ -9,7 +9,7 @@ import './pip-relief.css';
 type Pose = 'idle' | 'sleep' | 'eat' | 'roll' | 'wave' | 'edge' | 'run-left' | 'run-right' | 'look' | 'groom' | 'work'
     | 'travel-roll' | 'hurry' | 'stretch' | 'moon-look' | 'wake' | 'yawn' | 'doze' | 'dizzy' | 'roll-dizzy' | 'digest' | 'think' | 'work-tired' | 'rise';
 type Spot = { x: number; y: number; size: number };
-type Phase = 'unplaced' | 'home' | 'leaving' | 'corner' | 'returning' | 'scene';
+type Phase = 'unplaced' | 'home' | 'leaving' | 'corner' | 'returning' | 'scene' | 'fleeing';
 type SceneDecoration = { kind: 'leaf' | 'star'; x: number; y: number; endX: number; endY: number };
 /** Ce qui vient se poser sur lui : une luciole sur le nez, une aiguille de pin ou un pétale sur la tête. */
 type Visitor = { kind: 'firefly' | 'needle' | 'petal'; id: number; from: { x: number; y: number }; to: { x: number; y: number } };
@@ -746,7 +746,92 @@ export default function PipCompanion() {
             window.dispatchEvent(new Event('pip:home'));
         };
 
+        // Le tigre gronde : Pip sursaute, grimpe le long du bord de la fenêtre, et la page remonte avec lui
+        // (la caméra le suit) jusqu'au hero, où il regagne sa place. Un « retour en haut » caché.
+        const scrollUpWithPip = (perch: Spot, route: number): Promise<boolean> => new Promise(resolve => {
+            let animationFrame = 0;
+            let previousTime: number | undefined;
+            let speed = 0;
+            let y = window.scrollY;
+            let climbed = 0;
+            const stop = () => finish(false);
+            const finish = (completed: boolean) => {
+                cancelAnimationFrame(animationFrame);
+                cancelRouteAnimation = undefined;
+                window.removeEventListener('wheel', stop);
+                window.removeEventListener('touchstart', stop);
+                window.removeEventListener('keydown', stop);
+                resolve(completed);
+            };
+            cancelRouteAnimation = () => finish(false);
+            // Le visiteur reprend la main (molette, doigt, clavier) : Pip s'arrête là où il est.
+            window.addEventListener('wheel', stop, { passive: true });
+            window.addEventListener('touchstart', stop, { passive: true });
+            window.addEventListener('keydown', stop);
+            const tick = (time: number) => {
+                if (route !== routeRef.current) { finish(false); return; }
+                const dt = Math.min((time - (previousTime ?? time)) / 1000, .05);
+                previousTime = time;
+                speed = Math.min(2600 * pace, speed + 2600 * pace * dt, Math.sqrt(2 * 2200 * pace * Math.max(y, 0)) + 40);
+                y = Math.max(0, y - speed * dt);
+                climbed += speed * dt;
+                window.scrollTo({ top: y, behavior: 'instant' });
+                // Il grimpe : petites secousses à chaque prise, la page défile sous lui.
+                controls.set({ x: perch.x, y: perch.y + Math.sin(climbed / (26 * u)) * 3 * u });
+                if (y <= 0) { finish(true); return; }
+                animationFrame = requestAnimationFrame(tick);
+            };
+            animationFrame = requestAnimationFrame(tick);
+        });
+        const fleeFromTiger = async () => {
+            if (reducedMotion || phaseRef.current === 'home' || phaseRef.current === 'unplaced') return;
+            cancelNight();
+            clearScene();
+            cancelHabit();
+            const route = ++routeRef.current;
+            cancelRouteAnimation?.();
+            controls.stop();
+            if (returnTimer.current) clearTimeout(returnTimer.current);
+            if (finishTimer.current) clearTimeout(finishTimer.current);
+            if (actionTimer.current) clearTimeout(actionTimer.current);
+            actionRef.current = null;
+            setAction(null);
+            setOffset(0);
+            phaseRef.current = 'fleeing';
+            setAtCorner(false);
+            setHurrying(true);
+            setStartle(count => count + 1);
+            setHeading('up');
+            setMovingPose('hurry');
+            await new Promise(resolve => setTimeout(resolve, 420));
+            if (route !== routeRef.current) return;
+            setMovingPose('edge');
+            const edge = edgeSpot();
+            const perch = { ...edge, y: Math.max(96 * u, window.innerHeight * .4) };
+            const arrived = await descendToCorner(perch, route) && await scrollUpWithPip(perch, route);
+            if (route !== routeRef.current) return;
+            if (!arrived) {
+                phaseRef.current = 'corner';
+                setHurrying(false);
+                setMovingPose(null);
+                updatePosition();
+                return;
+            }
+            phaseRef.current = 'returning';
+            const latestHome = await climbHome(route);
+            if (!latestHome || route !== routeRef.current) return;
+            if (!await rollTo(latestHome, route, { destinationFor: () => homeSpot() ?? latestHome })) return;
+            if (route !== routeRef.current) return;
+            phaseRef.current = 'home';
+            setHurrying(false);
+            setMovingPose(null);
+            updatePosition();
+            window.dispatchEvent(new Event('pip:home'));
+        };
+        const onTigerRoar = () => { void fleeFromTiger(); };
+
         const updatePosition = () => {
+            if (phaseRef.current === 'fleeing') return;
             const home = homeSpot();
             const onHero = homeVisible(home);
             if (phaseRef.current === 'unplaced') {
@@ -902,6 +987,7 @@ export default function PipCompanion() {
         phaseRef.current = 'unplaced';
         updatePosition();
         window.addEventListener('scroll', onScroll, { passive: true });
+        window.addEventListener('ink:tiger-roar', onTigerRoar);
         window.addEventListener('resize', onScroll);
         window.addEventListener('pointerdown', onActivity);
         window.addEventListener('keydown', onActivity);
@@ -919,6 +1005,7 @@ export default function PipCompanion() {
             setHurrying(false);
             setMovingPose(null);
             window.removeEventListener('scroll', onScroll);
+            window.removeEventListener('ink:tiger-roar', onTigerRoar);
             window.removeEventListener('resize', onScroll);
             window.removeEventListener('pointerdown', onActivity);
             window.removeEventListener('keydown', onActivity);
@@ -1322,11 +1409,9 @@ export default function PipCompanion() {
             window.setTimeout(() => follow(bird, duration), 200);
         };
         window.addEventListener('ink:bird-flight', onBirdFlight);
-        // Le tigre sort de sa tanière en grondant : Pip sursaute et file tout en haut de la page.
+        // Le tigre gronde : la fuite de Pip (grimper le long du bord, la page remonte avec lui) se joue plus haut.
         const onTigerRoar = () => {
-            setStartle(count => count + 1);
-            if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-            window.setTimeout(() => window.scrollTo({ top: 0, behavior: 'smooth' }), 650);
+            if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) setStartle(count => count + 1);
         };
         window.addEventListener('ink:tiger-roar', onTigerRoar);
 

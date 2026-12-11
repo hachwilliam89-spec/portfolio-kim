@@ -262,7 +262,7 @@ function BambooLayer() {
                 <Plane depth={DEPTH.bambooMid}><g mask="url(#ink-forest-fade-mid)"><Grove art={BAMBOO.mid} className="ink-grove-mid" bend={0.7} /></g></Plane>
                 <Plane depth={(DEPTH.bambooMid + DEPTH.bambooFront) / 2}><ForestMist blobs={FOREST_MIST.veil} /></Plane>
                 <Plane depth={DEPTH.bambooFront}>
-                    <g mask="url(#ink-forest-fade-front)">
+                    <g className="ink-forest-fade-front" mask="url(#ink-forest-fade-front)">
                         <Grove art={BAMBOO.front} className="ink-grove-front" bend={1} />
                         <Grove art={BAMBOO_TAIL.front} className="ink-grove-front" bend={1} />
                     </g>

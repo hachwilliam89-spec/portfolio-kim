@@ -428,15 +428,11 @@
 /* Bosquets espacés le long de la page (BambooTrail) : encre au ras du bord gauche, pâle vers la zone de lecture. */
 .ink-trail { position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none;
   /* le bas du calque se fond dans le papier : pas de coupure nette au-dessus du pied de page */
-  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 150px), transparent);
-  mask-image: linear-gradient(to bottom, #000 calc(100% - 150px), transparent);
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 14px), transparent);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 14px), transparent);
   color: color-mix(in oklab, var(--color-ink) 58%, #5f7a55); }
 .dark .ink-trail { color: var(--color-ink); }
-.ink-trail svg {
-  position: absolute; top: 0; height: 100%; overflow: hidden;
-  -webkit-mask-image: linear-gradient(to right, #000 0, #000 52%, rgb(0 0 0 / .45) 66%, rgb(0 0 0 / .2) 82%, rgb(0 0 0 / .1));
-  mask-image: linear-gradient(to right, #000 0, #000 52%, rgb(0 0 0 / .45) 66%, rgb(0 0 0 / .2) 82%, rgb(0 0 0 / .1));
-}
+.ink-trail svg { position: absolute; top: 0; height: 100%; overflow: hidden; }
 /* Chaque tige glisse autour de sa place : à sa place quand elle passe au milieu de l'écran (--anchor),
    plus bas avant, plus haut après, d'autant plus qu'elle est devant. Le curseur la décale comme dans le hero. */
 .ink-trail-item { transform: translate(calc(var(--ink-x, 0) * var(--depth, 0) * -32px), calc((var(--trail-scroll, 0) - var(--anchor, 0)) * .2 * var(--depth, 0) * -1px)); }
@@ -453,6 +449,10 @@
    gris chaud et sombre, proche du fond, la nuit. */
 .ink-forest-mist { color: #e4dfd4; }
 .dark .ink-forest-mist { color: #211e1a; }
+/* La nuit, pas de lavis (il fait des auréoles sur le fond noir) : les tiges du fond s'effacent seules dans
+   leur masque, et les deux tiges nettes de devant continuent jusqu'au bord du calque. */
+.dark .ink-forest-mist { display: none; }
+.dark .ink-forest-fade-front { mask: none; }
 .ink-trail-ground { opacity: .55; }
 .dark .ink-trail-ground { opacity: .4; }
 @media (prefers-reduced-motion: reduce) { .ink-trail-item { transform: none; } }
@@ -474,4 +474,5 @@
   90%, 100% { opacity: 0; }
 }
 .ink-tiger-button { position: absolute; z-index: 3; pointer-events: auto; cursor: pointer; background: none; border: 0; padding: 0; }
+.ink-tiger-button:focus { outline: none; }
 @media (max-width: 767px) { .ink-tiger-button { display: none; } }

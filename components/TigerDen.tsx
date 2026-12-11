@@ -16,12 +16,12 @@ const FRAME = [380, 230] as const;
 const POSES = 6;
 const GROUND = 214;
 /** Taille du tigre dans la forêt (unités) et pas de marche. */
-const WIDTH = 190;
+const WIDTH = 200;
 const HEIGHT = WIDTH * FRAME[1] / FRAME[0];
 const FEET = HEIGHT * GROUND / FRAME[1];
 const WALK = [3, 4, 5, 4];
 const STEP_MS = 340;
-const OUT = 96;
+const OUT = 58;
 
 type Stage = 'hidden' | 'out' | 'rest' | 'asleep' | 'in';
 
@@ -143,4 +143,4 @@ export default function TigerDen({ base, pokes }: { base: [number, number]; poke
 }
 
 /** Zone cliquable de la tanière (unités du bambou), pour le bouton posé au-dessus des sections. */
-export const tigerHitArea = (base: [number, number]) => ({ x: base[0] + 8 - OUT - WIDTH * 0.45, y: base[1] - 95, width: OUT + WIDTH * 0.45 + 60, height: 105 });
+export const tigerHitArea = (base: [number, number]) => ({ x: base[0] + 8 - OUT - WIDTH * 0.45, y: base[1] - 150, width: OUT + WIDTH * 0.45 + 120, height: 160 });

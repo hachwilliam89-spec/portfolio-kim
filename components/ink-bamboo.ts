@@ -1,4 +1,4 @@
-import { leaf, seeded, stalk, twig, type Point } from './ink-brush';
+import { knot, leaf, seeded, stalk, twig, type Point } from './ink-brush';
 
 /**
  * Forêt de bambou de l'accueil, peinte « à l'encre » (voir ink-brush.ts), dans le viewBox 0 0 500 900
@@ -157,6 +157,11 @@ const footFront = [
     // La grosse tige à moitié hors cadre : elle penche vers la gauche et sort par le bord.
     stalk(footRandom, [-12, 1120], internodes(footRandom, 3, 134), 26, down(frontStems[1]) + 2, 2.2, -0.06, 1.3),
 ];
+// Raccord : le pied du hero et le début du prolongement laissent chacun le petit blanc d'un nœud ;
+// on y pose le nœud, sinon la tige paraît coupée net à cet endroit.
+footFront.forEach((stem, index) => {
+    stem.knots.unshift(knot(footRandom, [index ? -12 : 84, 1120], frontStems[index].joints[0].angle, stem.joints[0].width));
+});
 export const BAMBOO_TAIL = {
     front: plane(footRandom, footFront, [fan(footRandom, footFront[0].joints[0].at, 1, 18, 58, 7, 108)]),
 };
