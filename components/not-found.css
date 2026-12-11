@@ -2,9 +2,9 @@
 .ink-404-passage { position: absolute; inset: 0; z-index: 0; color: var(--color-ink); pointer-events: none; }
 .ink-404-scene { position: absolute; left: 0; bottom: 0; width: 100%; height: 100%; overflow: visible; }
 .ink-404-narrow { display: none; }
-@media (max-width: 767px) {
+@media (max-width: 1023px) {
   .ink-404-wide { display: none; }
-  .ink-404-narrow { display: block; top: auto; height: max(18rem, calc(100% - 27rem)); }
+  .ink-404-narrow { display: block; top: auto; height: max(16rem, calc(100% - 23rem)); }
 }
 
 .ink-404-depth {
@@ -76,9 +76,8 @@
   100% { opacity: 0; transform: translate(var(--dx), var(--dy)) rotate(420deg); }
 }
 
-@media (max-width: 767px) {
+@media (max-width: 1023px) {
   .ink-404-veil { display: none; }
-  .ink-404-narrow { overflow: hidden; }
 }
 
 /* La nuit, l'encre du thème est claire : l'escalier et les arêtes des crêtes sont baissés pour ne pas briller. */

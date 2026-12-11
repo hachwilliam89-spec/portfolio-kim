@@ -7,6 +7,7 @@ import { RIDGE_ART } from './ink-ridges';
 import { MOON, SUN } from './ink-sky';
 import { FAR_BIRD, SKY_BIRDS, type SkyBird } from './ink-birds';
 import { useSkyFlight } from './sky-flight';
+import SkyDragon from './SkyDragon';
 
 /**
  * Le paysage est découpé en trois calques ancrés aux coins de la section :
@@ -337,6 +338,8 @@ function SkyLayer() {
                     <circle data-pip-moon cx="1180" cy="230" r="72" fill="transparent" />
                     <path d={MOON} fill="#f0e5cb" />
                 </g>
+                {/* Repère du dragon (SkyDragon) : la place de l'astre, soleil ou lune, hors de leurs mouvements jour/nuit. */}
+                <circle data-sky-disc cx="1180" cy="230" r="80" fill="transparent" />
                 <Kira className="ink-kira-sun" color="#c73e1d" />
                 <Kira className="ink-kira-moon" color="#f0e5cb" />
             </Plane>
@@ -580,6 +583,8 @@ export default function InkLandscape() {
             {painted && (
                 <>
                     <SkyLayer />
+                    {/* Le dragon passe devant l'astre et derrière les montagnes. */}
+                    <SkyDragon />
                     <MountainLayer />
                     <BambooLayer />
                 </>

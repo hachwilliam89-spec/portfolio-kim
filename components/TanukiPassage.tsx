@@ -36,7 +36,7 @@ const SPOTS = [
 
 const VIEWS = {
     wide: '0 0 1440 900',
-    narrow: `${PASSAGE.x - 260} ${TORII_TOP - 70} 520 ${900 - TORII_TOP + 70}`,
+    narrow: `${PASSAGE.x - 260} ${TORII_TOP - 50} 520 ${900 - TORII_TOP + 50}`,
 } as const;
 
 type View = keyof typeof VIEWS;
@@ -95,7 +95,7 @@ function Scene({ view, spot, pose, vanishing, puffs, onTrick }: {
     view: View; spot: number; pose: number; vanishing: boolean; puffs: { spot: number; run: number }[]; onTrick: () => void;
 }) {
     return (
-        <svg className={`ink-404-scene ink-404-${view}`} viewBox={VIEWS[view]} preserveAspectRatio={view === 'wide' ? 'xMidYMax slice' : 'xMidYMin slice'}
+        <svg className={`ink-404-scene ink-404-${view}`} viewBox={VIEWS[view]} preserveAspectRatio={view === 'wide' ? 'xMidYMax slice' : 'xMidYMax meet'}
             fill="none" focusable="false" aria-hidden={false}>
             <defs>
                 <linearGradient id={`ink-404-ridge-${view}`} x2="0" y2="1">
@@ -127,9 +127,9 @@ function Scene({ view, spot, pose, vanishing, puffs, onTrick }: {
                     <feDisplacementMap in="SourceGraphic" scale="2.6" />
                 </filter>
                 <filter id={`ink-404-bleed-${view}`} x="-50%" y="-50%" width="200%" height="200%">
-                    <feTurbulence type="fractalNoise" baseFrequency=".045" numOctaves="2" seed="7" />
-                    <feDisplacementMap in="SourceGraphic" scale="22" />
-                    <feGaussianBlur stdDeviation="1.4" />
+                    <feTurbulence type="fractalNoise" baseFrequency=".03" numOctaves="3" seed="7" />
+                    <feDisplacementMap in="SourceGraphic" scale="30" />
+                    <feGaussianBlur stdDeviation="4" />
                 </filter>
             </defs>
 

@@ -21,7 +21,7 @@ CELLS = {'columns': (0, 832, 1664, 2496), 'rows': (0, 832, 1664)}
 SETTINGS = {
     # cadre, échelle, ancrage : le tanuki a les pieds sur une même ligne, le dragon est centré.
     'tanuki': {'frame': (340, 380), 'height': 370, 'anchor': 'ground'},
-    'dragon': {'frame': (420, 420), 'scale': 0.55, 'anchor': 'center'},
+    'dragon': {'frame': (460, 360), 'scale': 0.6, 'anchor': 'center'},
 }
 
 
