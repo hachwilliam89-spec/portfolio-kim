@@ -11,7 +11,7 @@ Usage : python3 scripts/pip-kim.py planche.jpg public/pip-ink/kim
         python3 scripts/pip-kim.py planche-sommeil.jpg public/pip-ink/kim-nuit poses=5 capot=0,1 couche=2,3,4
 Sommeil : 0 paupières lourdes, 1 bâillement, 2 couché endormi, 3 bulle au nez, 4 mâchonne en rêvant.
 """
-import sys, math, numpy as np, cv2
+import os, sys, math, numpy as np, cv2
 from PIL import Image, ImageDraw, ImageFilter
 src, out = sys.argv[1], sys.argv[2]
 A = np.asarray(Image.open(src).convert('RGB')).astype(np.float32)
@@ -116,11 +116,49 @@ LOGO = opts.get('logo') == '1'      # la planche a un logo sur le capot : effac�
 AUTO = opts.get('pousse') == 'auto'  # capot ailleurs qu'au centre (ordinateur posé à côté) : on le cherche
 MIRROR = opts.get('miroir') == '1'  # écrit aussi les poses retournées (course vers la droite)
 ROUND = {int(v) for v in opts.get('boule', '').split(',') if v}  # poses en boule (culbute) : intérieur bouché par l'enveloppe convexe
+WALL = opts.get('mur') == '1'  # planche d'escalade : le trait vertical du mur (à gauche) est effacé
+
+
+def erase_wall(cell):
+    lum = cell.mean(2)
+    paper = np.median(cell[:30].reshape(-1, 3), 0)
+    wx = int(np.argmin(lum[20:70].mean(0)[:500]))  # colonne du trait au-dessus de la tête
+    for y in range(C):
+        # là où une patte couvre le mur, on garde ; ailleurs le trait et son lavis gris disparaissent
+        if lum[y, wx-16:wx-7].min() < 150:  # une patte déborde à gauche du mur : on n'efface que le lavis plus loin
+            cell[y, max(0, wx-45):wx-24] = paper
+            continue
+        cell[y, max(0, wx-45):wx+7] = paper
+    return wx
+
+
+FULLHEAD = {int(v) for v in opts.get('tete_pleine', '').split(',') if v}
+FLOORLINE = opts.get('trait_sol') == '1'  # un trait de sol dessiné sous la pose : effacé
+HEAD = opts.get('tete') == '1'  # recale sur le milieu de la tête (ordinateur posé à côté, pieds décalés)
+
+
+def head_mid(a):  # milieu horizontal de la tête (lignes 60-160 du cadre 384×416)
+    ys, xs = np.where(a[60:160] > 128)
+    return xs.mean()
+
+
+def erase_floor_line(cell):
+    lum = cell.mean(2)
+    sat = cell.max(2) - cell.min(2)
+    ink = (lum < 205) | (sat > 22)
+    dark = lum < 150
+    for y in range(600, 740):
+        lonely = dark[y] & ~ink[y-30:y-5].any(0) & ~ink[y+5:y+30].any(0)
+        cell[y-4:y+5, lonely] = np.median(cell[:30].reshape(-1, 3), 0)
+
+
 FEET_REF = 417.0  # milieu du bas du corps sur la planche du repos (scripts/pip-kim.py, recale=1)
 
 for i in range(COUNT):
     r, c = divmod(i, 3)
     cell = A[r*C:(r+1)*C, c*C:(c+1)*C].copy()
+    if WALL: wall_x = erase_wall(cell)
+    if FLOORLINE: erase_floor_line(cell)
     if LOGO and i in SHOOT: erase_logo(cell)
     elif AUTO and i in SHOOT: erase_logo(cell, paint_only=True)
     elif i in SHOOT: paint_shoot(cell)
@@ -161,6 +199,17 @@ for i in range(COUNT):
         hull = np.zeros_like(sil)
         cv2.fillPoly(hull, [cv2.convexHull(cv2.findNonZero(solid.astype(np.uint8)))], 1.0)
         sil = np.maximum(sil, cv2.erode(hull, disk(45)))  # bouche les trous, le bord reste celui du trait
+    if i in FULLHEAD:  # contour de tête très ouvert : on bouche la tête avec son enveloppe convexe, ressserrée
+        hm = solid.astype(np.uint8).copy(); hm[470:] = 0
+        n2, lab2, st2, _ = cv2.connectedComponentsWithStats(hm)
+        big2 = np.isin(lab2, [k for k in range(1, n2) if st2[k, 4] > 400]).astype(np.uint8)
+        hull = np.zeros_like(sil)
+        cv2.fillPoly(hull, [cv2.convexHull(cv2.findNonZero(big2))], 1.0)
+        sil = np.maximum(sil, cv2.erode(hull, disk(14)))
+    if WALL:  # le papier coincé entre les pattes qui agrippent le mur ne fait pas partie du corps
+        gap = (lum > 222) & (sat < 16)
+        gap[:, wall_x+40:] = False
+        sil[cv2.morphologyEx(gap.astype(np.uint8), cv2.MORPH_OPEN, disk(2)) > 0] = 0
     sil = cv2.GaussianBlur(cv2.erode(sil, disk(2)), (0, 0), 1.6)
     # au-delà de la silhouette : poils d'encre gardés selon leur noirceur
     stray = np.clip((ink - 20 - 60*floor) / 90, 0, 1)
@@ -180,6 +229,10 @@ for i in range(COUNT):
     big = im.resize((round(C*scale), round(C*scale)), Image.LANCZOS)
     f = Image.new('RGBA', (FW, FH), (0, 0, 0, 0))
     f.alpha_composite(big, (round(ANCHOR_DST[0]-sx*scale), round(ANCHOR_DST[1]-sy*scale)))
+    if HEAD:
+        ref = head_mid(np.array(Image.open(os.path.join(os.path.dirname(out), 'kim', '00.webp')))[:, :, 3])
+        dx = round(ref - head_mid(np.array(f)[:, :, 3]))
+        g = Image.new('RGBA', (FW, FH), (0, 0, 0, 0)); g.alpha_composite(f, (dx, 0)); f = g
     print(i, f.getbbox())
     f.save(f'{out}/{i:02d}.webp', 'WEBP', quality=92, method=6)
     if MIRROR:
