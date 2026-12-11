@@ -1,5 +1,7 @@
 /* Ink landscape: SVG geometry is static, only whole layers move. */
-.ink-hero { min-height: min(960px, 100svh); padding: 112px 0 40px; }
+.ink-hero { min-height: min(960px, 100svh); padding: 7rem 0 2.5rem; }
+/* Bureau : le hero prend tout l'écran, sans plafond ; son dessin et son texte suivent l'échelle de la page. */
+@media (min-width: 1024px) { .ink-hero { min-height: min(100svh, 62.5vw); } }
 .ink-landscape { position: absolute; inset: 0; overflow: hidden; color: var(--color-ink); pointer-events: none; }
 /* Le dessin est peint dans le navigateur : il apparaît en fondu, pendant la mise au point des plans. */
 @media (prefers-reduced-motion: no-preference) {
@@ -28,7 +30,7 @@
 [data-ink-intro] .ink-landscape { --ink-scroll: 240; }
 /* Lanterne : halo chaud qui suit le curseur dans le hero, la nuit seulement. Déplacé par transform (GPU). */
 .ink-lantern {
-  position: absolute; left: 0; top: 0; width: 560px; height: 560px; margin: -280px 0 0 -280px;
+  position: absolute; left: 0; top: 0; width: 35rem; height: 35rem; margin: -17.5rem 0 0 -17.5rem;
   border-radius: 50%; pointer-events: none; opacity: 0;
   background: radial-gradient(closest-side, rgb(255 190 120 / .14), rgb(255 160 80 / .05) 55%, rgb(255 160 80 / 0));
   transform: translate(var(--ink-lx, 50vw), var(--ink-ly, 40vh));
@@ -208,7 +210,7 @@
   }
 }
 /* Sceau WKH : en bas à droite du hero, sur le papier au pied des montagnes. Il se tamponne à l'arrivée. */
-.ink-seal { right: clamp(18px, 4vw, 64px); bottom: clamp(18px, 4vh, 44px); width: clamp(18px, 1.9vw, 28px); height: auto;
+.ink-seal { right: clamp(1.125rem, 4vw, 4rem); bottom: clamp(1.125rem, 4vh, 2.75rem); width: clamp(1.125rem, 1.9vw, 1.75rem); height: auto;
   opacity: .88; transform: rotate(-2deg); mix-blend-mode: multiply; }
 .dark .ink-seal { opacity: .72; mix-blend-mode: normal; color: #b8442a; }
 @media (prefers-reduced-motion: no-preference) {
@@ -221,7 +223,7 @@
 }
 /* Branches des sections : derrière le contenu, collées au bord de la page. */
 .ink-branch { position: absolute; z-index: 0; pointer-events: none; height: auto; color: var(--color-ink); }
-.ink-pine { top: -74px; right: -14px; width: clamp(220px, 30vw, 440px); }
+.ink-pine { top: -4.625rem; right: -0.875rem; width: clamp(13.75rem, 30vw, 27.5rem); }
 /* Pin : tons relevés sur les références (lavis olive, vert sombre, encre). */
 .ink-pine-wash { fill: #747959; fill-opacity: .42; }
 .ink-pine-cushion { fill: #b9b585; fill-opacity: .45; }
@@ -233,7 +235,7 @@
 .dark .ink-pine-light { fill: #c9c59a; }
 .dark .ink-pine-mid { fill: #9fae8c; }
 .dark .ink-pine-dark { fill: #e0e6d0; }
-.ink-plum { bottom: 0; right: 0; width: clamp(240px, 26vw, 400px); }
+.ink-plum { bottom: 0; right: 0; width: clamp(15rem, 26vw, 25rem); }
 .ink-plum-wash { fill: #a7a0cf; fill-opacity: .32; }
 .ink-plum-petals { fill: #ffcdd0; fill-opacity: .92; }
 .ink-plum-blush { fill: #f5969c; fill-opacity: .72; }
@@ -298,8 +300,8 @@
 @keyframes ink-pad-gust { 0%, 100% { rotate: 0deg; } 35% { rotate: 3deg; } 70% { rotate: -1.6deg; } }
 /* Ce qui tombe : un pétale de prunier, une aiguille de pin. */
 .ink-fall { position: absolute; z-index: 0; pointer-events: none; opacity: 0; }
-.ink-fall-petal { width: 7px; height: 6px; border-radius: 60% 40% 55% 45%; background: #f6b2b4;
+.ink-fall-petal { width: .4375rem; height: .375rem; border-radius: 60% 40% 55% 45%; background: #f6b2b4;
   box-shadow: inset -1px -1px 0 rgba(184, 67, 92, .35); }
-.ink-fall-needle { width: 1.3px; height: 11px; border-radius: 1px; background: #4a5640; }
+.ink-fall-needle { width: 1.3px; height: .6875rem; border-radius: 1px; background: #4a5640; }
 .dark .ink-fall-petal { background: #e59aa3; }
 .dark .ink-fall-needle { background: #9fae8c; }

@@ -71,7 +71,7 @@ export default function SectionTitle({ children, className = '' }: SectionTitleP
                 <h2 className="font-display text-4xl md:text-5xl font-bold text-ink relative z-10">
                     {children}
                 </h2>
-                <svg aria-hidden="true" viewBox="0 0 220 14" className="pointer-events-none absolute left-1/2 top-full mt-2 h-3.5 w-[min(220px,70%)] -translate-x-1/2 overflow-visible text-ink">
+                <svg aria-hidden="true" viewBox="0 0 220 14" className="pointer-events-none absolute left-1/2 top-full mt-2 h-3.5 w-[min(13.75rem,70%)] -translate-x-1/2 overflow-visible text-ink">
                     <defs>
                         <mask id={maskId} maskUnits="userSpaceOnUse" x="0" y="-6" width="220" height="26">
                             <motion.path d="M0 9L220 5" stroke="white" strokeWidth="18" fill="none"

@@ -102,7 +102,7 @@ export default function About() {
                     className="relative bg-white dark:bg-washi-dark border-2 border-gold/40 rounded-lg p-6 sm:p-8"
                 >
                     <h3 className="font-display text-2xl font-bold text-vermillon dark:text-[#e98c70] mb-5">{t.about.background}</h3>
-                    <div className="space-y-5 pb-14 text-[15px] text-ink leading-7">
+                    <div className="space-y-5 pb-14 text-[0.9375rem] text-ink leading-7">
                         <p dangerouslySetInnerHTML={{ __html: t.about.p1.replace(/<strong>/g, '<strong class="text-ink font-bold">') }} />
                         <p dangerouslySetInnerHTML={{ __html: t.about.p2.replace(/<strong>/g, '<strong class="text-ink font-bold">') }} />
                         <p dangerouslySetInnerHTML={{ __html: t.about.p3.replace(/<strong>/g, '<strong class="text-ink font-bold">') }} />

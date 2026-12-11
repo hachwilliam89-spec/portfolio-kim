@@ -225,7 +225,7 @@ export default function Hero() {
             {/* Le cachet du peintre, au coin de l'estampe. */}
             <InkSeal className="ink-seal pointer-events-none absolute z-[5] text-vermillon" />
             <div className="hero-content relative z-10 mx-auto max-w-3xl px-6 text-center">
-                <p className="mb-5 inline-flex items-center gap-2 px-3 sm:px-4 py-2 rounded-full border border-vermillon/30 bg-vermillon/10 text-[10px] sm:text-xs font-medium tracking-[.08em] sm:tracking-[.25em] uppercase text-balance text-vermillon dark:text-[#e98c70]">
+                <p className="mb-5 inline-flex items-center gap-2 px-3 sm:px-4 py-2 rounded-full border border-vermillon/30 bg-vermillon/10 text-[0.625rem] sm:text-xs font-medium tracking-[.08em] sm:tracking-[.25em] uppercase text-balance text-vermillon dark:text-[#e98c70]">
                     <span className="relative flex h-2 w-2" aria-hidden="true">
                         <span className="absolute inline-flex h-full w-full rounded-full bg-vermillon opacity-75 motion-safe:animate-ping" />
                         <span className="relative inline-flex h-2 w-2 rounded-full bg-vermillon" />
@@ -235,9 +235,9 @@ export default function Hero() {
                 <h1 className="font-display text-ink tracking-tight leading-[1.02]">
                     <span className="block text-[clamp(1.6rem,3vw,2.6rem)] font-normal tracking-[.12em] text-ink/60">William Kim</span>
                     <span className="mt-1 block text-[clamp(4rem,7.5vw,6.5rem)] font-bold"><span className="relative inline-block">HACH
-                        <span data-pip-home aria-hidden="true" style={{ width: 'clamp(52px, 5.5vw, 76px)', aspectRatio: '192 / 208' }} className={`absolute top-1/2 -translate-y-1/2 ${theme === 'dark' ? 'left-full ml-1 sm:ml-4' : 'right-full mr-1 sm:mr-4'}`} />
+                        <span data-pip-home aria-hidden="true" style={{ width: 'clamp(3.25rem, 5.5vw, 4.75rem)', aspectRatio: '192 / 208' }} className={`absolute top-1/2 -translate-y-1/2 ${theme === 'dark' ? 'left-full ml-1 sm:ml-4' : 'right-full mr-1 sm:mr-4'}`} />
                         <span aria-hidden="true" data-batman-phase={batman.phase}
-                            style={{ width: 'clamp(48px, 5.3vw, 72px)' }}
+                            style={{ width: 'clamp(3rem, 5.3vw, 4.5rem)' }}
                             className={`pointer-events-none absolute top-1/2 -translate-y-1/2 ${theme === 'dark' ? 'right-full mr-1 sm:mr-4' : 'left-full ml-1 sm:ml-4'}`}>
                             {batman.quote && (
                                 <BatmanSpeechBubble key={batman.quote} text={batmanLines[batman.quote][lang]}

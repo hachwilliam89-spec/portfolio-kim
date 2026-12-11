@@ -21,10 +21,16 @@ function clamp(value: number, minimum: number, maximum: number) {
     return Math.max(minimum, Math.min(maximum, value));
 }
 
-/** Sa taille suit l'écran ; au-delà de 1440 px il grandit encore un peu, jusqu'à 96 px, pour ne pas s'y perdre. */
+/** Échelle de la page sur bureau (taille du texte racine / 16, voir globals.css) ; 1 sur mobile et tablette. */
+function pageScale(viewportWidth: number) {
+    if (typeof window === 'undefined' || viewportWidth < 1024) return 1;
+    return parseFloat(getComputedStyle(document.documentElement).fontSize) / 16 || 1;
+}
+
+/** Sa taille suit la page, comme son emplacement dans le titre (clamp(3.25rem, 5.5vw, 4.75rem) dans Hero). */
 function petSize(viewportWidth: number) {
-    if (viewportWidth <= 1440) return clamp(viewportWidth * 0.055, 52, 76);
-    return clamp(76 + (viewportWidth - 1440) * 0.042, 76, 96);
+    const scale = pageScale(viewportWidth);
+    return clamp(viewportWidth * 0.055, 52 * scale, 76 * scale);
 }
 
 /** Au plus deux culbutes par trajet : au-delà, il court d'abord, puis finit en roulant. */
@@ -388,6 +394,10 @@ export default function PipCompanion() {
             pauseTimer = setTimeout(() => { resolvePause = undefined; resolve(); }, ms);
         });
         const routeToken = routeRef;
+        // Sur bureau, distances et vitesses suivent l'échelle de la page : mêmes trajets et mêmes durées partout.
+        const u = pageScale(width);
+        // Les vitesses suivent aussi la hauteur de l'écran : en 4K la page plafonne mais le trajet reste à la même durée.
+        const pace = Math.max(u, window.innerHeight / 900);
         const homeSize = petSize(width);
         const cornerSize = homeSize;
         const homeSpot = (): Spot | null => {
@@ -401,16 +411,24 @@ export default function PipCompanion() {
             };
         };
         const homeVisible = (home: Spot | null) => home !== null
-            && home.y > 90
-            && home.y < window.innerHeight - home.size * spriteRatio - 24;
+            && home.y > 90 * u
+            && home.y < window.innerHeight - home.size * spriteRatio - 24 * u;
         const edgeSpot = (): Spot => {
             // Narrow layouts have no empty column beside the cards. Pip peeks
             // in from the frame instead of covering their text and controls.
-            const gutter = window.innerWidth > 1152 ? (window.innerWidth - 1152) / 2 + 16 : 16;
-            const visiblePart = clamp(gutter + 12, 42, cornerSize);
+            // Quand la marge est assez large, il se range contre le bord du contenu (72rem de large), pas au bord
+            // de l'écran : sur un grand écran il ne traverse plus tout le papier vide.
+            const content = Math.min(window.innerWidth, 1152 * u);
+            const margin = (window.innerWidth - content) / 2;
+            const y = window.innerHeight - cornerSize * spriteRatio - 20 * u;
+            if (margin >= cornerSize + 12 * u) {
+                return { x: sideRef.current === 'left' ? margin - cornerSize - 6 * u : window.innerWidth - margin + 6 * u, y, size: cornerSize };
+            }
+            const gutter = margin + 16 * u;
+            const visiblePart = clamp(gutter + 12 * u, 42, cornerSize);
             return {
                 x: sideRef.current === 'left' ? visiblePart - cornerSize : window.innerWidth - visiblePart,
-                y: window.innerHeight - cornerSize * spriteRatio - 20,
+                y,
                 size: cornerSize,
             };
         };
@@ -445,7 +463,7 @@ export default function PipCompanion() {
             setMovingPose(left ? 'run-left' : 'run-right');
             const distance = Math.hypot(target.x - start.x, target.y - start.y);
             await controls.start({ x: target.x, y: target.y, width: target.size, height: target.size * spriteRatio,
-                transition: { duration: clamp(distance / 760, .3, .95), ease: [0.45, 0, 0.3, 1] } });
+                transition: { duration: clamp(distance / (760 * pace), .3, .95), ease: [0.45, 0, 0.3, 1] } });
             return route === routeRef.current;
         };
         const rollTo = async (target: Spot, route: number,
@@ -479,7 +497,7 @@ export default function PipCompanion() {
             setMovingPose(anticipation ? 'hurry' : 'travel-roll');
             setFrame({ pose: anticipation ? 'hurry' : 'travel-roll', index: 0 });
             const turns = clamp(Math.round((scrollPaced ? length : distance) / (target.size * turnSpan)), 1, maxTurns);
-            const duration = turns * clamp(distance / turns / 230 + .24, .56, .96) * 1000;
+            const duration = turns * clamp(distance / turns / (230 * pace) + .24, .56, .96) * 1000;
             // Scrolling about 1.3 times the path keeps him rolling all the way.
             const scrollStart = window.scrollY;
             const scrollRange = Math.max(length * 1.3, window.innerHeight * .6);
@@ -568,8 +586,8 @@ export default function PipCompanion() {
             // Il remonte le bord par bonds : la vitesse pulse, et elle grandit avec la hauteur à franchir,
             // pour que la remontée prenne à peu près le même temps sur tous les écrans.
             const firstHome = homeSpot();
-            const climb = firstHome ? Math.hypot(edge.x - start.x, clamp(firstHome.y, 96, edge.y) - start.y) : 0;
-            const topSpeed = Math.max(190, climb / .6);
+            const climb = firstHome ? Math.hypot(edge.x - start.x, clamp(firstHome.y, 96 * u, edge.y) - start.y) : 0;
+            const topSpeed = Math.max(190 * pace, climb / .6);
             let climbing = 0;
             return new Promise(resolve => {
                 let animationFrame = 0;
@@ -586,7 +604,7 @@ export default function PipCompanion() {
                 const tick = (time: number) => {
                     const home = homeSpot();
                     if (route !== routeRef.current || !home) { finish(null); return; }
-                    const targetY = clamp(home.y, 96, edge.y);
+                    const targetY = clamp(home.y, 96 * u, edge.y);
                     const distance = Math.hypot(edge.x - x, targetY - y);
                     if (reducedMotion || distance < 1) {
                         controls.set({ x: edge.x, y: targetY });
@@ -617,9 +635,9 @@ export default function PipCompanion() {
                 let animationFrame = 0;
                 let previousTime: number | undefined;
                 let y = start.y;
-                let speed = 150;
+                let speed = 150 * pace;
                 // Descente en moins d'une seconde, quelle que soit la hauteur de l'écran.
-                const cruise = Math.max(290, Math.abs(target.y - start.y) / .8);
+                const cruise = Math.max(290 * pace, Math.abs(target.y - start.y) / .8);
                 const finish = (completed: boolean) => {
                     cancelAnimationFrame(animationFrame);
                     cancelRouteAnimation = undefined;
@@ -669,7 +687,7 @@ export default function PipCompanion() {
             // the side of the page, then lets himself down along the edge.
             const start = currentSpot();
             const edge = edgeSpot();
-            const edgeY = clamp(start.y, 96, edge.y);
+            const edgeY = clamp(start.y, 96 * u, edge.y);
             const slopeEnd = { ...edge, y: edgeY + (edge.y - edgeY) * .25 };
             if (!await rollTo(slopeEnd, route, { stashLaptop, scrollPaced: true })) return;
             if (route !== routeRef.current) return;
@@ -833,7 +851,7 @@ export default function PipCompanion() {
                 setMovingPose(pose);
                 const past = skid ? Math.sign(x - start.x) * skidPast : 0;
                 await controls.start({ x: x + past, y, transition: {
-                    duration: durationFor(Math.hypot(start.x - x, start.y - y), 200), ease: travelEase,
+                    duration: durationFor(Math.hypot(start.x - x, start.y - y), 200 * pace), ease: travelEase,
                 } });
                 if (skid) await brake(x);
             };

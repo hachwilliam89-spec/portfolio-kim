@@ -45,6 +45,13 @@
        la page ne se décale plus quand la modale bloque le défilement. */
     scrollbar-gutter: stable;
   }
+  /* Bureau : tout le site est dessiné pour un écran de 1440 × 900 et suit la largeur de l'écran (tailles en rem).
+     La hauteur borne aussi l'échelle, pour qu'un écran très large (21:9) garde la même allure avec du papier
+     en plus sur les côtés. Taille de texte bornée : jamais sous 14 px, jamais au-dessus de 32 px.
+     Le mobile et la tablette gardent leur mise en page, en 16 px. */
+  @media (min-width: 1024px) {
+    html { font-size: clamp(0.875rem, min(100vw / 90, 100vh / 45), 2rem); }
+  }
 
   /* Safari affiche encore le triangle natif de <summary> malgré list-none. */
   summary::-webkit-details-marker {
