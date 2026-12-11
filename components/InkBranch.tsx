@@ -145,7 +145,7 @@ export function SakuraBranch({ className }: { className?: string }) {
     return <SakuraPainting className={className} />;
 }
 
-/** Branche de cerisier au-dessus d'« À propos » : fine, les grappes bougent seules au vent. */
+/** Branche de cerisier au-dessus d'« À propos » : chaque rameau fleuri bouge seul au vent. */
 function SakuraPainting({ className }: { className?: string }) {
     const sakura = useMemo(() => paintSakura(), []);
     const ref = useRef<SVGSVGElement>(null);
@@ -166,13 +166,16 @@ function SakuraPainting({ className }: { className?: string }) {
                     <feTurbulence type="fractalNoise" baseFrequency=".09" numOctaves="2" seed="7" result="noise" />
                     <feDisplacementMap in="SourceGraphic" in2="noise" scale="2.2" />
                 </filter>
-                {/* Pétales : un bord qui a un peu bu le papier. */}
-                <filter id="sakura-petal" x="-20%" y="-20%" width="140%" height="140%">
-                    <feTurbulence type="fractalNoise" baseFrequency=".12" numOctaves="2" seed="5" result="noise" />
-                    <feDisplacementMap in="SourceGraphic" in2="noise" scale="1.4" />
+                {/* Pétales : lavis mouillé, bord qui a bu le papier ; le rouge du cœur diffuse davantage. */}
+                <filter id="sakura-wet" x="-20%" y="-20%" width="140%" height="140%">
+                    <feTurbulence type="fractalNoise" baseFrequency=".08" numOctaves="2" seed="5" result="noise" />
+                    <feDisplacementMap in="SourceGraphic" in2="noise" scale="2.6" result="moved" />
+                    <feGaussianBlur in="moved" stdDeviation=".5" />
                 </filter>
-                <filter id="sakura-blush" x="-20%" y="-20%" width="140%" height="140%">
-                    <feGaussianBlur stdDeviation=".7" />
+                <filter id="sakura-pool" x="-30%" y="-30%" width="160%" height="160%">
+                    <feTurbulence type="fractalNoise" baseFrequency=".1" numOctaves="2" seed="8" result="noise" />
+                    <feDisplacementMap in="SourceGraphic" in2="noise" scale="3" result="moved" />
+                    <feGaussianBlur in="moved" stdDeviation="1.1" />
                 </filter>
             </defs>
             <g className="ink-sway" style={{ transformOrigin: '0px 22px' }}><g className="ink-gust" style={{ transformOrigin: '0px 22px' }}>
@@ -182,18 +185,25 @@ function SakuraPainting({ className }: { className?: string }) {
                     <path d={sakura.light} opacity=".5" />
                     <path d={sakura.knots} />
                 </g>
-                <path d={sakura.marks} opacity=".7" />
-                <path d={sakura.fallen} className="ink-sakura-fallen" />
+                <g filter="url(#sakura-wet)">
+                    <path d={sakura.fallen} className="ink-sakura-fallen" />
+                    <path d={sakura.flecks} className="ink-sakura-fleck" />
+                </g>
             </g></g>
             {sakura.clusters.map((c, i) => (
                 <g key={i} className="ink-sprig" style={cluster(c.origin, i)}><g className="ink-sprig-shake" style={cluster(c.origin, i)}>
-                    <g filter="url(#sakura-blush)"><path d={c.leaves} className="ink-sakura-leaf" /></g>
-                    <path d={c.veins} className="ink-sakura-vein" />
-                    <path d={c.twigs} opacity=".85" />
-                    <g filter="url(#sakura-petal)"><path d={c.petals} className="ink-sakura-petals" /></g>
+                    <path d={c.twigs} opacity=".9" />
+                    <g filter="url(#sakura-wet)">
+                        <path d={c.pale} className="ink-sakura-pale" />
+                        <path d={c.overlap} className="ink-sakura-pale" />
+                    </g>
+                    <g filter="url(#sakura-pool)">
+                        <path d={c.mid} className="ink-sakura-mid" />
+                        <path d={c.core} className="ink-sakura-core" />
+                    </g>
                     <path d={c.rims} className="ink-sakura-rims" />
-                    <g filter="url(#sakura-blush)"><path d={c.blush} className="ink-sakura-blush" /></g>
-                    <path d={c.ink} opacity=".85" />
+                    <path d={c.buds} className="ink-sakura-bud" />
+                    <path d={c.ink} className="ink-sakura-stamens" />
                 </g></g>
             ))}
         </svg>
