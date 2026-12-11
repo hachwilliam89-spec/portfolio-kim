@@ -276,6 +276,13 @@
 @media (max-width: 767px) { .ink-seal { display: none; } }
 
 /* Vent dans les branches : un balancement lent, des rafales, un frisson sous le curseur. */
+/* Relief des branches (voir branch-relief.ts) : au défilement les plans glissent l'un sur l'autre, le lavis
+   traîne, les fleurs filent ; à la souris ils suivent un peu le curseur. À 0, le dessin est celui d'origine. */
+.ink-relief {
+  transform: translate(
+    calc(var(--br-x, 0) * var(--depth, 0) * -5px),
+    calc((var(--br-y, 0) * 2.5 + var(--br-p, 0) * 16) * var(--depth, 0) * 1px));
+}
 .ink-sway, .ink-gust, .ink-pad, .ink-pad-shake, .ink-sprig, .ink-sprig-shake { transform-box: view-box; }
 @media (prefers-reduced-motion: no-preference) {
   .ink-sway { animation: ink-branch-sway 11s ease-in-out infinite; }
