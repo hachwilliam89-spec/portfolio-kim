@@ -9,10 +9,10 @@ import type { Point } from './ink-brush';
  * et un frisson quand le curseur passe dessus. Rien ne bouge avec « réduire les animations », quand la
  * branche est hors de l'écran ou quand l'onglet est caché.
  */
-type Kind = 'pine' | 'plum';
+type Kind = 'pine' | 'plum' | 'sakura';
 
 /** Durée d'une rafale : la brise du prunier traverse les rameaux un à un, elle dure plus longtemps. */
-const GUST = { pine: 2600, plum: 5400 };
+const GUST = { pine: 2600, plum: 5400, sakura: 5400 };
 const SHIVER = 1400;
 const MAX_LITTER = 8;
 
@@ -46,7 +46,7 @@ export function useBranchWind(ref: RefObject<SVGSVGElement | null>, kind: Kind, 
             const left = spot.x - base.left;
             const top = spot.y - base.top;
             const bit = document.createElement('span');
-            bit.className = kind === 'plum' ? 'ink-fall ink-fall-petal' : 'ink-fall ink-fall-needle';
+            bit.className = kind !== 'pine' ? 'ink-fall ink-fall-petal' : 'ink-fall ink-fall-needle';
             bit.setAttribute('aria-hidden', 'true');
             bit.style.left = `${left}px`;
             bit.style.top = `${top}px`;
@@ -73,11 +73,11 @@ export function useBranchWind(ref: RefObject<SVGSVGElement | null>, kind: Kind, 
                 svg.dataset.gust = '';
                 window.setTimeout(() => { delete svg.dataset.gust; }, GUST[kind]);
                 const count = 1 + Math.floor(Math.random() * 3);
-                for (let k = 0; k < count; k++) window.setTimeout(() => drop(), between(400, kind === 'plum' ? 3200 : 1600));
+                for (let k = 0; k < count; k++) window.setTimeout(() => drop(), between(400, kind !== 'pine' ? 3200 : 1600));
                 // Pip, s'il est dans le coin, peut recevoir une aiguille ou un pétale emporté par cette rafale.
                 if (spots.length) window.dispatchEvent(new CustomEvent('ink:branch-gust', { detail: { kind, from: spotOnScreen() } }));
             }
-            gustTimer = window.setTimeout(gust, kind === 'plum' ? between(6500, 13000) : between(8000, 15000));
+            gustTimer = window.setTimeout(gust, kind !== 'pine' ? between(6500, 13000) : between(8000, 15000));
         };
 
         const shiver = () => {

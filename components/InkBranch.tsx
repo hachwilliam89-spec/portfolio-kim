@@ -5,7 +5,7 @@ import { useBranchWind } from './branch-wind';
 import type { Point } from './ink-brush';
 import { paintPine } from './ink-pine';
 import { paintPlum } from './ink-plum';
-import { ORCHID_ROCK_VIEW, ORCHID_VIEW, paintOrchid, paintRock } from './ink-orchid';
+import { paintSakura, SAKURA_VIEW } from './ink-sakura';
 
 /**
  * Branches peintes qui entrent par un bord de la page, comme dans les estampes : un pin au-dessus des projets
@@ -140,70 +140,62 @@ function PlumPainting({ className }: { className?: string }) {
     );
 }
 
-export function OrchidSprig({ className, rock = false }: { className?: string; rock?: boolean }) {
+export function SakuraBranch({ className }: { className?: string }) {
     if (!usePainted()) return null;
-    return <OrchidPainting className={className} rock={rock} />;
+    return <SakuraPainting className={className} />;
 }
 
-/** Orchidée près d'« À propos » : feuilles et tige se balancent à peine, autour de la touffe. */
-function OrchidPainting({ className, rock }: { className?: string; rock: boolean }) {
-    const orchid = useMemo(() => paintOrchid(), []);
-    const stone = useMemo(() => (rock ? paintRock() : null), [rock]);
+/** Branche de cerisier au-dessus d'« À propos » : fine, les grappes bougent seules au vent. */
+function SakuraPainting({ className }: { className?: string }) {
+    const sakura = useMemo(() => paintSakura(), []);
+    const ref = useRef<SVGSVGElement>(null);
+    useBranchWind(ref, 'sakura', sakura.spots, SAKURA_VIEW);
+    const cluster = (at: Point, index: number) => ({
+        transformOrigin: `${at[0]}px ${at[1]}px`, '--wave': (index * 5) % 11, '--x': (at[0] / SAKURA_VIEW[2]).toFixed(2),
+        '--amp': (0.9 + ((index * 7) % 5) * 0.14).toFixed(2),
+    } as CSSProperties);
     return (
-        <svg viewBox={(rock ? ORCHID_ROCK_VIEW : ORCHID_VIEW).join(' ')} className={className} aria-hidden="true" focusable="false" fill="currentColor">
+        <svg ref={ref} viewBox={SAKURA_VIEW.join(' ')} className={className} aria-hidden="true" focusable="false" fill="currentColor">
             <defs>
-                <filter id="orchid-rough" x="-5%" y="-5%" width="110%" height="110%">
-                    <feTurbulence type="fractalNoise" baseFrequency=".11" numOctaves="2" seed="3" result="noise" />
-                    <feDisplacementMap in="SourceGraphic" in2="noise" scale="1.6" />
+                <filter id="sakura-wash" x="-5%" y="-5%" width="110%" height="110%">
+                    <feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="3" seed="4" result="noise" />
+                    <feDisplacementMap in="SourceGraphic" in2="noise" scale="6" result="moved" />
+                    <feGaussianBlur in="moved" stdDeviation=".8" />
                 </filter>
-                {/* Le pied de la pierre se fond dans le lavis du sol. */}
-                <linearGradient id="orchid-stone-fade-ramp" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0" stopColor="white" />
-                    <stop offset=".55" stopColor="white" />
-                    <stop offset="1" stopColor="white" stopOpacity="0" />
-                </linearGradient>
-                <mask id="orchid-stone-fade" maskUnits="userSpaceOnUse" x="0" y="296" width="240" height="56">
-                    <rect x="0" y="296" width="240" height="56" fill="url(#orchid-stone-fade-ramp)" />
-                </mask>
-                <filter id="orchid-stone" x="-10%" y="-20%" width="120%" height="140%">
-                    <feTurbulence type="fractalNoise" baseFrequency=".05" numOctaves="3" seed="8" result="noise" />
-                    <feDisplacementMap in="SourceGraphic" in2="noise" scale="5" result="moved" />
-                    <feGaussianBlur in="moved" stdDeviation="1.2" />
+                <filter id="sakura-rough" x="-5%" y="-5%" width="110%" height="110%">
+                    <feTurbulence type="fractalNoise" baseFrequency=".09" numOctaves="2" seed="7" result="noise" />
+                    <feDisplacementMap in="SourceGraphic" in2="noise" scale="2.2" />
                 </filter>
-                <filter id="orchid-wash" x="-20%" y="-20%" width="140%" height="140%">
-                    <feTurbulence type="fractalNoise" baseFrequency=".08" numOctaves="2" seed="6" result="noise" />
-                    <feDisplacementMap in="SourceGraphic" in2="noise" scale="2.4" result="moved" />
-                    <feGaussianBlur in="moved" stdDeviation=".45" />
+                {/* Pétales : un bord qui a un peu bu le papier. */}
+                <filter id="sakura-petal" x="-20%" y="-20%" width="140%" height="140%">
+                    <feTurbulence type="fractalNoise" baseFrequency=".12" numOctaves="2" seed="5" result="noise" />
+                    <feDisplacementMap in="SourceGraphic" in2="noise" scale="1.4" />
+                </filter>
+                <filter id="sakura-blush" x="-20%" y="-20%" width="140%" height="140%">
+                    <feGaussianBlur stdDeviation=".7" />
                 </filter>
             </defs>
-            <g className="ink-sway" style={{ transformOrigin: '70px 316px' }}>
-                <g filter="url(#orchid-rough)">
-                    <path d={orchid.leavesDense} />
-                    <path d={orchid.leavesLight} opacity=".82" />
-                    <path d={orchid.sheaths} opacity=".9" />
-                    <path d={orchid.stemDense} className="ink-orchid-stem" />
-                    <path d={orchid.stemLight} className="ink-orchid-stem" opacity=".6" />
-                    <path d={orchid.nodes} className="ink-orchid-stem" />
+            <g className="ink-sway" style={{ transformOrigin: '0px 22px' }}><g className="ink-gust" style={{ transformOrigin: '0px 22px' }}>
+                <g filter="url(#sakura-wash)"><path d={sakura.wash} className="ink-sakura-wash" /></g>
+                <g filter="url(#sakura-rough)">
+                    <path d={sakura.dense} />
+                    <path d={sakura.light} opacity=".5" />
+                    <path d={sakura.knots} />
                 </g>
-                {orchid.blooms.map((bloom, index) => (
-                    <g key={index} className={`ink-orchid-bloom ink-orchid-bloom-${index}`}>
-                        <g filter="url(#orchid-wash)">
-                            <path d={bloom.petals} className="ink-orchid-petals" />
-                            <path d={bloom.blush} className="ink-orchid-rims" opacity=".5" />
-                            <path d={bloom.rims} className="ink-orchid-rims" />
-                        </g>
-                        <path d={bloom.hearts} className="ink-orchid-heart" />
-                    </g>
-                ))}
-            </g>
-            {stone && <g className="ink-orchid-stone-group" mask="url(#orchid-stone-fade)">
-                <g filter="url(#orchid-stone)"><path d={stone.wash} className="ink-orchid-stone" /></g>
-                <g filter="url(#orchid-rough)">
-                    <path d={stone.dense} />
-                    <path d={stone.light} opacity=".55" />
-                    <path d={stone.moss} opacity=".9" />
-                </g>
-            </g>}
+                <path d={sakura.marks} opacity=".7" />
+                <path d={sakura.fallen} className="ink-sakura-fallen" />
+            </g></g>
+            {sakura.clusters.map((c, i) => (
+                <g key={i} className="ink-sprig" style={cluster(c.origin, i)}><g className="ink-sprig-shake" style={cluster(c.origin, i)}>
+                    <g filter="url(#sakura-blush)"><path d={c.leaves} className="ink-sakura-leaf" /></g>
+                    <path d={c.veins} className="ink-sakura-vein" />
+                    <path d={c.twigs} opacity=".85" />
+                    <g filter="url(#sakura-petal)"><path d={c.petals} className="ink-sakura-petals" /></g>
+                    <path d={c.rims} className="ink-sakura-rims" />
+                    <g filter="url(#sakura-blush)"><path d={c.blush} className="ink-sakura-blush" /></g>
+                    <path d={c.ink} opacity=".85" />
+                </g></g>
+            ))}
         </svg>
     );
 }

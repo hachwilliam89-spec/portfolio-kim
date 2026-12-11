@@ -4,12 +4,10 @@ import { useId } from 'react';
 import { useLanguage, fr, en } from '@/lib/i18n';
 import { polygon, seeded, type Point } from './ink-brush';
 import InkSeal from './InkSeal';
-import { OrchidSprig } from './InkBranch';
 
 /**
- * Pied de page : le papier se fond dans un lavis très léger, sans bande sombre. À gauche, une petite orchidée
- * sort d'une pierre ; à droite, sous la branche de prunier, quelques pétales tombés. Le sol : deux touches de
- * lavis irrégulières, l'une au pied de l'orchidée, l'autre sous les pétales ; le papier réapparaît au centre.
+ * Pied de page : le papier se fond dans un lavis très léger, sans bande sombre. À droite, sous la branche de
+ * prunier, quelques pétales tombés sur une touche de lavis irrégulière ; le papier reste libre ailleurs.
  */
 const poolRandom = seeded(20261228);
 /** Touche de lavis posée à plat : quelques flaques allongées qui se chevauchent, de tons inégaux. */
@@ -25,7 +23,6 @@ const pool = (count: number, spread: number) => Array.from({ length: count }, (_
     });
     return { d: polygon(points), tone: 0.35 + poolRandom() * 0.65 };
 });
-const leftPool = pool(3, 90);
 const rightPool = pool(4, 150);
 
 const petalRandom = seeded(20261225);
@@ -87,20 +84,14 @@ export default function Footer() {
                 </g>
             </svg>
 
-            {/* Le sol : une touche de lavis au pied de l'orchidée, une autre sous les pétales ; rien au centre. */}
-            {[['ink-footer-pool-left', leftPool], ['ink-footer-pool-right', rightPool]].map(([name, blobs]) => (
-                <svg key={name as string} aria-hidden="true" focusable="false" viewBox="0 0 240 44"
-                    className={`ink-footer-pool ${name as string} pointer-events-none absolute`}>
-                    <g filter={`url(#${id}-bleed-pool)`}>
-                        {(blobs as typeof leftPool).map((blob, index) => (
-                            <path key={index} d={blob.d} fill="currentColor" fillOpacity={0.16 * blob.tone} />
-                        ))}
-                    </g>
-                </svg>
-            ))}
-
-            {/* Orchidée sur sa pierre, en bas à gauche, à côté de la place de Pip. */}
-            <OrchidSprig rock className="ink-branch ink-footer-orchid" />
+            {/* Le sol : une touche de lavis sous les pétales tombés ; le papier reste libre ailleurs. */}
+            <svg aria-hidden="true" focusable="false" viewBox="0 0 240 44" className="ink-footer-pool ink-footer-pool-right pointer-events-none absolute">
+                <g filter={`url(#${id}-bleed-pool)`}>
+                    {rightPool.map((blob, index) => (
+                        <path key={index} d={blob.d} fill="currentColor" fillOpacity={0.16 * blob.tone} />
+                    ))}
+                </g>
+            </svg>
 
             {/* Pétales tombés du prunier, sous la branche ; les plus lointains, plus pâles. */}
             <svg aria-hidden="true" focusable="false" viewBox="0 0 380 44"
