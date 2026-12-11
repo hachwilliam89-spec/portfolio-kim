@@ -16,7 +16,7 @@
 .ink-layer { position: absolute; bottom: 0; display: block; width: auto; height: min(100%, 62.5vw); overflow: hidden; }
 .ink-layer-left { left: 0; aspect-ratio: 500 / 900; }
 /* Le bosquet descend sous le hero (viewBox 500 × 1580, dont 680 sous le bord) : même échelle que le reste,
-   trois tiges continuent jusqu'à l'arrivée sur les projets (ink-bamboo.ts, BAMBOO_TAIL) puis se perdent. */
+   la forêt continue hors champ jusqu'à l'entrée des projets (ink-bamboo.ts : BAMBOO_TAIL, FOREST_FADE, FOREST_MIST). */
 .ink-bamboo {
   --ink-h: min(100%, 62.5vw);
   height: calc(var(--ink-h) * 1580 / 900); bottom: calc(var(--ink-h) * -680 / 900); aspect-ratio: 500 / 1580;
@@ -427,6 +427,9 @@
 
 /* Bosquets espacés le long de la page (BambooTrail) : encre au ras du bord gauche, pâle vers la zone de lecture. */
 .ink-trail { position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none;
+  /* le bas du calque se fond dans le papier : pas de coupure nette au-dessus du pied de page */
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 150px), transparent);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 150px), transparent);
   color: color-mix(in oklab, var(--color-ink) 58%, #5f7a55); }
 .dark .ink-trail { color: var(--color-ink); }
 .ink-trail svg {
@@ -446,10 +449,11 @@
   }
   .ink-den { display: none; }
 }
-/* Lavis au pied des tiges qui descendent du hero, et sol du dernier bosquet. */
-.ink-lavis-foot { opacity: .3; }
+/* Brume entre les tiges (sous le hero et au bosquet du contact) : gris dilués proches du washi le jour,
+   gris chaud et sombre, proche du fond, la nuit. */
+.ink-forest-mist { color: #e4dfd4; }
+.dark .ink-forest-mist { color: #211e1a; }
 .ink-trail-ground { opacity: .55; }
-.dark .ink-lavis-foot { opacity: .22; }
 .dark .ink-trail-ground { opacity: .4; }
 @media (prefers-reduced-motion: reduce) { .ink-trail-item { transform: none; } }
 

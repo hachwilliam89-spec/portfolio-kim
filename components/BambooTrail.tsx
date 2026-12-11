@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { Fragment, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { dryStroke, seeded, stalk, type Point } from './ink-brush';
 import { fan, plane, type BambooPlane } from './ink-bamboo';
 import TigerDen, { tigerHitArea } from './TigerDen';
@@ -28,9 +28,10 @@ const LEAF: Record<Tone, number> = { far: 0, back: 112, mid: 90, front: 106 };
 type Wisp = { art: BambooPlane; from: number; to: number; soft: [number, number] };
 type Den = { wash: string; rock: string; cave: string; base: [number, number] };
 type Scene = { tone: Tone; wisps: Wisp[] }[];
-type Pool = { at: Point; rx: number; ry: number };
+/** Tache de brume : [x, y, rx, ry, encre]. */
+type Pool = [number, number, number, number, number];
 /** `origin` : haut de la forêt dans la page (px) ; `view` : hauteur de l'écran (px). */
-type Painted = { scale: number; left: number; height: number; origin: number; view: number; scene: Scene; den: Den; pools: Pool[]; ground: number };
+type Painted = { scale: number; left: number; height: number; origin: number; view: number; scene: Scene; den: Den; mist: Record<'deep' | 'veil', Pool[]>; ground: number };
 /** Haut de chaque section, en unités du bambou, depuis le haut de la forêt. */
 type Marks = { projects: number; about: number; contact: number; contactEnd: number };
 
@@ -59,13 +60,14 @@ function wisp(random: () => number, tone: Tone, x: number, top: number, reach: n
     return { art: plane(random, [stem], sprays, 0.26), from: top, to: top + reach, soft };
 }
 
-function paint(marks: Marks): { scene: Scene; den: Den; pools: Pool[]; ground: number } {
+function paint(marks: Marks): { scene: Scene; den: Den; mist: Painted['mist']; ground: number } {
     const random = seeded(20261296);
     const scene: Scene = TONES.map(({ tone }) => ({ tone, wisps: [] }));
     const add = (tone: Tone, item: Wisp) => scene.find(entry => entry.tone === tone)?.wisps.push(item);
 
     // Le long des cartes : quelques tiges fines et pâles, au loin, qui naissent et se perdent dans la brume.
-    const cardsFrom = marks.projects + 260;
+    // Rien autour de la lanterne ni des filtres : les premières tiges arrivent après la première rangée de cartes.
+    const cardsFrom = marks.projects + 900;
     const cardsTo = marks.about - 420;
     for (let y = cardsFrom; y < cardsTo - 400; y += 520 + random() * 380) {
         add('far', wisp(random, 'far', 14 + random() * 120, y, 700 + random() * 600, 5 + random() * 3, (random() - 0.5) * 3, 0, [0.3, 0.3]));
@@ -84,8 +86,13 @@ function paint(marks: Marks): { scene: Scene; den: Den; pools: Pool[]; ground: n
     }
 
     // Près du contact : le dernier bosquet sort d'une tache de lavis, à côté de la tanière.
-    const ground = Math.min(marks.contactEnd - 120, marks.contact + 980);
-    const pools: Pool[] = [{ at: [110, ground + 6], rx: 200, ry: 38 }, { at: [250, ground + 20], rx: 130, ry: 22 }];
+    const ground = Math.min(marks.contactEnd - 210, marks.contact + 980);
+    // Le même lavis qu'au pied du hero : dense en bas à gauche, entre les tiges, il cache le sol.
+    const mist: Painted['mist'] = {
+        deep: [[-20, ground + 30, 210, 120, 0.95], [90, ground - 10, 160, 70, 0.85], [230, ground + 10, 120, 50, 0.7],
+            [10, ground - 110, 120, 60, 0.6], [170, ground - 90, 90, 34, 0.45]],
+        veil: [[-10, ground + 40, 170, 80, 0.8], [140, ground + 30, 130, 44, 0.6]],
+    };
     const rise = (tone: Tone, x: number, reach: number, width: number, lean: number, leaves: number) =>
         add(tone, wisp(random, tone, x, ground - reach, reach + 30, width, lean, leaves, [0.35, 0.06]));
     rise('far', 150, 1150, 6, 1.5, 0);
@@ -109,7 +116,7 @@ function paint(marks: Marks): { scene: Scene; den: Den; pools: Pool[]; ground: n
     }).join('');
     const cave = `M${base[0] - 70 * k} ${base[1]}C${base[0] - 70 * k} ${base[1] - 70 * k} ${base[0] - 30 * k} ${base[1] - 96 * k} ${base[0] + 12 * k} ${base[1] - 96 * k}`
         + `C${base[0] + 58 * k} ${base[1] - 96 * k} ${base[0] + 82 * k} ${base[1] - 62 * k} ${base[0] + 86 * k} ${base[1]}Z`;
-    return { scene, den: { wash, rock, cave, base: [base[0], base[1]] }, pools, ground };
+    return { scene, den: { wash, rock, cave, base: [base[0], base[1]] }, mist, ground };
 }
 
 export default function BambooTrail() {
@@ -169,7 +176,7 @@ export default function BambooTrail() {
     }, []);
 
     if (!painted) return <div ref={ref} className="ink-trail" aria-hidden="true" />;
-    const { scale, left, height, origin, view, scene, den, pools, ground } = painted;
+    const { scale, left, height, origin, view, scene, den, mist, ground } = painted;
     // Défilement auquel un point du dessin passe au milieu de l'écran : c'est là que son plan est à sa place.
     const anchor = (y: number) => `${Math.round(origin + y * scale - view / 2)}`;
     const hit = tigerHitArea(den.base);
@@ -185,23 +192,9 @@ export default function BambooTrail() {
                         <feGaussianBlur in="moved" stdDeviation="8" />
                     </filter>
                 </defs>
-                {/* Le sol du dernier bosquet : une tache de lavis, et la tanière dans la roche. */}
-                <g className="ink-trail-ground ink-trail-item" style={{ '--depth': 0.3, '--anchor': anchor(ground) } as CSSProperties}>
-                    {pools.map(pool => (
-                        <ellipse key={pool.at.join()} cx={pool.at[0]} cy={pool.at[1]} rx={pool.rx} ry={pool.ry} filter="url(#ink-trail-wash)" fillOpacity=".45" />
-                    ))}
-                    <g className="ink-den">
-                        <path d={den.wash} filter="url(#ink-trail-wash)" fillOpacity=".32" />
-                        <path d={den.cave} filter="url(#ink-dilute-near)" fillOpacity=".8" />
-                        <path d={den.rock} fillOpacity=".85" />
-                    </g>
-                </g>
-                {/* Le tigre, devant sa tanière et derrière les tiges du bosquet. */}
-                <g className="ink-trail-item ink-den" style={{ '--depth': 0.3, '--anchor': anchor(ground) } as CSSProperties}>
-                    <TigerDen base={den.base} pokes={pokes} />
-                </g>
                 {TONES.map(({ tone, className, depth, dilute }) => (
-                    <g key={tone} className={className} filter={dilute ? `url(#ink-dilute-${dilute})` : undefined}>
+                    <Fragment key={tone}>
+                    <g className={className} filter={dilute ? `url(#ink-dilute-${dilute})` : undefined}>
                         {scene.find(entry => entry.tone === tone)?.wisps.map((item, index) => {
                             const id = `ink-wisp-${tone}-${index}`;
                             const span = item.to - item.from;
@@ -223,6 +216,27 @@ export default function BambooTrail() {
                             );
                         })}
                     </g>
+                    {/* Brume entre les plans : derrière les tiges moyennes, puis un voile devant elles. */}
+                    {(tone === 'back' || tone === 'mid') && (
+                        <g className="ink-forest-mist ink-trail-item" fill="currentColor" filter="url(#ink-forest-mist)"
+                            style={{ '--depth': tone === 'back' ? 0.3 : 0.42, '--anchor': anchor(ground) } as CSSProperties}>
+                            {mist[tone === 'back' ? 'deep' : 'veil'].map(([x, y, rx, ry, ink]) => <ellipse key={`${x}-${y}`} cx={x} cy={y} rx={rx} ry={ry} fillOpacity={ink} />)}
+                        </g>
+                    )}
+                    {tone === 'back' && <>{/* Le sol du dernier bosquet, posé sur la brume du fond : une tache de lavis, et la tanière dans la roche. */}
+                    <g className="ink-trail-ground ink-trail-item" style={{ '--depth': 0.3, '--anchor': anchor(ground) } as CSSProperties}>
+                        <g className="ink-den">
+                            <path d={den.wash} filter="url(#ink-trail-wash)" fillOpacity=".32" />
+                            <path d={den.cave} filter="url(#ink-dilute-near)" fillOpacity=".8" />
+                            <path d={den.rock} fillOpacity=".85" />
+                        </g>
+                    </g>
+                    {/* Le tigre, devant sa tanière et derrière les tiges du bosquet. */}
+                    <g className="ink-trail-item ink-den" style={{ '--depth': 0.3, '--anchor': anchor(ground) } as CSSProperties}>
+                        <TigerDen base={den.base} pokes={pokes} />
+                    </g>
+                    </>}
+                    </Fragment>
                 ))}
             </svg>
         </div>

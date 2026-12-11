@@ -1,7 +1,7 @@
 'use client';
 
 import { Fragment, useEffect, useRef, useSyncExternalStore, type CSSProperties, type ReactNode, type RefObject } from 'react';
-import { BAMBOO, BAMBOO_FOOT, BAMBOO_TAIL, LAVIS_FOOT, PIP_BAMBOO_REST, PIP_LEAF_START, type BambooPlane } from './ink-bamboo';
+import { BAMBOO, BAMBOO_FOOT, BAMBOO_TAIL, FOREST_FADE, FOREST_MIST, PIP_BAMBOO_REST, PIP_LEAF_START, type BambooPlane } from './ink-bamboo';
 import { useInkWind } from './ink-wind';
 import { RIDGE_ART } from './ink-ridges';
 import { MOON, SUN } from './ink-sky';
@@ -240,27 +240,32 @@ function BambooLayer() {
                     <filter id="ink-dilute-far" x="-10%" y="-10%" width="120%" height="120%">
                         <feGaussianBlur stdDeviation="2.6" />
                     </filter>
-                    {/* Lavis au pied du bosquet, sous le hero : une encre très mouillée, aux bords qui ont bu le papier. */}
-                    <filter id="ink-lavis-foot" x="-40%" y="-80%" width="180%" height="260%">
-                        <feTurbulence type="fractalNoise" baseFrequency=".02 .06" numOctaves="3" seed="12" result="noise" />
-                        <feDisplacementMap in="SourceGraphic" in2="noise" scale="40" result="moved" />
-                        <feGaussianBlur in="moved" stdDeviation="9" />
+                    {/* Brume sous le hero : un lavis mouillé, aux bords qui ont bu le papier. */}
+                    <filter id="ink-forest-mist" x="-50%" y="-80%" width="200%" height="260%">
+                        <feTurbulence type="fractalNoise" baseFrequency=".018 .045" numOctaves="3" seed="12" result="noise" />
+                        <feDisplacementMap in="SourceGraphic" in2="noise" scale="46" result="moved" />
+                        <feGaussianBlur in="moved" stdDeviation="14" />
                     </filter>
+                    <filter id="ink-forest-fade" x="-20%" y="-20%" width="140%" height="140%">
+                        <feGaussianBlur stdDeviation="30" />
+                    </filter>
+                    {(Object.keys(FOREST_FADE) as (keyof typeof FOREST_FADE)[]).map(key => (
+                        <mask key={key} id={`ink-forest-fade-${key}`} maskUnits="userSpaceOnUse" x="-100" y="-700" width="720" height="2400">
+                            <path d={FOREST_FADE[key]} fill="#fff" filter="url(#ink-forest-fade)" />
+                        </mask>
+                    ))}
                 </defs>
-                <Plane depth={DEPTH.bambooFar}><Grove art={BAMBOO.far} className="ink-grove-far" dilute="far" bend={0.25} /></Plane>
-                <Plane depth={DEPTH.bambooBack}><Grove art={BAMBOO.back} className="ink-grove-back" dilute="near" bend={0.45} /></Plane>
-                <Plane depth={DEPTH.bambooMid}>
-                    {/* Sous le hero, les tiges droites se perdent dans ce lavis. */}
-                    <g className="ink-lavis-foot" filter="url(#ink-lavis-foot)" fill="currentColor">
-                        <ellipse cx={LAVIS_FOOT[0]} cy={LAVIS_FOOT[1]} rx="150" ry="46" fillOpacity=".5" />
-                        <ellipse cx={LAVIS_FOOT[0] + 70} cy={LAVIS_FOOT[1] + 18} rx="90" ry="26" fillOpacity=".35" />
-                    </g>
-                    <Grove art={BAMBOO.mid} className="ink-grove-mid" bend={0.7} />
-                    <Grove art={BAMBOO_TAIL.mid} className="ink-grove-mid" bend={0.7} />
-                </Plane>
+                {/* Sous le bord du hero, chaque plan s'efface à sa hauteur dans la brume ; le premier plan descend le plus bas. */}
+                <Plane depth={DEPTH.bambooFar}><g mask="url(#ink-forest-fade-far)"><Grove art={BAMBOO.far} className="ink-grove-far" dilute="far" bend={0.25} /></g></Plane>
+                <Plane depth={DEPTH.bambooBack}><g mask="url(#ink-forest-fade-back)"><Grove art={BAMBOO.back} className="ink-grove-back" dilute="near" bend={0.45} /></g></Plane>
+                <Plane depth={DEPTH.bambooMid}><ForestMist blobs={FOREST_MIST.deep} /></Plane>
+                <Plane depth={DEPTH.bambooMid}><g mask="url(#ink-forest-fade-mid)"><Grove art={BAMBOO.mid} className="ink-grove-mid" bend={0.7} /></g></Plane>
+                <Plane depth={(DEPTH.bambooMid + DEPTH.bambooFront) / 2}><ForestMist blobs={FOREST_MIST.veil} /></Plane>
                 <Plane depth={DEPTH.bambooFront}>
-                    <Grove art={BAMBOO.front} className="ink-grove-front" bend={1} />
-                    <Grove art={BAMBOO_TAIL.front} className="ink-grove-front" bend={1} />
+                    <g mask="url(#ink-forest-fade-front)">
+                        <Grove art={BAMBOO.front} className="ink-grove-front" bend={1} />
+                        <Grove art={BAMBOO_TAIL.front} className="ink-grove-front" bend={1} />
+                    </g>
                 </Plane>
                 {/* Feuilles détachées par le vent ou par le curseur (ajoutées et retirées par ink-wind.ts). */}
                 <g className="ink-litter" data-ink-litter="" />
@@ -271,6 +276,15 @@ function BambooLayer() {
                 </Plane>
             </svg>
         </>
+    );
+}
+
+/** Brume entre les tiges, sous le hero : taches de lavis irrégulières (gris washi le jour, gris chaud la nuit). */
+function ForestMist({ blobs }: { blobs: [number, number, number, number, number][] }) {
+    return (
+        <g className="ink-forest-mist" fill="currentColor" filter="url(#ink-forest-mist)">
+            {blobs.map(([x, y, rx, ry, ink]) => <ellipse key={`${x}-${y}`} cx={x} cy={y} rx={rx} ry={ry} fillOpacity={ink} />)}
+        </g>
     );
 }
 
