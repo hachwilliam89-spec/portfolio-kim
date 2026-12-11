@@ -18,9 +18,16 @@ function clamp(value: number, minimum: number, maximum: number) {
     return Math.max(minimum, Math.min(maximum, value));
 }
 
+/** Sa taille suit l'écran ; au-delà de 1440 px il grandit encore un peu, jusqu'à 96 px, pour ne pas s'y perdre. */
 function petSize(viewportWidth: number) {
-    return clamp(viewportWidth * 0.055, 52, 76);
+    if (viewportWidth <= 1440) return clamp(viewportWidth * 0.055, 52, 76);
+    return clamp(76 + (viewportWidth - 1440) * 0.042, 76, 96);
 }
+
+/** Au plus deux culbutes par trajet : au-delà, il court d'abord, puis finit en roulant. */
+const maxTurns = 2;
+/** Longueur d'une culbute, en largeurs de corps. */
+const turnSpan = 2.4;
 
 // 14–16 are new drawings between the head-down and back-down poses.
 const rollFrames = [0, 0, 1, 2, 3, 4, 14, 15, 16, 5, 6, 7, 8, 9, 10, 11, 12, 12, 13, 13];
@@ -420,18 +427,46 @@ export default function PipCompanion() {
         // A single clock drives both the sprite and its position. Each turn
         // covers roughly two body widths, with time to crouch and settle.
         // Scrolling changes the tempo, but never leaves him frozen mid-route.
-        const rollTo = (target: Spot, route: number,
-            { destinationFor, stashLaptop = false, scrollPaced = false }:
-                { destinationFor?: () => Spot; stashLaptop?: boolean; scrollPaced?: boolean } = {}): Promise<boolean> => {
-            cancelRouteAnimation?.();
+        /** Course rapide en ligne droite, ordinateur sous le bras, pour les longs trajets (grands écrans). */
+        const dashTo = async (target: Spot, route: number, hurry: boolean): Promise<boolean> => {
             const start = currentSpot();
+            const left = target.x < start.x;
+            setHeading(left ? 'left' : 'right');
+            if (hurry) {
+                setStartle(count => count + 1);
+                setMovingPose('hurry');
+                await new Promise(resolve => setTimeout(resolve, hurryDuration));
+                if (route !== routeRef.current) return false;
+            }
+            setMovingPose(left ? 'run-left' : 'run-right');
+            const distance = Math.hypot(target.x - start.x, target.y - start.y);
+            await controls.start({ x: target.x, y: target.y, width: target.size, height: target.size * spriteRatio,
+                transition: { duration: clamp(distance / 760, .3, .95), ease: [0.45, 0, 0.3, 1] } });
+            return route === routeRef.current;
+        };
+        const rollTo = async (target: Spot, route: number,
+            { destinationFor, stashLaptop = false, scrollPaced = false, hurry = stashLaptop }:
+                { destinationFor?: () => Spot; stashLaptop?: boolean; scrollPaced?: boolean; hurry?: boolean } = {}): Promise<boolean> => {
+            cancelRouteAnimation?.();
+            let start = currentSpot();
+            if (reducedMotion || Math.hypot(target.x - start.x, target.y - start.y) < 6) {
+                place(target);
+                return route === routeRef.current;
+            }
+            // Long trajet : il court la plus grande partie, puis garde deux culbutes pour finir.
+            const longest = target.size * turnSpan * maxTurns;
+            const total = Math.abs(target.x - start.x);
+            if (total > longest + target.size) {
+                const rolled = target.size * turnSpan * maxTurns;
+                const share = 1 - rolled / total;
+                const mid = { ...target, x: start.x + (target.x - start.x) * share, y: start.y + (target.y - start.y) * share };
+                if (!await dashTo(mid, route, hurry)) return false;
+                hurry = false;
+                start = currentSpot();
+            }
             const distance = Math.abs(target.x - start.x);
             const length = Math.hypot(target.x - start.x, target.y - start.y);
-            if (reducedMotion || length < 6) {
-                place(target);
-                return Promise.resolve(route === routeRef.current);
-            }
-            const anticipation = stashLaptop ? hurryDuration : 0;
+            const anticipation = hurry ? hurryDuration : 0;
             setHurryLook(null);
             setHeading(target.x < start.x ? 'left' : 'right');
             if (anticipation) setStartle(count => count + 1);
@@ -439,7 +474,7 @@ export default function PipCompanion() {
             setRollMirror(target.x < start.x);
             setMovingPose(anticipation ? 'hurry' : 'travel-roll');
             setFrame({ pose: anticipation ? 'hurry' : 'travel-roll', index: 0 });
-            const turns = Math.max(1, Math.round((scrollPaced ? length : distance) / (target.size * 2)));
+            const turns = clamp(Math.round((scrollPaced ? length : distance) / (target.size * turnSpan)), 1, maxTurns);
             const duration = turns * clamp(distance / turns / 230 + .24, .56, .96) * 1000;
             // Scrolling about 1.3 times the path keeps him rolling all the way.
             const scrollStart = window.scrollY;
@@ -526,6 +561,12 @@ export default function PipCompanion() {
         const climbHome = (route: number): Promise<Spot | null> => {
             const edge = edgeSpot();
             const start = currentSpot();
+            // Il remonte le bord par bonds : la vitesse pulse, et elle grandit avec la hauteur à franchir,
+            // pour que la remontée prenne à peu près le même temps sur tous les écrans.
+            const firstHome = homeSpot();
+            const climb = firstHome ? Math.hypot(edge.x - start.x, clamp(firstHome.y, 96, edge.y) - start.y) : 0;
+            const topSpeed = Math.max(190, climb / .6);
+            let climbing = 0;
             return new Promise(resolve => {
                 let animationFrame = 0;
                 let previousTime: number | undefined;
@@ -550,7 +591,9 @@ export default function PipCompanion() {
                     }
                     const dt = Math.min((time - (previousTime ?? time)) / 1000, .05);
                     previousTime = time;
-                    speed = Math.min(190, speed + 650 * dt, Math.sqrt(1300 * distance));
+                    climbing += dt;
+                    const bound = .3 + .7 * Math.sin(Math.PI * climbing / .36) ** 2;
+                    speed = Math.min(topSpeed * bound, speed + topSpeed * 6 * dt, Math.sqrt(topSpeed * 8 * distance));
                     const fraction = Math.min(speed * dt / distance, 1);
                     x += (edge.x - x) * fraction;
                     y += (targetY - y) * fraction;
@@ -571,6 +614,8 @@ export default function PipCompanion() {
                 let previousTime: number | undefined;
                 let y = start.y;
                 let speed = 150;
+                // Descente en moins d'une seconde, quelle que soit la hauteur de l'écran.
+                const cruise = Math.max(290, Math.abs(target.y - start.y) / .8);
                 const finish = (completed: boolean) => {
                     cancelAnimationFrame(animationFrame);
                     cancelRouteAnimation = undefined;
@@ -584,8 +629,8 @@ export default function PipCompanion() {
                     const dt = Math.min((time - (previousTime ?? time)) / 1000, .05);
                     previousTime = time;
                     const momentum = scrollSpeed * Math.exp(-Math.max(0, time - lastDownScroll) / 500);
-                    const wanted = 290 + clamp(momentum / 1600, 0, 1) * 130;
-                    speed = Math.min(wanted, speed + 1100 * dt, Math.sqrt(1800 * Math.abs(remaining)));
+                    const wanted = cruise * (1 + clamp(momentum / 1600, 0, 1) * .45);
+                    speed = Math.min(wanted, speed + cruise * 4 * dt, Math.sqrt(cruise * 6 * Math.abs(remaining)));
                     y += Math.sign(remaining) * Math.min(Math.abs(remaining), speed * dt);
                     controls.set({ x: target.x, y });
                     animationFrame = requestAnimationFrame(tick);
