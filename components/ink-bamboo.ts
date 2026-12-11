@@ -36,7 +36,7 @@ function internodes(random: Random, count: number, base: number) {
  * side : 1 vers la droite, -1 vers la gauche ; rise : montée du rameau (degrés au-dessus de l'horizontale) ;
  * size : longueur moyenne des feuilles. Les feuilles pendent vers l'extérieur, en éventail, de tailles variées.
  */
-function fan(random: Random, from: Point, side: 1 | -1, rise: number, reach: number, count: number, size: number): Spray {
+export function fan(random: Random, from: Point, side: 1 | -1, rise: number, reach: number, count: number, size: number): Spray {
     const angle = side > 0 ? -rise : 180 + rise;
     const on = twig(from, angle, reach, between(random, 1.6, 2.4), side * between(random, 0.12, 0.2));
     const leaves: Spray['leaves'] = [];
@@ -55,7 +55,7 @@ function fan(random: Random, from: Point, side: 1 | -1, rise: number, reach: num
 }
 
 /** Un plan de la forêt : ses tiges et ses éventails. `middles[éventail][feuille]` : milieu de chaque feuille. */
-function plane(random: Random, stems: Stem[], sprays: Spray[], crumple = 0.22): BambooPlane & { middles: Point[][] } {
+export function plane(random: Random, stems: Stem[], sprays: Spray[], crumple = 0.22): BambooPlane & { middles: Point[][] } {
     const drawn: BambooSpray[] = [];
     const middles: Point[][] = [];
     for (const spray of sprays) {

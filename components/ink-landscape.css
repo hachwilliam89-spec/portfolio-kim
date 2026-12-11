@@ -433,13 +433,14 @@
 .ink-trail svg {
   position: absolute; top: 0; height: 100%;
   -webkit-mask-image: linear-gradient(to bottom, transparent, #000 var(--trail-in), #000 calc(100% - 16rem), transparent),
-    linear-gradient(to right, #000 0, #000 20%, rgb(0 0 0 / .4) 32%, rgb(0 0 0 / .16) 48%, rgb(0 0 0 / .08));
+    linear-gradient(to right, #000 0, #000 24%, rgb(0 0 0 / .5) 38%, rgb(0 0 0 / .24) 56%, rgb(0 0 0 / .14));
   -webkit-mask-composite: source-in;
   mask-image: linear-gradient(to bottom, transparent, #000 var(--trail-in), #000 calc(100% - 16rem), transparent),
-    linear-gradient(to right, #000 0, #000 20%, rgb(0 0 0 / .4) 32%, rgb(0 0 0 / .16) 48%, rgb(0 0 0 / .08));
+    linear-gradient(to right, #000 0, #000 24%, rgb(0 0 0 / .5) 38%, rgb(0 0 0 / .24) 56%, rgb(0 0 0 / .14));
   mask-composite: intersect;
 }
-.ink-trail-plane { transform: translateX(calc(var(--ink-x, 0) * var(--depth, 0) * -32px)); }
+/* Même relief que le hero : le curseur décale les plans, et au défilement ils remontent à leur vitesse. */
+.ink-trail-plane { transform: translate(calc(var(--ink-x, 0) * var(--depth, 0) * -32px), calc(var(--trail-scroll, 0) * .3 * var(--depth, 0) * -1px)); }
 @media (max-width: 767px) {
   /* Mobile : en filigrane comme le hero, et seulement au ras du bord. */
   .ink-trail { opacity: .35; }
@@ -450,4 +451,5 @@
       linear-gradient(to right, #000 0, #000 9%, rgb(0 0 0 / .32) 19%, rgb(0 0 0 / .1) 32%, rgb(0 0 0 / .06));
   }
 }
+.ink-trail svg { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) { .ink-trail-plane { transform: none; } }
