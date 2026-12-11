@@ -466,25 +466,27 @@ export default function PipCompanion() {
                 transition: { duration: clamp(distance / (760 * pace), .3, .95), ease: [0.45, 0, 0.3, 1] } });
             return route === routeRef.current;
         };
+        /** Trajet : une ou deux culbutes pour prendre de l'élan, puis il court le reste du chemin. */
         const rollTo = async (target: Spot, route: number,
+            options: { destinationFor?: () => Spot; stashLaptop?: boolean; scrollPaced?: boolean; hurry?: boolean } = {}): Promise<boolean> => {
+            const start = currentSpot();
+            const total = Math.abs(target.x - start.x);
+            const turnLength = target.size * turnSpan;
+            const rolls = total > turnLength * 3 ? maxTurns : 1;
+            if (reducedMotion || total <= turnLength * rolls + target.size * .8) return tumbleTo(target, route, options);
+            const share = turnLength * rolls / total;
+            const momentum = { ...target, x: start.x + (target.x - start.x) * share, y: start.y + (target.y - start.y) * share };
+            if (!await tumbleTo(momentum, route, { ...options, destinationFor: undefined })) return false;
+            return dashTo(options.destinationFor?.() ?? target, route, false);
+        };
+        const tumbleTo = async (target: Spot, route: number,
             { destinationFor, stashLaptop = false, scrollPaced = false, hurry = stashLaptop }:
                 { destinationFor?: () => Spot; stashLaptop?: boolean; scrollPaced?: boolean; hurry?: boolean } = {}): Promise<boolean> => {
             cancelRouteAnimation?.();
-            let start = currentSpot();
+            const start = currentSpot();
             if (reducedMotion || Math.hypot(target.x - start.x, target.y - start.y) < 6) {
                 place(target);
                 return route === routeRef.current;
-            }
-            // Long trajet : il court la plus grande partie, puis garde deux culbutes pour finir.
-            const longest = target.size * turnSpan * maxTurns;
-            const total = Math.abs(target.x - start.x);
-            if (total > longest + target.size) {
-                const rolled = target.size * turnSpan * maxTurns;
-                const share = 1 - rolled / total;
-                const mid = { ...target, x: start.x + (target.x - start.x) * share, y: start.y + (target.y - start.y) * share };
-                if (!await dashTo(mid, route, hurry)) return false;
-                hurry = false;
-                start = currentSpot();
             }
             const distance = Math.abs(target.x - start.x);
             const length = Math.hypot(target.x - start.x, target.y - start.y);
