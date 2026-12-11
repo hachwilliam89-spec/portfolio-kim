@@ -1,23 +1,31 @@
 /**
- * Les trois oiseaux du ciel de l'accueil (soleil / lune en 1180, 230 dans le viewBox du calque du ciel), peints
- * au pinceau mouillé comme celui qui s'envole du pin (ink-wet-bird.ts) : le proche, ailes à plat, dense ;
- * le moyen, ailes relevées en V ; le lointain, tout près de l'astre, plonge ailes rejetées en arrière. Déterministe.
+ * Les oiseaux à l'encre de Kim (scripts/oiseaux-kim.py) : détourés en noir sur fond transparent, ils servent
+ * de masque et prennent la couleur de l'encre du thème (noire le jour, claire la nuit).
+ *
+ * - SKY_BIRDS : les trois du ciel de l'accueil, dans le viewBox du calque du ciel (astre en 1180, 230) :
+ *   le proche plane, le moyen a les ailes hautes, le lointain pique près de l'astre.
+ * - FLYER : l'oiseau qui s'envole du pin, en trois calques de même cadre (aile lointaine, corps, aile proche),
+ *   avec le point d'attache de chaque aile (en % du cadre) pour les faire battre.
  */
-import { paintWetBird, WET_DIVE, WET_FLAP, type WetStroke, type WingPose } from './ink-wet-bird';
+export type SkyBird = { src: string; x: number; y: number; width: number; height: number; rotate: number; opacity: number };
 
-export type Bird = { strokes: WetStroke[]; transform: string; opacity: number };
+const sky = (src: string, [w, h]: [number, number], [cx, cy]: [number, number], width: number, rotate: number, opacity: number): SkyBird => {
+    const height = width * h / w;
+    return { src, x: cx - width / 2, y: cy - height / 2, width, height, rotate, opacity };
+};
 
-type Spec = { body: [number, number]; span: number; tilt: number; pose: WingPose; opacity: number; seed: number };
-
-const SPECS: Spec[] = [
-    { body: [1070, 356], span: 40, tilt: -7, pose: WET_FLAP[2], opacity: 0.86, seed: 70211 },
-    { body: [1090, 296], span: 24, tilt: 9, pose: WET_FLAP[0], opacity: 0.55, seed: 70212 },
-    { body: [1098, 244], span: 15, tilt: -14, pose: WET_DIVE, opacity: 0.4, seed: 70213 },
+export const SKY_BIRDS: SkyBird[] = [
+    sky('/birds/ciel-plane.webp', [300, 289], [1046, 378], 82, -4, 0.85),
+    sky('/birds/ciel-ailes-hautes.webp', [300, 343], [1100, 288], 46, 6, 0.55),
+    sky('/birds/ciel-pique.webp', [300, 293], [1104, 240], 30, -10, 0.4),
 ];
 
-export const BIRDS: Bird[] = SPECS.map(spec => ({
-    strokes: paintWetBird(spec.seed, spec.pose),
-    // Les poses ont une envergure d'environ 2 × 44 : on ramène chaque oiseau à la sienne.
-    transform: `translate(${spec.body[0]} ${spec.body[1]}) rotate(${spec.tilt + spec.pose.tilt}) scale(${(spec.span / 44).toFixed(3)})`,
-    opacity: spec.opacity,
-}));
+export const FLYER = {
+    /** Cadre commun des trois calques (360 × 411). */
+    ratio: 411 / 360,
+    farWing: { src: '/birds/vol-aile-loin.webp', pivot: [41.7, 64.7] as const },
+    body: { src: '/birds/vol-corps.webp' },
+    nearWing: { src: '/birds/vol-aile-proche.webp', pivot: [48.1, 68.9] as const },
+    /** Le corps, là où passe la trajectoire. */
+    centre: [41, 77] as const,
+};

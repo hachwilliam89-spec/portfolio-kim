@@ -5,7 +5,7 @@ import { BAMBOO, PIP_BAMBOO_REST, PIP_LEAF_START, type BambooPlane } from './ink
 import { useInkWind } from './ink-wind';
 import { RIDGE_ART } from './ink-ridges';
 import { MOON, SUN } from './ink-sky';
-import { BIRDS } from './ink-birds';
+import { SKY_BIRDS } from './ink-birds';
 
 /**
  * Le paysage est découpé en trois calques ancrés aux coins de la section :
@@ -287,18 +287,17 @@ function SkyLayer() {
                 <Kira className="ink-kira-moon" color="#f0e5cb" />
             </Plane>
             <Plane depth={DEPTH.birds}>
-                {/* Trois coups de pinceau : le proche dense, les deux autres plus pâles vers l'astre. */}
+                {/* Trois oiseaux à l'encre : le proche plane, les deux autres, plus pâles, vers l'astre. */}
                 <g className="ink-birds" fill="currentColor">
-                    <defs><filter id="ink-wet-bird" x="-20%" y="-20%" width="140%" height="140%">
-                        <feTurbulence type="fractalNoise" baseFrequency=".16" numOctaves="2" seed="3" result="noise" />
-                        <feDisplacementMap in="SourceGraphic" in2="noise" scale="1.6" result="moved" />
-                        <feGaussianBlur in="moved" stdDeviation=".3" />
-                    </filter></defs>
-                    {BIRDS.map((bird, index) => (
-                        <g key={index} opacity={bird.opacity} transform={bird.transform}>
-                            <g filter="url(#ink-wet-bird)">
-                                {bird.strokes.map((stroke, k) => <path key={k} d={stroke.d} fillOpacity={stroke.o} />)}
-                            </g>
+                    {/* Les oiseaux de Kim servent de masque : ils prennent la couleur de l'encre du thème. */}
+                    {SKY_BIRDS.map((bird, index) => (
+                        <g key={bird.src} opacity={bird.opacity}
+                            transform={`rotate(${bird.rotate} ${bird.x + bird.width / 2} ${bird.y + bird.height / 2})`}>
+                            <mask id={`ink-sky-bird-${index}`} maskUnits="userSpaceOnUse" style={{ maskType: 'alpha' }}
+                                x={bird.x} y={bird.y} width={bird.width} height={bird.height}>
+                                <image href={bird.src} x={bird.x} y={bird.y} width={bird.width} height={bird.height} />
+                            </mask>
+                            <rect x={bird.x} y={bird.y} width={bird.width} height={bird.height} mask={`url(#ink-sky-bird-${index})`} />
                         </g>
                     ))}
                 </g>

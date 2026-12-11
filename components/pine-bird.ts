@@ -2,33 +2,34 @@
 
 import { useEffect, type RefObject } from 'react';
 import type { Point } from './ink-brush';
-import { paintWetBird, WET_FILTER, WET_FLAP, WET_VIEW, wetMarkup } from './ink-wet-bird';
+import { FLYER } from './ink-birds';
 
 /**
  * Un oiseau caché dans le pin : au clic (ou au toucher) sur un coussin d'aiguilles, il s'envole de la branche
- * vers les montagnes de l'accueil, peint du même pinceau que les oiseaux du ciel. En partant, il appuie sur la
- * branche : elle ploie, remonte, oscille et s'amortit ; le coussin où il était se secoue et lâche des aiguilles.
+ * vers les montagnes de l'accueil. En partant, il appuie sur la branche : elle ploie, remonte, oscille et
+ * s'amortit ; le coussin où il était se secoue et lâche des aiguilles ; Pip sursaute et le suit des yeux.
  * Il bat vite des ailes au départ, plus lentement en montant, plane, puis se fond dans la brume en rapetissant.
  * Rien avec « réduire les animations ».
+ *
+ * L'oiseau qui s'envole est celui de Kim, aux ailes levées, découpé en trois calques : chaque aile tourne
+ * autour de son épaule pour battre. Le dessin regarde à gauche ; il se retourne quand il file à droite.
  */
-const FLYER = WET_FLAP.map(pose => paintWetBird(70299, pose));
-/** Ordre des temps dans un battement (la remontée repasse par la mi-course) et pose du vol plané. */
-const FLAP_CYCLE = [0, 1, 2, 3, 2, 1];
-const GLIDE_POSE = 2;
-const BIRD_VIEW = WET_VIEW;
+const BIRD_W = 124;
+const BIRD_H = Math.round(BIRD_W * FLYER.ratio);
 /** Où il se fond : dans la brume entre les deux grands sommets (repère du calque des montagnes). */
 const DESTINATION: Point = [1130, 505];
-/** Envergure du pin vers celle d'un oiseau dans le pin, puis d'un oiseau lointain dans le ciel. */
-const SPAN_ON_BRANCH = 36 / 44;
-const SPAN_IN_SKY = 16 / 44;
+/** Taille de l'oiseau rapportée à l'échelle du pin, puis à celle des montagnes. */
+const SIZE_ON_BRANCH = 0.62;
+const SIZE_IN_SKY = 0.3;
 const MAX_FLYING = 2;
+/** Débattement des ailes au battement bas (degrés) et pose du vol plané. */
+const NEAR_STROKE = 62;
+const FAR_STROKE = -40;
+const GLIDE = 0.45;
 
-let flights = 0;
-const markup = () => {
-    const id = `ink-flyer-wet-${++flights}`;
-    const frames = FLYER.map((strokes, index) => `<g data-pose="${index}"${index === 0 ? '' : ' style="display:none"'}>${wetMarkup(strokes, WET_FLAP[index].tilt)}</g>`).join('');
-    return `<svg viewBox="${BIRD_VIEW.join(' ')}" fill="currentColor" aria-hidden="true" focusable="false"><defs>${WET_FILTER(id)}</defs><g filter="url(#${id})">${frames}</g></svg>`;
-};
+const part = (src: string, pivot?: readonly [number, number]) =>
+    `<span class="ink-flyer-part" style="--src:url(${src});${pivot ? `transform-origin:${pivot[0]}% ${pivot[1]}%` : ''}"></span>`;
+const markup = () => part(FLYER.farWing.src, FLYER.farWing.pivot) + part(FLYER.body.src) + part(FLYER.nearWing.src, FLYER.nearWing.pivot);
 
 const smooth = (t: number) => t * t * (3 - 2 * t);
 const clamp = (value: number, low: number, high: number) => Math.min(high, Math.max(low, value));
@@ -54,6 +55,8 @@ export function usePineBird(ref: RefObject<SVGSVGElement | null>, pads: Point[],
         const host = svg?.parentElement;
         if (!svg || !host) return;
         const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+        // Les calques de l'oiseau sont chargés d'avance : au premier clic, il doit être là tout de suite.
+        if (!motion.matches) [FLYER.farWing.src, FLYER.body.src, FLYER.nearWing.src].forEach(src => { new Image().src = src; });
         const flying = new Set<HTMLElement>();
         const frames = new Map<HTMLElement, number>();
         let lastTakeoff = 0;
@@ -98,24 +101,22 @@ export function usePineBird(ref: RefObject<SVGSVGElement | null>, pads: Point[],
             const mountains = document.querySelector<SVGSVGElement>('.ink-layer-right');
             const mountainMatrix = mountains?.getScreenCTM();
             const branchUnit = svg.getBoundingClientRect().width / view[2];
-            const startSize = Math.max(0.55, branchUnit * SPAN_ON_BRANCH);
-            const endSize = mountainMatrix ? Math.max(0.22, mountainMatrix.a * SPAN_IN_SKY) : startSize * 0.4;
+            const startSize = Math.max(0.36, branchUnit * SIZE_ON_BRANCH);
+            const endSize = mountainMatrix ? Math.max(0.16, mountainMatrix.a * SIZE_IN_SKY) : startSize * 0.4;
 
             const bird = document.createElement('div');
             bird.className = 'ink-flyer';
             bird.setAttribute('aria-hidden', 'true');
             bird.innerHTML = markup();
-            bird.style.width = `${BIRD_VIEW[2]}px`;
-            bird.style.height = `${BIRD_VIEW[3]}px`;
+            bird.style.width = `${BIRD_W}px`;
+            bird.style.height = `${BIRD_H}px`;
             document.body.appendChild(bird);
             flying.add(bird);
-            const poses = [...bird.querySelectorAll<SVGGElement>('[data-pose]')];
-            let shown = 0;
-            const pose = (next: number) => {
-                if (next === shown) return;
-                poses[shown].style.display = 'none';
-                poses[next].style.display = '';
-                shown = next;
+            const [far, , near] = [...bird.querySelectorAll<HTMLElement>('.ink-flyer-part')];
+            /** Ailes : 0 = levées comme sur le dessin, 1 = rabattues au bas du battement. */
+            const wings = (down: number) => {
+                near.style.rotate = `${(NEAR_STROKE * down).toFixed(1)}deg`;
+                far.style.rotate = `${(FAR_STROKE * down).toFixed(1)}deg`;
             };
 
             // Les deux bouts du vol sont relus à chaque image : le défilement les déplace ensemble.
@@ -138,6 +139,7 @@ export function usePineBird(ref: RefObject<SVGSVGElement | null>, pads: Point[],
             let beat = 0;
             let previous = 0;
             let bank = 0;
+            let facing = away < 0 ? 1 : -1;
             let last: Point = [sx, sy];
             const step = (now: number) => {
                 if (began < 0) { began = now; previous = now; }
@@ -155,21 +157,29 @@ export function usePineBird(ref: RefObject<SVGSVGElement | null>, pads: Point[],
 
                 // Battements : rapides à l'envol, plus amples ensuite ; il plane deux fois, et à la fin.
                 const gliding = (t > 0.46 && t < 0.58) || t > 0.82;
-                const rate = 9 - 5 * Math.min(1, t / 0.5);
-                beat += Math.max(0, now - previous) / 1000 * rate * FLAP_CYCLE.length;
+                const rate = 6 - 3 * Math.min(1, t / 0.5);
+                beat += Math.max(0, now - previous) / 1000 * rate;
                 previous = now;
-                pose(gliding ? GLIDE_POSE : FLAP_CYCLE[Math.floor(beat) % FLAP_CYCLE.length]);
-                const bob = gliding ? Math.sin(now / 260) * 2 : 0;
+                // Le battement bas est plus vif que la remontée.
+                const phase = beat % 1;
+                const down = phase < 0.4 ? smooth(phase / 0.4) : 1 - smooth((phase - 0.4) / 0.6);
+                wings(gliding ? GLIDE + Math.sin(now / 300) * 0.05 : down);
+                // Le corps monte quand les ailes poussent vers le bas.
+                const bob = gliding ? Math.sin(now / 260) * 2 : (down - 0.5) * -6 * size;
 
-                // Il s'incline dans le sens où il file.
+                // Il regarde où il va, et s'incline en montant.
                 const dx = x - last[0];
+                const dy = y - last[1];
                 last = [x, y];
-                bank += (clamp(dx * 2.2, -16, 16) - bank) * 0.12;
+                if (Math.abs(dx) > 0.6) facing = dx > 0 ? -1 : 1;
+                bank += (clamp(dy * 2.4 * facing, -22, 22) - bank) * 0.12;
 
                 const fadeIn = Math.min(1, t / 0.04);
                 const fadeOut = 1 - smooth(clamp((t - 0.78) / 0.22, 0, 1));
                 bird.style.opacity = (0.92 * fadeIn * fadeOut * (1 - 0.35 * smooth(t))).toFixed(3);
-                bird.style.transform = `translate(${(x - BIRD_VIEW[2] / 2).toFixed(1)}px, ${(y + bob - BIRD_VIEW[3] / 2).toFixed(1)}px) rotate(${bank.toFixed(2)}deg) scale(${size.toFixed(3)})`;
+                const left = x - BIRD_W * FLYER.centre[0] / 100;
+                const top = y + bob - BIRD_H * FLYER.centre[1] / 100;
+                bird.style.transform = `translate(${left.toFixed(1)}px, ${top.toFixed(1)}px) rotate(${bank.toFixed(2)}deg) scale(${(size * facing).toFixed(3)}, ${size.toFixed(3)})`;
 
                 if (t < 1) {
                     frames.set(bird, requestAnimationFrame(step));
