@@ -46,11 +46,11 @@ const rollFrames = [0, 0, 1, 2, 3, 4, 14, 15, 16, 5, 6, 7, 8, 9, 10, 11, 12, 12,
 const travelRollFrames = [0, 1, 2, 3, 4, 14, 15, 16, 5, 6, 7, 8, 9, 10, 11];
 const hold = (frame: number, count: number) => Array<number>(count).fill(frame);
 const frames: Record<Pose, number[]> = {
-    // Resting (idle-v2, scripts/pip-cligne.py): one drawing held still, quick blinks,
-    // a double blink, two short glances; reads ~13 s before looping.
+    // Resting (kim, scripts/pip-kim.py, Kim's ink drawing): one pose held still, quick blinks,
+    // a double blink, a glance to each side; reads ~13 s before looping.
     idle: [
-        ...hold(0, 28), 1, 2, 2, 1, ...hold(0, 24), ...hold(3, 16), 4, 5, 5, 4, ...hold(3, 6), ...hold(0, 20),
-        1, 2, 1, 0, 0, 1, 2, 2, 1, ...hold(0, 22), ...hold(6, 12), 7, 8, 7, ...hold(6, 4), ...hold(0, 10),
+        ...hold(0, 28), 1, 1, ...hold(0, 24), ...hold(2, 18), ...hold(0, 20),
+        1, 0, 0, 1, 1, ...hold(0, 26), ...hold(3, 18), ...hold(0, 12),
     ],
     // Breathing back, an ear twitch now and then, and a turn onto the other side.
     sleep: [
@@ -64,8 +64,8 @@ const frames: Record<Pose, number[]> = {
     roll: rollFrames,
     'travel-roll': travelRollFrames,
     hurry: [0],
-    // Paw up, two waggles, then back down instead of snapping to rest.
-    wave: [0, 1, 2, 3, 2, 3, 2, 3, 2, 1, 0],
+    // Paw half up, then high to say hello, two waggles, then back down instead of snapping to rest.
+    wave: [0, 4, 5, 4, 5, 5, 4, 5, 4, 0],
     edge: [0, 1, 2, 3, 4, 5],
     'run-left': [0, 1, 2, 3, 4, 5, 6, 7],
     'run-right': [0, 1, 2, 3, 4, 5, 6, 7],
@@ -126,14 +126,11 @@ const dizzyDuration = 1500;
 // The tummy rounds out a little more every few seconds while Pip eats.
 const bellyStep = 2500;
 const bellyLevels = [1, 2, 3, 4, 5, 6];
-// The wave sprites are drawn slightly shorter and wider than the idle ones:
-// match the head and the ground line so greeting doesn't make Pip hop.
-const waveRegistration = { transformOrigin: '49.2% 7.7%', transform: 'translateX(.26%) scale(.978, 1.027)' };
 // Generated sets are WebP; the original drawings stay PNG.
-const webpDirectories = new Set(['idle-v2', 'yawn', 'stretch', 'doze', 'wake2', 'typetired', 'think', 'roll2', 'rolldizzy', 'dizzy',
+const webpDirectories = new Set(['kim', 'yawn', 'stretch', 'doze', 'wake2', 'typetired', 'think', 'roll2', 'rolldizzy', 'dizzy',
     'nap', 'digest', 'moonlook', 'gaze', 'roll-inbetweens', ...bellyLevels.map(level => `eat-${level}`)]);
 const spriteDirectories: Partial<Record<Pose, string>> = {
-    idle: 'idle-v2', 'moon-look': 'moonlook', wake: 'wake2', work: 'type', 'work-tired': 'typetired', roll: 'roll2',
+    idle: 'kim', wave: 'kim', 'moon-look': 'moonlook', wake: 'wake2', work: 'type', 'work-tired': 'typetired', roll: 'roll2',
     'travel-roll': 'roll2', 'roll-dizzy': 'rolldizzy', sleep: 'nap', rise: 'doze', hurry: 'gaze',
 };
 // Nose of each sleeping image (the last 11 are mirrored), where the bubble grows.
@@ -204,6 +201,8 @@ const sweatTilt = (dx: number, dy: number) => Math.atan2(-dx, dy) * 180 / Math.P
 const startleLines = ['M34 30L16 14', 'M22 60L0 56', 'M158 30L176 14', 'M170 60L192 56'];
 // Horizontal side of each gaze direction (0 = right, clockwise).
 const gazeSide = [1, 1, 0, -1, -1, -1, 0, 1];
+// Resting Pip (Kim's drawing) follows a gaze with his eyes: left, straight ahead, right.
+const idleGlance = [2, 0, 3] as const;
 // The whole body turns a little in depth toward his gaze (degrees, same eight directions):
 // to the right is a positive rotateY, looking up a positive rotateX around his feet.
 const gazeTurn = Array.from({ length: 8 }, (_, direction) => {
@@ -1860,8 +1859,9 @@ export default function PipCompanion() {
                 {/* Frames are already decoded; keep their URLs stable for sprite playback. */}
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={pose === 'hurry' ? spriteFile('gaze', hurryLook ?? (facingLeftEdge ? 4 : 0))
+                    : gazing && pose === 'idle' ? spriteFile('kim', idleGlance[gazeSide[gaze ?? 0] + 1])
                     : gazing ? spriteFile('gaze', gaze) : spriteSource(pose, currentFrame, pose === 'eat' ? belly : 0)} alt=""
-                    draggable={false} className="block h-full w-full object-contain" style={pose === 'wave' ? waveRegistration : undefined} />
+                    draggable={false} className="block h-full w-full object-contain" />
                 {nose && (
                     <svg aria-hidden="true" viewBox="0 0 192 208" className="pointer-events-none absolute inset-0 h-full w-full">
                         {/* A sleepy bubble swells with his breathing, then pops. */}
