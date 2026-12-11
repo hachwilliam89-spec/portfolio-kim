@@ -1,76 +1,76 @@
 'use client';
 
-import { useMemo, useSyncExternalStore } from 'react';
-import { dryStroke, polygon, seeded, type Point } from './ink-brush';
+import { useMemo, useRef, useSyncExternalStore, type CSSProperties } from 'react';
+import { useBranchWind } from './branch-wind';
+import type { Point } from './ink-brush';
+import { paintPine } from './ink-pine';
 import { paintPlum } from './ink-plum';
 
 /**
  * Branches peintes qui entrent par un bord de la page, comme dans les estampes : un pin au-dessus des projets
- * (sa branche descend vers la première carte et guide le regard), une grosse branche de prunier en fleurs qui entre
- * par le coin du contact. Dessins fixes, calculés une fois dans le navigateur (pas dans le HTML, pour qu'il reste léger) ;
- * ils restent derrière le contenu et ne bougent pas.
+ * (sa branche descend vers la première carte et guide le regard), une grosse branche de prunier en fleurs qui
+ * entre par le coin du contact. Dessins calculés dans le navigateur (pas dans le HTML, pour qu'il reste léger),
+ * derrière le contenu. Ils se balancent au vent, frémissent sous le curseur et perdent parfois un pétale ou
+ * une aiguille ; tout s'arrête avec « réduire les animations ».
  */
 const subscribeNothing = () => () => {};
 const usePainted = () => useSyncExternalStore(subscribeNothing, () => true, () => false);
 
-type Random = ReturnType<typeof seeded>;
-const rad = (degrees: number) => degrees * Math.PI / 180;
-
-/** Une branche : une suite de gestes au pinceau sec qui s'affinent d'un point au suivant. */
-function limb(random: Random, points: Point[], from: number, to: number, dryness = 1.2) {
-    const dense: string[] = [];
-    const light: string[] = [];
-    points.slice(1).forEach((point, index) => {
-        const t = index / Math.max(1, points.length - 2);
-        const stroke = dryStroke(random, points[index], point, from + (to - from) * t, dryness);
-        dense.push(stroke.dense);
-        light.push(stroke.light);
-    });
-    return { dense: dense.join(''), light: light.join('') };
-}
-
-/** Bouquet d'aiguilles de pin : de fines touches qui rayonnent en éventail depuis un point. */
-function needles(random: Random, center: Point, facing: number, spread: number, count: number, length: number) {
-    return Array.from({ length: count }, (_, index) => {
-        const angle = rad(facing - spread / 2 + spread * index / (count - 1) + (random() - 0.5) * 8);
-        const reach = length * (0.7 + random() * 0.4);
-        const base: Point = [center[0] + Math.cos(angle) * 3, center[1] + Math.sin(angle) * 3];
-        const tip: Point = [center[0] + Math.cos(angle) * reach, center[1] + Math.sin(angle) * reach];
-        const side = rad(90);
-        const width = 0.7 + random() * 0.5;
-        const offset = (a: Point, w: number, sign: number): Point => [a[0] + Math.cos(angle + side) * w * sign, a[1] + Math.sin(angle + side) * w * sign];
-        return polygon([offset(base, width, 1), tip, offset(base, width, -1)]);
-    }).join('');
-}
-
-const pineRandom = seeded(20261216);
-const pineLimb = limb(pineRandom, [[450, 44], [404, 54], [372, 66], [340, 60], [318, 58], [290, 76], [262, 92], [238, 96], [214, 104], [190, 124], [168, 140], [146, 144], [126, 150], [108, 166]], 22, 6, .55);
-const pineTwigs = limb(pineRandom, [[318, 58], [304, 40], [292, 28], [256, 18]], 9, 3, .55);
-const pineTwig2 = limb(pineRandom, [[214, 104], [204, 88], [196, 76], [160, 70]], 8, 3, .55);
-const pineTwig3 = limb(pineRandom, [[372, 66], [362, 86], [356, 104], [330, 126]], 9, 3, .55);
-// Aiguilles : bouquets sombres devant, plus pâles et plus larges derrière.
-const PINE_CLUSTERS: [x: number, y: number, facing: number, spread: number, count: number, length: number, back: boolean][] = [
-    [256, 18, -95, 160, 42, 36, false], [160, 70, -100, 160, 40, 34, false], [108, 166, -125, 170, 42, 36, false],
-    [330, 126, -70, 160, 36, 30, false], [146, 144, 95, 150, 30, 26, false], [404, 54, -90, 160, 38, 34, false],
-    [238, 96, 80, 150, 28, 26, false], [292, 28, -60, 140, 28, 26, false],
-    [290, 76, -90, 180, 48, 48, true], [200, 118, -100, 180, 44, 44, true], [372, 40, -80, 180, 44, 50, true],
-    [130, 120, -110, 180, 40, 42, true],
-];
-const PINE = {
-    dense: pineLimb.dense + pineTwigs.dense + pineTwig2.dense + pineTwig3.dense,
-    light: pineLimb.light + pineTwigs.light + pineTwig2.light + pineTwig3.light,
-    front: PINE_CLUSTERS.filter(cluster => !cluster[6]).map(([x, y, f, s, c, l]) => needles(pineRandom, [x, y], f, s, c, l)).join(''),
-    back: PINE_CLUSTERS.filter(cluster => cluster[6]).map(([x, y, f, s, c, l]) => needles(pineRandom, [x, y], f, s, c, l)).join(''),
-};
+const PINE_VIEW: [number, number, number, number] = [0, -40, 440, 280];
+const PLUM_VIEW: [number, number, number, number] = [0, 0, 360, 640];
 
 export function PineBranch({ className }: { className?: string }) {
     if (!usePainted()) return null;
+    return <PinePainting className={className} />;
+}
+
+function PinePainting({ className }: { className?: string }) {
+    const pine = useMemo(() => paintPine(), []);
+    const spots = useMemo<Point[]>(() => pine.pads.map(pad => pad.at), [pine]);
+    const ref = useRef<SVGSVGElement>(null);
+    useBranchWind(ref, 'pine', spots, PINE_VIEW);
+    const pad = (at: Point, index: number) => ({ transformOrigin: `${at[0]}px ${at[1]}px`, '--wave': index % 7 } as CSSProperties);
     return (
-        <svg viewBox="0 0 440 240" className={className} aria-hidden="true" focusable="false" fill="currentColor">
-            <g className="ink-pine-needles-back" opacity=".22"><path d={PINE.back} /></g>
-            <path d={PINE.dense} opacity=".78" />
-            <path d={PINE.light} opacity=".4" />
-            <g className="ink-pine-needles" opacity=".62"><path d={PINE.front} /></g>
+        <svg ref={ref} viewBox={PINE_VIEW.join(' ')} className={className} aria-hidden="true" focusable="false" fill="currentColor">
+            <defs>
+                <filter id="pine-wash" x="-5%" y="-5%" width="110%" height="110%">
+                    <feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="3" seed="4" result="noise" />
+                    <feDisplacementMap in="SourceGraphic" in2="noise" scale="6" result="moved" />
+                    <feGaussianBlur in="moved" stdDeviation=".8" />
+                </filter>
+                <filter id="pine-rough" x="-5%" y="-5%" width="110%" height="110%">
+                    <feTurbulence type="fractalNoise" baseFrequency=".09" numOctaves="2" seed="7" result="noise" />
+                    <feDisplacementMap in="SourceGraphic" in2="noise" scale="2.2" />
+                </filter>
+                {/* Masse du feuillage : un lavis olive qui a coulé dans le papier. */}
+                <filter id="pine-cushion" x="-20%" y="-20%" width="140%" height="140%">
+                    <feTurbulence type="fractalNoise" baseFrequency=".05" numOctaves="2" seed="5" result="noise" />
+                    <feDisplacementMap in="SourceGraphic" in2="noise" scale="6" result="moved" />
+                    <feGaussianBlur in="moved" stdDeviation="1.6" />
+                </filter>
+            </defs>
+            <g className="ink-sway" style={{ transformOrigin: '440px 30px' }}>
+                <g className="ink-gust" style={{ transformOrigin: '440px 30px' }}>
+                    <g filter="url(#pine-wash)"><path d={pine.wash} className="ink-pine-wash" /></g>
+                    <g filter="url(#pine-cushion)" className="ink-pine-cushion">{pine.pads.map((p, i) => <path key={i} d={p.wash} />)}</g>
+                    {pine.pads.map((p, i) => (
+                        <g key={i} className="ink-pad" style={pad(p.at, i)}><g className="ink-pad-shake" style={pad(p.at, i)}>
+                            <path d={p.light} className="ink-pine-light" />
+                        </g></g>
+                    ))}
+                    <g filter="url(#pine-rough)">
+                        <path d={pine.dense} />
+                        <path d={pine.light} opacity=".5" />
+                        <path d={pine.twigs} opacity=".9" />
+                    </g>
+                    {pine.pads.map((p, i) => (
+                        <g key={i} className="ink-pad" style={pad(p.at, i)}><g className="ink-pad-shake" style={pad(p.at, i)}>
+                            <path d={p.mid} className="ink-pine-mid" />
+                            <path d={p.dark} className="ink-pine-dark" />
+                        </g></g>
+                    ))}
+                </g>
+            </g>
         </svg>
     );
 }
@@ -83,8 +83,10 @@ export function PlumBranch({ className }: { className?: string }) {
 /** Calculé dans le navigateur seulement : le dessin pèse lourd, il reste hors du HTML. */
 function PlumPainting({ className }: { className?: string }) {
     const plum = useMemo(() => paintPlum(), []);
+    const ref = useRef<SVGSVGElement>(null);
+    useBranchWind(ref, 'plum', plum.spots, PLUM_VIEW);
     return (
-        <svg viewBox="0 0 360 640" className={className} aria-hidden="true" focusable="false" fill="currentColor">
+        <svg ref={ref} viewBox={PLUM_VIEW.join(' ')} className={className} aria-hidden="true" focusable="false" fill="currentColor">
             <defs>
                 {/* Lavis : bord qui a bu le papier, et taches plus soutenues là où l'eau s'est attardée. */}
                 <filter id="plum-wash" x="-5%" y="-5%" width="110%" height="110%">
@@ -116,6 +118,7 @@ function PlumPainting({ className }: { className?: string }) {
                     <feGaussianBlur stdDeviation=".75" />
                 </filter>
             </defs>
+            <g className="ink-sway" style={{ transformOrigin: '40px 640px' }}><g className="ink-gust" style={{ transformOrigin: '40px 640px' }}>
             <g filter="url(#plum-wash)"><path d={plum.wash} className="ink-plum-wash" /></g>
             <g filter="url(#plum-mottle)"><path d={plum.mottle} className="ink-plum-wash" /></g>
             <g filter="url(#plum-rough)">
@@ -131,6 +134,7 @@ function PlumPainting({ className }: { className?: string }) {
             <path d={plum.rims} className="ink-plum-rims" />
             <path d={plum.buds} className="ink-plum-buds" />
             <path d={plum.stamens} className="ink-plum-stamens" />
+            </g></g>
         </svg>
     );
 }

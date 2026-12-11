@@ -221,7 +221,18 @@
 }
 /* Branches des sections : derrière le contenu, collées au bord de la page. */
 .ink-branch { position: absolute; z-index: 0; pointer-events: none; height: auto; color: var(--color-ink); }
-.ink-pine { top: -34px; right: -14px; width: clamp(220px, 30vw, 440px); color: color-mix(in oklab, var(--color-ink) 70%, #4f6a4a); }
+.ink-pine { top: -74px; right: -14px; width: clamp(220px, 30vw, 440px); }
+/* Pin : tons relevés sur les références (lavis olive, vert sombre, encre). */
+.ink-pine-wash { fill: #747959; fill-opacity: .42; }
+.ink-pine-cushion { fill: #b9b585; fill-opacity: .45; }
+.ink-pine-light { fill: #aca789; fill-opacity: .85; }
+.ink-pine-mid { fill: #4a5640; fill-opacity: .9; }
+.ink-pine-dark { fill: #232a1c; fill-opacity: .9; }
+.dark .ink-pine-wash { fill: #8a8e70; fill-opacity: .3; }
+.dark .ink-pine-cushion { fill: #8f9a72; fill-opacity: .25; }
+.dark .ink-pine-light { fill: #c9c59a; }
+.dark .ink-pine-mid { fill: #9fae8c; }
+.dark .ink-pine-dark { fill: #e0e6d0; }
 .ink-plum { bottom: 0; right: 0; width: clamp(240px, 26vw, 400px); }
 .ink-plum-wash { fill: #a7a0cf; fill-opacity: .32; }
 .ink-plum-petals { fill: #ffcdd0; fill-opacity: .92; }
@@ -231,15 +242,37 @@
 .ink-plum-stamens { fill: #241b1b; fill-opacity: .88; }
 .ink-plum-fallen { fill: #f5a9ae; fill-opacity: .4; }
 .dark .ink-branch { opacity: .55; }
-.dark .ink-pine { color: var(--color-ink); }
 .dark .ink-plum-petals { fill: #f0b4b8; fill-opacity: .62; }
 .dark .ink-plum-rims { fill: #e8909c; fill-opacity: .7; }
 .dark .ink-plum-stamens { fill: #f0ede8; fill-opacity: .7; }
 .dark .ink-plum-wash { fill: #8f8aa8; fill-opacity: .2; }
 @media (max-width: 767px) {
   /* Mobile : juste un bout de branche dans le coin, en filigrane. */
-  .ink-pine { width: 170px; right: -40px; opacity: .55; }
+  .ink-pine { width: 170px; top: -50px; right: -40px; opacity: .55; }
   .ink-plum { width: 180px; right: -24px; opacity: .6; }
 }
 /* Mobile : pas de place libre au pied du hero (la liste des technos l'occupe), le sceau se retire. */
 @media (max-width: 767px) { .ink-seal { display: none; } }
+
+/* Vent dans les branches : un balancement lent, des rafales, un frisson sous le curseur. */
+.ink-sway, .ink-gust, .ink-pad, .ink-pad-shake { transform-box: view-box; }
+@media (prefers-reduced-motion: no-preference) {
+  .ink-sway { animation: ink-branch-sway 11s ease-in-out infinite; }
+  .ink-pad { animation: ink-pad-quiver 4.6s ease-in-out infinite; animation-delay: calc(var(--wave, 0) * -.63s); }
+  .ink-branch[data-gust] .ink-gust { animation: ink-branch-gust 2.6s ease-in-out; }
+  .ink-branch[data-gust] .ink-pad-shake { animation: ink-pad-gust .85s ease-in-out 3; animation-delay: calc(var(--wave, 0) * .05s); }
+  .ink-branch[data-shiver] .ink-gust { animation: ink-branch-shiver 1.4s ease-out; }
+  .ink-branch[data-shiver] .ink-pad-shake { animation: ink-pad-gust .45s ease-in-out 3; }
+}
+@keyframes ink-branch-sway { 0%, 100% { rotate: -.3deg; } 50% { rotate: .4deg; } }
+@keyframes ink-branch-gust { 0% { rotate: 0deg; } 30% { rotate: 1.3deg; } 60% { rotate: -.5deg; } 80% { rotate: .3deg; } 100% { rotate: 0deg; } }
+@keyframes ink-branch-shiver { 0% { rotate: 0deg; } 15% { rotate: .5deg; } 35% { rotate: -.35deg; } 55% { rotate: .2deg; } 75% { rotate: -.1deg; } 100% { rotate: 0deg; } }
+@keyframes ink-pad-quiver { 0%, 100% { rotate: -.6deg; } 50% { rotate: .9deg; } }
+@keyframes ink-pad-gust { 0%, 100% { rotate: 0deg; } 35% { rotate: 3deg; } 70% { rotate: -1.6deg; } }
+/* Ce qui tombe : un pétale de prunier, une aiguille de pin. */
+.ink-fall { position: absolute; z-index: 0; pointer-events: none; opacity: 0; }
+.ink-fall-petal { width: 7px; height: 6px; border-radius: 60% 40% 55% 45%; background: #f6b2b4;
+  box-shadow: inset -1px -1px 0 rgba(184, 67, 92, .35); }
+.ink-fall-needle { width: 1.3px; height: 11px; border-radius: 1px; background: #4a5640; }
+.dark .ink-fall-petal { background: #e59aa3; }
+.dark .ink-fall-needle { background: #9fae8c; }

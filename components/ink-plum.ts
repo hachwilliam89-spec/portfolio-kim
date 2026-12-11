@@ -7,15 +7,15 @@
  */
 import { polygon, seeded, type Point } from './ink-brush';
 
-type Random = () => number;
-type Path = { pts: Point[]; nx: number[]; ny: number[]; s: number[]; length: number };
+export type Random = () => number;
+export type Path = { pts: Point[]; nx: number[]; ny: number[]; s: number[]; length: number };
 
-const rad = (degrees: number) => degrees * Math.PI / 180;
+export const rad = (degrees: number) => degrees * Math.PI / 180;
 const clamp = (value: number, low = 0, high = 1) => Math.min(high, Math.max(low, value));
-const between = (random: Random, low: number, high: number) => low + random() * (high - low);
+export const between = (random: Random, low: number, high: number) => low + random() * (high - low);
 
 /** Bruit lisse à une dimension (valeurs aléatoires interpolées), entre -1 et 1. */
-function noise(random: Random, size = 96) {
+export function noise(random: Random, size = 96) {
     const values = Array.from({ length: size + 1 }, () => random() * 2 - 1);
     values[size] = values[0];
     return (x: number) => {
@@ -28,7 +28,7 @@ function noise(random: Random, size = 96) {
 }
 
 /** Courbe lissée (Catmull-Rom) échantillonnée tous les `step`, avec abscisses et normales. */
-function curve(points: Point[], step = 3): Path {
+export function curve(points: Point[], step = 3): Path {
     const pts: Point[] = [];
     for (let i = 0; i < points.length - 1; i++) {
         const p0 = points[Math.max(0, i - 1)], p1 = points[i], p2 = points[i + 1], p3 = points[Math.min(points.length - 1, i + 2)];
@@ -53,8 +53,8 @@ function curve(points: Point[], step = 3): Path {
     return { pts, nx, ny, s, length: s[s.length - 1] };
 }
 
-const offsetAt = (path: Path, i: number, by: number): Point => [path.pts[i][0] + path.nx[i] * by, path.pts[i][1] + path.ny[i] * by];
-const indexAt = (path: Path, along: number) => {
+export const offsetAt = (path: Path, i: number, by: number): Point => [path.pts[i][0] + path.nx[i] * by, path.pts[i][1] + path.ny[i] * by];
+export const indexAt = (path: Path, along: number) => {
     let i = 0;
     while (i < path.s.length - 1 && path.s[i] < along) i++;
     return i;
@@ -65,7 +65,7 @@ const indexAt = (path: Path, along: number) => {
  * en demi-largeurs signées). Le pinceau appuie au départ, s'épuise en fin de geste : ses poils se séparent
  * et laissent des stries de papier (le blanc volant).
  */
-function sweep(random: Random, path: Path, width: (i: number) => number, from: number, to: number, at: number,
+export function sweep(random: Random, path: Path, width: (i: number) => number, from: number, to: number, at: number,
     thickness: number, dryness: number, outward: number) {
     const a = indexAt(path, from), b = indexAt(path, to);
     if (b - a < 2) return '';
@@ -108,7 +108,7 @@ function sweep(random: Random, path: Path, width: (i: number) => number, from: n
 }
 
 /** Tache d'encre irrégulière : nœud, moignon de rameau coupé, éclat. */
-function blot(random: Random, centre: Point, radius: number, stretch = 1, angle = 0) {
+export function blot(random: Random, centre: Point, radius: number, stretch = 1, angle = 0) {
     const n = 18;
     const r = noise(random, 18);
     return polygon(Array.from({ length: n }, (_, i) => {
@@ -120,7 +120,7 @@ function blot(random: Random, centre: Point, radius: number, stretch = 1, angle 
 }
 
 /** Rameau fin et anguleux, effilé, posé d'un trait : renvoie sa forme, ses coudes et son bout. */
-function twig(random: Random, start: Point, angle: number, segments: [length: number, turn: number][], from: number, to: number) {
+export function twig(random: Random, start: Point, angle: number, segments: [length: number, turn: number][], from: number, to: number) {
     const corners: Point[] = [start];
     let heading = angle;
     for (const [length, turn] of segments) {
@@ -414,6 +414,7 @@ export function paintPlum() {
     });
 
     return {
+        spots: flowerSpots.map(spot => spot.at),
         wash: wash.join(''),
         mottle,
         dense: dense.join('') + blots.join(''),
