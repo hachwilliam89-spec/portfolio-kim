@@ -209,9 +209,15 @@
   /* Mobile : la forêt monte derrière tout le texte, en filigrane ; ses tiges se fondent dans le papier
      en haut et en bas du hero au lieu d'y être coupées net. */
   .ink-layer-left { height: 100%; }
+  /* La zone de lecture reste au papier : les tiges gardent leur encre au ras du bord gauche et pâlissent
+     dès qu'elles passent derrière le badge, le stage et les technos. */
   .ink-layer-left {
-    -webkit-mask-image: linear-gradient(to bottom, transparent, #000 18%, #000 84%, transparent);
-    mask-image: linear-gradient(to bottom, transparent, #000 18%, #000 84%, transparent);
+    -webkit-mask-image: linear-gradient(to bottom, transparent, #000 18%, #000 84%, transparent),
+      linear-gradient(to right, #000 0, #000 9%, rgb(0 0 0 / .32) 19%, rgb(0 0 0 / .1) 32%, rgb(0 0 0 / .06));
+    -webkit-mask-composite: source-in;
+    mask-image: linear-gradient(to bottom, transparent, #000 18%, #000 84%, transparent),
+      linear-gradient(to right, #000 0, #000 9%, rgb(0 0 0 / .32) 19%, rgb(0 0 0 / .1) 32%, rgb(0 0 0 / .06));
+    mask-composite: intersect;
   }
 }
 /* Sceau WKH : en bas à droite du hero, sur le papier au pied des montagnes. Il se tamponne à l'arrivée. */
