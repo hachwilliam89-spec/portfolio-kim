@@ -18,6 +18,7 @@ const usePainted = () => useSyncExternalStore(subscribeNothing, () => true, () =
 
 const PINE_VIEW: [number, number, number, number] = [0, -40, 440, 280];
 const PLUM_VIEW: [number, number, number, number] = [0, 0, 360, 640];
+const sprigStyle = (at: Point, index: number) => ({ transformOrigin: `${at[0]}px ${at[1]}px`, '--wave': (index * 5) % 11 } as CSSProperties);
 
 export function PineBranch({ className }: { className?: string }) {
     if (!usePainted()) return null;
@@ -105,15 +106,6 @@ function PlumPainting({ className }: { className?: string }) {
                     <feTurbulence type="fractalNoise" baseFrequency=".09" numOctaves="2" seed="7" result="noise" />
                     <feDisplacementMap in="SourceGraphic" in2="noise" scale="2.6" />
                 </filter>
-                {/* Fleurs : lavis rose dont le bord sèche plus foncé. */}
-                <filter id="plum-bloom" x="-20%" y="-20%" width="140%" height="140%">
-                    <feTurbulence type="fractalNoise" baseFrequency=".12" numOctaves="2" seed="3" result="noise" />
-                    <feDisplacementMap in="SourceGraphic" in2="noise" scale="2.5" result="moved" />
-                    <feMorphology in="moved" operator="erode" radius=".7" result="inside" />
-                    <feComposite in="moved" in2="inside" operator="out" result="rim" />
-                    <feColorMatrix in="rim" type="matrix" values="0 0 0 0 .93  0 0 0 0 .5  0 0 0 0 .54  0 0 0 .6 0" result="rimColor" />
-                    <feMerge><feMergeNode in="moved" /><feMergeNode in="rimColor" /></feMerge>
-                </filter>
                 <filter id="plum-blush" x="-20%" y="-20%" width="140%" height="140%">
                     <feGaussianBlur stdDeviation=".75" />
                 </filter>
@@ -124,17 +116,21 @@ function PlumPainting({ className }: { className?: string }) {
             <g filter="url(#plum-rough)">
                 <path d={plum.dense} />
                 <path d={plum.light} opacity=".5" />
-                <path d={plum.twigs} opacity=".85" />
+                <path d={plum.specks} opacity=".85" />
             </g>
             <path d={plum.fallen} className="ink-plum-fallen" />
-            <g filter="url(#plum-bloom)">
-                <path d={plum.petals} className="ink-plum-petals" />
-            </g>
-            <g filter="url(#plum-blush)"><path d={plum.blush} className="ink-plum-blush" /></g>
-            <path d={plum.rims} className="ink-plum-rims" />
-            <path d={plum.buds} className="ink-plum-buds" />
-            <path d={plum.stamens} className="ink-plum-stamens" />
             </g></g>
+            {/* Les gerbes : chaque rameau et ses fleurs bougent seuls, autour de leur point d'attache. */}
+            {plum.sprigs.map((sprig, i) => (
+                <g key={i} className="ink-sprig" style={sprigStyle(sprig.origin, i)}><g className="ink-sprig-shake" style={sprigStyle(sprig.origin, i)}>
+                    <path d={sprig.twigs} opacity=".85" />
+                    <path d={sprig.petals} className="ink-plum-petals" />
+                    <g filter="url(#plum-blush)"><path d={sprig.blush} className="ink-plum-blush" /></g>
+                    <path d={sprig.rims} className="ink-plum-rims" />
+                    <path d={sprig.buds} className="ink-plum-buds" />
+                    <path d={sprig.stamens} className="ink-plum-stamens" />
+                </g></g>
+            ))}
         </svg>
     );
 }

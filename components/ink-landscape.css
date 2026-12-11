@@ -255,7 +255,7 @@
 @media (max-width: 767px) { .ink-seal { display: none; } }
 
 /* Vent dans les branches : un balancement lent, des rafales, un frisson sous le curseur. */
-.ink-sway, .ink-gust, .ink-pad, .ink-pad-shake { transform-box: view-box; }
+.ink-sway, .ink-gust, .ink-pad, .ink-pad-shake, .ink-sprig, .ink-sprig-shake { transform-box: view-box; }
 @media (prefers-reduced-motion: no-preference) {
   .ink-sway { animation: ink-branch-sway 11s ease-in-out infinite; }
   .ink-pad { animation: ink-pad-quiver 4.6s ease-in-out infinite; animation-delay: calc(var(--wave, 0) * -.63s); }
@@ -263,7 +263,21 @@
   .ink-branch[data-gust] .ink-pad-shake { animation: ink-pad-gust .85s ease-in-out 3; animation-delay: calc(var(--wave, 0) * .05s); }
   .ink-branch[data-shiver] .ink-gust { animation: ink-branch-shiver 1.4s ease-out; }
   .ink-branch[data-shiver] .ink-pad-shake { animation: ink-pad-gust .45s ease-in-out 3; }
+  /* Prunier : la grosse branche reste quasi immobile ; ce sont les rameaux et leurs fleurs qui bougent,
+     chacun à son rythme, d'autant plus vers les pointes (ils tournent autour de leur attache). */
+  .ink-plum .ink-sway { animation-name: ink-trunk-sway; animation-duration: 13s; }
+  .ink-plum[data-gust] .ink-gust { animation-name: ink-trunk-gust; }
+  .ink-plum[data-shiver] .ink-gust { animation: none; }
+  .ink-sprig { animation: ink-sprig-sway 5.4s ease-in-out infinite; animation-delay: calc(var(--wave, 0) * -.49s); }
+  .ink-sprig-shake { animation: ink-sprig-flutter 3.3s ease-in-out infinite; animation-delay: calc(var(--wave, 0) * -.31s); }
+  .ink-plum[data-gust] .ink-sprig-shake { animation: ink-sprig-gust 1.3s ease-in-out 2; animation-delay: calc(var(--wave, 0) * .06s); }
+  .ink-plum[data-shiver] .ink-sprig-shake { animation: ink-sprig-gust .7s ease-in-out 2; animation-delay: calc(var(--wave, 0) * .03s); }
 }
+@keyframes ink-trunk-sway { 0%, 100% { rotate: -.06deg; } 50% { rotate: .08deg; } }
+@keyframes ink-trunk-gust { 0%, 100% { rotate: 0deg; } 40% { rotate: .22deg; } 75% { rotate: -.08deg; } }
+@keyframes ink-sprig-sway { 0%, 100% { rotate: -1.4deg; } 50% { rotate: 1.8deg; } }
+@keyframes ink-sprig-flutter { 0%, 100% { rotate: 0deg; } 30% { rotate: .9deg; } 65% { rotate: -.7deg; } }
+@keyframes ink-sprig-gust { 0%, 100% { rotate: 0deg; } 30% { rotate: 5deg; } 65% { rotate: -2.5deg; } }
 @keyframes ink-branch-sway { 0%, 100% { rotate: -.3deg; } 50% { rotate: .4deg; } }
 @keyframes ink-branch-gust { 0% { rotate: 0deg; } 30% { rotate: 1.3deg; } 60% { rotate: -.5deg; } 80% { rotate: .3deg; } 100% { rotate: 0deg; } }
 @keyframes ink-branch-shiver { 0% { rotate: 0deg; } 15% { rotate: .5deg; } 35% { rotate: -.35deg; } 55% { rotate: .2deg; } 75% { rotate: -.1deg; } 100% { rotate: 0deg; } }

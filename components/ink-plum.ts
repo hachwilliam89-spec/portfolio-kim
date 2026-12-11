@@ -336,26 +336,29 @@ export function paintPlum() {
     });
 
     // Rameaux fins : partent des bords, anguleux, avec de petits nœuds sombres.
-    const twigs: string[] = [];
-    const nodes: string[] = [];
-    const flowerSpots: { at: Point; size: number; facing: number; open: number }[] = [];
-    const budSpots: Point[] = [];
+    // Chaque rameau, avec ses fleurs, forme une gerbe qui bouge seule au vent, autour de son point d'attache.
+    const sprigs: { origin: Point; twigs: string[] }[] = [];
+    let current = 0;
+    const flowerSpots: { at: Point; size: number; facing: number; open: number; sprig: number }[] = [];
+    const budSpots: { at: Point; sprig: number }[] = [];
     const sprout = (path: Path, along: number, side: number, angle: number, segments: [number, number][], from: number, bloom: number) => {
         const i = indexAt(path, along);
         const width = path === trunk ? tw(i) : path === limb ? lw(i) : sw(i);
         const start = offsetAt(path, i, side * width / 2 * 0.8);
         const result = twig(random, start, angle, segments, from, 0.5);
-        twigs.push(result.shape);
+        sprigs.push({ origin: start, twigs: [result.shape] });
+        current = sprigs.length - 1;
+        const sprig = current;
         result.corners.slice(1).forEach((corner, k) => {
-            if (random() < 0.7) nodes.push(blot(random, corner, between(random, 1, 2), 1.5, rad(angle)));
+            if (random() < 0.7) sprigs[sprig].twigs.push(blot(random, corner, between(random, 1, 2), 1.5, rad(angle)));
             if (k < result.corners.length - 2 && random() < bloom * 0.55) {
                 flowerSpots.push({ at: [corner[0] + between(random, -4, 4), corner[1] + between(random, -6, 2)], size: between(random, 8, 13),
-                    facing: between(random, -40, 40), open: random() < 0.3 ? 0.7 : between(random, 0, 0.3) });
-            } else if (random() < 0.6) budSpots.push(corner);
+                    facing: between(random, -40, 40), open: random() < 0.3 ? 0.7 : between(random, 0, 0.3), sprig });
+            } else if (random() < 0.6) budSpots.push({ at: corner, sprig });
         });
-        if (random() < bloom) flowerSpots.push({ at: result.tip, size: between(random, 8, 12), facing: angle, open: 0.6 });
-        else budSpots.push(result.tip);
-        return result;
+        if (random() < bloom) flowerSpots.push({ at: result.tip, size: between(random, 8, 12), facing: angle, open: 0.6, sprig });
+        else budSpots.push({ at: result.tip, sprig });
+        return { ...result, sprig };
     };
     // Vers la gauche, dans le vide : les grands rameaux qui portent l'essentiel des fleurs.
     const reach = sprout(trunk, 250, -1, 205, [[26, 0], [30, 14], [22, -18], [26, 10], [18, 12]], 3.4, 0.6);
@@ -370,11 +373,11 @@ export function paintPlum() {
     sprout(limb, 60, 1, 110, [[20, 0], [16, 18], [18, -14]], 2.2, 0.5);
     sprout(trunk, 470, 1, 60, [[18, 0], [20, -16], [14, 12]], 2, 0.4);
     // Brindilles secondaires sur les grands rameaux.
-    [reach.corners[2], reach.corners[3], high.corners[2]].forEach((corner, k) => {
+    ([[reach.corners[2], reach.sprig], [reach.corners[3], reach.sprig], [high.corners[2], high.sprig]] as const).forEach(([corner, sprig], k) => {
         const result = twig(random, corner, [250, 175, 280][k], [[14, 0], [12, 14], [10, -12]], 1.6, 0.4);
-        twigs.push(result.shape);
-        flowerSpots.push({ at: result.corners[2], size: between(random, 7, 10), facing: 20, open: 0.2 });
-        budSpots.push(result.tip);
+        sprigs[sprig].twigs.push(result.shape);
+        flowerSpots.push({ at: result.corners[2], size: between(random, 7, 10), facing: 20, open: 0.2, sprig });
+        budSpots.push({ at: result.tip, sprig });
     });
     // Des brins très fins, presque nus, avec leurs boutons.
     sprout(trunk, 330, 1, 20, [[22, 0], [26, -10], [24, 8], [20, -12]], 1.4, 0.25);
@@ -382,28 +385,30 @@ export function paintPlum() {
     sprout(limb, 30, -1, 300, [[16, 0], [20, 14], [16, -8], [14, 12]], 1.4, 0.35);
     sprout(trunk, 40, -1, 175, [[22, 0], [18, -14], [20, 10]], 1.6, 0.4);
     // Un long fouet nu qui s'échappe, comme un trait de calligraphie.
-    twigs.push(twig(random, offsetAt(limb, indexAt(limb, 130), 4), 22, [[40, 0], [46, -6], [40, -8]], 1.8, 0.3).shape);
+    const whip = offsetAt(limb, indexAt(limb, 130), 4);
+    sprigs.push({ origin: whip, twigs: [twig(random, whip, 22, [[40, 0], [46, -6], [40, -8]], 1.8, 0.3).shape] });
 
     // Les fleurs ont leur propre graine : on peut les retoucher sans changer la branche.
     const petal = seeded(20261219);
     const flowers = flowerSpots.flatMap(spot => {
+        const tag = <T extends object>(list: T[]) => list.map(item => ({ ...item, sprig: spot.sprig }));
         const size = spot.size * between(petal, 1.2, 1.6);
         const main = blossom(petal, spot.at, size, spot.facing + between(petal, -30, 30), petal() < 0.35);
         // Grappes : un voisin plus petit ou un bouton serré contre la fleur, parfois.
         const near = petal();
         if (near < 0.35) {
             const a = between(petal, 0, Math.PI * 2);
-            return [main, blossom(petal, [spot.at[0] + Math.cos(a) * size * 0.95, spot.at[1] + Math.sin(a) * size * 0.95], size * 0.7,
-                between(petal, -60, 60), true)];
+            return tag([{ ...main, bud: '' }, { ...blossom(petal, [spot.at[0] + Math.cos(a) * size * 0.95, spot.at[1] + Math.sin(a) * size * 0.95], size * 0.7,
+                between(petal, -60, 60), true), bud: '' }]);
         }
         if (near < 0.7) {
             const a = between(petal, 0, Math.PI * 2);
             const b = bud(petal, [spot.at[0] + Math.cos(a) * size * 0.85, spot.at[1] + Math.sin(a) * size * 0.85], between(petal, 2.2, 3.2));
-            return [main, { petals: '', blush: '', ink: b.ink, rims: '', bud: b.petals }];
+            return tag([{ ...main, bud: '' }, { petals: '', blush: '', ink: b.ink, rims: '', bud: b.petals }]);
         }
-        return [main];
+        return tag([{ ...main, bud: '' }]);
     });
-    const buds = budSpots.map(spot => bud(petal, [spot[0] + between(petal, -2, 2), spot[1] + between(petal, -2, 2)], between(petal, 2, 3.8)));
+    const buds = budSpots.map(spot => ({ ...bud(petal, [spot.at[0] + between(petal, -2, 2), spot.at[1] + between(petal, -2, 2)], between(petal, 2, 3.8)), sprig: spot.sprig }));
     // Pétales tombés et éclaboussures d'encre.
     // Pétales qui flottent, très pâles.
     const fallen = Array.from({ length: 9 }, () => round(petal, [between(petal, 20, 220), between(petal, 120, 580)], between(petal, 2, 4), between(petal, 1.6, 3), petal() * 3, 10));
@@ -413,18 +418,28 @@ export function paintPlum() {
         return blot(random, offsetAt(trunk, i, by), between(random, 0.5, 1.6));
     });
 
+    const gather = (sprig: number) => {
+        const own = flowers.filter(flower => flower.sprig === sprig);
+        const ownBuds = buds.filter(b => b.sprig === sprig);
+        return {
+            origin: sprigs[sprig].origin,
+            twigs: sprigs[sprig].twigs.join(''),
+            petals: own.map(flower => flower.petals).join(''),
+            buds: own.map(flower => flower.bud).join('') + ownBuds.map(b => b.petals).join(''),
+            blush: own.map(flower => flower.blush).join(''),
+            rims: own.map(flower => flower.rims).join(''),
+            stamens: own.map(flower => flower.ink).join('') + ownBuds.map(b => b.ink).join(''),
+        };
+    };
+
     return {
         spots: flowerSpots.map(spot => spot.at),
+        sprigs: sprigs.map((_, index) => gather(index)),
         wash: wash.join(''),
         mottle,
         dense: dense.join('') + blots.join(''),
         light: light.join(''),
-        twigs: twigs.join('') + nodes.join('') + specks.join(''),
-        petals: flowers.map(flower => flower.petals).join(''),
-        buds: flowers.map(flower => ('bud' in flower ? flower.bud : '')).join('') + buds.map(b => b.petals).join(''),
-        blush: flowers.map(flower => flower.blush).join(''),
-        rims: flowers.map(flower => flower.rims).join(''),
-        stamens: flowers.map(flower => flower.ink).join('') + buds.map(b => b.ink).join(''),
+        specks: specks.join(''),
         fallen: fallen.join(''),
     };
 }
