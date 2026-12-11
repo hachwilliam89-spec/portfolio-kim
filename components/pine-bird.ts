@@ -26,7 +26,7 @@ const MAX_FLYING = 2;
 let flights = 0;
 const markup = () => {
     const id = `ink-flyer-wet-${++flights}`;
-    const frames = FLYER.map((strokes, index) => `<g data-pose="${index}"${index === 0 ? '' : ' style="display:none"'}>${wetMarkup(strokes)}</g>`).join('');
+    const frames = FLYER.map((strokes, index) => `<g data-pose="${index}"${index === 0 ? '' : ' style="display:none"'}>${wetMarkup(strokes, WET_FLAP[index].tilt)}</g>`).join('');
     return `<svg viewBox="${BIRD_VIEW.join(' ')}" fill="currentColor" aria-hidden="true" focusable="false"><defs>${WET_FILTER(id)}</defs><g filter="url(#${id})">${frames}</g></svg>`;
 };
 
