@@ -154,6 +154,38 @@ function round(random: Random, centre: Point, rx: number, ry: number, angle: num
     }));
 }
 
+/**
+ * Liseré au pinceau fin sur le bord extérieur d'un pétale : un trait qui s'effile aux deux bouts et
+ * s'interrompt par endroits ; posé un peu en retrait, il laisse le lavis déborder.
+ */
+function rim(random: Random, centre: Point, rx: number, ry: number, angle: number) {
+    const pieces: string[] = [];
+    const span = between(random, 1.6, 2.4);
+    let from = -span / 2 + between(random, -0.3, 0.3);
+    const end = from + span;
+    while (from < end) {
+        const to = Math.min(end, from + between(random, 0.7, 1.6));
+        const steps = 8;
+        const width = between(random, 0.28, 0.5);
+        const at = (t: number, by: number): Point => {
+            const a = from + (to - from) * t;
+            const k = 0.94 + by;
+            const x = Math.cos(a) * rx * k, y = Math.sin(a) * ry * k;
+            return [centre[0] + x * Math.cos(angle) - y * Math.sin(angle), centre[1] + x * Math.sin(angle) + y * Math.cos(angle)];
+        };
+        const outer: Point[] = [], inner: Point[] = [];
+        for (let i = 0; i <= steps; i++) {
+            const t = i / steps;
+            const w = width * Math.sin(Math.PI * Math.min(1, t * 1.15)) / Math.max(rx, 1);
+            outer.push(at(t, w));
+            inner.push(at(t, -w));
+        }
+        pieces.push(polygon([...outer, ...inner.reverse()]));
+        from = to + between(random, 0.12, 0.45);
+    }
+    return pieces.join('');
+}
+
 /** Touche d'encre effilée : étamine, sépale, pointe de calice. */
 function hair(from: Point, angle: number, length: number, width: number) {
     const a = rad(angle);
@@ -172,6 +204,7 @@ function blossom(random: Random, centre: Point, size: number, facing: number, si
     const petals: string[] = [];
     const blush: string[] = [];
     const ink: string[] = [];
+    const rims: string[] = [];
     const turn = random() * 72;
     const tilt = side ? 0.55 : between(random, 0.8, 1);
     const look = rad(facing);
@@ -189,6 +222,7 @@ function blossom(random: Random, centre: Point, size: number, facing: number, si
         const middle = place(Math.cos(a) * reach, Math.sin(a) * reach);
         const angle = Math.atan2(middle[1] - centre[1], middle[0] - centre[0]);
         petals.push(round(random, middle, r * 1.08, r * (side ? 0.8 : 0.95), angle));
+        rims.push(rim(random, middle, r * 1.08, r * (side ? 0.8 : 0.95), angle));
         // Le rose se dépose plus fort près du cœur.
         const inner = place(Math.cos(a) * reach * 0.5 + Math.cos(shade) * size * 0.14, Math.sin(a) * reach * 0.5 + Math.sin(shade) * size * 0.14);
         blush.push(round(random, inner, r * 0.8, r * 0.66, angle, 10));
@@ -212,7 +246,7 @@ function blossom(random: Random, centre: Point, size: number, facing: number, si
         ink.push(blot(random, base, size * 0.12, 1.4, look));
         for (let k = 0; k < 3; k++) ink.push(hair(base, facing - 90 + 180 + (k - 1) * 40, size * 0.3, size * 0.07));
     }
-    return { petals: petals.join(''), blush: blush.join(''), ink: ink.join('') };
+    return { petals: petals.join(''), blush: blush.join(''), ink: ink.join(''), rims: rims.join('') };
 }
 
 /** Bouton : une goutte de rose bien ronde, posée sur un point d'encre. */
@@ -365,7 +399,7 @@ export function paintPlum() {
         if (near < 0.7) {
             const a = between(petal, 0, Math.PI * 2);
             const b = bud(petal, [spot.at[0] + Math.cos(a) * size * 0.85, spot.at[1] + Math.sin(a) * size * 0.85], between(petal, 2.2, 3.2));
-            return [main, { petals: '', blush: '', ink: b.ink, bud: b.petals }];
+            return [main, { petals: '', blush: '', ink: b.ink, rims: '', bud: b.petals }];
         }
         return [main];
     });
@@ -388,6 +422,7 @@ export function paintPlum() {
         petals: flowers.map(flower => flower.petals).join(''),
         buds: flowers.map(flower => ('bud' in flower ? flower.bud : '')).join('') + buds.map(b => b.petals).join(''),
         blush: flowers.map(flower => flower.blush).join(''),
+        rims: flowers.map(flower => flower.rims).join(''),
         stamens: flowers.map(flower => flower.ink).join('') + buds.map(b => b.ink).join(''),
         fallen: fallen.join(''),
     };

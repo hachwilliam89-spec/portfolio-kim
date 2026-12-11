@@ -128,6 +128,7 @@ function PlumPainting({ className }: { className?: string }) {
                 <path d={plum.petals} className="ink-plum-petals" />
             </g>
             <g filter="url(#plum-blush)"><path d={plum.blush} className="ink-plum-blush" /></g>
+            <path d={plum.rims} className="ink-plum-rims" />
             <path d={plum.buds} className="ink-plum-buds" />
             <path d={plum.stamens} className="ink-plum-stamens" />
         </svg>
