@@ -11,7 +11,9 @@ import { leaf, seeded, stalk, twig, type Point } from './ink-brush';
  */
 
 type Leaf = { shape: string; vein: string; streaks: string; tone: number };
-export type BambooPlane = { dense: string; light: string; knots: string; twigs: string; leaves: Leaf[] };
+/** Un éventail : son rameau, ses feuilles et le point d'attache autour duquel il frémit au vent. */
+export type BambooSpray = { origin: Point; twig: string; leaves: Leaf[] };
+export type BambooPlane = { dense: string; light: string; knots: string; sprays: BambooSpray[] };
 
 type Random = ReturnType<typeof seeded>;
 type Twig = ReturnType<typeof twig>;
@@ -54,24 +56,25 @@ function fan(random: Random, from: Point, side: 1 | -1, rise: number, reach: num
 
 /** Un plan de la forêt : ses tiges et ses éventails. `middles[éventail][feuille]` : milieu de chaque feuille. */
 function plane(random: Random, stems: Stem[], sprays: Spray[], crumple = 0.22): BambooPlane & { middles: Point[][] } {
-    const leaves: Leaf[] = [];
+    const drawn: BambooSpray[] = [];
     const middles: Point[][] = [];
     for (const spray of sprays) {
+        const leaves: Leaf[] = [];
         const group: Point[] = [];
         for (const [at, angle, length, width] of spray.leaves) {
             // Le vent froisse un peu chaque feuille : courbure plus ou moins forte, dans les deux sens.
-            const drawn = leaf(random, spray.on.along(at), angle, length, width, (random() - 0.5) * crumple);
-            leaves.push({ shape: drawn.shape, vein: drawn.vein, streaks: drawn.streaks, tone: 0.8 + random() * 0.2 });
-            group.push(drawn.middle);
+            const painted = leaf(random, spray.on.along(at), angle, length, width, (random() - 0.5) * crumple);
+            leaves.push({ shape: painted.shape, vein: painted.vein, streaks: painted.streaks, tone: 0.8 + random() * 0.2 });
+            group.push(painted.middle);
         }
+        drawn.push({ origin: spray.on.along(0), twig: spray.on.shape, leaves });
         middles.push(group);
     }
     return {
         dense: stems.flatMap(stem => stem.strokes.map(stroke => stroke.dense)).join(''),
         light: stems.flatMap(stem => stem.strokes.map(stroke => stroke.light)).join(''),
         knots: stems.flatMap(stem => stem.knots).join(''),
-        twigs: sprays.map(spray => spray.on.shape).join(''),
-        leaves,
+        sprays: drawn,
         middles,
     };
 }
@@ -144,8 +147,12 @@ export const BAMBOO = { far, back, mid, front };
 export const PIP_LEAF_START = mid.middles[1][0];
 export const PIP_BAMBOO_REST: Point = [205, 842];
 
-/** Feuilles qui se détachent : milieux de feuilles réelles (devant et milieu), dans l'ordre de chute. */
-export const LEAF_SPOTS: Point[] = [
-    front.middles[0][1], mid.middles[1][1], front.middles[1][2], front.middles[0][3],
-    mid.middles[0][1], front.middles[2][0], mid.middles[3][2],
+/**
+ * Feuilles qui peuvent se détacher pendant une rafale : milieux de feuilles réelles, avec leur plan
+ * (0 : derrière, 1 : milieu, 2 : devant), qui donne la taille et la valeur d'encre de la feuille qui tombe.
+ */
+export const LEAF_SPOTS: { at: Point; plane: 0 | 1 | 2 }[] = [
+    ...back.middles.flatMap(group => group.filter((_, index) => index % 3 === 1).map(at => ({ at, plane: 0 as const }))),
+    ...mid.middles.flatMap(group => group.filter((_, index) => index % 2 === 0).map(at => ({ at, plane: 1 as const }))),
+    ...front.middles.flatMap(group => group.filter((_, index) => index % 2 === 1).map(at => ({ at, plane: 2 as const }))),
 ];

@@ -1,7 +1,8 @@
 'use client';
 
 import { Fragment, useEffect, useRef, type CSSProperties, type ReactNode, type RefObject } from 'react';
-import { BAMBOO, LEAF_SPOTS, PIP_BAMBOO_REST, PIP_LEAF_START, type BambooPlane } from './ink-bamboo';
+import { BAMBOO, PIP_BAMBOO_REST, PIP_LEAF_START, type BambooPlane } from './ink-bamboo';
+import { useInkWind } from './ink-wind';
 import { RIDGE_ART } from './ink-ridges';
 import { MOON, SUN } from './ink-sky';
 
@@ -81,23 +82,13 @@ const STARS: { x: number; y: number; r: number; delay: number; dur: number; cros
     { x: 1250, y: 410, r: 1.6, delay: 0.2, dur: 3.8 },
 ];
 
-/**
- * Feuilles qui se détachent du bosquet peint (milieux de feuilles réelles, voir ink-bamboo.ts).
- * Chute jusqu'au sol (~y 900) poussée par un léger vent vers la droite ; durée proportionnelle à la hauteur.
- */
-const LEAF_TIMING: { r0: number; delay: number; scale: number }[] = [
-    { r0: 70, delay: 0, scale: 1 },
-    { r0: 105, delay: 2.5, scale: 0.85 },
-    { r0: 80, delay: 5, scale: 1 },
-    { r0: 95, delay: 7.5, scale: 0.95 },
-    { r0: 60, delay: 10, scale: 0.8 },
-    { r0: 110, delay: 12.5, scale: 0.9 },
-    { r0: 75, delay: 15, scale: 0.8 },
+/** Lucioles de la nuit : point de départ et rythme de dérive, entre les tiges, à l'écart du texte. */
+const FIREFLIES: { x: number; y: number; d: number; delay: number; path: 1 | 2 | 3 }[] = [
+    { x: 120, y: 520, d: 17, delay: -3, path: 1 },
+    { x: 250, y: 660, d: 21, delay: -9, path: 2 },
+    { x: 70, y: 760, d: 19, delay: -5, path: 3 },
+    { x: 300, y: 430, d: 23, delay: -14, path: 1 },
 ];
-const FALLING_LEAVES = LEAF_SPOTS.map(([x, y], index) => {
-    const fall = 900 - y;
-    return { x: Math.round(x), y: Math.round(y), ...LEAF_TIMING[index], fall, drift: Math.round(fall * 0.12), dur: +(fall / 50 / 0.75).toFixed(1) };
-});
 
 /** Nuages au lavis (traînées de pinceau) : à droite parmi les sommets, à gauche au-dessus des bambous. */
 const CLOUDS: { x: number; y: number; scale: number; dur: number; delay: number; flip?: boolean }[] = [
@@ -184,18 +175,26 @@ function Stars({ side }: { side: 'left' | 'right' }) {
     );
 }
 
-/** Un plan du bosquet : tige au pinceau sec (bords denses, centre usé), nœuds, rameaux, feuilles et leurs filets clairs. */
-function Grove({ art, className, dilute }: { art: BambooPlane; className: string; dilute?: 'near' | 'far' }) {
+/**
+ * Un plan de la forêt : tiges au pinceau sec (bords denses, centre usé) et nœuds, puis chaque éventail
+ * dans son propre groupe, qui frémit autour de son attache (rafales, passage de la souris).
+ * Le plan entier ploie autour du pied des tiges pendant une rafale : `bend` en donne l'amplitude.
+ */
+function Grove({ art, className, dilute, bend }: { art: BambooPlane; className: string; dilute?: 'near' | 'far'; bend: number }) {
     return (
-        <g className={className} fill="currentColor" filter={dilute ? `url(#ink-dilute-${dilute})` : undefined}>
+        <g className={`ink-grove ${className}`} fill="currentColor" filter={dilute ? `url(#ink-dilute-${dilute})` : undefined}
+            style={{ '--bend': bend } as CSSProperties}>
             <path d={art.dense} />
             <path d={art.light} fillOpacity=".5" />
             <path d={art.knots} />
-            <path d={art.twigs} />
-            {art.leaves.map((item, index) => <path key={index} d={item.shape} fillOpacity={item.tone.toFixed(2)} />)}
-            <g fill="var(--color-washi)" fillOpacity=".9">
-                {art.leaves.map((item, index) => <path key={index} d={item.vein + item.streaks} />)}
-            </g>
+            {art.sprays.map(spray => (
+                <g key={`${spray.origin[0]}-${spray.origin[1]}`} className="ink-spray" data-ink-spray=""
+                    style={{ transformOrigin: `${spray.origin[0].toFixed(1)}px ${spray.origin[1].toFixed(1)}px`, '--wave': `${(spray.origin[0] / 900).toFixed(2)}s` } as CSSProperties}>
+                    <path d={spray.twig} />
+                    {spray.leaves.map((item, index) => <path key={index} d={item.shape} fillOpacity={item.tone.toFixed(2)} />)}
+                    <path fill="var(--color-washi)" fillOpacity=".9" d={spray.leaves.map(item => item.vein + item.streaks).join('')} />
+                </g>
+            ))}
         </g>
     );
 }
@@ -208,17 +207,23 @@ function BambooLayer() {
     return (
         <>
             <svg className="ink-layer ink-layer-left" viewBox={`0 0 ${LEFT_WIDTH} 900`} preserveAspectRatio="xMinYMax meet" fill="none" focusable="false">
-                <defs><CloudDefs id="ink-cloud-l" /></defs>
+                <defs>
+                    <CloudDefs id="ink-cloud-l" />
+                    <radialGradient id="ink-firefly-glow">
+                        <stop stopColor="#ffd77a" stopOpacity=".55" />
+                        <stop offset="1" stopColor="#ffb347" stopOpacity="0" />
+                    </radialGradient>
+                </defs>
                 <Plane depth={DEPTH.stars}><Stars side="left" /></Plane>
                 <Plane depth={DEPTH.cloudsLeft}><Clouds side="left" href="#ink-cloud-l" /></Plane>
-                <Plane depth={DEPTH.leaves}>
-                    <g className="ink-falling" fill="currentColor">
-                        {FALLING_LEAVES.map(l => (
-                            <g key={`${l.x}-${l.y}`} transform={`translate(${l.x} ${l.y})`}>
-                                <g className="ink-leaf-fall" style={{ '--d': `${l.dur}s`, '--delay': `${l.delay}s`, '--fall': `${l.fall}px`, '--drift': `${l.drift}px` } as CSSProperties}>
-                                    <g className="ink-leaf-spin" style={{ '--d': `${(l.dur / 4).toFixed(2)}s`, '--delay': `${l.delay}s`, '--r0': `${l.r0}deg` } as CSSProperties}>
-                                        <path transform={`scale(${l.scale})`} d="M0 -13Q5 -3 1 12L0 14L-1 12Q-5 -3 0 -13Z" />
-                                    </g>
+                {/* Lucioles (la nuit seulement) : elles dérivent lentement entre les tiges. */}
+                <Plane depth={DEPTH.bambooMid}>
+                    <g className="ink-fireflies">
+                        {FIREFLIES.map(f => (
+                            <g key={`${f.x}-${f.y}`} transform={`translate(${f.x} ${f.y})`}>
+                                <g className={`ink-firefly ink-firefly-${f.path}`} style={{ '--d': `${f.d}s`, '--delay': `${f.delay}s` } as CSSProperties}>
+                                    <circle r="9" fill="url(#ink-firefly-glow)" />
+                                    <circle r="1.6" fill="#ffe7a6" />
                                 </g>
                             </g>
                         ))}
@@ -235,10 +240,12 @@ function BambooLayer() {
                         <feGaussianBlur stdDeviation="2.6" />
                     </filter>
                 </defs>
-                <Plane depth={DEPTH.bambooFar}><Grove art={BAMBOO.far} className="ink-grove-far" dilute="far" /></Plane>
-                <Plane depth={DEPTH.bambooBack}><Grove art={BAMBOO.back} className="ink-grove-back" dilute="near" /></Plane>
-                <Plane depth={DEPTH.bambooMid}><Grove art={BAMBOO.mid} className="ink-grove-mid" /></Plane>
-                <Plane depth={DEPTH.bambooFront}><Grove art={BAMBOO.front} className="ink-grove-front" /></Plane>
+                <Plane depth={DEPTH.bambooFar}><Grove art={BAMBOO.far} className="ink-grove-far" dilute="far" bend={0.25} /></Plane>
+                <Plane depth={DEPTH.bambooBack}><Grove art={BAMBOO.back} className="ink-grove-back" dilute="near" bend={0.45} /></Plane>
+                <Plane depth={DEPTH.bambooMid}><Grove art={BAMBOO.mid} className="ink-grove-mid" bend={0.7} /></Plane>
+                <Plane depth={DEPTH.bambooFront}><Grove art={BAMBOO.front} className="ink-grove-front" bend={1} /></Plane>
+                {/* Feuilles détachées par le vent ou par le curseur (ajoutées et retirées par ink-wind.ts). */}
+                <g className="ink-litter" data-ink-litter="" />
                 {/* Repères de Pip : ils suivent le bosquet pour qu'il mesure le bambou là où on le voit. */}
                 <Plane depth={DEPTH.bambooMid}>
                     <circle data-pip-leaf-start cx={PIP_LEAF_START[0].toFixed(1)} cy={PIP_LEAF_START[1].toFixed(1)} r="1" fill="transparent" />
@@ -303,7 +310,9 @@ function MountainLayer() {
             <svg className="ink-layer ink-layer-right" viewBox={`${RIGHT_X} 0 ${RIGHT_WIDTH} 900`} preserveAspectRatio="xMaxYMax meet" fill="none" focusable="false">
                 <defs>
                     <linearGradient id="ink-mountain" x2="0" y2="1">
-                        <stop stopColor="currentColor" stopOpacity=".3" />
+                        {/* Lavis : dense sous l'arête, il s'éclaircit vite puis se perd dans le papier. */}
+                        <stop stopColor="currentColor" stopOpacity=".32" />
+                        <stop offset=".35" stopColor="currentColor" stopOpacity=".16" />
                         <stop offset="1" stopColor="currentColor" stopOpacity="0" />
                     </linearGradient>
                     {/* Brume couleur du papier, dense au centre : la crête s'y perd. */}
@@ -334,7 +343,9 @@ function MountainLayer() {
                                 <g opacity={ridge.opacity} fill="currentColor">
                                     <path fill="url(#ink-mountain)" d={ridge.art.outline} />
                                     {/* Bord humide : le pigment s'accumule le long de la crête en séchant. */}
-                                    <path d={ridge.art.wetEdge} fillOpacity=".07" />
+                                    {ridge.art.wetEdges.map(edge => <path key={edge.slice(-24)} d={edge} fillOpacity=".06" />)}
+                                    {/* Arête au pinceau sec, nette là où le lavis a séché. */}
+                                    <path d={ridge.art.crest} fillOpacity=".32" />
                                     <path className="ink-touch" d={ridge.art.touches} />
                                 </g>
                                 {ridge.art.lost.map(([cx, cy, rx, ry]) => <ellipse key={`${cx}-${cy}`} cx={cx} cy={cy} rx={rx} ry={ry} fill="url(#ink-haze)" />)}
@@ -485,6 +496,7 @@ function useInkDepth(ref: RefObject<HTMLDivElement | null>) {
 export default function InkLandscape() {
     const ref = useRef<HTMLDivElement>(null);
     useInkDepth(ref);
+    useInkWind(ref);
     return (
         <div ref={ref} className="ink-landscape" aria-hidden="true">
             <SkyLayer />

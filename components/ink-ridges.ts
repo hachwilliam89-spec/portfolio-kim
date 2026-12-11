@@ -46,15 +46,75 @@ const LINES: RidgeLine[] = [
     },
 ];
 
-const outline = (points: Point[]) => `M${points.map(([x, y]) => `${n(x)} ${n(y)}`).join(' ')}V900H${points[0][0]}Z`;
+const outline = (points: Point[]) => `M${points.map(([x, y]) => `${n(x)} ${n(y)}`).join(' ')}V900H${n(points[0][0])}Z`;
 
 /**
- * Bord humide du lavis : une bande sous la crête dont l'épaisseur varie d'un sommet à l'autre,
- * comme le pigment qui s'accumule inégalement là où l'eau a séché.
+ * Ligne de crête peinte : chaque pente est redécoupée et bousculée (déplacement du point milieu),
+ * comme un bord de lavis qui a bavé dans le papier. Les sommets et les cols gardent leur place.
+ */
+function roughen(points: Point[]): Point[] {
+    const result: Point[] = [points[0]];
+    const split = (a: Point, b: Point, amplitude: number, depth: number) => {
+        if (depth === 0) {
+            result.push(b);
+            return;
+        }
+        const length = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+        const shift = (random() - 0.5) * 2 * amplitude;
+        const middle: Point = [(a[0] + b[0]) / 2 - (b[1] - a[1]) / length * shift, (a[1] + b[1]) / 2 + (b[0] - a[0]) / length * shift];
+        split(a, middle, amplitude * 0.55, depth - 1);
+        split(middle, b, amplitude * 0.55, depth - 1);
+    };
+    for (let index = 1; index < points.length; index++) {
+        const a = points[index - 1];
+        const b = points[index];
+        split(a, b, Math.min(9, Math.hypot(b[0] - a[0], b[1] - a[1]) * 0.05), 4);
+    }
+    return result;
+}
+
+/**
+ * Bord humide du lavis : une bande sous la crête dont l'épaisseur varie le long de la ligne,
+ * comme le pigment qui s'accumule inégalement là où l'eau a séché. Plusieurs bandes de plus en plus
+ * fines s'empilent : l'encre est la plus dense tout contre l'arête.
  */
 function wetEdge(points: Point[], thinnest: number, thickest: number) {
-    const depths = points.map(() => thinnest + random() * (thickest - thinnest));
-    return `M${points.map(([x, y]) => `${n(x)} ${n(y)}`).join(' ')}L${[...points].reverse().map(([x, y], index) => `${n(x)} ${n(y + depths[points.length - 1 - index])}`).join(' ')}Z`;
+    const depths: number[] = [];
+    let depth = thinnest + random() * (thickest - thinnest);
+    for (let index = 0; index < points.length; index++) {
+        depth += (random() - 0.5) * (thickest - thinnest) * 0.35;
+        depth = Math.min(thickest, Math.max(thinnest, depth));
+        depths.push(depth);
+    }
+    return [1, 0.55, 0.25].map(scale => `M${points.map(([x, y]) => `${n(x)} ${n(y)}`).join(' ')}L${[...points].reverse()
+        .map(([x, y], index) => `${n(x)} ${n(y + depths[points.length - 1 - index] * scale)}`).join(' ')}Z`);
+}
+
+/**
+ * Arête au pinceau sec : un trait fin le long de la crête, plus appuyé par endroits, interrompu là où
+ * le pinceau a sauté. Il donne à la crête le bord net d'un lavis qui a séché.
+ */
+function crest(points: Point[]) {
+    const strokes: string[] = [];
+    let run: Point[] = [];
+    let below: Point[] = [];
+    const flush = () => {
+        if (run.length > 2) strokes.push(`M${[...run, ...below.reverse()].map(([x, y]) => `${n(x)} ${n(y)}`).join('L')}Z`);
+        run = [];
+        below = [];
+    };
+    let width = 1.2;
+    for (const [x, y] of points) {
+        if (random() < 0.07) {
+            flush();
+            continue;
+        }
+        width = Math.min(2.6, Math.max(0.4, width + (random() - 0.5) * 0.9));
+        run.push([x, y - 0.3]);
+        below.push([x, y + width]);
+    }
+    flush();
+    return strokes.join('');
 }
 
 /** Petit point de végétation : une touche couchée, un peu irrégulière. */
@@ -74,13 +134,15 @@ function dot(center: Point) {
 }
 
 export const RIDGE_ART = LINES.map(line => {
+    const painted = roughen(line.points);
     // Une ride = un geste appuyé-levé, comme une feuille très fine : appui sous le sommet, pointe en bas de pente.
     const folds = line.folds.map(([x, y, angle, length, width]) => leaf(random, [x, y], angle, length, width, (random() - 0.5) * 0.2).shape);
     const dots = line.dots.flatMap(([x, y, count, spread]) =>
         Array.from({ length: count }, () => dot([x + (random() - 0.5) * spread, y + (random() - 0.5) * spread * 0.35])));
     return {
-        outline: outline(line.points),
-        wetEdge: wetEdge(line.points, 2, 12),
+        outline: outline(painted),
+        wetEdges: wetEdge(painted, 4, 22),
+        crest: crest(painted),
         lost: line.lost,
         touches: folds.join('') + dots.join(''),
     };
