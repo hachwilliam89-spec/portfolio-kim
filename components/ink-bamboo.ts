@@ -1,4 +1,4 @@
-import { leaf, seeded, stalk, twig, type Point } from './ink-brush';
+import { knot, leaf, seeded, stalk, twig, type Point } from './ink-brush';
 
 /**
  * Forêt de bambou de l'accueil, peinte « à l'encre » (voir ink-brush.ts), dans le viewBox 0 0 500 900
@@ -36,7 +36,7 @@ function internodes(random: Random, count: number, base: number) {
  * side : 1 vers la droite, -1 vers la gauche ; rise : montée du rameau (degrés au-dessus de l'horizontale) ;
  * size : longueur moyenne des feuilles. Les feuilles pendent vers l'extérieur, en éventail, de tailles variées.
  */
-function fan(random: Random, from: Point, side: 1 | -1, rise: number, reach: number, count: number, size: number): Spray {
+export function fan(random: Random, from: Point, side: 1 | -1, rise: number, reach: number, count: number, size: number): Spray {
     const angle = side > 0 ? -rise : 180 + rise;
     const on = twig(from, angle, reach, between(random, 1.6, 2.4), side * between(random, 0.12, 0.2));
     const leaves: Spray['leaves'] = [];
@@ -55,7 +55,7 @@ function fan(random: Random, from: Point, side: 1 | -1, rise: number, reach: num
 }
 
 /** Un plan de la forêt : ses tiges et ses éventails. `middles[éventail][feuille]` : milieu de chaque feuille. */
-function plane(random: Random, stems: Stem[], sprays: Spray[], crumple = 0.22): BambooPlane & { middles: Point[][] } {
+export function plane(random: Random, stems: Stem[], sprays: Spray[], crumple = 0.22): BambooPlane & { middles: Point[][] } {
     const drawn: BambooSpray[] = [];
     const middles: Point[][] = [];
     for (const spray of sprays) {
@@ -140,6 +140,56 @@ const front = plane(frontRandom, frontStems, [
     fan(frontRandom, joint(frontStems[1], 7), 1, 30, 46, 6, 100),
     fan(frontRandom, joint(frontStems[1], 2), 1, 20, 34, 4, 96),
 ]);
+
+/**
+ * Sous le hero, la forêt continue hors champ jusqu'à l'entrée des projets (viewBox 500 × (900 + BAMBOO_FOOT)).
+ * Deux tiges du premier plan continuent dans le même calque, avec leur inclinaison, leur épaisseur et le rythme
+ * de leurs nœuds : la grosse tige penchée sort par le bord gauche, l'autre descend et se perd dans la brume.
+ * Les tiges du fond s'effacent à des hauteurs différentes (FOREST_FADE) dans un lavis irrégulier (FOREST_MIST),
+ * plus dense en bas à gauche, qui cache l'endroit où l'on verrait le sol et se dissipe avant la lanterne.
+ */
+export const BAMBOO_FOOT = 680;
+const footRandom = seeded(20261295);
+const down = (stem: Stem): number => (stem.joints[0].angle + 180);
+const footFront = [
+    // La tige de devant, presque droite : elle descend et se perd dans la brume.
+    stalk(footRandom, [84, 1120], internodes(footRandom, 3, 122), 18, down(frontStems[0]) - 1.5, 0.4, -0.08, 1.25),
+    // La grosse tige à moitié hors cadre : elle penche vers la gauche et sort par le bord.
+    stalk(footRandom, [-12, 1120], internodes(footRandom, 3, 134), 26, down(frontStems[1]) + 2, 2.2, -0.06, 1.3),
+];
+// Raccord : le pied du hero et le début du prolongement laissent chacun le petit blanc d'un nœud ;
+// on y pose le nœud, sinon la tige paraît coupée net à cet endroit.
+footFront.forEach((stem, index) => {
+    stem.knots.unshift(knot(footRandom, [index ? -12 : 84, 1120], frontStems[index].joints[0].angle, stem.joints[0].width));
+});
+export const BAMBOO_TAIL = {
+    front: plane(footRandom, footFront, [fan(footRandom, footFront[0].joints[0].at, 1, 18, 58, 7, 108)]),
+};
+
+/** Bord bas irrégulier où chaque plan s'efface : plus haut au fond, plus bas devant ; une vague par tige. */
+function fadeEdge(seed: number, base: number, swing: number): string {
+    const random = seeded(seed);
+    const points: Point[] = [];
+    for (let x = -80; x <= 580; x += 36) points.push([x, base + (random() - 0.5) * 2 * swing]);
+    return `M-80 -600H580V${points[points.length - 1][1].toFixed(0)}${points.reverse().map(([x, y]) => `L${x} ${y.toFixed(0)}`).join('')}Z`;
+}
+export const FOREST_FADE = {
+    far: fadeEdge(20261301, 930, 60),
+    back: fadeEdge(20261302, 1010, 80),
+    mid: fadeEdge(20261303, 1075, 55),
+    front: fadeEdge(20261304, 1250, 40),
+};
+
+/** Lavis entre les tiges : `deep` derrière les tiges moyennes, `veil` entre elles et le premier plan. [x, y, rx, ry, encre] */
+export const FOREST_MIST: Record<'deep' | 'veil', [number, number, number, number, number][]> = {
+    deep: [
+        [-30, 1250, 230, 150, 0.95], [70, 1160, 190, 95, 0.9], [190, 1100, 130, 60, 0.7], [20, 1060, 140, 70, 0.75],
+        [300, 1040, 90, 34, 0.45], [130, 1000, 110, 40, 0.5], [-40, 960, 110, 60, 0.55], [250, 1150, 120, 45, 0.6],
+    ],
+    veil: [
+        [-20, 1230, 200, 110, 0.8], [110, 1190, 150, 60, 0.6], [40, 1110, 120, 46, 0.45], [210, 1170, 90, 34, 0.4],
+    ],
+};
 
 export const BAMBOO = { far, back, mid, front };
 

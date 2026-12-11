@@ -1,11 +1,12 @@
 'use client';
 
 import { Fragment, useEffect, useRef, useSyncExternalStore, type CSSProperties, type ReactNode, type RefObject } from 'react';
-import { BAMBOO, PIP_BAMBOO_REST, PIP_LEAF_START, type BambooPlane } from './ink-bamboo';
+import { BAMBOO, BAMBOO_FOOT, BAMBOO_TAIL, FOREST_FADE, FOREST_MIST, PIP_BAMBOO_REST, PIP_LEAF_START, type BambooPlane } from './ink-bamboo';
 import { useInkWind } from './ink-wind';
 import { RIDGE_ART } from './ink-ridges';
 import { MOON, SUN } from './ink-sky';
 import { FAR_BIRD, SKY_BIRDS, type SkyBird } from './ink-birds';
+import { useSkyFlight } from './sky-flight';
 
 /**
  * Le paysage est découpé en trois calques ancrés aux coins de la section :
@@ -231,7 +232,7 @@ function BambooLayer() {
                     </g>
                 </Plane>
             </svg>
-            <svg className="ink-layer ink-layer-left ink-bamboo" viewBox={`0 0 ${LEFT_WIDTH} 900`} preserveAspectRatio="xMinYMax meet" fill="none" focusable="false">
+            <svg className="ink-layer ink-layer-left ink-bamboo" viewBox={`0 0 ${LEFT_WIDTH} ${900 + BAMBOO_FOOT}`} preserveAspectRatio="xMinYMin meet" fill="none" focusable="false">
                 <defs>
                     {/* Feuillage dilué : bords fondus, comme une encre très allongée d'eau. */}
                     <filter id="ink-dilute-near" x="-10%" y="-10%" width="120%" height="120%">
@@ -240,11 +241,33 @@ function BambooLayer() {
                     <filter id="ink-dilute-far" x="-10%" y="-10%" width="120%" height="120%">
                         <feGaussianBlur stdDeviation="2.6" />
                     </filter>
+                    {/* Brume sous le hero : un lavis mouillé, aux bords qui ont bu le papier. */}
+                    <filter id="ink-forest-mist" x="-50%" y="-80%" width="200%" height="260%">
+                        <feTurbulence type="fractalNoise" baseFrequency=".018 .045" numOctaves="3" seed="12" result="noise" />
+                        <feDisplacementMap in="SourceGraphic" in2="noise" scale="46" result="moved" />
+                        <feGaussianBlur in="moved" stdDeviation="14" />
+                    </filter>
+                    <filter id="ink-forest-fade" x="-20%" y="-20%" width="140%" height="140%">
+                        <feGaussianBlur stdDeviation="30" />
+                    </filter>
+                    {(Object.keys(FOREST_FADE) as (keyof typeof FOREST_FADE)[]).map(key => (
+                        <mask key={key} id={`ink-forest-fade-${key}`} maskUnits="userSpaceOnUse" x="-100" y="-700" width="720" height="2400">
+                            <path d={FOREST_FADE[key]} fill="#fff" filter="url(#ink-forest-fade)" />
+                        </mask>
+                    ))}
                 </defs>
-                <Plane depth={DEPTH.bambooFar}><Grove art={BAMBOO.far} className="ink-grove-far" dilute="far" bend={0.25} /></Plane>
-                <Plane depth={DEPTH.bambooBack}><Grove art={BAMBOO.back} className="ink-grove-back" dilute="near" bend={0.45} /></Plane>
-                <Plane depth={DEPTH.bambooMid}><Grove art={BAMBOO.mid} className="ink-grove-mid" bend={0.7} /></Plane>
-                <Plane depth={DEPTH.bambooFront}><Grove art={BAMBOO.front} className="ink-grove-front" bend={1} /></Plane>
+                {/* Sous le bord du hero, chaque plan s'efface à sa hauteur dans la brume ; le premier plan descend le plus bas. */}
+                <Plane depth={DEPTH.bambooFar}><g mask="url(#ink-forest-fade-far)"><Grove art={BAMBOO.far} className="ink-grove-far" dilute="far" bend={0.25} /></g></Plane>
+                <Plane depth={DEPTH.bambooBack}><g mask="url(#ink-forest-fade-back)"><Grove art={BAMBOO.back} className="ink-grove-back" dilute="near" bend={0.45} /></g></Plane>
+                <Plane depth={DEPTH.bambooMid}><ForestMist blobs={FOREST_MIST.deep} /></Plane>
+                <Plane depth={DEPTH.bambooMid}><g mask="url(#ink-forest-fade-mid)"><Grove art={BAMBOO.mid} className="ink-grove-mid" bend={0.7} /></g></Plane>
+                <Plane depth={(DEPTH.bambooMid + DEPTH.bambooFront) / 2}><ForestMist blobs={FOREST_MIST.veil} /></Plane>
+                <Plane depth={DEPTH.bambooFront}>
+                    <g className="ink-forest-fade-front" mask="url(#ink-forest-fade-front)">
+                        <Grove art={BAMBOO.front} className="ink-grove-front" bend={1} />
+                        <Grove art={BAMBOO_TAIL.front} className="ink-grove-front" bend={1} />
+                    </g>
+                </Plane>
                 {/* Feuilles détachées par le vent ou par le curseur (ajoutées et retirées par ink-wind.ts). */}
                 <g className="ink-litter" data-ink-litter="" />
                 {/* Repères de Pip : ils suivent le bosquet pour qu'il mesure le bambou là où on le voit. */}
@@ -257,6 +280,15 @@ function BambooLayer() {
     );
 }
 
+/** Brume entre les tiges, sous le hero : taches de lavis irrégulières (gris washi le jour, gris chaud la nuit). */
+function ForestMist({ blobs }: { blobs: [number, number, number, number, number][] }) {
+    return (
+        <g className="ink-forest-mist" fill="currentColor" filter="url(#ink-forest-mist)">
+            {blobs.map(([x, y, rx, ry, ink]) => <ellipse key={`${x}-${y}`} cx={x} cy={y} rx={rx} ry={ry} fillOpacity={ink} />)}
+        </g>
+    );
+}
+
 /** Un oiseau de Kim : l'image sert de masque, il prend la couleur de l'encre du thème. */
 function InkBird({ bird, id, className }: { bird: SkyBird; id: string; className?: string }) {
     return (
@@ -266,6 +298,15 @@ function InkBird({ bird, id, className }: { bird: SkyBird; id: string; className
                 <image href={bird.src} x={bird.x} y={bird.y} width={bird.width} height={bird.height} />
             </mask>
             <rect x={bird.x} y={bird.y} width={bird.width} height={bird.height} mask={`url(#${id})`} />
+        </g>
+    );
+}
+
+/** Un oiseau qui vole (sky-flight.ts) : son centre de repos sert de pivot. */
+function Flight({ bird, kind, seed, children }: { bird: SkyBird; kind: 'circle' | 'drift' | 'far'; seed: number; children: ReactNode }) {
+    return (
+        <g data-sky-flight={kind} data-seed={seed} data-cx={bird.x + bird.width / 2} data-cy={bird.y + bird.height / 2}>
+            {children}
         </g>
     );
 }
@@ -304,8 +345,12 @@ function SkyLayer() {
                 <g className="ink-birds" fill="currentColor">
                     {SKY_BIRDS.map((bird, index) => (
                         <Fragment key={bird.wide.src}>
-                            <InkBird bird={bird.wide} id={`ink-sky-bird-${index}`} className="ink-bird-wide" />
-                            <InkBird bird={bird.narrow} id={`ink-sky-bird-n${index}`} className="ink-bird-narrow" />
+                            <Flight bird={bird.wide} kind={index === 0 ? 'circle' : 'drift'} seed={index * 0.47}>
+                                <InkBird bird={bird.wide} id={`ink-sky-bird-${index}`} className="ink-bird-wide" />
+                            </Flight>
+                            <Flight bird={bird.narrow} kind={index === 0 ? 'circle' : 'drift'} seed={index * 0.47}>
+                                <InkBird bird={bird.narrow} id={`ink-sky-bird-n${index}`} className="ink-bird-narrow" />
+                            </Flight>
                         </Fragment>
                     ))}
                 </g>
@@ -369,7 +414,7 @@ function MountainLayer() {
                 </g>
                 {/* Un oiseau au loin, juste au-dessus de la crête de droite. */}
                 <Plane depth={DEPTH.midRidge}>
-                    <g className="ink-birds-far" fill="currentColor"><InkBird bird={FAR_BIRD} id="ink-far-bird" /></g>
+                    <g className="ink-birds-far" fill="currentColor"><Flight bird={FAR_BIRD} kind="far" seed={1.3}><InkBird bird={FAR_BIRD} id="ink-far-bird" /></Flight></g>
                 </Plane>
                 <Plane depth={DEPTH.ground}>
                     <path d="M713 841Q1000 805 1280 865M880 877Q1120 851 1435 885" stroke="currentColor" strokeOpacity=".13" strokeLinecap="round" />
@@ -432,6 +477,8 @@ function useInkDepth(ref: RefObject<HTMLDivElement | null>) {
                 current.y = target.y;
             }
             landscape.style.setProperty('--ink-x', current.x.toFixed(4));
+            // Les tiges qui continuent sous le hero (BambooTrail) suivent le même curseur.
+            root.style.setProperty('--ink-x', current.x.toFixed(4));
             landscape.style.setProperty('--ink-y', current.y.toFixed(4));
             placeLantern();
             frame = moving ? requestAnimationFrame(settle) : 0;
@@ -523,6 +570,7 @@ export default function InkLandscape() {
     const painted = useSyncExternalStore(subscribeNothing, () => true, () => false);
     useInkDepth(ref);
     useInkWind(ref, painted);
+    useSkyFlight(ref, painted);
     return (
         <div ref={ref} className="ink-landscape" aria-hidden="true" data-painted={painted ? '' : undefined}>
             {painted && (
