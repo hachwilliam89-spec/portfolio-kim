@@ -57,26 +57,22 @@ export default function InkSeal({ className, style }: { className?: string; styl
 
 /**
  * Le logo de la barre : un sceau aux coins adoucis, à la manière des cachets gravés chinois.
- * Lettres réservées en blanc (« baiwen »), traits d'égale épaisseur aux coudes arrondis, qui remplissent la pierre.
- * Deux tirages : couché (H, K, W côte à côte) pour l'ordinateur, carré pour le mobile
- * (H en pleine hauteur à gauche, K puis W dans la colonne de droite).
+ * Lettres réservées en blanc (« baiwen ») : W en haut sur toute la largeur, K et H côte à côte en dessous,
+ * dessinées simplement pour se lire du premier coup d'œil à 40 px.
  */
 type Box = [x0: number, y0: number, x1: number, y1: number];
 const letter = {
-    // H : deux fûts aux pieds tournés vers l'extérieur, la barre au milieu.
+    W: ([a, b, c, d]: Box) => {
+        const w = (c - a) / 4;
+        return [`M${a} ${b}L${a + w} ${d}L${a + 2 * w} ${b + (d - b) * 0.3}L${a + 3 * w} ${d}L${c} ${b}`];
+    },
+    K: ([a, b, c, d]: Box) => {
+        const m = b + (d - b) * 0.55;
+        return [`M${a} ${b}V${d}`, `M${c} ${b}L${a + 0.6} ${m}`, `M${a + (c - a) * 0.38} ${b + (d - b) * 0.42}L${c} ${d}`];
+    },
     H: ([a, b, c, d]: Box) => {
         const m = (b + d) / 2;
-        return [`M${a} ${b}V${d - 1.5}Q${a} ${d} ${a - 1.5} ${d}`, `M${c} ${b}V${d - 1.5}Q${c} ${d} ${c + 1.5} ${d}`, `M${a} ${m}H${c}`];
-    },
-    // K : la branche haute qui s'enroule vers le fût, la jambe qui s'ouvre.
-    K: ([a, b, c, d]: Box) => {
-        const m = (b + d) / 2;
-        return [`M${a} ${b}V${d}`, `M${c} ${b}Q${c} ${m - 1} ${a + 1.5} ${m}`, `M${a + 3.5} ${m}Q${c} ${m} ${c} ${d}`];
-    },
-    // W : deux montants à petits becs, fond arrondi, trait médian qui remonte haut.
-    W: ([a, b, c, d]: Box) => {
-        const m = (a + c) / 2;
-        return [`M${a - 1} ${b}H${a}V${d - 2}Q${a} ${d} ${a + 2} ${d}H${c - 2}Q${c} ${d} ${c} ${d - 2}V${b}H${c + 1}`, `M${m} ${d}V${b + (d - b) * 0.28}`];
+        return [`M${a} ${b}V${d}`, `M${c} ${b}V${d}`, `M${a} ${m}H${c}`];
     },
 };
 
@@ -125,11 +121,10 @@ function stone(seed: number, width: number, height: number, glyphs: string[]) {
 }
 
 const SEALS = {
-    wide: stone(20261251, 66, 36, [...letter.H([8, 8, 20, 28]), ...letter.K([27, 8, 38.5, 28]), ...letter.W([46, 8, 58, 28])]),
-    square: stone(20261244, 40, 40, [...letter.H([8, 8, 17.5, 32]), ...letter.K([23, 8, 32, 17.5]), ...letter.W([23, 22.5, 32, 32])]),
+    square: stone(20261244, 40, 40, [...letter.W([7.5, 7.5, 32.5, 18]), ...letter.K([9, 22.5, 18, 32.5]), ...letter.H([22.5, 22.5, 31, 32.5])]),
 };
 
-export function LogoSeal({ shape = 'wide', className, style }: { shape?: keyof typeof SEALS; className?: string; style?: CSSProperties }) {
+export function LogoSeal({ shape = 'square', className, style }: { shape?: keyof typeof SEALS; className?: string; style?: CSSProperties }) {
     const maskId = useId();
     const { width, height, outline: rim, chips, glyphs } = SEALS[shape];
     return (
@@ -137,7 +132,7 @@ export function LogoSeal({ shape = 'wide', className, style }: { shape?: keyof t
             <defs>
                 <mask id={maskId} maskUnits="userSpaceOnUse" x="0" y="0" width={width} height={height}>
                     <path d={rim} fill="white" />
-                    <g fill="none" stroke="black" strokeWidth="2.4" strokeLinecap="square" strokeLinejoin="round">
+                    <g fill="none" stroke="black" strokeWidth="2.6" strokeLinecap="butt" strokeLinejoin="round">
                         {glyphs.map(d => <path key={d} d={d} />)}
                     </g>
                     <path d={chips} fill="black" />
