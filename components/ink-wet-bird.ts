@@ -68,66 +68,73 @@ function wing(random: Random, side: -1 | 1, { angle, length, chord, sweep }: Win
         return unit([b[0] - a[0], b[1] - a[1]]);
     };
 
-    // Lavis de l'aile : une nappe grise sous les plumes, plus profonde près du corps, qui s'efface vers la pointe.
+    // L'aile est un seul coup de pinceau large, posé à l'épaule et tiré vers la pointe : les poils laissent des
+    // traînées dans le sens du geste. Côté bord d'attaque le pinceau est chargé (encre dense, jusqu'à la pointe) ;
+    // côté bord de fuite il se vide plus tôt et s'effiloche en poils secs, avec des manques.
+    const width = (t: number) => chord * (1.05 - 0.5 * t);
+    const at = (t: number, u: number) => add(lead(t), backAt(t), u * width(t));
+    // Un lavis pâle d'abord : la nappe mouillée que les poils traversent.
     const wash: Point[] = [];
-    for (let i = 0; i <= 14; i++) wash.push(lead(i / 14 * 0.97));
-    for (let i = 14; i >= 0; i--) {
-        const t = i / 14 * 0.97;
-        const p = add(lead(t), backAt(t), chord * (0.72 - 0.5 * t) * (0.85 + random() * 0.25));
-        wash.push(add(p, dirAt(t), chord * 0.18 * t));
-    }
-    strokes.push({ d: polygon(wash), o: 0.4 });
-    // Près de l'épaule, l'encre a coulé : une tache plus dense, aux bords arrondis.
-    const root: Point[] = [];
-    for (let i = 0; i <= 10; i++) root.push(lead(i / 10 * 0.36));
-    for (let i = 10; i >= 0; i--) {
-        const t = i / 10;
-        root.push(add(lead(t * 0.36), backAt(t * 0.36), chord * 0.62 * Math.sin(Math.PI * (0.25 + 0.75 * (1 - t)) / 1.0) * (0.9 + random() * 0.15)));
-    }
-    strokes.push({ d: polygon(root), o: 0.38 });
-
-    // Plumes : des touches qui partent du bord d'attaque et filent en biais vers l'arrière et la pointe.
-    const count = 13;
-    for (let k = 0; k < count; k++) {
-        const t = 0.04 + 0.92 * (k + random() * 0.7) / count;
-        const base = add(lead(t), backAt(t), 1.2);
-        const slant = unit(add(backAt(t), dirAt(t), 0.25 + 0.75 * t));
-        const reach = chord * (0.95 - 0.38 * t) * (0.78 + random() * 0.3);
-        const end = add(base, slant, reach);
-        const width = (8.2 - 4 * t) * (0.8 + random() * 0.4);
-        const o = Math.max(0.14, 0.5 - 0.3 * t - random() * 0.16);
-        if (random() < 0.18) {
-            // Le pinceau sec se fend : deux poils qui s'écartent.
-            const split = add(base, slant, reach * 0.55);
-            strokes.push({ d: dab(base, split, width, width * 0.6, (random() - 0.5) * 0.12), o });
-            const spread: Point = [-slant[1] * width * 0.5, slant[0] * width * 0.5];
-            strokes.push({ d: dab(split, add(end, spread, 1.2), width * 0.32, 0.15, 0.04), o: o * 0.8 });
-            strokes.push({ d: dab(split, add(end, spread, -1.4), width * 0.28, 0.15, -0.04), o: o * 0.7 });
-        } else {
-            strokes.push({ d: dab(base, end, width, width * 0.22, (random() - 0.5) * 0.12), o });
+    for (let i = 0; i <= 16; i++) wash.push(at(i / 16 * 0.96, -0.04));
+    for (let i = 16; i >= 0; i--) wash.push(at(i / 16 * 0.85, 0.55 + random() * 0.3));
+    strokes.push({ d: polygon(wash), o: 0.16 });
+    const bristles = 30;
+    for (let k = 0; k < bristles; k++) {
+        const u = (k + 0.5) / bristles;
+        // Les poils du bord de fuite s'arrêtent plus tôt : l'aile s'effile vers la pointe, côté bord d'attaque.
+        const end = Math.min(1, 1.04 - u * 0.48 + (random() - 0.5) * 0.34);
+        const o = 0.72 - u * 0.42 + (random() - 0.5) * 0.3;
+        const grain = 0.8 + random() * 0.9;
+        const thick = (t: number) => width(t) / bristles * grain * (1 - 0.5 * t / end);
+        // Le pinceau sec se rompt : un ou deux manques sur la fin des poils du bord de fuite.
+        const pieces: [number, number][] = [];
+        let from = 0;
+        while (from < end) {
+            // Plus on s'éloigne du bord d'attaque, plus le pinceau sec saute : des manques de longueur variable.
+            const run = 0.18 + random() * (0.9 - u * 0.6);
+            const to = Math.min(end, from + run);
+            pieces.push([from, to]);
+            from = to + (u > 0.25 ? 0.02 + random() * 0.07 * u : 0.01);
+        }
+        for (const [start, to] of pieces) {
+            if (to - start < 0.04) continue;
+            const left: Point[] = [];
+            const right: Point[] = [];
+            const steps = 12;
+            for (let i = 0; i <= steps; i++) {
+                const t = start + (to - start) * i / steps;
+                const half = thick(t) / 2 * (i === steps ? 0.25 : 1);
+                const centre = at(t, u);
+                const n = backAt(t);
+                left.push(add(centre, n, half));
+                right.push(add(centre, n, -half));
+            }
+            strokes.push({ d: polygon([...left, ...right.reverse()]), o: Math.max(0.1, start > 0 ? o * 0.8 : o) });
         }
     }
-
-    // Rémiges de la pointe, écartées comme des doigts.
-    for (let f = 0; f < 4; f++) {
-        const from = lead(0.86 + f * 0.035);
-        const fan = rad(8 + f * 13 + random() * 6) * side;
-        const end = dirAt(0.95);
-        const d: Point = [end[0] * Math.cos(fan) - end[1] * Math.sin(fan), end[0] * Math.sin(fan) + end[1] * Math.cos(fan)];
-        strokes.push({ d: dab(from, add(from, d, length * (0.2 + random() * 0.08)), 2.2 - f * 0.25, 0.15, 0.03 * side), o: 0.42 - f * 0.05 });
+    // Bord de fuite : de courtes plumes en touches douces qui débordent en biais vers l'arrière, pour que l'aile
+    // finisse en frange (et non en coupe nette).
+    for (let k = 0; k < 14; k++) {
+        const t = 0.02 + 0.8 * (k + random()) / 14;
+        const base = at(t, 0.5 + random() * 0.3);
+        const slant = unit(add(backAt(t), dirAt(t), 0.35 + 0.5 * t));
+        const reach = chord * (0.55 - 0.3 * t) * (0.6 + random() * 0.6);
+        strokes.push({ d: dab(base, add(base, slant, reach), 3.6 - 1.8 * t, 0.3, (random() - 0.5) * 0.2), o: 0.16 + random() * 0.16 });
     }
+    // L'aile rejoint le flanc : un lavis qui comble l'angle entre l'épaule et le corps.
+    strokes.push({ d: polygon([at(0, -0.1), at(0.18, 0.2), at(0.14, 0.75), [side * 2.6, 3.5], [side * 1.2, 1]]), o: 0.5 });
 
-    // Le bord d'attaque : un trait franc, épais à l'épaule, qui file jusqu'à la pointe.
+    // Le bord d'attaque : l'appui du pinceau, épais à l'épaule, qui file jusqu'à la pointe.
     const left: Point[] = [];
     const right: Point[] = [];
     for (let i = 0; i <= 16; i++) {
         const t = i / 16;
         const p = lead(t);
-        const w = (5.4 * (1 - t) + 0.5) * (0.92 + random() * 0.16);
-        left.push(add(p, backAt(t), w * 0.85));
-        right.push(add(p, backAt(t), -w * 0.15));
+        const w = (4.2 * (1 - t) + 0.4) * (0.92 + random() * 0.16);
+        left.push(add(p, backAt(t), w));
+        right.push(add(p, backAt(t), -w * 0.1));
     }
-    strokes.push({ d: polygon([...left, ...right.reverse()]), o: 0.95 });
+    strokes.push({ d: polygon([...left, ...right.reverse()]), o: 0.9 });
     return strokes;
 }
 
@@ -149,15 +156,16 @@ function body(random: Random, beak: number): WetStroke[] {
     const head: Point[] = [];
     for (let i = 0; i < 14; i++) {
         const a = i / 14 * Math.PI * 2;
-        head.push([centre[0] + Math.cos(a) * 2.9, centre[1] + Math.sin(a) * 2.6]);
+        head.push([centre[0] + Math.cos(a) * 2.5, centre[1] + Math.sin(a) * 2.3]);
     }
     const side: Point = [-look[1], look[0]];
-    const base = add(centre, look, 2.2);
-    const bill = polygon([add(base, side, 1.25), add(add(base, look, 4.6), side, -0.25), add(base, side, -1.05)]);
+    const base = add(centre, look, 1.9);
+    const bill = polygon([add(base, side, 1), add(add(base, look, 3.2), side, -0.2), add(base, side, -0.85)]);
 
     // Queue : un éventail court, échancré au milieu.
-    const tail = polygon([[-1.7, 5.5], [-4.4, 14.5], [-1.2, 12.6], [0, 13.6], [1.2, 12.6], [4.4, 14.5], [1.7, 5.5]]);
-    return [{ d: polygon(head), o: 1 }, { d: bill, o: 0.95 }, { d: torso, o: 1 }, { d: tail, o: 0.8 }];
+    const tail = polygon([[-1.6, 5.5], [-3.2, 12.5], [0, 11.6], [3.2, 12.5], [1.6, 5.5]]);
+    const halo = polygon(profile.map(([y, half]) => [half * 1.45, y * 1.08] as Point).concat(profile.map(([y, half]) => [-half * 1.45, y * 1.08] as Point).reverse()));
+    return [{ d: halo, o: 0.2 }, { d: polygon(head), o: 0.95 }, { d: bill, o: 0.9 }, { d: torso, o: 0.92 }, { d: tail, o: 0.85 }];
 }
 
 /** Les touches d'une pose, corps droit ; la pente du corps (pose.tilt) s'applique à l'affichage. */
@@ -193,4 +201,4 @@ export const wetMarkup = (strokes: WetStroke[], tilt = 0) =>
 /** Filtre : bord qui a bu le papier, un rien flou, comme l'encre sur papier mouillé. */
 export const WET_FILTER = (id: string) => `<filter id="${id}" x="-20%" y="-20%" width="140%" height="140%">`
     + '<feTurbulence type="fractalNoise" baseFrequency=".16" numOctaves="2" seed="3" result="n"/>'
-    + '<feDisplacementMap in="SourceGraphic" in2="n" scale="2.2" result="m"/><feGaussianBlur in="m" stdDeviation=".7"/></filter>';
+    + '<feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" result="m"/><feGaussianBlur in="m" stdDeviation=".3"/></filter>';

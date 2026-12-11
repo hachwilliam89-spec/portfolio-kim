@@ -291,8 +291,8 @@ function SkyLayer() {
                 <g className="ink-birds" fill="currentColor">
                     <defs><filter id="ink-wet-bird" x="-20%" y="-20%" width="140%" height="140%">
                         <feTurbulence type="fractalNoise" baseFrequency=".16" numOctaves="2" seed="3" result="noise" />
-                        <feDisplacementMap in="SourceGraphic" in2="noise" scale="2.2" result="moved" />
-                        <feGaussianBlur in="moved" stdDeviation=".7" />
+                        <feDisplacementMap in="SourceGraphic" in2="noise" scale="1.6" result="moved" />
+                        <feGaussianBlur in="moved" stdDeviation=".3" />
                     </filter></defs>
                     {BIRDS.map((bird, index) => (
                         <g key={index} opacity={bird.opacity} transform={bird.transform}>
