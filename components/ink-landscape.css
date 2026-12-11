@@ -234,3 +234,5 @@
   .ink-pine { width: 170px; right: -40px; opacity: .55; }
   .ink-plum { width: 150px; right: -30px; opacity: .6; }
 }
+/* Mobile : pas de place libre au pied du hero (la liste des technos l'occupe), le sceau se retire. */
+@media (max-width: 767px) { .ink-seal { display: none; } }
