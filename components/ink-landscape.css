@@ -17,8 +17,6 @@
    --ink-x / --ink-y : curseur lissé (-1 → 1) et --ink-scroll : défilement du hero (px), posés par InkLandscape.
    Ce qui est derrière le titre suit le curseur, le bambou part à l'opposé ; au défilement le fond traîne,
    le bambou file. À 0 (mouvement réduit, tactile, curseur au centre), le dessin est celui d'origine. */
-.ink-landscape { --ink-shade: var(--color-ink); --ink-shade-alpha: .09; }
-.dark .ink-landscape { --ink-shade: var(--color-washi); --ink-shade-alpha: .42; }
 /* Mise au point à l'arrivée : plans écartés dès le premier rendu (attribut posé par le script d'en-tête),
    InkLandscape les ramène en place puis retire l'attribut. */
 [data-ink-intro] .ink-landscape { --ink-scroll: 240; }
@@ -36,8 +34,23 @@
     calc(var(--ink-x, 0) * var(--depth, 0) * -32px),
     calc((var(--ink-y, 0) * 14 + var(--ink-scroll, 0) * .3) * var(--depth, 0) * -1px));
 }
-/* Versant à l'ombre des sommets (lumière en haut à droite) : encre le jour, nuit la nuit. */
-.ink-facet-stop { stop-color: var(--ink-shade); stop-opacity: var(--ink-shade-alpha); }
+/* Valeurs d'encre, mêmes gris pour le bambou et les montagnes : quelques touches sombres devant,
+   une tige moyenne, un feuillage dilué derrière. En sombre, l'encre claire ressort davantage : on l'atténue. */
+.ink-grove-front { opacity: .82; }
+.ink-grove-mid { opacity: .46; }
+.ink-grove-back { opacity: .26; }
+.ink-grove-far { opacity: .13; }
+/* Forêt en clair : encre teintée d'un vert-gris très dilué, plus marqué au fond, comme un lavis d'affiche.
+   Les tiges de devant restent presque noires. */
+.ink-bamboo { color: color-mix(in oklab, var(--color-ink) 58%, #5f7a55); }
+.ink-grove-front { color: color-mix(in oklab, var(--color-ink) 80%, #5f7a55); }
+.dark .ink-bamboo, .dark .ink-grove-front { color: inherit; }
+.ink-touch { opacity: .5; }
+.dark .ink-grove-front { opacity: .62; }
+.dark .ink-grove-mid { opacity: .34; }
+.dark .ink-grove-back { opacity: .2; }
+.dark .ink-grove-far { opacity: .1; }
+.dark .ink-touch { opacity: .4; }
 .ink-moon { opacity: 0; }
 /* Panda de nuit passé en tons d'encre pour s'accorder au paysage */
 .panda-ink { filter: sepia(.45) saturate(.35) brightness(.92); opacity: .9; }
@@ -56,15 +69,15 @@
 .ink-hero[data-switch="dark"] .ink-kira-moon { animation: ink-kira .9s ease-out 1.35s both; }
 .ink-hero[data-switch="light"] .ink-kira-sun .ink-kira-star,
 .ink-hero[data-switch="dark"] .ink-kira-moon .ink-kira-star { animation: ink-kira-star .9s ease-out 1.35s both; }
-.ink-bamboo { transform-origin: 60px 930px; animation: ink-sway 12s ease-in-out infinite alternate; }
+/* Le vent balance le bosquet en bloc, autour du pied des tiges (le calque entier : rien n'est repeint). */
+.ink-bamboo { transform-origin: 17% 100%; animation: ink-sway 12s ease-in-out infinite alternate; }
 .ink-birds { animation: ink-flight 22s ease-in-out infinite alternate; }
 .ink-mist { animation: ink-drift 18s ease-in-out infinite alternate; }
-.ink-mist-far { animation-duration: 26s; animation-direction: alternate-reverse; }
 .ink-stars { opacity: 0; transition: opacity .8s ease; filter: drop-shadow(0 0 3px currentColor); }
 .dark .ink-stars { opacity: 1; }
 .ink-star { transform-box: fill-box; transform-origin: center; opacity: .2; animation: ink-twinkle var(--d, 3s) ease-in-out var(--delay, 0s) infinite; }
-/* Même opacité que le bambou : la feuille qui se détache a la même teinte que le feuillage */
-.ink-falling { opacity: .38; }
+/* Entre les deux plans du bosquet : la feuille qui se détache a la teinte du feuillage */
+.ink-falling { opacity: .5; }
 .ink-leaf-fall { opacity: 0; animation: ink-leaf-fall var(--d, 10s) linear var(--delay, 0s) infinite; }
 .ink-leaf-spin { transform-box: fill-box; transform-origin: 50% 0; animation: ink-leaf-spin var(--d, 2.5s) ease-in-out var(--delay, 0s) infinite alternate; }
 .ink-cloud { animation: ink-cloud-float var(--d, 26s) ease-in-out var(--delay, 0s) infinite alternate; }
@@ -167,3 +180,12 @@
 .ink-hero[data-running="false"] .internship-frame::before { animation-play-state: paused; }
 @keyframes frame-orbit { to { --frame-angle: 360deg; } }
 @media (prefers-reduced-motion: reduce) { .dark .internship-frame::before { animation: none; opacity: 0; } }
+@media (max-width: 767px) {
+  /* Mobile : la forêt monte derrière tout le texte, en filigrane ; ses tiges se fondent dans le papier
+     en haut et en bas du hero au lieu d'y être coupées net. */
+  .ink-layer-left { height: 100%; }
+  .ink-layer-left {
+    -webkit-mask-image: linear-gradient(to bottom, transparent, #000 18%, #000 84%, transparent);
+    mask-image: linear-gradient(to bottom, transparent, #000 18%, #000 84%, transparent);
+  }
+}
