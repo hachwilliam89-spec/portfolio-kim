@@ -440,6 +440,6 @@ export function paintPlum() {
         dense: dense.join('') + blots.join(''),
         light: light.join(''),
         specks: specks.join(''),
-        fallen: fallen.join(''),
+        fallen,
     };
 }

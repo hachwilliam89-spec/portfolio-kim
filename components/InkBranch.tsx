@@ -23,8 +23,23 @@ const PLUM_VIEW: [number, number, number, number] = [0, 0, 360, 640];
 /** Point d'attache, rang dans la vague (0 à gauche, 1 à droite) et amplitude propre de chaque rameau. */
 const sprigStyle = (at: Point, index: number) => ({
     transformOrigin: `${at[0]}px ${at[1]}px`, '--wave': (index * 5) % 11, '--x': (at[0] / PLUM_VIEW[2]).toFixed(2),
-    '--amp': (0.75 + ((index * 7) % 5) * 0.12).toFixed(2),
+    '--amp': (1.4 + ((index * 7) % 5) * 0.2).toFixed(2),
 } as CSSProperties);
+
+/**
+ * Pétales en l'air : hors du dessin de la branche (ils ne suivent pas son balancement), chacun dérive seul,
+ * à son rythme, en tournant un peu.
+ */
+function Drifting({ shapes, className, depth }: { shapes: string[]; className: string; depth: number }) {
+    return (
+        <g className="ink-relief" style={{ '--depth': depth } as CSSProperties}>
+            {shapes.map((d, k) => (
+                <path key={k} d={d} className={`ink-drift ${className}`}
+                    style={{ animationDuration: `${6.5 + (k * 37 % 11) * 0.45}s`, animationDelay: `${-((k * 2.3) % 9)}s` }} />
+            ))}
+        </g>
+    );
+}
 
 export function PineBranch({ className }: { className?: string }) {
     if (!usePainted()) return null;
@@ -134,8 +149,8 @@ function PlumPainting({ className }: { className?: string }) {
                 <path d={plum.light} opacity=".5" />
                 <path d={plum.specks} opacity=".85" />
             </g>
-            <path d={plum.fallen} className="ink-plum-fallen" />
             </g></g>
+            <Drifting shapes={plum.fallen} className="ink-plum-fallen" depth={1.4} />
             {/* Les gerbes : chaque rameau et ses fleurs bougent seuls, autour de leur point d'attache. */}
             <g className="ink-relief" style={{ '--depth': 1 } as CSSProperties}>
             {plum.sprigs.map((sprig, i) => (
@@ -166,7 +181,8 @@ function SakuraPainting({ className }: { className?: string }) {
     useBranchRelief(ref);
     const cluster = (at: Point, index: number) => ({
         transformOrigin: `${at[0]}px ${at[1]}px`, '--wave': (index * 5) % 11, '--x': (at[0] / SAKURA_VIEW[2]).toFixed(2),
-        '--amp': (0.9 + ((index * 7) % 5) * 0.14).toFixed(2),
+        // Les fleurs pendent au bout de longs pédoncules : elles se balancent plus que les rameaux du prunier.
+        '--amp': (2.6 + ((index * 7) % 5) * 0.4).toFixed(2),
     } as CSSProperties);
     return (
         <svg ref={ref} viewBox={SAKURA_VIEW.join(' ')} className={className} aria-hidden="true" focusable="false" fill="currentColor">
@@ -199,11 +215,6 @@ function SakuraPainting({ className }: { className?: string }) {
                     <path d={sakura.light} opacity=".5" />
                     <path d={sakura.knots} />
                 </g>
-                <g className="ink-relief" style={{ '--depth': 1.6 } as CSSProperties}><g filter="url(#sakura-wet)">
-                    <path d={sakura.fallen} className="ink-sakura-fallen" />
-                    <path d={sakura.flecks} className="ink-sakura-fleck" />
-                </g></g>
-            </g></g>
             <g className="ink-relief" style={{ '--depth': 1 } as CSSProperties}>
             {sakura.clusters.map((c, i) => (
                 <g key={i} className="ink-sprig" style={cluster(c.origin, i)}><g className="ink-sprig-shake" style={cluster(c.origin, i)}>
@@ -221,6 +232,11 @@ function SakuraPainting({ className }: { className?: string }) {
                     <path d={c.ink} className="ink-sakura-stamens" />
                 </g></g>
             ))}
+            </g>
+            </g></g>
+            <g filter="url(#sakura-wet)">
+                <Drifting shapes={sakura.fallen} className="ink-sakura-fallen" depth={1.6} />
+                <Drifting shapes={sakura.flecks} className="ink-sakura-fleck" depth={1.3} />
             </g>
         </svg>
     );

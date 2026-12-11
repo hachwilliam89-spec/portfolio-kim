@@ -306,6 +306,16 @@
 }
 @keyframes ink-trunk-sway { 0%, 100% { rotate: -.04deg; } 50% { rotate: .05deg; } }
 @keyframes ink-trunk-gust { 0%, 100% { rotate: 0deg; } 40% { rotate: .12deg; } 75% { rotate: -.04deg; } }
+/* Pétales en l'air : chacun dérive seul, autour de son propre centre. */
+.ink-drift { transform-box: fill-box; transform-origin: center; }
+@media (prefers-reduced-motion: no-preference) {
+  .ink-drift { animation: ink-petal-drift 8s ease-in-out infinite; }
+}
+@keyframes ink-petal-drift {
+  0%, 100% { translate: 0 0; rotate: 0deg; }
+  30% { translate: 4px 3px; rotate: 14deg; }
+  65% { translate: -3px 6px; rotate: -10deg; }
+}
 @keyframes ink-sprig-drift { 0%, 100% { rotate: calc(var(--amp, 1) * -.35deg); } 50% { rotate: calc(var(--amp, 1) * .45deg); } }
 @keyframes ink-sprig-breeze {
   0% { rotate: 0deg; }
