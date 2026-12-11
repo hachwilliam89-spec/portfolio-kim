@@ -2,22 +2,40 @@
  * Les oiseaux à l'encre de Kim (scripts/oiseaux-kim.py) : détourés en noir sur fond transparent, ils servent
  * de masque et prennent la couleur de l'encre du thème (noire le jour, claire la nuit).
  *
- * - SKY_BIRDS : les trois du ciel de l'accueil, dans le viewBox du calque du ciel (astre en 1180, 230) :
- *   le proche plane, le moyen a les ailes hautes, le lointain pique près de l'astre.
+ * - SKY_BIRDS : les trois du ciel de l'accueil (le proche plane, le moyen a les ailes hautes, le lointain pique),
+ *   et FAR_BIRD, un quatrième tout petit au-dessus d'une crête.
  * - CRANE : la grue de Kim posée sur le pin, en bande de six poses de même cadre (scripts/grue-kim.py).
  */
 export type SkyBird = { src: string; x: number; y: number; width: number; height: number; rotate: number; opacity: number };
 
-const sky = (src: string, [w, h]: [number, number], [cx, cy]: [number, number], width: number, rotate: number, opacity: number): SkyBird => {
+const SOURCES = {
+    plane: { src: '/birds/ciel-plane.webp', size: [300, 289] },
+    hautes: { src: '/birds/ciel-ailes-hautes.webp', size: [300, 343] },
+    pique: { src: '/birds/ciel-pique.webp', size: [300, 293] },
+} as const;
+
+const bird = (kind: keyof typeof SOURCES, [cx, cy]: [number, number], width: number, rotate: number, opacity: number): SkyBird => {
+    const { src, size: [w, h] } = SOURCES[kind];
     const height = width * h / w;
     return { src, x: cx - width / 2, y: cy - height / 2, width, height, rotate, opacity };
 };
 
-export const SKY_BIRDS: SkyBird[] = [
-    sky('/birds/ciel-plane.webp', [300, 289], [1046, 378], 82, -4, 0.85),
-    sky('/birds/ciel-ailes-hautes.webp', [300, 343], [1100, 288], 46, 6, 0.55),
-    sky('/birds/ciel-pique.webp', [300, 293], [1104, 240], 30, -10, 0.4),
+/**
+ * Le ciel (repère du calque du ciel, astre en 1180, 230, rayon ~95 avec son halo). Sur ordinateur : le plus grand
+ * plane à droite du texte, au-dessus des montagnes ; les deux petits à droite de l'astre, à des hauteurs
+ * différentes, avec au moins ~40 unités de ciel libre entre leurs ailes et le halo, parallaxe comprise
+ * (les oiseaux et l'astre glissent l'un par rapport à l'autre d'environ ±17 px).
+ * Sur tablette, le ciel se loge en petit dans le coin haut droit : les trois se resserrent sous l'astre et à sa
+ * droite, loin du nom.
+ */
+export const SKY_BIRDS: { wide: SkyBird; narrow: SkyBird }[] = [
+    { wide: bird('plane', [1075, 440], 82, -4, 0.85), narrow: bird('plane', [1150, 445], 74, -4, 0.85) },
+    { wide: bird('hautes', [1340, 338], 42, 6, 0.6), narrow: bird('hautes', [1350, 372], 40, 6, 0.6) },
+    { wide: bird('pique', [1322, 138], 26, -10, 0.45), narrow: bird('pique', [1375, 205], 26, -10, 0.45) },
 ];
+
+/** Le quatrième, très loin : juste au-dessus de la crête de droite (repère du calque des montagnes). */
+export const FAR_BIRD = bird('plane', [1300, 484], 17, -2, 0.3);
 
 export const CRANE = {
     src: '/birds/grue.webp',

@@ -80,6 +80,11 @@
 /* Le vent balance le bosquet en bloc, autour du pied des tiges (le calque entier : rien n'est repeint). */
 .ink-bamboo { transform-origin: 17% 100%; animation: ink-sway 12s ease-in-out infinite alternate; }
 .ink-birds { animation: ink-flight 22s ease-in-out infinite alternate; }
+/* Les oiseaux : composition large sur ordinateur, resserrée dans le petit ciel de la tablette. La nuit, un gris
+   chaud et doux : la lune reste le point le plus lumineux du ciel. */
+.ink-bird-narrow { display: none; }
+@media (max-width: 1023px) { .ink-bird-wide { display: none; } .ink-bird-narrow { display: inline; } }
+.dark .ink-birds, .dark .ink-birds-far { color: #9a8f80; }
 .ink-mist { animation: ink-drift 18s ease-in-out infinite alternate; }
 .ink-stars { opacity: 0; transition: opacity .8s ease; filter: drop-shadow(0 0 3px currentColor); }
 .dark .ink-stars { opacity: 1; }
