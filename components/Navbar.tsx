@@ -7,27 +7,11 @@ import { HiSun, HiMoon } from 'react-icons/hi2';
 import { useLanguage, fr, en } from '@/lib/i18n';
 import { useTheme } from './ThemeProvider';
 import CvFlag from './CvFlag';
+import { LogoSeal } from './InkSeal';
 import Link from 'next/link';
-import { dryStroke, polygon, seeded, type Point } from './ink-brush';
+import { polygon, seeded, type Point } from './ink-brush';
 
 const MotionLink = motion.create(Link);
-
-/** Le trait des titres, sous le lien de la section où l'on se trouve ; il glisse d'un lien à l'autre. */
-const activeStroke = dryStroke(seeded(20261215), [6, 9], [214, 5], 7, 1.3);
-/** Trait plus sec, plus nerveux, qui se pose sous le logo au survol. */
-const logoStroke = dryStroke(seeded(20261231), [4, 8], [216, 6], 6, 2.1);
-
-function Stroke({ stroke, className = '' }: { stroke: { dense: string; light: string }; className?: string }) {
-    return (
-        <svg aria-hidden="true" focusable="false" viewBox="0 0 220 14" preserveAspectRatio="none"
-            className={`pointer-events-none block overflow-visible ${className}`}>
-            <g fill="currentColor">
-                <path d={stroke.dense} />
-                <path d={stroke.light} fillOpacity=".55" />
-            </g>
-        </svg>
-    );
-}
 
 /** Bord de tampon tiré à la main : un rectangle aux côtés un peu décalés. */
 function roughRect(random: () => number, x0: number, y0: number, x1: number, y1: number, jitter: number) {
@@ -52,40 +36,26 @@ function inkGaps(random: () => number, count: number, width: number, height: num
         }));
     }).join('');
 }
-const frameRandom = seeded(20261232);
-/** Version A : un cadre de sceau vermillon autour du mot, comme un cachet à bordure (zhuwen). */
-const stampFrame = { ring: roughRect(frameRandom, 1.5, 1.5, 98.5, 34.5, 1.2) + roughRect(frameRandom, 4.2, 4.2, 95.8, 31.8, 1), gaps: inkGaps(frameRandom, 34, 100, 36, 0.9) };
 const sealRandom = seeded(20261233);
-/** Version B : un petit cachet plein, pressé devant le lien. */
-const stampSeal = { body: roughRect(sealRandom, 1, 1, 19, 19, 1.1), gaps: inkGaps(sealRandom, 14, 20, 20, 0.55) };
+/** Le cachet de la section active : un petit carré vermillon plein, aux bords mangés, comme le sceau WKH. */
+const stampSeal = { body: roughRect(sealRandom, 1, 1, 19, 19, 1.6), gaps: inkGaps(sealRandom, 16, 20, 20, 0.55) };
 
-export const STAMP: 'frame' | 'seal' = 'seal' as 'frame' | 'seal';
-
-/** Le tampon de la section active : il se pose d'un coup, un peu de travers, à chaque changement de section. */
-function ActiveStroke({ group }: { group: string }) {
+/**
+ * Le cachet de la section active : il se pose d'un coup, un peu de travers, à chaque changement de section.
+ * Il occupe la marge déjà réservée devant chaque lien : les mots ne bougent pas.
+ */
+function ActiveStamp({ group }: { group: string }) {
     const maskId = `nav-stamp-${group}`;
-    const press = {
-        initial: { opacity: 0, scale: 1.45, rotate: -7 },
-        animate: { opacity: 1, scale: 1, rotate: -2 },
-        transition: { duration: 0.22, ease: [0.2, 0.9, 0.3, 1.25] as const },
-    };
-    if (STAMP === 'seal') {
-        return (
-            <motion.span {...press} className={`absolute ${group === 'mobile' ? '-left-3 h-3 w-3 -mt-1.5' : '-left-0.5 h-2.5 w-2.5 -mt-[.3125rem]'} top-1/2 text-vermillon dark:text-[#e98c70]`} aria-hidden="true">
-                <svg viewBox="0 0 20 20" className="block h-full w-full">
-                    <defs><mask id={maskId}><path d={stampSeal.body} fill="white" /><path d={stampSeal.gaps} fill="black" /></mask></defs>
-                    <rect width="20" height="20" fill="currentColor" mask={`url(#${maskId})`} />
-                </svg>
-            </motion.span>
-        );
-    }
     return (
-        <motion.span {...press} className={`absolute ${group === 'mobile' ? '-inset-x-0.5 -inset-y-1.5' : 'inset-x-0.5 inset-y-0.5'} text-vermillon/85 dark:text-[#e98c70]/85`} aria-hidden="true">
-            <svg viewBox="0 0 100 36" preserveAspectRatio="none" className="block h-full w-full overflow-visible">
-                <defs><mask id={maskId} maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="36">
-                    <rect width="100" height="36" fill="white" /><path d={stampFrame.gaps} fill="black" />
-                </mask></defs>
-                <path d={stampFrame.ring} fillRule="evenodd" fill="currentColor" mask={`url(#${maskId})`} />
+        <motion.span
+            initial={{ opacity: 0, scale: 1.45, rotate: -7 }}
+            animate={{ opacity: 0.88, scale: 1, rotate: -3 }}
+            transition={{ duration: 0.22, ease: [0.2, 0.9, 0.3, 1.25] }}
+            className={`absolute ${group === 'mobile' ? '-left-3 h-3 w-3 -mt-1.5' : '-left-0.5 h-2.5 w-2.5 -mt-[.3125rem]'} top-1/2 text-vermillon dark:text-[#e98c70]`}
+            aria-hidden="true">
+            <svg viewBox="0 0 20 20" className="block h-full w-full">
+                <defs><mask id={maskId}><path d={stampSeal.body} fill="white" /><path d={stampSeal.gaps} fill="black" /></mask></defs>
+                <rect width="20" height="20" fill="currentColor" mask={`url(#${maskId})`} />
             </svg>
         </motion.span>
     );
@@ -177,19 +147,14 @@ export default function Navbar() {
                 <span aria-hidden="true" className="ink-navbar-wash" />
                 <div className="max-w-7xl mx-auto px-6 lg:px-8">
                     <div className="flex justify-between items-center h-20">
-                        {/* Logo */}
+                        {/* Logo : les initiales en sceau vermillon ; au survol, il se presse comme un tampon. */}
                         <Link
                             href="/#home"
                             onClick={event => scrollToSection(event, 'home')}
-                            className="relative group"
+                            className="group relative block rounded-sm focus-visible:outline-offset-4"
                             aria-label={t.nav.home}
                         >
-                            <span className="font-display text-3xl font-bold text-ink transition-colors duration-200 group-hover:text-vermillon dark:group-hover:text-[#e98c70]">
-                                WKH
-                            </span>
-                            <span className="absolute -bottom-1.5 -left-0.5 -right-1 h-2 text-ink/80 origin-left scale-x-0 transition-transform duration-300 ease-out group-hover:scale-x-100 group-focus-visible:scale-x-100 motion-reduce:transition-none" aria-hidden="true">
-                                <Stroke stroke={logoStroke} className="h-full w-full" />
-                            </span>
+                            <LogoSeal className="block h-9 w-auto -rotate-2 text-vermillon transition-transform duration-200 ease-out group-hover:rotate-0 group-hover:scale-[.94] group-active:scale-90 motion-reduce:transition-none dark:text-[#d8573a]" />
                         </Link>
 
                         {/* Navigation Desktop */}
@@ -203,7 +168,7 @@ export default function Navbar() {
                                     className="relative px-4 py-2.5 text-sm font-medium text-ink transition-colors duration-200 hover:text-vermillon dark:hover:text-[#e98c70]"
                                 >
                                     {label}
-                                    {activeSection === id && <ActiveStroke group="desktop" />}
+                                    {activeSection === id && <ActiveStamp group="desktop" />}
                                 </Link>
                             ))}
 
@@ -277,7 +242,7 @@ export default function Navbar() {
                                 className="relative ml-1 px-4 py-2.5 text-sm font-semibold text-vermillon transition-colors duration-200 hover:text-vermillon-dark dark:text-[#e98c70] dark:hover:text-[#f2a58e]"
                             >
                                 {t.nav.contact}
-                                {activeSection === 'contact' && <ActiveStroke group="desktop" />}
+                                {activeSection === 'contact' && <ActiveStamp group="desktop" />}
                             </Link>
 
                             {/* Séparateur */}
@@ -393,7 +358,7 @@ export default function Navbar() {
                                         >
                                             <span className="relative inline-block px-3">
                                                 {label}
-                                                {activeSection === id && <ActiveStroke group="mobile" />}
+                                                {activeSection === id && <ActiveStamp group="mobile" />}
                                             </span>
                                         </MotionLink>
                                     ))}
@@ -441,7 +406,7 @@ export default function Navbar() {
                                     >
                                         <span className="relative inline-block px-3">
                                             {t.nav.contact}
-                                            {activeSection === 'contact' && <ActiveStroke group="mobile" />}
+                                            {activeSection === 'contact' && <ActiveStamp group="mobile" />}
                                         </span>
                                     </MotionLink>
                                 </div>
