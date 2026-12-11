@@ -3,72 +3,63 @@
 import { useEffect, type RefObject } from 'react';
 
 /**
- * Le vol des oiseaux du ciel de l'accueil (idée validée par Kim) :
- * - `circle` : le grand plane en large ellipse autour de l'astre (~26 s le tour), s'incline dans les virages
- *   et se retourne quand il change de sens, un peu plus grand au bas de l'ellipse (plus proche) ;
- * - `drift` : les petits avancent doucement vers la droite en ondulant, battent des ailes de temps en temps,
- *   sortent par le bord droit et reviennent plus tard depuis le côté de l'astre ;
- * - `far` : le tout petit, au-dessus de la crête, tourne plus petit et plus lentement.
+ * Le vol des oiseaux du ciel de l'accueil. Les dessins sont à plat et regardent vers la gauche : ils ne se
+ * retournent jamais (Kim : un dessin 2D qui se retourne casse l'illusion), ils ne vont que vers l'avant.
+ * - `circle` : le grand tourne sur place dans un courant chaud, petite boucle lente et inclinaison ;
+ * - `drift` : les petits entrent par le bord droit, glissent vers la gauche en ondulant avec quelques battements
+ *   d'ailes, se perdent dans la brume un peu après leur place, puis repassent plus tard ;
+ * - `far` : le tout petit, au-dessus de la crête, fait une boucle minuscule.
  * Chaque oiseau est un <g data-sky-flight> autour de son dessin ; son centre de repos est dans data-cx / data-cy
  * (unités du calque). Les sprites regardent vers la gauche : on les retourne quand ils vont vers la droite.
  * Mouvement réduit : rien ne bouge. Le hero hors de l'écran (data-running="false") : le vol se met en pause.
  */
-const CENTER: [number, number] = [1200, 300];
 const SKY_RIGHT = 1440;
 
 type Flight = { node: SVGGElement; kind: string; cx: number; cy: number; seed: number };
 
 function place(flight: Flight, time: number) {
     const { node, kind, cx, cy, seed } = flight;
-    let x = cx;
-    let y = cy;
-    let vx = -1;
-    let vy = 0;
+    let dx = 0;
+    let dy = 0;
+    let bank = 0;
     let scale = 1;
     let opacity = 1;
     let flap = 1;
     if (kind === 'circle') {
-        // Départ à sa place de repos (bas gauche de l'ellipse), sens inverse des aiguilles d'une montre à l'écran.
-        const rx = 150;
-        const ry = 96;
-        const start = Math.atan2((cy - CENTER[1]) / ry, (cx - CENTER[0]) / rx);
-        const angle = start - (time / 26) * Math.PI * 2;
-        x = CENTER[0] + rx * Math.cos(angle);
-        y = CENTER[1] + ry * Math.sin(angle);
-        vx = rx * Math.sin(angle);
-        vy = -ry * Math.cos(angle);
-        scale = 1 + 0.1 * Math.sin(angle);
+        // Il tourne sur place dans un courant chaud : petite boucle lente, il s'incline au rythme de la boucle.
+        const angle = time / 14 * Math.PI * 2;
+        dx = 24 * Math.cos(angle) - 24;
+        dy = 12 * Math.sin(angle);
+        bank = 5 * Math.sin(angle + 0.6);
+        scale = 1 + 0.04 * Math.sin(angle);
     } else if (kind === 'far') {
-        const angle = time / 40 * Math.PI * 2 + seed;
-        x = cx + 38 * Math.cos(angle) - 38 * Math.cos(seed);
-        y = cy + 9 * Math.sin(angle) - 9 * Math.sin(seed);
-        vx = -Math.sin(angle);
-        vy = Math.cos(angle) * 0.24;
+        const angle = time / 22 * Math.PI * 2 + seed;
+        dx = 7 * Math.cos(angle) - 7 * Math.cos(seed);
+        dy = 3 * Math.sin(angle) - 3 * Math.sin(seed);
+        bank = 3 * Math.sin(angle);
     } else {
-        // Un passage : entrée en fondu près de l'astre, dérive vers la droite, sortie par le bord ; puis une pause.
-        const travel = 34;
-        const cycle = travel + 9;
+        // Un passage, dans le sens où il regarde : entrée par le bord droit, glisse vers la gauche en ondulant
+        // jusqu'à un peu après sa place, puis se perd dans la brume ; une pause, et il repasse.
+        const travel = 30;
+        const cycle = travel + 8;
         const local = (time + seed * cycle) % cycle;
         const t = local / travel;
-        const from = cx - 90;
-        const to = SKY_RIGHT + 60;
-        if (t > 1) { opacity = 0; x = to; } else {
-            x = from + (to - from) * t;
-            y = cy + 14 * Math.sin(t * Math.PI * 3 + seed * 5);
-            vx = 1;
-            vy = Math.cos(t * Math.PI * 3 + seed * 5) * 0.12;
-            opacity = Math.min(1, t / 0.15);
+        const from = SKY_RIGHT + 60;
+        const to = cx - 150;
+        if (t > 1) { opacity = 0; dx = from - cx; } else {
+            dx = from + (to - from) * t - cx;
+            const wave = t * Math.PI * 3 + seed * 5;
+            dy = 12 * Math.sin(wave);
+            bank = -4 * Math.cos(wave);
+            opacity = Math.min(1, (1 - t) / 0.25);
             // Quelques battements d'ailes, de temps en temps : les ailes se replient et se rouvrent vite.
             const beat = (local + seed * 3) % 7;
-            if (beat < 0.75) flap = 1 - 0.4 * Math.abs(Math.sin(beat * Math.PI * 4));
+            if (beat < 0.75) flap = 1 - 0.35 * Math.abs(Math.sin(beat * Math.PI * 4));
         }
     }
-    const speed = Math.hypot(vx, vy) || 1;
-    // Il se retourne en passant par la tranche (vu de dessus), sans saut brusque.
-    const facing = Math.max(-1, Math.min(1, (-vx / speed) * 3));
-    const bank = Math.atan2(vy, Math.abs(vx)) * 180 / Math.PI * 0.45 * Math.sign(-vx || 1);
-    node.setAttribute('transform', `translate(${(x - cx).toFixed(1)} ${(y - cy).toFixed(1)}) `
-        + `rotate(${bank.toFixed(1)} ${cx} ${cy}) translate(${cx} ${cy}) scale(${(facing * scale).toFixed(3)} ${(scale * flap).toFixed(3)}) translate(${-cx} ${-cy})`);
+    // Jamais de miroir : ce sont des dessins à plat, ils gardent le sens où Kim les a peints.
+    node.setAttribute('transform', `translate(${dx.toFixed(1)} ${dy.toFixed(1)}) rotate(${bank.toFixed(2)} ${cx} ${cy}) `
+        + `translate(${cx} ${cy}) scale(${scale.toFixed(3)} ${(scale * flap).toFixed(3)}) translate(${-cx} ${-cy})`);
     node.style.opacity = opacity.toFixed(3);
 }
 
