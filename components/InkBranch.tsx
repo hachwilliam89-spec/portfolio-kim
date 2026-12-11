@@ -3,6 +3,7 @@
 import { useMemo, useRef, useSyncExternalStore, type CSSProperties } from 'react';
 import { useBranchRelief } from './branch-relief';
 import { useBranchWind } from './branch-wind';
+import { usePineBird } from './pine-bird';
 import type { Point } from './ink-brush';
 import { paintPine } from './ink-pine';
 import { paintPlum } from './ink-plum';
@@ -52,6 +53,7 @@ function PinePainting({ className }: { className?: string }) {
     const ref = useRef<SVGSVGElement>(null);
     useBranchWind(ref, 'pine', spots, PINE_VIEW);
     useBranchRelief(ref);
+    usePineBird(ref, spots, PINE_VIEW);
     const pad = (at: Point, index: number) => ({ transformOrigin: `${at[0]}px ${at[1]}px`, '--wave': index % 7 } as CSSProperties);
     return (
         <svg ref={ref} viewBox={PINE_VIEW.join(' ')} className={className} aria-hidden="true" focusable="false" fill="currentColor">
@@ -73,6 +75,8 @@ function PinePainting({ className }: { className?: string }) {
                 </filter>
             </defs>
             <g className="ink-sway" style={{ transformOrigin: '440px 30px' }}>
+                {/* Ressort : la branche ploie et rebondit quand l'oiseau caché s'envole (pine-bird.ts). */}
+                <g className="ink-spring" style={{ transformOrigin: '440px 30px' }}>
                 <g className="ink-gust" style={{ transformOrigin: '440px 30px' }}>
                     <g className="ink-relief" style={{ '--depth': -1 } as CSSProperties}>
                         <g filter="url(#pine-wash)"><path d={pine.wash} className="ink-pine-wash" /></g>
@@ -80,7 +84,7 @@ function PinePainting({ className }: { className?: string }) {
                     </g>
                     <g className="ink-relief" style={{ '--depth': .8 } as CSSProperties}>
                     {pine.pads.map((p, i) => (
-                        <g key={i} className="ink-pad" style={pad(p.at, i)}><g className="ink-pad-shake" style={pad(p.at, i)}>
+                        <g key={i} className="ink-pad" data-pad={i} style={pad(p.at, i)}><g className="ink-pad-shake" style={pad(p.at, i)}>
                             <path d={p.light} className="ink-pine-light" />
                         </g></g>
                     ))}
@@ -92,12 +96,13 @@ function PinePainting({ className }: { className?: string }) {
                     </g>
                     <g className="ink-relief" style={{ '--depth': .8 } as CSSProperties}>
                     {pine.pads.map((p, i) => (
-                        <g key={i} className="ink-pad" style={pad(p.at, i)}><g className="ink-pad-shake" style={pad(p.at, i)}>
+                        <g key={i} className="ink-pad" data-pad={i} style={pad(p.at, i)}><g className="ink-pad-shake" style={pad(p.at, i)}>
                             <path d={p.mid} className="ink-pine-mid" />
                             <path d={p.dark} className="ink-pine-dark" />
                         </g></g>
                     ))}
                     </g>
+                </g>
                 </g>
             </g>
         </svg>

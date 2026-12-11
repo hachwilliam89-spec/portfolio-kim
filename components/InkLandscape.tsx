@@ -289,10 +289,16 @@ function SkyLayer() {
             <Plane depth={DEPTH.birds}>
                 {/* Trois coups de pinceau : le proche dense, les deux autres plus pâles vers l'astre. */}
                 <g className="ink-birds" fill="currentColor">
+                    <defs><filter id="ink-wet-bird" x="-20%" y="-20%" width="140%" height="140%">
+                        <feTurbulence type="fractalNoise" baseFrequency=".16" numOctaves="2" seed="3" result="noise" />
+                        <feDisplacementMap in="SourceGraphic" in2="noise" scale="2.2" result="moved" />
+                        <feGaussianBlur in="moved" stdDeviation=".45" />
+                    </filter></defs>
                     {BIRDS.map((bird, index) => (
-                        <g key={index} opacity={bird.opacity}>
-                            {bird.ink.map((d, stroke) => <path key={stroke} d={d} />)}
-                            {bird.dry.map((d, stroke) => <path key={`dry-${stroke}`} d={d} fillOpacity=".7" />)}
+                        <g key={index} opacity={bird.opacity} transform={bird.transform}>
+                            <g filter="url(#ink-wet-bird)">
+                                {bird.strokes.map((stroke, k) => <path key={k} d={stroke.d} fillOpacity={stroke.o} />)}
+                            </g>
                         </g>
                     ))}
                 </g>
