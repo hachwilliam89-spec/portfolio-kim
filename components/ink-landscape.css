@@ -308,16 +308,16 @@
 .dark .ink-fall-petal { background: #e59aa3; }
 .dark .ink-fall-needle { background: #9fae8c; }
 
-/* Pied de page : lavis léger, filet d'eau, sceau ; Pip endormi la nuit. */
+/* Pied de page : lavis léger, pétales tombés, sceau. */
 .ink-footer { color: var(--color-ink); }
 .ink-footer-wash { color: #3d4652; }
-.ink-footer-water { color: #5d7394; }
+.ink-footer-petal { stroke: #b8435c; stroke-opacity: .45; stroke-width: .5; }
+.dark .ink-footer-petal { stroke: #e8909c; }
 .ink-footer-seal { right: clamp(1rem, 4vw, 3.5rem); bottom: 1.25rem; width: 1.125rem; opacity: .85; }
 .dark .ink-footer-wash { color: #c9c3b8; }
-.dark .ink-footer-water { color: #a9b6c8; }
 .dark .ink-footer-seal { opacity: .7; color: #b8442a; }
 @media (max-width: 767px) {
-  .ink-footer-water { width: 70%; right: 0; }
+  .ink-footer-petals { width: 70%; right: 0; }
   /* Mobile : Pip se range dans un coin du pied de page ; le sceau passe sous les liens, au centre. */
   .ink-footer-seal { position: relative; right: auto; bottom: auto; display: block; margin: .875rem auto 0; width: 1rem; }
 }
@@ -328,6 +328,8 @@
 .ink-orchid-petals { fill: #d6cbef; fill-opacity: .8; }
 .ink-orchid-rims { fill: #a493cc; fill-opacity: .7; }
 .ink-orchid-heart { fill: #2a2228; fill-opacity: .85; }
+.ink-orchid-stone { fill: #8c8a84; fill-opacity: .32; }
+.dark .ink-orchid-stone { fill: #b5b0a6; fill-opacity: .18; }
 .dark .ink-orchid { opacity: .7; }
 .dark .ink-orchid-stem { fill: #bdb6ab; }
 .dark .ink-orchid-petals { fill: #b9addb; fill-opacity: .55; }
@@ -343,3 +345,10 @@
 
 /* Fiches projet : les détails repliables n'affichent pas le triangle natif. */
 .project-fold > summary::-webkit-details-marker { display: none; }
+
+/* Variante A : l'orchidée naît derrière le coin haut gauche de la carte « Parcours ». */
+.ink-orchid-card { left: -2.75rem; bottom: calc(100% - 3.25rem); width: clamp(10rem, 15vw, 14.5rem); }
+.dark .ink-orchid-card { opacity: .7; }
+@media (max-width: 767px) { .ink-orchid-card { width: 7.5rem; left: -1.5rem; opacity: .65; } }
+/* Variante B : posée sur une pierre, dans la marge. */
+.ink-orchid-rock { top: 2rem; display: none; }

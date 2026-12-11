@@ -5,7 +5,7 @@ import { useBranchWind } from './branch-wind';
 import type { Point } from './ink-brush';
 import { paintPine } from './ink-pine';
 import { paintPlum } from './ink-plum';
-import { ORCHID_VIEW, paintOrchid } from './ink-orchid';
+import { ORCHID_ROCK_VIEW, ORCHID_VIEW, paintOrchid, paintRock } from './ink-orchid';
 
 /**
  * Branches peintes qui entrent par un bord de la page, comme dans les estampes : un pin au-dessus des projets
@@ -140,20 +140,26 @@ function PlumPainting({ className }: { className?: string }) {
     );
 }
 
-export function OrchidSprig({ className }: { className?: string }) {
+export function OrchidSprig({ className, rock = false }: { className?: string; rock?: boolean }) {
     if (!usePainted()) return null;
-    return <OrchidPainting className={className} />;
+    return <OrchidPainting className={className} rock={rock} />;
 }
 
 /** Orchidée près d'« À propos » : feuilles et tige se balancent à peine, autour de la touffe. */
-function OrchidPainting({ className }: { className?: string }) {
+function OrchidPainting({ className, rock }: { className?: string; rock: boolean }) {
     const orchid = useMemo(() => paintOrchid(), []);
+    const stone = useMemo(() => (rock ? paintRock() : null), [rock]);
     return (
-        <svg viewBox={ORCHID_VIEW.join(' ')} className={className} aria-hidden="true" focusable="false" fill="currentColor">
+        <svg viewBox={(rock ? ORCHID_ROCK_VIEW : ORCHID_VIEW).join(' ')} className={className} aria-hidden="true" focusable="false" fill="currentColor">
             <defs>
                 <filter id="orchid-rough" x="-5%" y="-5%" width="110%" height="110%">
                     <feTurbulence type="fractalNoise" baseFrequency=".11" numOctaves="2" seed="3" result="noise" />
                     <feDisplacementMap in="SourceGraphic" in2="noise" scale="1.6" />
+                </filter>
+                <filter id="orchid-stone" x="-10%" y="-20%" width="120%" height="140%">
+                    <feTurbulence type="fractalNoise" baseFrequency=".05" numOctaves="3" seed="8" result="noise" />
+                    <feDisplacementMap in="SourceGraphic" in2="noise" scale="5" result="moved" />
+                    <feGaussianBlur in="moved" stdDeviation="1.2" />
                 </filter>
                 <filter id="orchid-wash" x="-20%" y="-20%" width="140%" height="140%">
                     <feTurbulence type="fractalNoise" baseFrequency=".08" numOctaves="2" seed="6" result="noise" />
@@ -177,6 +183,14 @@ function OrchidPainting({ className }: { className?: string }) {
                 </g>
                 <path d={orchid.hearts} className="ink-orchid-heart" />
             </g>
+            {stone && <g>
+                <g filter="url(#orchid-stone)"><path d={stone.wash} className="ink-orchid-stone" /></g>
+                <g filter="url(#orchid-rough)">
+                    <path d={stone.dense} />
+                    <path d={stone.light} opacity=".55" />
+                    <path d={stone.moss} opacity=".9" />
+                </g>
+            </g>}
         </svg>
     );
 }

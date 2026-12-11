@@ -5,6 +5,7 @@ import type { IconType } from 'react-icons';
 import { SiAngular, SiReact, SiExpo, SiNextdotjs, SiTypescript, SiTailwindcss, SiNestjs, SiSpring, SiPython, SiPostgresql, SiMongodb, SiSqlite, SiRabbitmq, SiRedis, SiKeycloak, SiVitest, SiPytest, SiDocker, SiGithubactions, SiGit, SiNx } from 'react-icons/si';
 import SectionTitle from './SectionTitle';
 import { dryStroke, polygon, seeded, type Point } from './ink-brush';
+import { OrchidSprig } from './InkBranch';
 import { useLanguage, fr, en } from '@/lib/i18n';
 
 const techIcons: Record<string, IconType | null> = {
@@ -130,13 +131,15 @@ export default function About() {
             <SectionTitle>{t.about.title}</SectionTitle>
 
             <div className="grid md:grid-cols-2 gap-8">
-                {/* Parcours */}
+                {/* Parcours : l'orchidée pousse derrière le coin de la carte. */}
+                <div className="relative">
+                <OrchidSprig className="ink-branch ink-orchid-card" />
                 <motion.div
                     initial={{ opacity: 0, y: 20 }}
                     whileInView={{ opacity: 1, y: 0 }}
                     viewport={{ once: true }}
                     transition={{ duration: 0.6 }}
-                    className="relative bg-white dark:bg-washi-dark border-2 border-gold/40 rounded-lg p-6 sm:p-8"
+                    className="relative z-[1] h-full bg-white dark:bg-washi-dark border-2 border-gold/40 rounded-lg p-6 sm:p-8"
                 >
                     <h3 className="font-display text-2xl font-bold text-vermillon dark:text-[#e98c70] mb-5">{t.about.background}</h3>
                     <div className="pb-14 text-[0.9375rem] text-ink leading-7">
@@ -145,6 +148,7 @@ export default function About() {
                     </div>
                     <ChineseSeal />
                 </motion.div>
+                </div>
 
                 {/* Compétences */}
                 <motion.div

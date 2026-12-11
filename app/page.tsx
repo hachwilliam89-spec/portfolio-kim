@@ -40,7 +40,7 @@ export default function Home() {
 
             <div className="relative overflow-x-clip">
                 {/* Une orchidée dans la marge gauche, à hauteur du titre « À propos ». */}
-                <OrchidSprig className="ink-branch ink-orchid" />
+                <OrchidSprig rock className="ink-branch ink-orchid ink-orchid-rock" />
                 <About />
             </div>
 

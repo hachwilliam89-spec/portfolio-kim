@@ -2,20 +2,38 @@
 
 import { useId } from 'react';
 import { useLanguage, fr, en } from '@/lib/i18n';
-import { dryStroke, seeded } from './ink-brush';
+import { polygon, seeded, type Point } from './ink-brush';
 import InkSeal from './InkSeal';
 
 /**
  * Pied de page : le papier se fond dans un lavis très léger, sans bande sombre. Sous la branche de prunier,
- * un filet d'eau en trois traits horizontaux, tirés au pinceau presque sec, qui s'effacent dans le papier.
- * Le sceau signe la page.
+ * quelques pétales tombés reposent sur le papier. Le sceau signe la page.
  */
-const waterRandom = seeded(20261225);
-const water = [
-    dryStroke(waterRandom, [40, 14], [300, 12.5], 2.6, 1.6),
-    dryStroke(waterRandom, [110, 24], [340, 23], 2, 1.8),
-    dryStroke(waterRandom, [70, 33], [230, 32.5], 1.6, 2),
+const petalRandom = seeded(20261225);
+/** Pétale tombé : ovale un peu irrégulier, avec l'encoche du bout, posé à plat dans un sens quelconque. */
+// Positions choisies à la main : un petit tas sous le tronc, quelques pétales que le vent a portés plus loin.
+const spots: [number, number, number][] = [
+    [64, 16, 7], [74, 22, 6.4], [58, 27, 5.6], [86, 14, 5], [96, 28, 6.8], [118, 20, 5.2],
+    [40, 34, 4.6], [150, 31, 4.8], [196, 18, 4.2], [262, 30, 3.8], [318, 22, 3.4],
 ];
+const fallen = spots.map(([cx, cy, size], index) => {
+    const turn = petalRandom() * Math.PI * 2;
+    const points: Point[] = Array.from({ length: 16 }, (_, k) => {
+        const a = k / 16 * Math.PI * 2;
+        const notch = 1 - 0.28 * Math.exp(-Math.pow((a - Math.PI) / 0.32, 2));
+        const r = size * notch * (0.92 + petalRandom() * 0.14);
+        const x = Math.cos(a) * r;
+        const y = Math.sin(a) * r * 0.78;
+        return [cx + x * Math.cos(turn) - y * Math.sin(turn), cy + x * Math.sin(turn) + y * Math.cos(turn)];
+    });
+    const blush: Point[] = Array.from({ length: 10 }, (_, k) => {
+        const a = k / 10 * Math.PI * 2;
+        const x = Math.cos(a) * size * 0.32 - size * 0.45;
+        const y = Math.sin(a) * size * 0.26;
+        return [cx + x * Math.cos(turn) - y * Math.sin(turn), cy + x * Math.sin(turn) + y * Math.cos(turn)];
+    });
+    return { petal: polygon(points), blush: polygon(blush), far: index >= 7 };
+});
 
 export default function Footer() {
     const { lang } = useLanguage();
@@ -45,53 +63,19 @@ export default function Footer() {
                 </g>
             </svg>
 
-            {/* Filet d'eau, sous la branche fleurie : les traits s'effacent aux deux bouts. */}
+            {/* Pétales tombés du prunier, sous la branche ; les plus lointains, plus pâles. */}
             <svg aria-hidden="true" focusable="false" viewBox="0 0 380 44"
-                className="ink-footer-water pointer-events-none absolute right-[4%] top-2 w-[min(24rem,52%)]">
-                <defs>
-                    <linearGradient id={`${id}-fade`} x1="0" y1="0" x2="1" y2="0">
-                        <stop offset="0" stopColor="white" stopOpacity="0" />
-                        <stop offset=".25" stopColor="white" stopOpacity="1" />
-                        <stop offset=".7" stopColor="white" stopOpacity=".85" />
-                        <stop offset="1" stopColor="white" stopOpacity="0" />
-                    </linearGradient>
-                    <mask id={`${id}-water`} maskUnits="userSpaceOnUse" x="0" y="0" width="380" height="44">
-                        <rect width="380" height="44" fill={`url(#${id}-fade)`} />
-                    </mask>
-                </defs>
-                <g mask={`url(#${id}-water)`} fill="currentColor">
-                    {water.map((stroke, index) => (
-                        <g key={index} opacity={[0.55, 0.4, 0.28][index]}>
-                            <path d={stroke.dense} />
-                            <path d={stroke.light} fillOpacity=".45" />
-                        </g>
-                    ))}
-                </g>
+                className="ink-footer-petals pointer-events-none absolute right-[3%] top-1 w-[min(24rem,52%)]">
+                {fallen.map((item, index) => (
+                    <g key={index} opacity={item.far ? 0.55 : 0.9}>
+                        <path d={item.petal} className="ink-plum-petals ink-footer-petal" />
+                        <path d={item.blush} className="ink-plum-blush" />
+                    </g>
+                ))}
             </svg>
 
             <div className="relative z-10 px-10 sm:px-16">
-                <p className="mb-1.5">{t.footer.copyright}</p>
-                <div className="flex justify-center gap-6 font-medium text-vermillon dark:text-[#e98c70]">
-                    <a
-                        href="https://www.linkedin.com/in/william-hach-31117b407/"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        aria-label="LinkedIn profile"
-                        className="underline-offset-4 hover:underline"
-                    >
-                        LinkedIn
-                    </a>
-                    <span className="text-ink/30" aria-hidden="true">·</span>
-                    <a
-                        href="https://github.com/hachwilliam89-spec"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        aria-label="GitHub profile"
-                        className="underline-offset-4 hover:underline"
-                    >
-                        GitHub
-                    </a>
-                </div>
+                <p>{t.footer.copyright}</p>
             </div>
             <InkSeal className="ink-footer-seal pointer-events-none absolute text-vermillon" />
         </footer>

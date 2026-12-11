@@ -5,10 +5,12 @@
  * fleurs lavande pâle en touches de lavis, avec le cœur posé en trois points d'encre.
  * Déterministe (une graine), calculé une fois dans le navigateur. Repère : 240 × 320, la touffe naît en bas.
  */
-import { polygon, seeded, type Point } from './ink-brush';
+import { dryStroke, polygon, seeded, type Point } from './ink-brush';
 import { between, curve, rad, type Path, type Random } from './ink-plum';
 
 export const ORCHID_VIEW: [number, number, number, number] = [0, 0, 240, 320];
+/** Avec la pierre : le repère descend pour la loger sous la touffe. */
+export const ORCHID_ROCK_VIEW: [number, number, number, number] = [0, 0, 240, 352];
 
 /**
  * Trait de pinceau le long d'une courbe, poil par poil : bords chargés d'encre, centre qui s'épuise vers la fin
@@ -187,5 +189,42 @@ export function paintOrchid() {
         hearts: hearts.join(''),
         nodes: nodes.join(''),
         blush: blush.join(''),
+    };
+}
+
+/**
+ * Pierre de lettré d'où sort la touffe : contour bosselé au pinceau sec (appuyé sur le dessus, à peine posé
+ * dessous), lavis gris à l'intérieur, quelques rides (« cun ») et des points de mousse sur le sommet.
+ */
+export function paintRock() {
+    const random = seeded(20261227);
+    const top: Point[] = [[18, 340], [24, 322], [38, 312], [52, 314], [62, 304], [80, 302], [96, 308], [112, 306], [126, 318], [134, 334], [138, 346]];
+    const outline: Point[] = [...top, [120, 349], [80, 350], [40, 349]];
+    const strokes = top.slice(0, -1).map((point, index) => {
+        const next = top[index + 1];
+        return dryStroke(random, point, next, between(random, 2.6, 3.6), 1.3);
+    });
+    // Rides : petits traits secs, inclinés, dans le corps de la pierre.
+    const wrinkles = [
+        dryStroke(random, [44, 324], [54, 338], 1.8, 1.6), dryStroke(random, [86, 316], [92, 334], 2, 1.6),
+        dryStroke(random, [108, 322], [118, 340], 1.6, 1.8), dryStroke(random, [64, 330], [70, 344], 1.4, 1.8),
+    ];
+    const moss: string[] = [];
+    for (const [x, y] of [[34, 314], [48, 312], [58, 306], [98, 307], [110, 304], [124, 314]] as Point[]) {
+        for (let dot = 0; dot < 2; dot++) {
+            const cx = x + between(random, -3, 3);
+            const cy = y + between(random, -2.5, 1);
+            const r = between(random, 1.1, 1.9);
+            moss.push(polygon(Array.from({ length: 8 }, (_, k): Point => {
+                const a = k / 8 * Math.PI * 2;
+                return [cx + Math.cos(a) * r * between(random, 0.8, 1.2), cy + Math.sin(a) * r * 0.8 * between(random, 0.8, 1.2)];
+            })));
+        }
+    }
+    return {
+        wash: polygon(outline),
+        dense: [...strokes, ...wrinkles].map(st => st.dense).join(''),
+        light: [...strokes, ...wrinkles].map(st => st.light).join(''),
+        moss: moss.join(''),
     };
 }
