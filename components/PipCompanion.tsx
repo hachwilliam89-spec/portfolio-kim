@@ -44,8 +44,14 @@ const runSpeed = 260;
 const rollFrames = [0, 0, 1, 2, 3, 4, 14, 15, 16, 5, 6, 7, 8, 9, 10, 11, 12, 12, 13, 13];
 // Keep consecutive tumbles moving, without repeating the resting/dust frames.
 const travelRollFrames = [0, 1, 2, 3, 4, 14, 15, 16, 5, 6, 7, 8, 9, 10, 11];
+const hold = (frame: number, count: number) => Array<number>(count).fill(frame);
 const frames: Record<Pose, number[]> = {
-    idle: [0, 0, 0, 0, 0, 1, 2, 3, 4, 5, 0, 0, 0],
+    // Resting (idle-v2, scripts/pip-cligne.py): one drawing held still, quick blinks,
+    // a double blink, two short glances; reads ~13 s before looping.
+    idle: [
+        ...hold(0, 28), 1, 2, 2, 1, ...hold(0, 24), ...hold(3, 16), 4, 5, 5, 4, ...hold(3, 6), ...hold(0, 20),
+        1, 2, 1, 0, 0, 1, 2, 2, 1, ...hold(0, 22), ...hold(6, 12), 7, 8, 7, ...hold(6, 4), ...hold(0, 10),
+    ],
     // Breathing back, an ear twitch now and then, and a turn onto the other side.
     sleep: [
         0, 4, 8, 5, 1, 3, 6, 4, 2, 5, 7, 3, 0, 4, 8, 5, 1, 9, 10, 9, 2, 5, 7, 3, 0, 4, 8, 5, 1, 3, 6, 4, 2,
@@ -58,7 +64,8 @@ const frames: Record<Pose, number[]> = {
     roll: rollFrames,
     'travel-roll': travelRollFrames,
     hurry: [0],
-    wave: [0, 1, 2, 3],
+    // Paw up, two waggles, then back down instead of snapping to rest.
+    wave: [0, 1, 2, 3, 2, 3, 2, 3, 2, 1, 0],
     edge: [0, 1, 2, 3, 4, 5],
     'run-left': [0, 1, 2, 3, 4, 5, 6, 7],
     'run-right': [0, 1, 2, 3, 4, 5, 6, 7],
@@ -97,7 +104,7 @@ const frames: Record<Pose, number[]> = {
     digest: [0, 1, 0, 1, 0, 1, 0, 0, 2, 2, 0, 0, 1, 0, 1, 0, 3, 3, 3, 3, 3, 3],
 };
 const frameDelays: Partial<Record<Pose, number>> = {
-    'run-left': 90, 'run-right': 90, edge: 120, idle: 340, sleep: 520, look: 280, 'moon-look': 280,
+    'run-left': 90, 'run-right': 90, edge: 120, idle: 85, wave: 130, sleep: 520, look: 280, 'moon-look': 280,
     work: 180, 'work-tired': 200, groom: 220, wake: 90, yawn: 90, stretch: 100, doze: 90, roll: 54,
     dizzy: 90, 'roll-dizzy': 90, digest: 140, think: 200, rise: 110,
 };
@@ -123,10 +130,10 @@ const bellyLevels = [1, 2, 3, 4, 5, 6];
 // match the head and the ground line so greeting doesn't make Pip hop.
 const waveRegistration = { transformOrigin: '49.2% 7.7%', transform: 'translateX(.26%) scale(.978, 1.027)' };
 // Generated sets are WebP; the original drawings stay PNG.
-const webpDirectories = new Set(['yawn', 'stretch', 'doze', 'wake2', 'typetired', 'think', 'roll2', 'rolldizzy', 'dizzy',
+const webpDirectories = new Set(['idle-v2', 'yawn', 'stretch', 'doze', 'wake2', 'typetired', 'think', 'roll2', 'rolldizzy', 'dizzy',
     'nap', 'digest', 'moonlook', 'gaze', 'roll-inbetweens', ...bellyLevels.map(level => `eat-${level}`)]);
 const spriteDirectories: Partial<Record<Pose, string>> = {
-    'moon-look': 'moonlook', wake: 'wake2', work: 'type', 'work-tired': 'typetired', roll: 'roll2',
+    idle: 'idle-v2', 'moon-look': 'moonlook', wake: 'wake2', work: 'type', 'work-tired': 'typetired', roll: 'roll2',
     'travel-roll': 'roll2', 'roll-dizzy': 'rolldizzy', sleep: 'nap', rise: 'doze', hurry: 'gaze',
 };
 // Nose of each sleeping image (the last 11 are mirrored), where the bubble grows.
