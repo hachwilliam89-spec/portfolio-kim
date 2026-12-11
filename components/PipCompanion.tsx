@@ -957,6 +957,28 @@ export default function PipCompanion() {
         };
     }, [cancelHabit, say, setTemporaryAction]);
 
+    useEffect(() => {
+        // Ce que dit Batman : une pique le fait sursauter, un compliment arraché le fait saluer,
+        // « Dumbledore » le laisse perplexe… puis il finit par en sourire.
+        if (reducedMotion) return;
+        const timers: ReturnType<typeof setTimeout>[] = [];
+        const onBatman = (event: Event) => {
+            const tone = (event as CustomEvent<string>).detail;
+            if (tone === 'jab') timers.push(setTimeout(() => setStartle(count => count + 1), 350));
+            if (tone === 'nice') timers.push(setTimeout(() => { cancelHabit(); setTemporaryAction('wave', 1400); }, 400));
+            if (tone === 'dumbledore') {
+                cancelHabit();
+                setTemporaryAction('think', 1900);
+                timers.push(setTimeout(() => setTemporaryAction('wave', 1400), 2400));
+            }
+        };
+        window.addEventListener('batman:say', onBatman);
+        return () => {
+            timers.forEach(clearTimeout);
+            window.removeEventListener('batman:say', onBatman);
+        };
+    }, [cancelHabit, reducedMotion, setTemporaryAction]);
+
     const mealtime = now !== null && inMealWindow(now);
     const awake = now !== null && now - idleSince < 60_000;
     const takingBite = mealtime && Math.floor(now / 1000) % 55 < 18;
@@ -1270,6 +1292,15 @@ export default function PipCompanion() {
             if (candidates.length) follow(candidates[Math.floor(Math.random() * candidates.length)], 4200);
         }, 9000);
         window.addEventListener('ink:leaf', onLeafFalling);
+        // Batman arrive : Pip le regarde venir.
+        const onBatman = (event: Event) => {
+            if ((event as CustomEvent<string>).detail !== 'arrive') return;
+            window.setTimeout(() => {
+                const batman = document.querySelector('[data-batman-phase]');
+                if (batman && near(batman, 420)) follow(batman, 2600);
+            }, 200);
+        };
+        window.addEventListener('batman:say', onBatman);
 
         const onMove = (event: PointerEvent) => {
             if (event.pointerType === 'touch' || following) return;
@@ -1310,6 +1341,7 @@ export default function PipCompanion() {
             cancelAnimationFrame(following);
             clearInterval(fireflyWatch);
             window.removeEventListener('ink:leaf', onLeafFalling);
+            window.removeEventListener('batman:say', onBatman);
             window.removeEventListener('pointermove', onMove);
             window.removeEventListener('focusin', onFocus);
             window.removeEventListener('pointerout', onPointerOut);
