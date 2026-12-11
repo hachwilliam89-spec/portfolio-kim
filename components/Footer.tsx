@@ -8,9 +8,26 @@ import { OrchidSprig } from './InkBranch';
 
 /**
  * Pied de page : le papier se fond dans un lavis très léger, sans bande sombre. À gauche, une petite orchidée
- * sort d'une pierre ; à droite, sous la branche de prunier, quelques pétales tombés. Un filet d'eau en lavis
- * relie les deux motifs et s'efface au centre, sous la signature. Le sceau signe la page.
+ * sort d'une pierre ; à droite, sous la branche de prunier, quelques pétales tombés. Le sol : deux touches de
+ * lavis irrégulières, l'une au pied de l'orchidée, l'autre sous les pétales ; le papier réapparaît au centre.
  */
+const poolRandom = seeded(20261228);
+/** Touche de lavis posée à plat : quelques flaques allongées qui se chevauchent, de tons inégaux. */
+const pool = (count: number, spread: number) => Array.from({ length: count }, (_, index) => {
+    const cx = 30 + spread * (index / Math.max(1, count - 1)) + (poolRandom() - 0.5) * 14;
+    const cy = 22 + (poolRandom() - 0.5) * 6;
+    const rx = 22 + poolRandom() * 26;
+    const ry = 4 + poolRandom() * 4;
+    const points: Point[] = Array.from({ length: 18 }, (_, k) => {
+        const a = k / 18 * Math.PI * 2;
+        const wobble = 0.8 + poolRandom() * 0.35;
+        return [cx + Math.cos(a) * rx * wobble, cy + Math.sin(a) * ry * wobble];
+    });
+    return { d: polygon(points), tone: 0.35 + poolRandom() * 0.65 };
+});
+const leftPool = pool(3, 90);
+const rightPool = pool(4, 150);
+
 const petalRandom = seeded(20261225);
 /** Pétale tombé : ovale un peu irrégulier, avec l'encoche du bout, posé à plat dans un sens quelconque. */
 // Positions choisies à la main : un petit tas sous le tronc, quelques pétales que le vent a portés plus loin.
@@ -49,21 +66,15 @@ export default function Footer() {
                 <defs>
                     <linearGradient id={`${id}-wash`} x1="0" y1="0" x2="0" y2="1">
                         <stop offset="0" stopColor="currentColor" stopOpacity="0" />
-                        <stop offset=".55" stopColor="currentColor" stopOpacity=".045" />
-                        <stop offset="1" stopColor="currentColor" stopOpacity=".1" />
+                        <stop offset=".55" stopColor="currentColor" stopOpacity=".02" />
+                        <stop offset="1" stopColor="currentColor" stopOpacity=".05" />
                     </linearGradient>
                     {/* Bord du lavis : l'eau a bu le papier de façon inégale. */}
-                    {/* Filet d'eau : présent sous chaque motif, effacé au centre. */}
-                    <linearGradient id={`${id}-stream`} x1="0" y1="0" x2="1" y2="0">
-                        <stop offset="0" stopColor="currentColor" stopOpacity="0" />
-                        <stop offset=".1" stopColor="currentColor" stopOpacity=".9" />
-                        <stop offset=".32" stopColor="currentColor" stopOpacity=".45" />
-                        <stop offset=".46" stopColor="currentColor" stopOpacity="0" />
-                        <stop offset=".56" stopColor="currentColor" stopOpacity="0" />
-                        <stop offset=".72" stopColor="currentColor" stopOpacity=".5" />
-                        <stop offset=".9" stopColor="currentColor" stopOpacity=".9" />
-                        <stop offset="1" stopColor="currentColor" stopOpacity="0" />
-                    </linearGradient>
+                    <filter id={`${id}-bleed-pool`} x="-20%" y="-80%" width="140%" height="260%">
+                        <feTurbulence type="fractalNoise" baseFrequency=".05 .2" numOctaves="3" seed="13" result="noise" />
+                        <feDisplacementMap in="SourceGraphic" in2="noise" scale="9" result="moved" />
+                        <feGaussianBlur in="moved" stdDeviation="1.6" />
+                    </filter>
                     <filter id={`${id}-bleed`} x="-5%" y="-20%" width="110%" height="140%">
                         <feTurbulence type="fractalNoise" baseFrequency=".012 .05" numOctaves="3" seed="11" result="noise" />
                         <feDisplacementMap in="SourceGraphic" in2="noise" scale="26" result="moved" />
@@ -72,12 +83,21 @@ export default function Footer() {
                 </defs>
                 <g className="ink-footer-wash" filter={`url(#${id}-bleed)`}>
                     <path d="M-40 80C180 58 360 92 560 74S900 52 1240 84V240H-40Z" fill={`url(#${id}-wash)`} />
-                    <path d="M-40 140C240 122 520 150 780 132S1080 118 1240 136V240H-40Z" fill="currentColor" fillOpacity=".035" />
-                </g>
-                <g className="ink-footer-stream" filter={`url(#${id}-bleed)`}>
-                    <path d="M0 64C200 58 420 70 600 64S1000 56 1200 62V84C1000 80 800 90 600 84S200 78 0 86Z" fill={`url(#${id}-stream)`} fillOpacity=".5" />
+                    <path d="M-40 140C240 122 520 150 780 132S1080 118 1240 136V240H-40Z" fill="currentColor" fillOpacity=".02" />
                 </g>
             </svg>
+
+            {/* Le sol : une touche de lavis au pied de l'orchidée, une autre sous les pétales ; rien au centre. */}
+            {[['ink-footer-pool-left', leftPool], ['ink-footer-pool-right', rightPool]].map(([name, blobs]) => (
+                <svg key={name as string} aria-hidden="true" focusable="false" viewBox="0 0 240 44"
+                    className={`ink-footer-pool ${name as string} pointer-events-none absolute`}>
+                    <g filter={`url(#${id}-bleed-pool)`}>
+                        {(blobs as typeof leftPool).map((blob, index) => (
+                            <path key={index} d={blob.d} fill="currentColor" fillOpacity={0.16 * blob.tone} />
+                        ))}
+                    </g>
+                </svg>
+            ))}
 
             {/* Orchidée sur sa pierre, en bas à gauche, à côté de la place de Pip. */}
             <OrchidSprig rock className="ink-branch ink-footer-orchid" />

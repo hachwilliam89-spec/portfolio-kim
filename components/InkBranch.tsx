@@ -156,6 +156,15 @@ function OrchidPainting({ className, rock }: { className?: string; rock: boolean
                     <feTurbulence type="fractalNoise" baseFrequency=".11" numOctaves="2" seed="3" result="noise" />
                     <feDisplacementMap in="SourceGraphic" in2="noise" scale="1.6" />
                 </filter>
+                {/* Le pied de la pierre se fond dans le lavis du sol. */}
+                <linearGradient id="orchid-stone-fade-ramp" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0" stopColor="white" />
+                    <stop offset=".55" stopColor="white" />
+                    <stop offset="1" stopColor="white" stopOpacity="0" />
+                </linearGradient>
+                <mask id="orchid-stone-fade" maskUnits="userSpaceOnUse" x="0" y="296" width="240" height="56">
+                    <rect x="0" y="296" width="240" height="56" fill="url(#orchid-stone-fade-ramp)" />
+                </mask>
                 <filter id="orchid-stone" x="-10%" y="-20%" width="120%" height="140%">
                     <feTurbulence type="fractalNoise" baseFrequency=".05" numOctaves="3" seed="8" result="noise" />
                     <feDisplacementMap in="SourceGraphic" in2="noise" scale="5" result="moved" />
@@ -187,7 +196,7 @@ function OrchidPainting({ className, rock }: { className?: string; rock: boolean
                     </g>
                 ))}
             </g>
-            {stone && <g className="ink-orchid-stone-group">
+            {stone && <g className="ink-orchid-stone-group" mask="url(#orchid-stone-fade)">
                 <g filter="url(#orchid-stone)"><path d={stone.wash} className="ink-orchid-stone" /></g>
                 <g filter="url(#orchid-rough)">
                     <path d={stone.dense} />

@@ -59,7 +59,7 @@ function AnnotatedFigure({ shot }: { shot: AnnotatedShot }) {
             <div className="relative overflow-hidden rounded-lg border border-gold/30">
                 {/* Sur téléphone, la capture s'ouvre en grand pour qu'on puisse zoomer. */}
                 <a href={shot.url} target="_blank" rel="noopener noreferrer" className="block">
-                    <Image src={shot.url} alt={shot.alt} width={shot.width} height={shot.height} sizes="(min-width: 1024px) 60rem, 100vw" className="block h-auto w-full" />
+                    <Image src={shot.url} alt={shot.alt} width={shot.width} height={shot.height} unoptimized={shot.url.includes('?')} sizes="(min-width: 1024px) 60rem, 100vw" className="block h-auto w-full" />
                 </a>
                 {shot.marks.map((mark, index) => (
                     <span key={index} aria-hidden="true" style={{ left: `${mark.x}%`, top: `${mark.y}%` }}
@@ -94,7 +94,6 @@ export default function ProjectDetail({ project, others }: {
     const accessNote = english ? project.accessNoteEn ?? project.accessNote : project.accessNote;
     const highlight = english ? project.highlightEn ?? project.highlight : project.highlight;
     const shot = english ? project.annotatedShotEn ?? project.annotatedShot : project.annotatedShot;
-    const showcase = Boolean(highlight || shot);
     const section = (label: string, text: string) => (
         <section key={label}>
             <Heading accent>{label}</Heading>
@@ -126,20 +125,14 @@ export default function ProjectDetail({ project, others }: {
                 {project.links?.apk && <p className="mt-3 max-w-xl text-xs opacity-80">{t.projects.apkHint}</p>}
             </header>
             <div className={`relative mb-12 overflow-hidden rounded-lg border border-gold/30 ${project.imageKind === 'screenshot' ? 'aspect-[1440/1000]' : 'h-52 sm:h-80'}`}><ProjectCover project={project} /></div>
-            {study && !showcase && <div className="mb-10 grid gap-x-10 gap-y-5 md:grid-cols-2">
-                {section(t.projects.caseNeed, study.need)}
-                {section(t.projects.caseRole, study.role)}
-                {section(t.projects.caseResult, study.result)}
-                {section(t.projects.caseChallenge, study.challenge)}
-            </div>}
-            {study && showcase && <div className="mb-10 space-y-10">
+            {study && <div className="mb-10 space-y-10">
                 <div className="grid gap-x-10 gap-y-5 md:grid-cols-2">
                     {section(t.projects.caseNeed, study.need)}
                     {section(t.projects.caseRole, study.role)}
                 </div>
                 <section>
                     <Heading accent>{t.projects.caseResult}</Heading>
-                    <div className="grid items-start gap-x-10 gap-y-5 md:grid-cols-[minmax(0,1fr)_15rem]">
+                    <div className={`grid items-start gap-x-10 gap-y-5 ${highlight ? 'md:grid-cols-[minmax(0,1fr)_15rem]' : ''}`}>
                         <RichText text={study.result} />
                         {highlight && <p className="project-highlight rounded-lg border border-gold/40 bg-white/70 px-5 py-4 dark:bg-washi-dark">
                             <span className="block font-display text-4xl font-bold text-vermillon dark:text-[#e98c70]">{highlight.value}</span>
@@ -153,9 +146,7 @@ export default function ProjectDetail({ project, others }: {
             </div>}
             <section className="border-t border-gold/30 pt-8">
                 <Heading>{t.projects.technicalDetails}</Heading>
-                {showcase
-                    ? <TechnicalDetails text={english ? project.descriptionEn ?? project.description : project.description} />
-                    : <RichText text={english ? project.descriptionEn ?? project.description : project.description} />}
+                <TechnicalDetails text={english ? project.descriptionEn ?? project.description : project.description} />
             </section>
             {project.screenshots.length > 0 && <section className="mt-10">
                 <Heading>{english ? 'Screenshots' : 'Aperçu du projet'}</Heading>

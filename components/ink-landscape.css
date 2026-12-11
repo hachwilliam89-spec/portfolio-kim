@@ -343,12 +343,15 @@
 /* Orchidée du pied de page : un détail, à droite de la place de Pip (son coin, le jour). */
 .ink-footer-orchid { left: calc(9.6vw + 1.75rem); bottom: .25rem; width: clamp(6.5rem, 8.5vw, 9.5rem); z-index: 1; }
 .dark .ink-footer-orchid { opacity: .72; }
-.ink-footer-stream { color: #6f8197; }
-.dark .ink-footer-stream { color: #9fb0c4; opacity: .32; }
+/* Sol du pied de page : deux touches de lavis, au pied de l'orchidée et sous les pétales. */
+.ink-footer-pool { color: #4f5a66; bottom: -.25rem; height: auto; }
+.ink-footer-pool-left { left: calc(9.6vw - .5rem); width: clamp(12rem, 16vw, 17rem); }
+.ink-footer-pool-right { right: 2%; width: clamp(16rem, 24vw, 26rem); }
+.dark .ink-footer-pool { color: #c9c3b8; opacity: .6; }
 @media (max-width: 767px) {
   /* Mobile : seules une fleur et la grande feuille dépassent du bord gauche, au-dessus de la place de Pip. */
   .ink-footer-orchid { width: 7.5rem; left: -2.4rem; bottom: auto; top: -3.25rem; }
-  /* Trop étroit pour un filet d'eau lisible : il passerait sous la signature. */
-  .ink-footer-stream { display: none; }
+  .ink-footer-pool-left { display: none; }
+  .ink-footer-pool-right { width: 70%; right: -10%; }
   .ink-footer-orchid .ink-orchid-bloom-0, .ink-footer-orchid .ink-orchid-bloom-2, .ink-footer-orchid .ink-orchid-stone-group { display: none; }
 }

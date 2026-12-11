@@ -110,6 +110,26 @@ export const projects: Project[] = [
     {
         id: 9,
         slug: 'equilibre',
+        annotatedShot: {
+            url: '/images/equilibre-coach.jpg?v=smartphone-20261009', width: 1000, height: 900,
+            alt: 'Espace coach d’Équilibre : la liste des utilisateurs classés par priorité, puis la fiche d’un utilisateur.',
+            caption: 'L’espace coach sur téléphone (données de démonstration).',
+            marks: [
+                { x: 7, y: 21, label: 'Les utilisateurs sont classés : à surveiller, en attente, sans alerte.' },
+                { x: 7.5, y: 48, label: 'Chaque alerte donne sa raison et une suite proposée au coach.' },
+                { x: 53.5, y: 63, label: 'Poids réel face à la trajectoire cible, sur 7, 30 ou 90 jours.' },
+            ],
+        },
+        annotatedShotEn: {
+            url: '/images/equilibre-coach.jpg?v=smartphone-20261009', width: 1000, height: 900,
+            alt: 'Équilibre coach space: the user list ranked by priority, then one user’s profile.',
+            caption: 'The coach space on a phone (demo data).',
+            marks: [
+                { x: 7, y: 21, label: 'Users are ranked: to watch, pending, no alert.' },
+                { x: 7.5, y: 48, label: 'Each alert gives its reason and a suggested next step for the coach.' },
+                { x: 53.5, y: 63, label: 'Actual weight against the target trajectory, over 7, 30 or 90 days.' },
+            ],
+        },
         title: 'Équilibre',
         caseStudy: {
             need: 'Relier coach et utilisateur autour d’un plan alimentaire et d’un suivi du poids accessibles sur téléphone.',
@@ -163,6 +183,28 @@ export const projects: Project[] = [
     {
         id: 8,
         slug: 'kcd-formes',
+        highlight: { value: '100+', label: 'tests automatisés', note: 'Une architecture hexagonale tenue jusqu’au bout : multijoueur et simulation serveur branchés sans toucher au cœur du jeu.' },
+        highlightEn: { value: '100+', label: 'automated tests', note: 'A hexagonal architecture kept to the end: multiplayer and server simulation plugged in without touching the game core.' },
+        annotatedShot: {
+            url: '/images/war-seasons-printemps.jpg', width: 1600, height: 1000,
+            alt: 'Une partie de War Seasons sur la carte du printemps : tours, vagues d’ennemis et panneau d’évolution des tours.',
+            caption: 'Une partie en solo sur la carte du printemps.',
+            marks: [
+                { x: 75, y: 10.4, label: 'Solo, coop et duel 1v1 en temps réel.' },
+                { x: 83.4, y: 29, label: 'Cinq tours qui évoluent, avec leurs dégâts, leur portée et leur cadence.' },
+                { x: 10.6, y: 19, label: 'Décor et météo de saison, propres à chaque carte.' },
+            ],
+        },
+        annotatedShotEn: {
+            url: '/images/war-seasons-printemps.jpg', width: 1600, height: 1000,
+            alt: 'A War Seasons game on the spring map: towers, enemy waves and the tower upgrade panel.',
+            caption: 'A solo game on the spring map.',
+            marks: [
+                { x: 75, y: 10.4, label: 'Solo, co-op and real-time 1v1.' },
+                { x: 83.4, y: 29, label: 'Five towers that upgrade, each with its damage, range and rate of fire.' },
+                { x: 10.6, y: 19, label: 'Seasonal scenery and weather, specific to each map.' },
+            ],
+        },
         previousVersionId: 1,
         title: 'War Seasons',
         caseStudy: {
@@ -217,6 +259,28 @@ export const projects: Project[] = [
     {
         id: 7,
         slug: 'xip-telecom',
+        highlight: { value: '104', label: 'tests unitaires', note: 'En équipe de 4 : du lead entrant au rapport d’audit rattaché automatiquement à l’opportunité Odoo.' },
+        highlightEn: { value: '104', label: 'unit tests', note: 'In a team of 4: from the incoming lead to the audit report attached automatically to the Odoo opportunity.' },
+        annotatedShot: {
+            url: '/images/xip-rapport.png', width: 2736, height: 1566,
+            alt: 'Rapport d’audit télécom dans l’extranet XIP : informations de l’audit et sommaire des neuf étapes.',
+            caption: 'Un rapport d’audit de démonstration.',
+            marks: [
+                { x: 80.4, y: 18.6, label: 'Statut de l’audit et nombre de questions posées.' },
+                { x: 22.2, y: 71, label: 'Le questionnaire en neuf étapes, de l’identification à la synthèse.' },
+                { x: 19, y: 43, label: 'Le rapport rejoint l’opportunité dans Odoo.' },
+            ],
+        },
+        annotatedShotEn: {
+            url: '/images/xip-rapport.png', width: 2736, height: 1566,
+            alt: 'Telecom audit report in the XIP extranet: audit details and the nine-step outline.',
+            caption: 'A demo audit report.',
+            marks: [
+                { x: 80.4, y: 18.6, label: 'Audit status and number of questions asked.' },
+                { x: 22.2, y: 71, label: 'The nine-step questionnaire, from identification to summary.' },
+                { x: 19, y: 43, label: 'The report is attached to the opportunity in Odoo.' },
+            ],
+        },
         title: 'XIP Telecom v2',
         caseStudy: {
             need: 'Une plateforme B2B de courtage télécom qui qualifie les prospects, prépare les rendez-vous et produit des rapports d’audit, synchronisés avec le CRM de l’entreprise.',
@@ -282,6 +346,28 @@ export const projects: Project[] = [
     {
         id: 2,
         slug: 'recycle-dashboard',
+        highlight: { value: '111', label: 'tests automatisés', note: 'Reprise personnelle de novembre 2026, vérifiée aussi par 7 scénarios d’intégration avec PostgreSQL, VROOM et OSRM.' },
+        highlightEn: { value: '111', label: 'automated tests', note: 'Personal follow-up in November 2026, also checked with 7 integration scenarios using PostgreSQL, VROOM and OSRM.' },
+        annotatedShot: {
+            url: '/images/recycle-alerte-pe.png', width: 1440, height: 1000,
+            alt: 'Réaffectation des clients d’une tournée annulée : trois tournées, une alerte de faisabilité et la carte des trajets.',
+            caption: 'Réaffectation sur des clients fictifs.',
+            marks: [
+                { x: 18.6, y: 21.6, label: 'Avant validation, le planning est réévalué : capacité, horaires d’ouverture, fin de service.' },
+                { x: 33, y: 25.4, label: 'La tournée en cause est signalée.' },
+                { x: 25, y: 72.5, label: 'Les tournées sur la carte, avec les trajets calculés.' },
+            ],
+        },
+        annotatedShotEn: {
+            url: '/images/recycle-alerte-pe.png', width: 1440, height: 1000,
+            alt: 'Reassigning the clients of a cancelled route: three routes, a feasibility alert and the route map.',
+            caption: 'Reassignment on fictional clients.',
+            marks: [
+                { x: 18.6, y: 21.6, label: 'Before validation, the plan is re-checked: capacity, opening hours, end of service.' },
+                { x: 33, y: 25.4, label: 'The route at fault is flagged.' },
+                { x: 25, y: 72.5, label: 'Routes on the map, with the computed paths.' },
+            ],
+        },
         title: 'RecycleDashboard',
         caseStudy: {
             need: "Organiser les collectes de biodéchets et réaffecter les clients lorsqu’une tournée est annulée.",
