@@ -7,7 +7,8 @@ import { languageEvent, useLanguage } from '@/lib/i18n';
 import './pip-relief.css';
 
 type Pose = 'idle' | 'sleep' | 'eat' | 'roll' | 'wave' | 'edge' | 'run-left' | 'run-right' | 'look' | 'groom' | 'work'
-    | 'travel-roll' | 'hurry' | 'stretch' | 'moon-look' | 'wake' | 'yawn' | 'doze' | 'dizzy' | 'roll-dizzy' | 'digest' | 'think' | 'work-tired' | 'rise';
+    | 'travel-roll' | 'hurry' | 'stretch' | 'moon-look' | 'wake' | 'yawn' | 'doze' | 'dizzy' | 'roll-dizzy' | 'digest' | 'think' | 'work-tired' | 'rise'
+    | 'laugh' | 'hide' | 'scared';
 type Spot = { x: number; y: number; size: number };
 type Phase = 'unplaced' | 'home' | 'leaving' | 'corner' | 'returning' | 'scene' | 'fleeing';
 type SceneDecoration = { kind: 'leaf' | 'star'; x: number; y: number; endX: number; endY: number };
@@ -83,6 +84,12 @@ const frames: Record<Pose, number[]> = {
     stretch: [...hold(0, 6), ...hold(1, 16), ...hold(0, 7)],
     // Wide-eyed wonder at the moon (kim-bonus).
     'moon-look': hold(1, 8),
+    // A fit of laughter, paws on his tummy (kim-bonus).
+    laugh: hold(5, 12),
+    // Hides behind his laptop, only the eyes peek out (kim-bonus).
+    hide: hold(4, 14),
+    // Fur on end, wide eyes: the tiger just roared (kim-bonus).
+    scared: hold(3, 3),
     // Woken up on the laptop, he sits straight back up, still heavy-eyed.
     wake: [...hold(2, 4), ...hold(0, 21)],
     // Falling asleep: eyelids grow heavy, a big yawn, heavy eyes again, then he lies down on the laptop.
@@ -125,7 +132,7 @@ const spriteDirectories: Partial<Record<Pose, string>> = {
     // His roll is drawn heading left: the mirrored set heads right, like the run and the climb.
     roll: 'kim-roulade-miroir', 'travel-roll': 'kim-roulade-miroir', 'roll-dizzy': 'kim-roulade-miroir',
     'run-left': 'kim-course', 'run-right': 'kim-course-miroir', edge: 'kim-bonus-miroir',
-    dizzy: 'kim-bonus', 'moon-look': 'kim-bonus', hurry: 'kim-regards',
+    dizzy: 'kim-bonus', 'moon-look': 'kim-bonus', laugh: 'kim-bonus', hide: 'kim-bonus', scared: 'kim-bonus', hurry: 'kim-regards',
 };
 // Gaze directions (0 = right, clockwise) on Kim's sheet of looks: right, up-right, up, up-left, left, down-left.
 const gazeSheet = [0, 0, 5, 5, 4, 3, 2, 1];
@@ -793,7 +800,7 @@ export default function PipCompanion() {
             setHurrying(true);
             setStartle(count => count + 1);
             setHeading('up');
-            setMovingPose('hurry');
+            setMovingPose('scared');
             await new Promise(resolve => setTimeout(resolve, 420));
             if (route !== routeRef.current) return;
             setMovingPose('edge');
@@ -817,6 +824,8 @@ export default function PipCompanion() {
             setHurrying(false);
             setMovingPose(null);
             updatePosition();
+            // Back home, still shaken: he hides behind his laptop for a moment.
+            setTemporaryAction('hide', playTime('hide'));
             window.dispatchEvent(new Event('pip:home'));
         };
         const onTigerRoar = () => { void fleeFromTiger(); };
@@ -1003,7 +1012,7 @@ export default function PipCompanion() {
             window.removeEventListener('pointermove', onPointerMove);
             document.removeEventListener('visibilitychange', onVisibility);
         };
-    }, [cancelHabit, cancelNight, controls, reducedMotion, theme, width]);
+    }, [cancelHabit, cancelNight, controls, reducedMotion, setTemporaryAction, theme, width]);
 
     useEffect(() => {
         const start = Date.now();
@@ -1587,10 +1596,10 @@ export default function PipCompanion() {
                 setTemporaryAction('dizzy', dizzyDuration);
                 return;
             }
-            const greetings = ['wave', 'look', 'stretch', 'groom', 'work'] as const;
+            const greetings = ['wave', 'laugh', 'look', 'stretch', 'groom', 'work'] as const;
             const greeting: Pose = reducedMotion ? 'wave' : greetings[clickCount.current++ % greetings.length];
             setTemporaryAction(greeting, greeting === 'wave' ? 1200 : greeting === 'stretch' ? stretchDuration
-                : greeting === 'work' ? 4000 : 3080);
+                : greeting === 'work' ? 4000 : greeting === 'laugh' ? playTime('laugh') : 3080);
             return;
         }
         // A forward roll away from the corner and one back, then a dizzy wobble and a wave.
