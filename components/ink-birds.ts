@@ -84,9 +84,9 @@ type Spec = { body: Point; span: number; tilt: number; lift: [number, number]; d
  * le lointain, tout près de l'astre, ailes hautes, presque un signe.
  */
 const SPECS: Spec[] = [
-    { body: [962, 326], span: 40, tilt: -7, lift: [0.72, 0.58], droop: [0.16, 0.1], pressed: -1, weight: 7.2, opacity: 0.86, seed: 70211 },
-    { body: [1058, 286], span: 24, tilt: 9, lift: [0.5, 0.78], droop: [0.06, 0.2], pressed: 1, weight: 4.6, opacity: 0.5, seed: 70212 },
-    { body: [1104, 262], span: 15, tilt: -14, lift: [1, 0.9], droop: [0.22, 0.12], pressed: -1, weight: 3.2, opacity: 0.36, seed: 70213 },
+    { body: [1070, 356], span: 40, tilt: -7, lift: [0.72, 0.58], droop: [0.16, 0.1], pressed: -1, weight: 7.2, opacity: 0.86, seed: 70211 },
+    { body: [1090, 296], span: 24, tilt: 9, lift: [0.5, 0.78], droop: [0.06, 0.2], pressed: 1, weight: 4.6, opacity: 0.5, seed: 70212 },
+    { body: [1098, 244], span: 15, tilt: -14, lift: [1, 0.9], droop: [0.22, 0.12], pressed: -1, weight: 3.2, opacity: 0.36, seed: 70213 },
 ];
 
 export function paintBirds(): Bird[] {

@@ -56,78 +56,94 @@ export default function InkSeal({ className, style }: { className?: string; styl
 }
 
 /**
- * Le logo de la barre : un sceau carré aux coins adoucis, à la manière des cachets gravés chinois.
+ * Le logo de la barre : un sceau aux coins adoucis, à la manière des cachets gravés chinois.
  * Lettres réservées en blanc (« baiwen »), traits d'égale épaisseur aux coudes arrondis, qui remplissent la pierre.
- * Lecture traditionnelle, colonne de droite d'abord, de haut en bas : W puis K, puis le H en pleine hauteur à gauche.
+ * Deux tirages : couché (H, K, W côte à côte) pour l'ordinateur, carré pour le mobile
+ * (H en pleine hauteur à gauche, K puis W dans la colonne de droite).
  */
-const LOGO = 40;
-const logoRandom = seeded(20261244);
-const logoCorner = 5;
-const logoCorners: [number, number, number][] = [
-    [1.5 + logoCorner, 1.5 + logoCorner, Math.PI], [LOGO - 1.5 - logoCorner, 1.5 + logoCorner, -Math.PI / 2],
-    [LOGO - 1.5 - logoCorner, LOGO - 1.5 - logoCorner, 0], [1.5 + logoCorner, LOGO - 1.5 - logoCorner, Math.PI / 2],
-];
-const logoRim: Point[] = [];
-logoCorners.forEach(([x, y, start]) => {
-    for (let step = 0; step <= 6; step++) {
-        const angle = start + step / 6 * Math.PI / 2;
-        const radius = logoCorner + (logoRandom() - 0.5) * 0.5;
-        logoRim.push([x + Math.cos(angle) * radius, y + Math.sin(angle) * radius]);
-    }
-});
-// Côtés tirés à la main : un point tous les 3 environ, à peine décalé.
-const logoEdge: Point[] = logoRim.flatMap((point, index) => {
-    const next = logoRim[(index + 1) % logoRim.length];
-    const count = Math.floor(Math.hypot(next[0] - point[0], next[1] - point[1]) / 3);
-    return [point, ...Array.from({ length: Math.max(0, count - 1) }, (_, step): Point => {
-        const t = (step + 1) / count;
-        return [point[0] + (next[0] - point[0]) * t + (logoRandom() - 0.5) * 0.55, point[1] + (next[1] - point[1]) * t + (logoRandom() - 0.5) * 0.55];
-    })];
-});
-const logoOutline = polygon(logoEdge);
-// Éclats de la pierre, surtout sur le pourtour.
-const logoGaps = Array.from({ length: 26 }, () => {
-    const nearEdge = logoRandom() < 0.65;
-    let x = 2 + logoRandom() * (LOGO - 4);
-    let y = 2 + logoRandom() * (LOGO - 4);
-    if (nearEdge) {
-        const side = Math.floor(logoRandom() * 4);
-        if (side === 0) x = 1.5 + logoRandom() * 3;
-        if (side === 1) x = LOGO - 4.5 + logoRandom() * 3;
-        if (side === 2) y = 1.5 + logoRandom() * 3;
-        if (side === 3) y = LOGO - 4.5 + logoRandom() * 3;
-    }
-    const size = 0.3 + logoRandom() * (nearEdge ? 0.9 : 0.5);
-    return polygon(Array.from({ length: 5 }, (_, step) => {
-        const angle = step * Math.PI * 2 / 5;
-        const radius = size * (0.6 + logoRandom() * 0.7);
-        return [x + Math.cos(angle) * radius * 1.4, y + Math.sin(angle) * radius] as Point;
-    }));
-}).join('');
-// Les trois lettres, en traits de gravure d'égale épaisseur.
-const glyphs = [
-    // Colonne de droite, en haut : W.
-    'M22 8H23V16Q23 18 25 18H30Q32 18 32 16V8H33', 'M27.5 18V10.8',
-    // Colonne de droite, en bas : K, la branche haute qui s'enroule vers le fût, la jambe qui s'ouvre.
-    'M23 22.5V32', 'M32 22.5Q32 26.25 24.5 27.25', 'M26.5 27.25Q32 27.25 32 32',
-    // Colonne de gauche : H en pleine hauteur, les pieds tournés vers l'extérieur.
-    'M8 8V30.5Q8 32 6.5 32', 'M17.5 8V30.5Q17.5 32 19 32', 'M8 20H17.5',
-];
+type Box = [x0: number, y0: number, x1: number, y1: number];
+const letter = {
+    // H : deux fûts aux pieds tournés vers l'extérieur, la barre au milieu.
+    H: ([a, b, c, d]: Box) => {
+        const m = (b + d) / 2;
+        return [`M${a} ${b}V${d - 1.5}Q${a} ${d} ${a - 1.5} ${d}`, `M${c} ${b}V${d - 1.5}Q${c} ${d} ${c + 1.5} ${d}`, `M${a} ${m}H${c}`];
+    },
+    // K : la branche haute qui s'enroule vers le fût, la jambe qui s'ouvre.
+    K: ([a, b, c, d]: Box) => {
+        const m = (b + d) / 2;
+        return [`M${a} ${b}V${d}`, `M${c} ${b}Q${c} ${m - 1} ${a + 1.5} ${m}`, `M${a + 3.5} ${m}Q${c} ${m} ${c} ${d}`];
+    },
+    // W : deux montants à petits becs, fond arrondi, trait médian qui remonte haut.
+    W: ([a, b, c, d]: Box) => {
+        const m = (a + c) / 2;
+        return [`M${a - 1} ${b}H${a}V${d - 2}Q${a} ${d} ${a + 2} ${d}H${c - 2}Q${c} ${d} ${c} ${d - 2}V${b}H${c + 1}`, `M${m} ${d}V${b + (d - b) * 0.28}`];
+    },
+};
 
-export function LogoSeal({ className, style }: { className?: string; style?: CSSProperties }) {
+function stone(seed: number, width: number, height: number, glyphs: string[]) {
+    const random = seeded(seed);
+    const corner = 5;
+    const rim: Point[] = [];
+    ([[1.5 + corner, 1.5 + corner, Math.PI], [width - 1.5 - corner, 1.5 + corner, -Math.PI / 2],
+        [width - 1.5 - corner, height - 1.5 - corner, 0], [1.5 + corner, height - 1.5 - corner, Math.PI / 2]] as const)
+        .forEach(([x, y, start]) => {
+            for (let step = 0; step <= 6; step++) {
+                const angle = start + step / 6 * Math.PI / 2;
+                const radius = corner + (random() - 0.5) * 0.5;
+                rim.push([x + Math.cos(angle) * radius, y + Math.sin(angle) * radius]);
+            }
+        });
+    // Côtés tirés à la main : un point tous les 3 environ, à peine décalé.
+    const edge: Point[] = rim.flatMap((point, index) => {
+        const next = rim[(index + 1) % rim.length];
+        const count = Math.floor(Math.hypot(next[0] - point[0], next[1] - point[1]) / 3);
+        return [point, ...Array.from({ length: Math.max(0, count - 1) }, (_, step): Point => {
+            const t = (step + 1) / count;
+            return [point[0] + (next[0] - point[0]) * t + (random() - 0.5) * 0.55, point[1] + (next[1] - point[1]) * t + (random() - 0.5) * 0.55];
+        })];
+    });
+    // Éclats de la pierre, surtout sur le pourtour.
+    const chips = Array.from({ length: Math.round((width + height) / 3) }, () => {
+        const nearEdge = random() < 0.65;
+        let x = 2 + random() * (width - 4);
+        let y = 2 + random() * (height - 4);
+        if (nearEdge) {
+            const side = Math.floor(random() * 4);
+            if (side === 0) x = 1.5 + random() * 3;
+            if (side === 1) x = width - 4.5 + random() * 3;
+            if (side === 2) y = 1.5 + random() * 3;
+            if (side === 3) y = height - 4.5 + random() * 3;
+        }
+        const size = 0.3 + random() * (nearEdge ? 0.9 : 0.5);
+        return polygon(Array.from({ length: 5 }, (_, step) => {
+            const angle = step * Math.PI * 2 / 5;
+            const radius = size * (0.6 + random() * 0.7);
+            return [x + Math.cos(angle) * radius * 1.4, y + Math.sin(angle) * radius] as Point;
+        }));
+    }).join('');
+    return { width, height, outline: polygon(edge), chips, glyphs };
+}
+
+const SEALS = {
+    wide: stone(20261251, 66, 36, [...letter.H([8, 8, 20, 28]), ...letter.K([27, 8, 38.5, 28]), ...letter.W([46, 8, 58, 28])]),
+    square: stone(20261244, 40, 40, [...letter.H([8, 8, 17.5, 32]), ...letter.K([23, 8, 32, 17.5]), ...letter.W([23, 22.5, 32, 32])]),
+};
+
+export function LogoSeal({ shape = 'wide', className, style }: { shape?: keyof typeof SEALS; className?: string; style?: CSSProperties }) {
     const maskId = useId();
+    const { width, height, outline: rim, chips, glyphs } = SEALS[shape];
     return (
-        <svg viewBox={`0 0 ${LOGO} ${LOGO}`} className={className} style={style} aria-hidden="true" focusable="false">
+        <svg viewBox={`0 0 ${width} ${height}`} className={className} style={style} aria-hidden="true" focusable="false">
             <defs>
-                <mask id={maskId} maskUnits="userSpaceOnUse" x="0" y="0" width={LOGO} height={LOGO}>
-                    <path d={logoOutline} fill="white" />
+                <mask id={maskId} maskUnits="userSpaceOnUse" x="0" y="0" width={width} height={height}>
+                    <path d={rim} fill="white" />
                     <g fill="none" stroke="black" strokeWidth="2.4" strokeLinecap="square" strokeLinejoin="round">
                         {glyphs.map(d => <path key={d} d={d} />)}
                     </g>
-                    <path d={logoGaps} fill="black" />
+                    <path d={chips} fill="black" />
                 </mask>
             </defs>
-            <rect width={LOGO} height={LOGO} fill="currentColor" mask={`url(#${maskId})`} />
+            <rect width={width} height={height} fill="currentColor" mask={`url(#${maskId})`} />
         </svg>
     );
 }

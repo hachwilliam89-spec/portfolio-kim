@@ -161,7 +161,7 @@
 }
 @keyframes ink-twinkle { 0%, 100% { opacity: .15; transform: scale(.55); } 50% { opacity: .9; transform: scale(1.5); } }
 @keyframes ink-sway { from { transform: rotate(-.6deg); } to { transform: rotate(.8deg); } }
-@keyframes ink-flight { from { transform: translate(0, 0); } to { transform: translate(-65px, -16px); } }
+@keyframes ink-flight { from { transform: translate(0, 0); } to { transform: translate(-14px, -8px); } }
 @keyframes ink-drift { from { transform: translateX(-20px); } to { transform: translateX(30px); } }
 @media (max-width: 767px) {
   .ink-hero { min-height: auto; padding: 108px 0 28px; }
