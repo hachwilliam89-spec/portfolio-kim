@@ -7,6 +7,7 @@ import Projects from '@/components/Projects';
 import About from '@/components/About';
 import Contact from '@/components/Contact';
 import BrushSeparator from '@/components/BrushSeparator';
+import { PineBranch, PlumBranch } from '@/components/InkBranch';
 
 export const metadata: Metadata = { alternates: { canonical: '/' } };
 
@@ -29,7 +30,11 @@ export default function Home() {
 
             <BrushSeparator />
 
-            <Projects />
+            <div className="relative overflow-x-clip">
+                {/* Une branche de pin entre par la droite au-dessus des projets et descend vers la première carte. */}
+                <PineBranch className="ink-branch ink-pine" />
+                <Projects />
+            </div>
 
             <BrushSeparator />
 
@@ -37,7 +42,11 @@ export default function Home() {
 
             <BrushSeparator />
 
-            <Contact />
+            <div className="relative overflow-x-clip">
+                {/* Un rameau de prunier en fleurs, dans le coin, comme un dernier détail en bas de page. */}
+                <PlumBranch className="ink-branch ink-plum" />
+                <Contact />
+            </div>
         </div>
     );
 }

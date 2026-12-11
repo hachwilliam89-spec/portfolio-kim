@@ -19,7 +19,7 @@ export default function SectionTitle({ children, className = '' }: SectionTitleP
     const reduceMotion = useReducedMotion();
     const maskId = useId();
     return (
-        <div className={`relative w-full text-center ${className || 'mb-12'}`}>
+        <div className={`relative w-full pb-4 text-center ${className || 'mb-12'}`}>
             <motion.div
                 initial={{ opacity: 0, y: 20 }}
                 whileInView={{ opacity: 1, y: 0 }}
