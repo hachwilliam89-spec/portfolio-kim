@@ -206,5 +206,5 @@ export function paintSakura() {
         flecks.push(blot(random, [between(random, 60, 470), between(random, -18, 190)], between(random, 0.6, 1.8), between(random, 1, 1.8), random() * 3));
     }
 
-    return { wash, dense: dense.join(''), light: light.join(''), knots: knots.join(''), clusters, fallen: fallen.join(''), flecks: flecks.join(''), spots };
+    return { wash, dense: dense.join(''), light: light.join(''), knots: knots.join(''), clusters, fallen, flecks, spots };
 }
