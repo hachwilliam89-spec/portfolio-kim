@@ -8,7 +8,7 @@ import './pip-relief.css';
 
 type Pose = 'idle' | 'sleep' | 'eat' | 'roll' | 'wave' | 'edge' | 'run-left' | 'run-right' | 'look' | 'groom' | 'work'
     | 'travel-roll' | 'hurry' | 'stretch' | 'moon-look' | 'wake' | 'yawn' | 'doze' | 'dizzy' | 'roll-dizzy' | 'digest' | 'think' | 'work-tired' | 'rise'
-    | 'laugh' | 'hide' | 'scared' | 'stow' | 'unstow';
+    | 'laugh' | 'hide' | 'scared' | 'stow' | 'unstow' | 'suspicious';
 type Spot = { x: number; y: number; size: number };
 type Phase = 'unplaced' | 'home' | 'leaving' | 'corner' | 'returning' | 'scene' | 'fleeing';
 type SceneDecoration = { kind: 'leaf' | 'star'; x: number; y: number; endX: number; endY: number };
@@ -92,6 +92,8 @@ const frames: Record<Pose, number[]> = {
     // Fur on end, wide eyes, paws up: the tiger just roared (kim-expr3).
     scared: hold(0, 3),
     // Closes the laptop and sets it down beside him, then picks it back up and opens it (kim-ordi).
+    // Narrowed eyes, one brow up: he does not trust what Batman just said (kim-expr2).
+    suspicious: hold(5, 12),
     stow: [0, 0, 1, 1],
     unstow: [4, 4, 5, 5],
     // Woken up on the laptop, he sits straight back up, still heavy-eyed.
@@ -136,7 +138,7 @@ const spriteDirectories: Partial<Record<Pose, string>> = {
     // His roll is drawn heading left: the mirrored set heads right, like the run and the climb.
     roll: 'kim-roulade-miroir', 'travel-roll': 'kim-roulade-miroir', 'roll-dizzy': 'kim-roulade-miroir',
     'run-left': 'kim-course', 'run-right': 'kim-course-miroir', edge: 'kim-escalade-miroir',
-    dizzy: 'kim-bonus', 'moon-look': 'kim-bonus', laugh: 'kim-expr3', hide: 'kim-expr3', scared: 'kim-expr3', hurry: 'kim-regards',
+    dizzy: 'kim-bonus', 'moon-look': 'kim-bonus', laugh: 'kim-expr3', suspicious: 'kim-expr2', hide: 'kim-expr3', scared: 'kim-expr3', hurry: 'kim-regards',
 };
 // Gaze directions (0 = right, clockwise on screen: 1 = down-right, 2 = down…) on Kim's sheets of looks:
 // kim-regards (right, up-right, up, up-left, left, down-left) and kim-expr2 (down, down-right).
@@ -146,7 +148,7 @@ const gazeSheet: ReadonlyArray<readonly [string, number]> = [
 ];
 // Poses with the laptop on his lap, and poses with it set down beside him: between the two
 // he closes it and puts it down, or picks it back up, instead of the laptop jumping.
-const lapPoses = new Set<Pose>(['idle', 'wave', 'work', 'work-tired', 'think', 'laugh', 'hide', 'scared']);
+const lapPoses = new Set<Pose>(['idle', 'wave', 'work', 'work-tired', 'think', 'laugh', 'hide', 'scared', 'suspicious']);
 const asidePoses = new Set<Pose>(['eat', 'digest', 'stretch', 'look', 'groom', 'dizzy', 'moon-look']);
 
 // Eye anchors in each 192 × 208 typing sprite. Apply the same discrete frame
@@ -1066,11 +1068,18 @@ export default function PipCompanion() {
 
     useEffect(() => {
         // Ce que dit Batman : une pique le fait sursauter, un compliment arraché le fait saluer,
-        // « Dumbledore » le laisse perplexe… puis il finit par en sourire.
+        // « Dumbledore » le laisse perplexe… puis il finit par en sourire. Et une fois sur deux, au hasard,
+        // il le regarde d'un œil méfiant ou part dans un fou rire.
         if (reducedMotion) return;
         const timers: ReturnType<typeof setTimeout>[] = [];
         const onBatman = (event: Event) => {
             const tone = (event as CustomEvent<string>).detail;
+            const roll = Math.random();
+            if (roll < .5) {
+                const reaction: Pose = roll < .25 ? 'suspicious' : 'laugh';
+                timers.push(setTimeout(() => { cancelHabit(); setTemporaryAction(reaction, playTime(reaction)); }, 450));
+                return;
+            }
             if (tone === 'jab') timers.push(setTimeout(() => setStartle(count => count + 1), 350));
             if (tone === 'nice') timers.push(setTimeout(() => { cancelHabit(); setTemporaryAction('wave', 1400); }, 400));
             if (tone === 'dumbledore') {
