@@ -1,8 +1,8 @@
 /* Pip éclairé par l'astre du paysage, en haut à droite : le jour, son ombre tombe vers le bas à gauche ;
    la nuit, un liseré de clair de lune dessine son contour côté lune et le détache du fond. */
-.pip-body { filter: url(#pip-brush-light) drop-shadow(-2px 3px 3px rgb(52 37 31 / .16)); }
+.pip-body { filter: drop-shadow(-2px 3px 3px rgb(52 37 31 / .16)); }
 .dark .pip-body {
-  filter: url(#pip-brush-dark) drop-shadow(1.3px -1.1px 0 rgb(232 205 151 / .45)) drop-shadow(0 0 7px rgb(216 191 137 / .14));
+  filter: drop-shadow(1.3px -1.1px 0 rgb(232 205 151 / .45)) drop-shadow(0 0 7px rgb(216 191 137 / .14));
 }
 
 /* Ombre de contact sous ses pattes, décalée à l'opposé de la lumière. */

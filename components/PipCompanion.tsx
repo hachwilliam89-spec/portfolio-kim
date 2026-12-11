@@ -134,7 +134,7 @@ function glassesTransform(frame: number) {
 }
 
 function spriteFile(directory: string, frame: number) {
-    return `/pip/${directory}/${String(frame).padStart(2, '0')}.${webpDirectories.has(directory) ? 'webp' : 'png'}`;
+    return `/pip-ink/${directory}/${String(frame).padStart(2, '0')}.${webpDirectories.has(directory) ? 'webp' : 'png'}`;
 }
 
 function spriteSource(pose: Pose, frame: number, belly = 0) {
@@ -217,38 +217,6 @@ function InkTrail({ left }: { left: boolean }) {
     );
 }
 
-/**
- * Pip peint dans la scène : ses sprites gardent leur dessin, mais leurs bords sont un peu bousculés,
- * un contour d'encre irrégulier les reprend comme un pinceau, et leurs couleurs se fondent vers le papier.
- * Un filtre pour le jour (contour d'encre), un pour la nuit (contour d'encre fondu dans le noir).
- */
-function PipBrushFilters() {
-    return (
-        <svg aria-hidden="true" width="0" height="0" style={{ position: 'absolute' }} focusable="false">
-            {(['light', 'dark'] as const).map(mode => (
-                <filter key={mode} id={`pip-brush-${mode}`} x="-12%" y="-12%" width="124%" height="124%" colorInterpolationFilters="sRGB">
-                    {/* Contour : un anneau autour de la silhouette, ondulé à main levée, avec des manques de pinceau sec. */}
-                    <feTurbulence type="fractalNoise" baseFrequency=".045" numOctaves={2} seed={7} result="wobble" />
-                    <feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves={2} seed={3} result="dry" />
-                    <feMorphology in="SourceAlpha" operator="dilate" radius={mode === 'light' ? 1.5 : 1.1} result="fat" />
-                    <feComposite in="fat" in2="SourceAlpha" operator="out" result="ring" />
-                    <feDisplacementMap in="ring" in2="wobble" scale={2.2} xChannelSelector="R" yChannelSelector="G" result="ringWobble" />
-                    <feColorMatrix in="dry" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  7 0 0 0 -2.3" result="gaps" />
-                    <feComposite in="ringWobble" in2="gaps" operator="in" result="ringDry" />
-                    <feFlood floodColor={mode === 'light' ? '#2b2520' : '#e8dcc2'} floodOpacity={mode === 'light' ? .8 : .32} />
-                    <feComposite in2="ringDry" operator="in" result="outline" />
-                    <feDisplacementMap in="SourceGraphic" in2="wobble" scale={1.2} xChannelSelector="R" yChannelSelector="G" result="rough" />
-                    {/* Couleurs adoucies : un peu moins saturées, tirées vers le papier washi (ou l'encre de nuit). */}
-                    <feColorMatrix in="rough" type="saturate" values=".72" result="muted" />
-                    <feColorMatrix in="muted" type="matrix" result="soft" values={mode === 'light'
-                        ? '.88 0 0 0 .115  0 .88 0 0 .113  0 0 .88 0 .105  0 0 0 1 0'
-                        : '.9 0 0 0 .02  0 .9 0 0 .018  0 0 .9 0 .015  0 0 0 1 0'} />
-                    <feMerge><feMergeNode in="outline" /><feMergeNode in="soft" /></feMerge>
-                </filter>
-            ))}
-        </svg>
-    );
-}
 
 export default function PipCompanion() {
     const screenGlowId = useId();
@@ -344,7 +312,7 @@ export default function PipCompanion() {
     useEffect(() => {
         // Decode every frame ahead of its first use, a few at a time while the browser is idle.
         const sources = [
-            '/pip/laptop.svg',
+            '/pip-ink/laptop.svg',
             ...Object.entries(frames).flatMap(([pose, sequence]) =>
                 [...new Set(sequence)].map(index => spriteSource(pose as Pose, index))),
             ...bellyLevels.flatMap(level => [...new Set(frames.eat)].map(index => spriteSource('eat', index, level))),
@@ -1406,7 +1374,6 @@ export default function PipCompanion() {
 
     return (
         <>
-        <PipBrushFilters />
         {decoration && !still && (
             <motion.svg key={decoration.kind} aria-hidden="true" viewBox="0 0 24 24"
                 className="pointer-events-none fixed left-0 top-0 z-20 h-5 w-5"
@@ -1541,7 +1508,7 @@ export default function PipCompanion() {
                 </svg>
             )}
             {stowingLaptop && !still && (
-                <motion.img src="/pip/laptop.svg" alt="" aria-hidden="true" draggable={false} data-pip-stowing-laptop
+                <motion.img src="/pip-ink/laptop.svg" alt="" aria-hidden="true" draggable={false} data-pip-stowing-laptop
                     className="pointer-events-none absolute bottom-[8%] left-[24%] z-20 h-[36%] w-[52%]"
                     style={{ transformOrigin: '50% 85%', filter: 'saturate(.88) sepia(.05)' }}
                     initial={{ y: 0, scaleX: 1, scaleY: 1, opacity: 1 }}

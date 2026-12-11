@@ -253,7 +253,7 @@ export default function Projects() {
                                         <span data-batman-project className="batman-project-cameo pointer-events-none absolute inset-0 z-10 block" aria-hidden="true">
                                             <BatmanSpeechBubble text={javaLines[batmanCameo.line]}
                                                 className="absolute bottom-[66px] right-1 z-10" />
-                                            <Image src={`/pip/batman-v2/laptop/0${batmanLaptopFrame}.webp`} unoptimized alt=""
+                                            <Image src={`/pip-ink/batman-v2/laptop/0${batmanLaptopFrame}.webp`} unoptimized alt=""
                                                 width={384} height={384}
                                                 className="batman-sprite absolute bottom-[-4px] right-3 h-[96px] w-[96px] object-contain drop-shadow-md"
                                                 data-batman-pose="laptop" data-batman-frame={batmanLaptopFrame} />

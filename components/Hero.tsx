@@ -54,7 +54,7 @@ const batmanFrameDelay: Record<BatmanPose, number> = {
     cheese: 600,
 };
 const batmanSprite = (pose: BatmanPose, frame: number) =>
-    `/pip/batman-v2/${pose}/${String(frame).padStart(2, '0')}.webp`;
+    `/pip-ink/batman-v2/${pose}/${String(frame).padStart(2, '0')}.webp`;
 
 const technologies = [
     { name: 'Angular', icon: SiAngular },
