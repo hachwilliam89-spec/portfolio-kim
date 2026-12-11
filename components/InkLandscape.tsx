@@ -260,11 +260,6 @@ function BambooLayer() {
 function SkyLayer() {
     return (
         <svg className="ink-layer ink-layer-sky" viewBox={`${RIGHT_X} 0 ${RIGHT_WIDTH} 900`} preserveAspectRatio="xMaxYMin meet" fill="none" focusable="false">
-            <defs>
-                <filter id="ink-sun-soft" x="-30%" y="-30%" width="160%" height="160%">
-                    <feGaussianBlur stdDeviation="6" />
-                </filter>
-            </defs>
             <Plane depth={DEPTH.stars}><Stars side="right" /></Plane>
             <Plane depth={DEPTH.sky}>
                 <g className="ink-sun">
@@ -273,9 +268,10 @@ function SkyLayer() {
                         <path d={SUN.pools} fillOpacity=".38" />
                         <path d={SUN.grains} fillOpacity=".3" />
                     </g>
-                    {/* Papier qui transparaît : voiles fondus, du papier clair (le soleil n'existe qu'en mode clair). */}
-                    <g fill="#faf9f6" fillOpacity=".2" filter="url(#ink-sun-soft)">
-                        {SUN.veils.map((veil, index) => <path key={index} d={veil} />)}
+                    {/* Grain du papier qui transparaît dans le haut du disque, en trois valeurs. */}
+                    <g fill="#faf9f6">
+                        {SUN.pale.map((veil, index) => <path key={`pale-${index}`} d={veil} fillOpacity=".07" />)}
+                        {SUN.grain.map((group, index) => <path key={index} d={group} fillOpacity={[0.34, 0.22, 0.12][index]} />)}
                     </g>
                     <g fill="#c73e1d">
                         {SUN.arc.map((stroke, index) => <path key={index} d={stroke.d} fillOpacity={(stroke.tone * 0.6).toFixed(2)} />)}
