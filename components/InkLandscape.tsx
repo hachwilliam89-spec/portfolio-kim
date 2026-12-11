@@ -5,6 +5,7 @@ import { BAMBOO, PIP_BAMBOO_REST, PIP_LEAF_START, type BambooPlane } from './ink
 import { useInkWind } from './ink-wind';
 import { RIDGE_ART } from './ink-ridges';
 import { MOON, SUN } from './ink-sky';
+import { BIRDS } from './ink-birds';
 
 /**
  * Le paysage est découpé en trois calques ancrés aux coins de la section :
@@ -286,10 +287,14 @@ function SkyLayer() {
                 <Kira className="ink-kira-moon" color="#f0e5cb" />
             </Plane>
             <Plane depth={DEPTH.birds}>
-                <g className="ink-birds" fill="currentColor" opacity=".65">
-                    <path d="M984 297Q960 273 941 283Q967 282 984 303Q1005 288 1026 293Q1007 282 984 297Z" />
-                    <path d="M1067 340Q1050 322 1036 325Q1054 327 1067 344Q1080 333 1097 335Q1085 328 1067 340Z" />
-                    <path d="M1111 288Q1100 276 1086 279Q1100 280 1111 292Q1124 282 1138 285Q1126 278 1111 288Z" />
+                {/* Trois coups de pinceau : le proche dense, les deux autres plus pâles vers l'astre. */}
+                <g className="ink-birds" fill="currentColor">
+                    {BIRDS.map((bird, index) => (
+                        <g key={index} opacity={bird.opacity}>
+                            {bird.ink.map((d, stroke) => <path key={stroke} d={d} />)}
+                            {bird.dry.map((d, stroke) => <path key={`dry-${stroke}`} d={d} fillOpacity=".7" />)}
+                        </g>
+                    ))}
                 </g>
             </Plane>
         </svg>

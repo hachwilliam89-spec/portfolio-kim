@@ -154,7 +154,7 @@ export default function Navbar() {
                             className="group relative block rounded-sm focus-visible:outline-offset-4"
                             aria-label={t.nav.home}
                         >
-                            <LogoSeal className="block h-9 w-auto -rotate-2 text-vermillon transition-transform duration-200 ease-out group-hover:rotate-0 group-hover:scale-[.94] group-active:scale-90 motion-reduce:transition-none dark:text-[#d8573a]" />
+                            <LogoSeal className="block h-10 w-10 -rotate-2 text-vermillon transition-transform duration-200 ease-out group-hover:rotate-0 group-hover:scale-[.94] group-active:scale-90 motion-reduce:transition-none dark:text-[#d8573a]" />
                         </Link>
 
                         {/* Navigation Desktop */}
