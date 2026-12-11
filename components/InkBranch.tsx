@@ -176,14 +176,18 @@ function OrchidPainting({ className, rock }: { className?: string; rock: boolean
                     <path d={orchid.stemLight} className="ink-orchid-stem" opacity=".6" />
                     <path d={orchid.nodes} className="ink-orchid-stem" />
                 </g>
-                <g filter="url(#orchid-wash)">
-                    <path d={orchid.petals} className="ink-orchid-petals" />
-                    <path d={orchid.blush} className="ink-orchid-rims" opacity=".5" />
-                    <path d={orchid.rims} className="ink-orchid-rims" />
-                </g>
-                <path d={orchid.hearts} className="ink-orchid-heart" />
+                {orchid.blooms.map((bloom, index) => (
+                    <g key={index} className={`ink-orchid-bloom ink-orchid-bloom-${index}`}>
+                        <g filter="url(#orchid-wash)">
+                            <path d={bloom.petals} className="ink-orchid-petals" />
+                            <path d={bloom.blush} className="ink-orchid-rims" opacity=".5" />
+                            <path d={bloom.rims} className="ink-orchid-rims" />
+                        </g>
+                        <path d={bloom.hearts} className="ink-orchid-heart" />
+                    </g>
+                ))}
             </g>
-            {stone && <g>
+            {stone && <g className="ink-orchid-stone-group">
                 <g filter="url(#orchid-stone)"><path d={stone.wash} className="ink-orchid-stone" /></g>
                 <g filter="url(#orchid-rough)">
                     <path d={stone.dense} />

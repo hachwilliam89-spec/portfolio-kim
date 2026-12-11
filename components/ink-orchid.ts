@@ -139,12 +139,15 @@ export function paintOrchid() {
     const hearts: string[] = [];
     const nodes: string[] = [];
     const blush: string[] = [];
+    // Chaque fleur à part (le bouton compris), pour pouvoir n'en montrer qu'une sur mobile.
+    const blooms: { petals: string; rims: string; blush: string; hearts: string }[] = [];
     // Fleurs étagées le long de la tige ; la plus haute encore en bouton.
     const flowers = [
         { along: 0.52, side: 1, size: 1.55 },
         { along: 0.78, side: -1, size: 1.35 },
     ];
     for (const flower of flowers) {
+        const mark = [petals.length, rims.length, blush.length, hearts.length];
         const base = at(flower.along);
         const centre: Point = [base[0] + flower.side * 8 * flower.size, base[1] - 3 * flower.size];
         nodes.push(dab(random, base, flower.side > 0 ? -20 : -160, 9 * flower.size, 2));
@@ -170,12 +173,17 @@ export function paintOrchid() {
             dab(random, [centre[0] + 0.3 * flower.size, centre[1] - 1.8 * flower.size], 95, 3.8 * flower.size, 2 * flower.size),
             dab(random, [centre[0] + 3.8 * flower.size, centre[1] + 0.8 * flower.size], 120, 4.4 * flower.size, 2.2 * flower.size),
         );
+        blooms.push({
+            petals: petals.slice(mark[0]).join(''), rims: rims.slice(mark[1]).join(''),
+            blush: blush.slice(mark[2]).join(''), hearts: hearts.slice(mark[3]).join(''),
+        });
     }
     // Bouton au bout de la tige.
     const tip = stemPath.pts[stemPath.pts.length - 1];
     const bud = petal(random, tip, -68, 17, 8.5, 0.1);
     petals.push(bud.shape);
     rims.push(bud.rim);
+    blooms.push({ petals: bud.shape, rims: bud.rim, blush: '', hearts: '' });
     nodes.push(dab(random, tip, -110, 7, 2));
 
     return {
@@ -189,6 +197,7 @@ export function paintOrchid() {
         hearts: hearts.join(''),
         nodes: nodes.join(''),
         blush: blush.join(''),
+        blooms,
     };
 }
 
@@ -202,12 +211,12 @@ export function paintRock() {
     const outline: Point[] = [...top, [120, 349], [80, 350], [40, 349]];
     const strokes = top.slice(0, -1).map((point, index) => {
         const next = top[index + 1];
-        return dryStroke(random, point, next, between(random, 2.6, 3.6), 1.3);
+        return dryStroke(random, point, next, between(random, 1.8, 2.6), 1.4);
     });
     // Rides : petits traits secs, inclinés, dans le corps de la pierre.
     const wrinkles = [
-        dryStroke(random, [44, 324], [54, 338], 1.8, 1.6), dryStroke(random, [86, 316], [92, 334], 2, 1.6),
-        dryStroke(random, [108, 322], [118, 340], 1.6, 1.8), dryStroke(random, [64, 330], [70, 344], 1.4, 1.8),
+        dryStroke(random, [44, 326], [52, 338], 1.3, 1.8), dryStroke(random, [88, 318], [93, 332], 1.4, 1.8),
+        dryStroke(random, [110, 324], [117, 338], 1.2, 1.9),
     ];
     const moss: string[] = [];
     for (const [x, y] of [[34, 314], [48, 312], [58, 306], [98, 307], [110, 304], [124, 314]] as Point[]) {
