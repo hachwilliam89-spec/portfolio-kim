@@ -8,7 +8,7 @@ import { useLanguage, fr, en } from '@/lib/i18n';
 import { useTheme } from './ThemeProvider';
 import CvFlag from './CvFlag';
 import Link from 'next/link';
-import { dryStroke, seeded } from './ink-brush';
+import { dryStroke, polygon, seeded, type Point } from './ink-brush';
 
 const MotionLink = motion.create(Link);
 
@@ -29,12 +29,64 @@ function Stroke({ stroke, className = '' }: { stroke: { dense: string; light: st
     );
 }
 
-/** Le trait actif, partagé entre les liens : framer-motion le fait glisser de l'un à l'autre. */
+/** Bord de tampon tiré à la main : un rectangle aux côtés un peu décalés. */
+function roughRect(random: () => number, x0: number, y0: number, x1: number, y1: number, jitter: number) {
+    const points: Point[] = [];
+    const corners: Point[] = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
+    corners.forEach((corner, index) => {
+        const next = corners[(index + 1) % 4];
+        for (let step = 0; step < 10; step++) {
+            const t = step / 10;
+            points.push([corner[0] + (next[0] - corner[0]) * t + (random() - 0.5) * jitter, corner[1] + (next[1] - corner[1]) * t + (random() - 0.5) * jitter]);
+        }
+    });
+    return polygon(points);
+}
+/** Manques d'encre là où le tampon n'a pas bien touché. */
+function inkGaps(random: () => number, count: number, width: number, height: number, size: number) {
+    return Array.from({ length: count }, () => {
+        const x = random() * width, y = random() * height, r = size * (0.4 + random());
+        return polygon(Array.from({ length: 5 }, (_, step): Point => {
+            const angle = step * Math.PI * 2 / 5;
+            return [x + Math.cos(angle) * r * 1.5 * (0.6 + random() * 0.7), y + Math.sin(angle) * r * (0.6 + random() * 0.7)];
+        }));
+    }).join('');
+}
+const frameRandom = seeded(20261232);
+/** Version A : un cadre de sceau vermillon autour du mot, comme un cachet à bordure (zhuwen). */
+const stampFrame = { ring: roughRect(frameRandom, 1.5, 1.5, 98.5, 34.5, 1.2) + roughRect(frameRandom, 4.2, 4.2, 95.8, 31.8, 1), gaps: inkGaps(frameRandom, 34, 100, 36, 0.9) };
+const sealRandom = seeded(20261233);
+/** Version B : un petit cachet plein, pressé devant le lien. */
+const stampSeal = { body: roughRect(sealRandom, 1, 1, 19, 19, 1.1), gaps: inkGaps(sealRandom, 14, 20, 20, 0.55) };
+
+export const STAMP: 'frame' | 'seal' = 'seal' as 'frame' | 'seal';
+
+/** Le tampon de la section active : il se pose d'un coup, un peu de travers, à chaque changement de section. */
 function ActiveStroke({ group }: { group: string }) {
+    const maskId = `nav-stamp-${group}`;
+    const press = {
+        initial: { opacity: 0, scale: 1.45, rotate: -7 },
+        animate: { opacity: 1, scale: 1, rotate: -2 },
+        transition: { duration: 0.22, ease: [0.2, 0.9, 0.3, 1.25] as const },
+    };
+    if (STAMP === 'seal') {
+        return (
+            <motion.span {...press} className={`absolute ${group === 'mobile' ? '-left-3 h-3 w-3 -mt-1.5' : '-left-0.5 h-2.5 w-2.5 -mt-[.3125rem]'} top-1/2 text-vermillon dark:text-[#e98c70]`} aria-hidden="true">
+                <svg viewBox="0 0 20 20" className="block h-full w-full">
+                    <defs><mask id={maskId}><path d={stampSeal.body} fill="white" /><path d={stampSeal.gaps} fill="black" /></mask></defs>
+                    <rect width="20" height="20" fill="currentColor" mask={`url(#${maskId})`} />
+                </svg>
+            </motion.span>
+        );
+    }
     return (
-        <motion.span layoutId={`nav-stroke-${group}`} className="absolute left-3 right-3 -bottom-1 h-2 text-ink/85"
-            transition={{ type: 'spring', stiffness: 380, damping: 34 }}>
-            <Stroke stroke={activeStroke} className="h-full w-full" />
+        <motion.span {...press} className={`absolute ${group === 'mobile' ? '-inset-x-0.5 -inset-y-1.5' : 'inset-x-0.5 inset-y-0.5'} text-vermillon/85 dark:text-[#e98c70]/85`} aria-hidden="true">
+            <svg viewBox="0 0 100 36" preserveAspectRatio="none" className="block h-full w-full overflow-visible">
+                <defs><mask id={maskId} maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="36">
+                    <rect width="100" height="36" fill="white" /><path d={stampFrame.gaps} fill="black" />
+                </mask></defs>
+                <path d={stampFrame.ring} fillRule="evenodd" fill="currentColor" mask={`url(#${maskId})`} />
+            </svg>
         </motion.span>
     );
 }
