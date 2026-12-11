@@ -11,7 +11,8 @@ import type { Point } from './ink-brush';
  */
 type Kind = 'pine' | 'plum';
 
-const GUST = 2600;
+/** Durée d'une rafale : la brise du prunier traverse les rameaux un à un, elle dure plus longtemps. */
+const GUST = { pine: 2600, plum: 5400 };
 const SHIVER = 1400;
 const MAX_LITTER = 8;
 
@@ -65,11 +66,11 @@ export function useBranchWind(ref: RefObject<SVGSVGElement | null>, kind: Kind, 
             window.clearTimeout(gustTimer);
             if (!still()) {
                 svg.dataset.gust = '';
-                window.setTimeout(() => { delete svg.dataset.gust; }, GUST);
+                window.setTimeout(() => { delete svg.dataset.gust; }, GUST[kind]);
                 const count = 1 + Math.floor(Math.random() * 3);
-                for (let k = 0; k < count; k++) window.setTimeout(drop, between(200, 1600));
+                for (let k = 0; k < count; k++) window.setTimeout(drop, between(400, kind === 'plum' ? 3200 : 1600));
             }
-            gustTimer = window.setTimeout(gust, between(8000, 15000));
+            gustTimer = window.setTimeout(gust, kind === 'plum' ? between(6500, 13000) : between(8000, 15000));
         };
 
         const shiver = () => {

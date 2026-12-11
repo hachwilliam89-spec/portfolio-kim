@@ -18,7 +18,11 @@ const usePainted = () => useSyncExternalStore(subscribeNothing, () => true, () =
 
 const PINE_VIEW: [number, number, number, number] = [0, -40, 440, 280];
 const PLUM_VIEW: [number, number, number, number] = [0, 0, 360, 640];
-const sprigStyle = (at: Point, index: number) => ({ transformOrigin: `${at[0]}px ${at[1]}px`, '--wave': (index * 5) % 11 } as CSSProperties);
+/** Point d'attache, rang dans la vague (0 à gauche, 1 à droite) et amplitude propre de chaque rameau. */
+const sprigStyle = (at: Point, index: number) => ({
+    transformOrigin: `${at[0]}px ${at[1]}px`, '--wave': (index * 5) % 11, '--x': (at[0] / PLUM_VIEW[2]).toFixed(2),
+    '--amp': (0.75 + ((index * 7) % 5) * 0.12).toFixed(2),
+} as CSSProperties);
 
 export function PineBranch({ className }: { className?: string }) {
     if (!usePainted()) return null;

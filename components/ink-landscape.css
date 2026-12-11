@@ -268,16 +268,29 @@
   .ink-plum .ink-sway { animation-name: ink-trunk-sway; animation-duration: 13s; }
   .ink-plum[data-gust] .ink-gust { animation-name: ink-trunk-gust; }
   .ink-plum[data-shiver] .ink-gust { animation: none; }
-  .ink-sprig { animation: ink-sprig-sway 5.4s ease-in-out infinite; animation-delay: calc(var(--wave, 0) * -.49s); }
-  .ink-sprig-shake { animation: ink-sprig-flutter 3.3s ease-in-out infinite; animation-delay: calc(var(--wave, 0) * -.31s); }
-  .ink-plum[data-gust] .ink-sprig-shake { animation: ink-sprig-gust 1.3s ease-in-out 2; animation-delay: calc(var(--wave, 0) * .06s); }
-  .ink-plum[data-shiver] .ink-sprig-shake { animation: ink-sprig-gust .7s ease-in-out 2; animation-delay: calc(var(--wave, 0) * .03s); }
+  /* Repos : une dérive à peine visible, chaque rameau à son rythme. */
+  .ink-sprig { animation: ink-sprig-drift 7.3s ease-in-out infinite; animation-delay: calc(var(--wave, 0) * -.67s); }
+  /* La brise : une vague qui traverse les rameaux de gauche à droite (délai selon --x), monte, puis
+     revient en oscillations amorties. Elle part à intervalles irréguliers, déclenchée par le script. */
+  .ink-plum[data-gust] .ink-sprig-shake { animation: ink-sprig-breeze 3.6s cubic-bezier(.45, 0, .4, 1) both;
+    animation-delay: calc(var(--x, 0) * 1.5s); }
+  .ink-plum[data-shiver] .ink-sprig-shake { animation: ink-sprig-ruffle 2.2s ease-out both; animation-delay: calc(var(--x, 0) * .35s); }
 }
-@keyframes ink-trunk-sway { 0%, 100% { rotate: -.06deg; } 50% { rotate: .08deg; } }
-@keyframes ink-trunk-gust { 0%, 100% { rotate: 0deg; } 40% { rotate: .22deg; } 75% { rotate: -.08deg; } }
-@keyframes ink-sprig-sway { 0%, 100% { rotate: -1.4deg; } 50% { rotate: 1.8deg; } }
-@keyframes ink-sprig-flutter { 0%, 100% { rotate: 0deg; } 30% { rotate: .9deg; } 65% { rotate: -.7deg; } }
-@keyframes ink-sprig-gust { 0%, 100% { rotate: 0deg; } 30% { rotate: 5deg; } 65% { rotate: -2.5deg; } }
+@keyframes ink-trunk-sway { 0%, 100% { rotate: -.04deg; } 50% { rotate: .05deg; } }
+@keyframes ink-trunk-gust { 0%, 100% { rotate: 0deg; } 40% { rotate: .12deg; } 75% { rotate: -.04deg; } }
+@keyframes ink-sprig-drift { 0%, 100% { rotate: calc(var(--amp, 1) * -.35deg); } 50% { rotate: calc(var(--amp, 1) * .45deg); } }
+@keyframes ink-sprig-breeze {
+  0% { rotate: 0deg; }
+  14% { rotate: calc(var(--amp, 1) * .5deg); }
+  30% { rotate: calc(var(--amp, 1) * 2.6deg); }
+  44% { rotate: calc(var(--amp, 1) * 1.9deg); }
+  58% { rotate: calc(var(--amp, 1) * -.7deg); }
+  72% { rotate: calc(var(--amp, 1) * .35deg); }
+  86% { rotate: calc(var(--amp, 1) * -.12deg); }
+  100% { rotate: 0deg; }
+}
+@keyframes ink-sprig-ruffle { 0% { rotate: 0deg; } 22% { rotate: calc(var(--amp, 1) * 1.1deg); } 48% { rotate: calc(var(--amp, 1) * -.5deg); }
+  72% { rotate: calc(var(--amp, 1) * .2deg); } 100% { rotate: 0deg; } }
 @keyframes ink-branch-sway { 0%, 100% { rotate: -.3deg; } 50% { rotate: .4deg; } }
 @keyframes ink-branch-gust { 0% { rotate: 0deg; } 30% { rotate: 1.3deg; } 60% { rotate: -.5deg; } 80% { rotate: .3deg; } 100% { rotate: 0deg; } }
 @keyframes ink-branch-shiver { 0% { rotate: 0deg; } 15% { rotate: .5deg; } 35% { rotate: -.35deg; } 55% { rotate: .2deg; } 75% { rotate: -.1deg; } 100% { rotate: 0deg; } }
