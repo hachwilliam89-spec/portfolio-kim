@@ -33,10 +33,12 @@ function petSize(viewportWidth: number) {
     return clamp(viewportWidth * 0.055, 52 * scale, 76 * scale);
 }
 
-/** Au plus deux culbutes par trajet : au-delà, il court d'abord, puis finit en roulant. */
+/** Une ou deux culbutes d'élan, puis il court. */
 const maxTurns = 2;
-/** Longueur d'une culbute, en largeurs de corps. */
-const turnSpan = 2.4;
+/** Longueur d'une culbute, en largeurs de corps (comme à l'origine). */
+const turnSpan = 2;
+/** Vitesse de course, en px/s à l'échelle 1440 : un peu plus vive que la culbute (~170 px/s). */
+const runSpeed = 260;
 
 // 14–16 are new drawings between the head-down and back-down poses.
 const rollFrames = [0, 0, 1, 2, 3, 4, 14, 15, 16, 5, 6, 7, 8, 9, 10, 11, 12, 12, 13, 13];
@@ -463,7 +465,7 @@ export default function PipCompanion() {
             setMovingPose(left ? 'run-left' : 'run-right');
             const distance = Math.hypot(target.x - start.x, target.y - start.y);
             await controls.start({ x: target.x, y: target.y, width: target.size, height: target.size * spriteRatio,
-                transition: { duration: clamp(distance / (760 * pace), .3, .95), ease: [0.45, 0, 0.3, 1] } });
+                transition: { duration: Math.max(distance / (runSpeed * pace), .3), ease: [0.4, 0, 0.35, 1] } });
             return route === routeRef.current;
         };
         /** Trajet : une ou deux culbutes pour prendre de l'élan, puis il court le reste du chemin. */
@@ -585,12 +587,6 @@ export default function PipCompanion() {
         const climbHome = (route: number): Promise<Spot | null> => {
             const edge = edgeSpot();
             const start = currentSpot();
-            // Il remonte le bord par bonds : la vitesse pulse, et elle grandit avec la hauteur à franchir,
-            // pour que la remontée prenne à peu près le même temps sur tous les écrans.
-            const firstHome = homeSpot();
-            const climb = firstHome ? Math.hypot(edge.x - start.x, clamp(firstHome.y, 96 * u, edge.y) - start.y) : 0;
-            const topSpeed = Math.max(190 * pace, climb / .6);
-            let climbing = 0;
             return new Promise(resolve => {
                 let animationFrame = 0;
                 let previousTime: number | undefined;
@@ -615,9 +611,7 @@ export default function PipCompanion() {
                     }
                     const dt = Math.min((time - (previousTime ?? time)) / 1000, .05);
                     previousTime = time;
-                    climbing += dt;
-                    const bound = .3 + .7 * Math.sin(Math.PI * climbing / .36) ** 2;
-                    speed = Math.min(topSpeed * bound, speed + topSpeed * 6 * dt, Math.sqrt(topSpeed * 8 * distance));
+                    speed = Math.min(190 * pace, speed + 650 * pace * dt, Math.sqrt(1300 * pace * distance));
                     const fraction = Math.min(speed * dt / distance, 1);
                     x += (edge.x - x) * fraction;
                     y += (targetY - y) * fraction;
@@ -638,8 +632,6 @@ export default function PipCompanion() {
                 let previousTime: number | undefined;
                 let y = start.y;
                 let speed = 150 * pace;
-                // Descente en moins d'une seconde, quelle que soit la hauteur de l'écran.
-                const cruise = Math.max(290 * pace, Math.abs(target.y - start.y) / .8);
                 const finish = (completed: boolean) => {
                     cancelAnimationFrame(animationFrame);
                     cancelRouteAnimation = undefined;
@@ -653,8 +645,8 @@ export default function PipCompanion() {
                     const dt = Math.min((time - (previousTime ?? time)) / 1000, .05);
                     previousTime = time;
                     const momentum = scrollSpeed * Math.exp(-Math.max(0, time - lastDownScroll) / 500);
-                    const wanted = cruise * (1 + clamp(momentum / 1600, 0, 1) * .45);
-                    speed = Math.min(wanted, speed + cruise * 4 * dt, Math.sqrt(cruise * 6 * Math.abs(remaining)));
+                    const wanted = (290 + clamp(momentum / 1600, 0, 1) * 130) * pace;
+                    speed = Math.min(wanted, speed + 1100 * pace * dt, Math.sqrt(1800 * pace * Math.abs(remaining)));
                     y += Math.sign(remaining) * Math.min(Math.abs(remaining), speed * dt);
                     controls.set({ x: target.x, y });
                     animationFrame = requestAnimationFrame(tick);
