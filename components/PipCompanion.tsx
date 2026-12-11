@@ -11,6 +11,9 @@ type Pose = 'idle' | 'sleep' | 'eat' | 'roll' | 'wave' | 'edge' | 'run-left' | '
 type Spot = { x: number; y: number; size: number };
 type Phase = 'unplaced' | 'home' | 'leaving' | 'corner' | 'returning' | 'scene';
 type SceneDecoration = { kind: 'leaf' | 'star'; x: number; y: number; endX: number; endY: number };
+/** Ce qui vient se poser sur lui : une luciole sur le nez, une aiguille de pin ou un pétale sur la tête. */
+type Visitor = { kind: 'firefly' | 'needle' | 'petal'; id: number; from: { x: number; y: number }; to: { x: number; y: number } };
+const visitorTiming = { firefly: { travel: 2.6, stay: 3.2 }, needle: { travel: 3.4, stay: 1.6 }, petal: { travel: 3.8, stay: 1.8 } } as const;
 const spriteRatio = 208 / 192;
 const travelEase = [0.42, 0, 0.25, 1] as const;
 
@@ -18,16 +21,37 @@ function clamp(value: number, minimum: number, maximum: number) {
     return Math.max(minimum, Math.min(maximum, value));
 }
 
-function petSize(viewportWidth: number) {
-    return clamp(viewportWidth * 0.055, 52, 76);
+/** Échelle de la page sur bureau (taille du texte racine / 16, voir globals.css) ; 1 sur mobile et tablette. */
+function pageScale(viewportWidth: number) {
+    if (typeof window === 'undefined' || viewportWidth < 1024) return 1;
+    return parseFloat(getComputedStyle(document.documentElement).fontSize) / 16 || 1;
 }
+
+/** Sa taille suit la page, comme son emplacement dans le titre (clamp(3.25rem, 5.5vw, 4.75rem) dans Hero). */
+function petSize(viewportWidth: number) {
+    const scale = pageScale(viewportWidth);
+    return clamp(viewportWidth * 0.055, 52 * scale, 76 * scale);
+}
+
+/** Une ou deux culbutes d'élan, puis il court. */
+const maxTurns = 2;
+/** Longueur d'une culbute, en largeurs de corps (comme à l'origine). */
+const turnSpan = 2;
+/** Vitesse de course, en px/s à l'échelle 1440 : un peu plus vive que la culbute (~170 px/s). */
+const runSpeed = 260;
 
 // 14–16 are new drawings between the head-down and back-down poses.
 const rollFrames = [0, 0, 1, 2, 3, 4, 14, 15, 16, 5, 6, 7, 8, 9, 10, 11, 12, 12, 13, 13];
 // Keep consecutive tumbles moving, without repeating the resting/dust frames.
 const travelRollFrames = [0, 1, 2, 3, 4, 14, 15, 16, 5, 6, 7, 8, 9, 10, 11];
+const hold = (frame: number, count: number) => Array<number>(count).fill(frame);
 const frames: Record<Pose, number[]> = {
-    idle: [0, 0, 0, 0, 0, 1, 2, 3, 4, 5, 0, 0, 0],
+    // Resting (idle-v2, scripts/pip-cligne.py): one drawing held still, quick blinks,
+    // a double blink, two short glances; reads ~13 s before looping.
+    idle: [
+        ...hold(0, 28), 1, 2, 2, 1, ...hold(0, 24), ...hold(3, 16), 4, 5, 5, 4, ...hold(3, 6), ...hold(0, 20),
+        1, 2, 1, 0, 0, 1, 2, 2, 1, ...hold(0, 22), ...hold(6, 12), 7, 8, 7, ...hold(6, 4), ...hold(0, 10),
+    ],
     // Breathing back, an ear twitch now and then, and a turn onto the other side.
     sleep: [
         0, 4, 8, 5, 1, 3, 6, 4, 2, 5, 7, 3, 0, 4, 8, 5, 1, 9, 10, 9, 2, 5, 7, 3, 0, 4, 8, 5, 1, 3, 6, 4, 2,
@@ -40,7 +64,8 @@ const frames: Record<Pose, number[]> = {
     roll: rollFrames,
     'travel-roll': travelRollFrames,
     hurry: [0],
-    wave: [0, 1, 2, 3],
+    // Paw up, two waggles, then back down instead of snapping to rest.
+    wave: [0, 1, 2, 3, 2, 3, 2, 3, 2, 1, 0],
     edge: [0, 1, 2, 3, 4, 5],
     'run-left': [0, 1, 2, 3, 4, 5, 6, 7],
     'run-right': [0, 1, 2, 3, 4, 5, 6, 7],
@@ -79,7 +104,7 @@ const frames: Record<Pose, number[]> = {
     digest: [0, 1, 0, 1, 0, 1, 0, 0, 2, 2, 0, 0, 1, 0, 1, 0, 3, 3, 3, 3, 3, 3],
 };
 const frameDelays: Partial<Record<Pose, number>> = {
-    'run-left': 90, 'run-right': 90, edge: 120, idle: 340, sleep: 520, look: 280, 'moon-look': 280,
+    'run-left': 90, 'run-right': 90, edge: 120, idle: 85, wave: 130, sleep: 520, look: 280, 'moon-look': 280,
     work: 180, 'work-tired': 200, groom: 220, wake: 90, yawn: 90, stretch: 100, doze: 90, roll: 54,
     dizzy: 90, 'roll-dizzy': 90, digest: 140, think: 200, rise: 110,
 };
@@ -105,10 +130,10 @@ const bellyLevels = [1, 2, 3, 4, 5, 6];
 // match the head and the ground line so greeting doesn't make Pip hop.
 const waveRegistration = { transformOrigin: '49.2% 7.7%', transform: 'translateX(.26%) scale(.978, 1.027)' };
 // Generated sets are WebP; the original drawings stay PNG.
-const webpDirectories = new Set(['yawn', 'stretch', 'doze', 'wake2', 'typetired', 'think', 'roll2', 'rolldizzy', 'dizzy',
+const webpDirectories = new Set(['idle-v2', 'yawn', 'stretch', 'doze', 'wake2', 'typetired', 'think', 'roll2', 'rolldizzy', 'dizzy',
     'nap', 'digest', 'moonlook', 'gaze', 'roll-inbetweens', ...bellyLevels.map(level => `eat-${level}`)]);
 const spriteDirectories: Partial<Record<Pose, string>> = {
-    'moon-look': 'moonlook', wake: 'wake2', work: 'type', 'work-tired': 'typetired', roll: 'roll2',
+    idle: 'idle-v2', 'moon-look': 'moonlook', wake: 'wake2', work: 'type', 'work-tired': 'typetired', roll: 'roll2',
     'travel-roll': 'roll2', 'roll-dizzy': 'rolldizzy', sleep: 'nap', rise: 'doze', hurry: 'gaze',
 };
 // Nose of each sleeping image (the last 11 are mirrored), where the bubble grows.
@@ -134,7 +159,7 @@ function glassesTransform(frame: number) {
 }
 
 function spriteFile(directory: string, frame: number) {
-    return `/pip/${directory}/${String(frame).padStart(2, '0')}.${webpDirectories.has(directory) ? 'webp' : 'png'}`;
+    return `/pip-ink/${directory}/${String(frame).padStart(2, '0')}.${webpDirectories.has(directory) ? 'webp' : 'png'}`;
 }
 
 function spriteSource(pose: Pose, frame: number, belly = 0) {
@@ -192,6 +217,32 @@ function inMealWindow(now: number) {
     return meals.some(([start, end]) => minutes >= start && minutes < end);
 }
 
+// Gouttes d'encre qui giclent quand il se pose : côté, élan, taille, charge d'encre.
+const inkSplash = [
+    { side: -1, dx: -26, dy: -16, r: 3.2, ink: .55 }, { side: -1, dx: -40, dy: -6, r: 2, ink: .45 },
+    { side: -1, dx: -14, dy: -24, r: 1.6, ink: .4 }, { side: -1, dx: -48, dy: 2, r: 1.2, ink: .35 },
+    { side: 1, dx: 28, dy: -14, r: 3, ink: .55 }, { side: 1, dx: 44, dy: -4, r: 1.8, ink: .45 },
+    { side: 1, dx: 16, dy: -22, r: 1.4, ink: .4 }, { side: 1, dx: 52, dy: 4, r: 1.1, ink: .35 },
+];
+
+/** Traînée d'encre derrière lui quand il roule : trois coups de pinceau effilés qui sèchent en s'éloignant. */
+function InkTrail({ left }: { left: boolean }) {
+    return (
+        <g transform={left ? 'translate(192 0) scale(-1 1)' : undefined} style={{ color: 'var(--color-ink)' }}>
+            {[[120, 46, 4.2], [150, 64, 5.4], [176, 38, 3.4]].map(([y, length, width], index) => (
+                <g key={index} transform={`translate(34 ${y})`}>
+                    <motion.path fill="currentColor"
+                        d={`M0 ${-width}Q${-length * .45} ${-width * .8} ${-length} ${-width * .1}L${-length * .8} ${width * .25}Q${-length * .4} ${width * .9} 0 ${width}Z`}
+                        initial={{ opacity: 0, x: 6, scaleX: .4 }} animate={{ opacity: [0, .5, 0], x: [6, -6, -18], scaleX: [.4, 1, 1.1] }}
+                        style={{ transformOrigin: '0px 0px' }}
+                        transition={{ duration: .42, repeat: Infinity, delay: index * .12, ease: 'easeOut' }} />
+                </g>
+            ))}
+        </g>
+    );
+}
+
+
 export default function PipCompanion() {
     const screenGlowId = useId();
     const controls = useAnimationControls();
@@ -223,6 +274,7 @@ export default function PipCompanion() {
     const [visible, setVisible] = useState(true);
     const [scene, setScene] = useState<'bamboo' | 'moon' | null>(null);
     const [decoration, setDecoration] = useState<SceneDecoration | null>(null);
+    const [visitor, setVisitor] = useState<Visitor | null>(null);
     const actionRef = useRef<Pose | null>(null);
     const actionTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
     const returnTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -286,7 +338,7 @@ export default function PipCompanion() {
     useEffect(() => {
         // Decode every frame ahead of its first use, a few at a time while the browser is idle.
         const sources = [
-            '/pip/laptop.svg',
+            '/pip-ink/laptop.svg',
             ...Object.entries(frames).flatMap(([pose, sequence]) =>
                 [...new Set(sequence)].map(index => spriteSource(pose as Pose, index))),
             ...bellyLevels.flatMap(level => [...new Set(frames.eat)].map(index => spriteSource('eat', index, level))),
@@ -351,6 +403,10 @@ export default function PipCompanion() {
             pauseTimer = setTimeout(() => { resolvePause = undefined; resolve(); }, ms);
         });
         const routeToken = routeRef;
+        // Sur bureau, distances et vitesses suivent l'échelle de la page : mêmes trajets et mêmes durées partout.
+        const u = pageScale(width);
+        // Les vitesses suivent aussi la hauteur de l'écran : en 4K la page plafonne mais le trajet reste à la même durée.
+        const pace = Math.max(u, window.innerHeight / 900);
         const homeSize = petSize(width);
         const cornerSize = homeSize;
         const homeSpot = (): Spot | null => {
@@ -364,16 +420,24 @@ export default function PipCompanion() {
             };
         };
         const homeVisible = (home: Spot | null) => home !== null
-            && home.y > 90
-            && home.y < window.innerHeight - home.size * spriteRatio - 24;
+            && home.y > 90 * u
+            && home.y < window.innerHeight - home.size * spriteRatio - 24 * u;
         const edgeSpot = (): Spot => {
             // Narrow layouts have no empty column beside the cards. Pip peeks
             // in from the frame instead of covering their text and controls.
-            const gutter = window.innerWidth > 1152 ? (window.innerWidth - 1152) / 2 + 16 : 16;
-            const visiblePart = clamp(gutter + 12, 42, cornerSize);
+            // Quand la marge est assez large, il se range contre le bord du contenu (72rem de large), pas au bord
+            // de l'écran : sur un grand écran il ne traverse plus tout le papier vide.
+            const content = Math.min(window.innerWidth, 1152 * u);
+            const margin = (window.innerWidth - content) / 2;
+            const y = window.innerHeight - cornerSize * spriteRatio - 20 * u;
+            if (margin >= cornerSize + 12 * u) {
+                return { x: sideRef.current === 'left' ? margin - cornerSize - 6 * u : window.innerWidth - margin + 6 * u, y, size: cornerSize };
+            }
+            const gutter = margin + 16 * u;
+            const visiblePart = clamp(gutter + 12 * u, 42, cornerSize);
             return {
                 x: sideRef.current === 'left' ? visiblePart - cornerSize : window.innerWidth - visiblePart,
-                y: window.innerHeight - cornerSize * spriteRatio - 20,
+                y,
                 size: cornerSize,
             };
         };
@@ -394,18 +458,48 @@ export default function PipCompanion() {
         // A single clock drives both the sprite and its position. Each turn
         // covers roughly two body widths, with time to crouch and settle.
         // Scrolling changes the tempo, but never leaves him frozen mid-route.
-        const rollTo = (target: Spot, route: number,
-            { destinationFor, stashLaptop = false, scrollPaced = false }:
-                { destinationFor?: () => Spot; stashLaptop?: boolean; scrollPaced?: boolean } = {}): Promise<boolean> => {
+        /** Course rapide en ligne droite, ordinateur sous le bras, pour les longs trajets (grands écrans). */
+        const dashTo = async (target: Spot, route: number, hurry: boolean): Promise<boolean> => {
+            const start = currentSpot();
+            const left = target.x < start.x;
+            setHeading(left ? 'left' : 'right');
+            if (hurry) {
+                setStartle(count => count + 1);
+                setMovingPose('hurry');
+                await new Promise(resolve => setTimeout(resolve, hurryDuration));
+                if (route !== routeRef.current) return false;
+            }
+            setMovingPose(left ? 'run-left' : 'run-right');
+            const distance = Math.hypot(target.x - start.x, target.y - start.y);
+            await controls.start({ x: target.x, y: target.y, width: target.size, height: target.size * spriteRatio,
+                transition: { duration: Math.max(distance / (runSpeed * pace), .3), ease: [0.4, 0, 0.35, 1] } });
+            return route === routeRef.current;
+        };
+        /** Trajet : une ou deux culbutes pour prendre de l'élan, puis il court le reste du chemin. */
+        const rollTo = async (target: Spot, route: number,
+            options: { destinationFor?: () => Spot; stashLaptop?: boolean; scrollPaced?: boolean; hurry?: boolean } = {}): Promise<boolean> => {
+            const start = currentSpot();
+            const total = Math.abs(target.x - start.x);
+            const turnLength = target.size * turnSpan;
+            const rolls = total > turnLength * 3 ? maxTurns : 1;
+            if (reducedMotion || total <= turnLength * rolls + target.size * .8) return tumbleTo(target, route, options);
+            const share = turnLength * rolls / total;
+            const momentum = { ...target, x: start.x + (target.x - start.x) * share, y: start.y + (target.y - start.y) * share };
+            if (!await tumbleTo(momentum, route, { ...options, destinationFor: undefined })) return false;
+            return dashTo(options.destinationFor?.() ?? target, route, false);
+        };
+        const tumbleTo = async (target: Spot, route: number,
+            { destinationFor, stashLaptop = false, scrollPaced = false, hurry = stashLaptop }:
+                { destinationFor?: () => Spot; stashLaptop?: boolean; scrollPaced?: boolean; hurry?: boolean } = {}): Promise<boolean> => {
             cancelRouteAnimation?.();
             const start = currentSpot();
+            if (reducedMotion || Math.hypot(target.x - start.x, target.y - start.y) < 6) {
+                place(target);
+                return route === routeRef.current;
+            }
             const distance = Math.abs(target.x - start.x);
             const length = Math.hypot(target.x - start.x, target.y - start.y);
-            if (reducedMotion || length < 6) {
-                place(target);
-                return Promise.resolve(route === routeRef.current);
-            }
-            const anticipation = stashLaptop ? hurryDuration : 0;
+            const anticipation = hurry ? hurryDuration : 0;
             setHurryLook(null);
             setHeading(target.x < start.x ? 'left' : 'right');
             if (anticipation) setStartle(count => count + 1);
@@ -413,8 +507,8 @@ export default function PipCompanion() {
             setRollMirror(target.x < start.x);
             setMovingPose(anticipation ? 'hurry' : 'travel-roll');
             setFrame({ pose: anticipation ? 'hurry' : 'travel-roll', index: 0 });
-            const turns = Math.max(1, Math.round((scrollPaced ? length : distance) / (target.size * 2)));
-            const duration = turns * clamp(distance / turns / 230 + .24, .56, .96) * 1000;
+            const turns = clamp(Math.round((scrollPaced ? length : distance) / (target.size * turnSpan)), 1, maxTurns);
+            const duration = turns * clamp(distance / turns / (230 * pace) + .24, .56, .96) * 1000;
             // Scrolling about 1.3 times the path keeps him rolling all the way.
             const scrollStart = window.scrollY;
             const scrollRange = Math.max(length * 1.3, window.innerHeight * .6);
@@ -515,7 +609,7 @@ export default function PipCompanion() {
                 const tick = (time: number) => {
                     const home = homeSpot();
                     if (route !== routeRef.current || !home) { finish(null); return; }
-                    const targetY = clamp(home.y, 96, edge.y);
+                    const targetY = clamp(home.y, 96 * u, edge.y);
                     const distance = Math.hypot(edge.x - x, targetY - y);
                     if (reducedMotion || distance < 1) {
                         controls.set({ x: edge.x, y: targetY });
@@ -524,7 +618,7 @@ export default function PipCompanion() {
                     }
                     const dt = Math.min((time - (previousTime ?? time)) / 1000, .05);
                     previousTime = time;
-                    speed = Math.min(190, speed + 650 * dt, Math.sqrt(1300 * distance));
+                    speed = Math.min(190 * pace, speed + 650 * pace * dt, Math.sqrt(1300 * pace * distance));
                     const fraction = Math.min(speed * dt / distance, 1);
                     x += (edge.x - x) * fraction;
                     y += (targetY - y) * fraction;
@@ -544,7 +638,7 @@ export default function PipCompanion() {
                 let animationFrame = 0;
                 let previousTime: number | undefined;
                 let y = start.y;
-                let speed = 150;
+                let speed = 150 * pace;
                 const finish = (completed: boolean) => {
                     cancelAnimationFrame(animationFrame);
                     cancelRouteAnimation = undefined;
@@ -558,8 +652,8 @@ export default function PipCompanion() {
                     const dt = Math.min((time - (previousTime ?? time)) / 1000, .05);
                     previousTime = time;
                     const momentum = scrollSpeed * Math.exp(-Math.max(0, time - lastDownScroll) / 500);
-                    const wanted = 290 + clamp(momentum / 1600, 0, 1) * 130;
-                    speed = Math.min(wanted, speed + 1100 * dt, Math.sqrt(1800 * Math.abs(remaining)));
+                    const wanted = (290 + clamp(momentum / 1600, 0, 1) * 130) * pace;
+                    speed = Math.min(wanted, speed + 1100 * pace * dt, Math.sqrt(1800 * pace * Math.abs(remaining)));
                     y += Math.sign(remaining) * Math.min(Math.abs(remaining), speed * dt);
                     controls.set({ x: target.x, y });
                     animationFrame = requestAnimationFrame(tick);
@@ -594,7 +688,7 @@ export default function PipCompanion() {
             // the side of the page, then lets himself down along the edge.
             const start = currentSpot();
             const edge = edgeSpot();
-            const edgeY = clamp(start.y, 96, edge.y);
+            const edgeY = clamp(start.y, 96 * u, edge.y);
             const slopeEnd = { ...edge, y: edgeY + (edge.y - edgeY) * .25 };
             if (!await rollTo(slopeEnd, route, { stashLaptop, scrollPaced: true })) return;
             if (route !== routeRef.current) return;
@@ -758,7 +852,7 @@ export default function PipCompanion() {
                 setMovingPose(pose);
                 const past = skid ? Math.sign(x - start.x) * skidPast : 0;
                 await controls.start({ x: x + past, y, transition: {
-                    duration: durationFor(Math.hypot(start.x - x, start.y - y), 200), ease: travelEase,
+                    duration: durationFor(Math.hypot(start.x - x, start.y - y), 200 * pace), ease: travelEase,
                 } });
                 if (skid) await brake(x);
             };
@@ -776,6 +870,13 @@ export default function PipCompanion() {
             if (!active()) return;
             void returnHome();
         };
+        // Une feuille de la forêt tombe : parfois, il part l'attraper (la scène du goûter).
+        const onLeaf = () => {
+            if (theme !== 'light' || phaseRef.current !== 'home' || Date.now() < sceneCooldown.current || Math.random() > .22) return;
+            sceneDue = Date.now() + 25_000;
+            window.setTimeout(() => void playScene(), 700);
+        };
+        window.addEventListener('ink:leaf', onLeaf);
         const sceneClock = window.setInterval(() => {
             if (Date.now() >= Math.max(sceneDue, sceneCooldown.current)) {
                 sceneDue = Date.now() + 25_000;
@@ -812,6 +913,7 @@ export default function PipCompanion() {
             controls.stop();
             cancelAnimationFrame(scrollFrame);
             clearInterval(sceneClock);
+            window.removeEventListener('ink:leaf', onLeaf);
             clearScene();
             cancelNight();
             setHurrying(false);
@@ -861,6 +963,28 @@ export default function PipCompanion() {
             document.removeEventListener('visibilitychange', onVisibility);
         };
     }, [cancelHabit, say, setTemporaryAction]);
+
+    useEffect(() => {
+        // Ce que dit Batman : une pique le fait sursauter, un compliment arraché le fait saluer,
+        // « Dumbledore » le laisse perplexe… puis il finit par en sourire.
+        if (reducedMotion) return;
+        const timers: ReturnType<typeof setTimeout>[] = [];
+        const onBatman = (event: Event) => {
+            const tone = (event as CustomEvent<string>).detail;
+            if (tone === 'jab') timers.push(setTimeout(() => setStartle(count => count + 1), 350));
+            if (tone === 'nice') timers.push(setTimeout(() => { cancelHabit(); setTemporaryAction('wave', 1400); }, 400));
+            if (tone === 'dumbledore') {
+                cancelHabit();
+                setTemporaryAction('think', 1900);
+                timers.push(setTimeout(() => setTemporaryAction('wave', 1400), 2400));
+            }
+        };
+        window.addEventListener('batman:say', onBatman);
+        return () => {
+            timers.forEach(clearTimeout);
+            window.removeEventListener('batman:say', onBatman);
+        };
+    }, [cancelHabit, reducedMotion, setTemporaryAction]);
 
     const mealtime = now !== null && inMealWindow(now);
     const awake = now !== null && now - idleSince < 60_000;
@@ -1028,6 +1152,61 @@ export default function PipCompanion() {
     }, [daytimeWorking, setTemporaryAction]);
 
     useEffect(() => {
+        // Son monde agit sur lui : la goutte d'encre du jour/nuit le fait sursauter quand elle l'atteint ;
+        // une luciole vient parfois se poser sur son nez la nuit ; dans le coin, une rafale lui apporte
+        // une aiguille du pin ou un pétale du prunier, qui atterrit sur sa tête.
+        if (reducedMotion) return;
+        const timers: ReturnType<typeof setTimeout>[] = [];
+        let busy = false;
+        const pip = () => buttonRef.current?.getBoundingClientRect();
+        const onScreen = (rect: DOMRect | undefined): rect is DOMRect => !!rect && rect.width > 0
+            && rect.bottom > 0 && rect.top < window.innerHeight && rect.right > 0 && rect.left < window.innerWidth;
+        const arrive = (next: Omit<Visitor, 'id'>, then?: () => void) => {
+            busy = true;
+            const id = Date.now();
+            setVisitor({ ...next, id });
+            const { travel, stay } = visitorTiming[next.kind];
+            timers.push(setTimeout(() => then?.(), travel * 1000));
+            timers.push(setTimeout(() => {
+                busy = false;
+                setVisitor(current => (current?.id === id ? null : current));
+            }, (travel + stay) * 1000 + 900));
+        };
+        const onDrop = (event: Event) => {
+            const { x, y, duration } = (event as CustomEvent<{ x: number; y: number; duration: number }>).detail;
+            const rect = pip();
+            if (!onScreen(rect)) return;
+            const reach = Math.hypot(rect.left + rect.width / 2 - x, rect.top + rect.height / 2 - y) / Math.hypot(window.innerWidth, window.innerHeight);
+            timers.push(setTimeout(() => setStartle(count => count + 1), duration * (.22 + .55 * reach)));
+        };
+        const onGust = (event: Event) => {
+            const { kind, from } = (event as CustomEvent<{ kind: 'pine' | 'plum'; from: { x: number; y: number } }>).detail;
+            const rect = pip();
+            if (busy || phaseRef.current !== 'corner' || !onScreen(rect) || Math.random() > .45) return;
+            arrive({ kind: kind === 'pine' ? 'needle' : 'petal', from, to: { x: rect.left + rect.width * .52, y: rect.top + rect.height * .1 } },
+                () => setStartle(count => count + 1));
+        };
+        const fireflies = setInterval(() => {
+            const rect = pip();
+            if (busy || document.hidden || !document.documentElement.classList.contains('dark') || !onScreen(rect) || Math.random() > .3) return;
+            const pose = buttonRef.current?.dataset.pipPose ?? '';
+            const lying = pose === 'sleep' || pose === 'doze' || pose === 'nap';
+            const nose = { x: rect.left + rect.width * (lying ? .54 : .5), y: rect.top + rect.height * (lying ? .62 : .3) };
+            const flies = [...document.querySelectorAll('.ink-firefly')].map(fly => fly.getBoundingClientRect()).filter(onScreen);
+            const fly = flies.sort((a, b) => Math.hypot(a.left - nose.x, a.top - nose.y) - Math.hypot(b.left - nose.x, b.top - nose.y))[0];
+            arrive({ kind: 'firefly', from: fly ? { x: fly.left + fly.width / 2, y: fly.top + fly.height / 2 } : { x: nose.x + 160, y: nose.y - 140 }, to: nose });
+        }, 20_000);
+        window.addEventListener('ink:drop', onDrop);
+        window.addEventListener('ink:branch-gust', onGust);
+        return () => {
+            timers.forEach(clearTimeout);
+            clearInterval(fireflies);
+            window.removeEventListener('ink:drop', onDrop);
+            window.removeEventListener('ink:branch-gust', onGust);
+        };
+    }, [reducedMotion]);
+
+    useEffect(() => {
         // His eyes follow a cursor moving nearby while he rests.
         if (reducedMotion) return;
         let frameId = 0;
@@ -1086,8 +1265,52 @@ export default function PipCompanion() {
                 watchCard(false);
             }, 220);
         };
+        // Ses yeux suivent une feuille qui tombe près de lui, ou une luciole qui passe la nuit.
+        let following = 0;
+        const follow = (target: Element, duration: number) => {
+            if (watchingCard || following) return;
+            const until = performance.now() + duration;
+            const step = (time: number) => {
+                const rect = buttonRef.current?.getBoundingClientRect();
+                if (time > until || !target.isConnected || !rect) {
+                    following = 0;
+                    look(null);
+                    return;
+                }
+                const box = target.getBoundingClientRect();
+                look(direction(box.left + box.width / 2 - rect.left - rect.width / 2, box.top + box.height / 2 - rect.top - rect.height * .38));
+                following = requestAnimationFrame(step);
+            };
+            following = requestAnimationFrame(step);
+        };
+        const near = (target: Element, reach: number) => {
+            const rect = buttonRef.current?.getBoundingClientRect();
+            const box = target.getBoundingClientRect();
+            return !!rect && box.width > 0 && Math.hypot(box.left - rect.left, box.top - rect.top) < reach;
+        };
+        const onLeafFalling = (event: Event) => {
+            const leaf = (event as CustomEvent<{ leaf: Element }>).detail.leaf;
+            // Mesurée une fois la chute commencée, quand la feuille a pris sa place à l'écran.
+            window.setTimeout(() => { if (near(leaf, 560)) follow(leaf, 3200); }, 250);
+        };
+        const fireflyWatch = window.setInterval(() => {
+            if (!document.documentElement.classList.contains('dark') || document.hidden || Math.random() < .5) return;
+            const candidates = [...document.querySelectorAll('.ink-firefly')].filter(fly => near(fly, 640));
+            if (candidates.length) follow(candidates[Math.floor(Math.random() * candidates.length)], 4200);
+        }, 9000);
+        window.addEventListener('ink:leaf', onLeafFalling);
+        // Batman arrive : Pip le regarde venir.
+        const onBatman = (event: Event) => {
+            if ((event as CustomEvent<string>).detail !== 'arrive') return;
+            window.setTimeout(() => {
+                const batman = document.querySelector('[data-batman-phase]');
+                if (batman && near(batman, 420)) follow(batman, 2600);
+            }, 200);
+        };
+        window.addEventListener('batman:say', onBatman);
+
         const onMove = (event: PointerEvent) => {
-            if (event.pointerType === 'touch') return;
+            if (event.pointerType === 'touch' || following) return;
             cancelAnimationFrame(frameId);
             frameId = requestAnimationFrame(() => {
                 const rect = buttonRef.current?.getBoundingClientRect();
@@ -1122,6 +1345,10 @@ export default function PipCompanion() {
         window.addEventListener('blur', reset);
         return () => {
             reset();
+            cancelAnimationFrame(following);
+            clearInterval(fireflyWatch);
+            window.removeEventListener('ink:leaf', onLeafFalling);
+            window.removeEventListener('batman:say', onBatman);
             window.removeEventListener('pointermove', onMove);
             window.removeEventListener('focusin', onFocus);
             window.removeEventListener('pointerout', onPointerOut);
@@ -1290,6 +1517,8 @@ export default function PipCompanion() {
             setTemporaryAction('roll', rollDuration);
         });
         later(rollCrouch, () => setOffset(direction * distance));
+        later(rollDuration - 160, () => setDust(count => count + 1));
+        later(rollDuration * 2 - 160, () => setDust(count => count + 1));
         later(rollDuration, () => {
             setRollMirror(direction === 1);
             setTemporaryAction('roll', rollDuration);
@@ -1299,6 +1528,13 @@ export default function PipCompanion() {
         later(rollDuration * 2 + dizzyDuration, () => setTemporaryAction('wave', 720));
         later(rollDuration * 2 + dizzyDuration + 720, () => { nightRunning.current = false; });
     };
+
+    // Quand il se pose près de la forêt, les éventails voisins frissonnent (ink-wind.ts).
+    useEffect(() => {
+        if (dust === 0) return;
+        const box = buttonRef.current?.getBoundingClientRect();
+        if (box) window.dispatchEvent(new CustomEvent('ink:rustle', { detail: { x: box.left + box.width / 2, y: box.bottom } }));
+    }, [dust]);
 
     if (now === null || placement === null) return null;
     const currentFrame = frames[pose][reducedMotion || !visible || frame.pose !== pose ? 0 : frame.index % frames[pose].length];
@@ -1339,20 +1575,33 @@ export default function PipCompanion() {
 
     return (
         <>
-        {decoration && !still && (
+        {decoration && !still && (decoration.kind === 'leaf' ? (
+            // La feuille du goûter est une feuille de la forêt : même forme, même encre, même chute en feuille morte.
+            <motion.svg key="leaf" aria-hidden="true" viewBox="-15 -15 30 30"
+                className="ink-pip-leaf pointer-events-none fixed left-0 top-0 z-20 h-6 w-6"
+                initial={{ x: decoration.x - 12, y: decoration.y - 12, opacity: 0 }}
+                animate={{
+                    x: [0, .25, .5, .75, 1].map((t, i) => decoration.x - 12 + (decoration.endX - decoration.x) * t + (i % 2 ? 12 : -8) * (i < 4 ? 1 : 0)),
+                    y: [0, .22, .48, .74, 1].map(t => decoration.y - 12 + (decoration.endY - decoration.y) * t),
+                    rotate: [60, 22, 98, 30, 88],
+                    opacity: [0, .72, .72, .72, .72] }}
+                transition={{ duration: 3.4, ease: 'easeInOut' }}>
+                <path fill="currentColor" d="M0 -13Q5 -3 1 12L0 14L-1 12Q-5 -3 0 -13Z" />
+            </motion.svg>
+        ) : (
             <motion.svg key={decoration.kind} aria-hidden="true" viewBox="0 0 24 24"
                 className="pointer-events-none fixed left-0 top-0 z-20 h-5 w-5"
-                style={{ color: decoration.kind === 'leaf' ? 'var(--color-ink)' : '#d8bf89' }}
+                style={{ color: '#e8dcc2' }}
                 initial={{ x: decoration.x - 10, y: decoration.y - 10, opacity: 0 }}
                 animate={{ x: [decoration.x - 10, decoration.endX + 8, decoration.endX - 10],
                     y: [decoration.y - 10, (decoration.y + decoration.endY) / 2, decoration.endY - 10],
-                    rotate: decoration.kind === 'leaf' ? [-25, 25, 70] : [0, 12, 0],
-                    opacity: decoration.kind === 'leaf' ? [0, .45, .45] : [0, .7, 0] }}
-                transition={{ duration: decoration.kind === 'leaf' ? 3.4 : 5.2, ease: 'easeInOut' }}>
-                <path fill="currentColor" d={decoration.kind === 'leaf'
-                    ? 'M4 20Q1 4 21 3Q20 18 4 20ZM5 19L17 7'
-                    : 'M12 1L15 9L23 12L15 15L12 23L9 15L1 12L9 9Z'} />
+                    rotate: [0, 12, 0], opacity: [0, .7, 0] }}
+                transition={{ duration: 5.2, ease: 'easeInOut' }}>
+                <path fill="currentColor" d="M12 1L15 9L23 12L15 15L12 23L9 15L1 12L9 9Z" />
             </motion.svg>
+        ))}
+        {visitor && !still && (
+            <PipVisitor key={visitor.id} visitor={visitor} />
         )}
         <motion.button
             ref={buttonRef}
@@ -1405,29 +1654,32 @@ export default function PipCompanion() {
                 </span>
             )}
             {dust > 0 && !still && (
-                <svg key={dust} aria-hidden="true" viewBox="0 0 192 208" className="pointer-events-none absolute inset-0 z-0 h-full w-full overflow-visible">
-                    {[-1, 1].map(side => (
-                        <motion.ellipse key={side} cx={96 + side * 34} cy={198} rx={12} ry={7} fill="#efe8dc" stroke="#c9bca9" strokeWidth={1.6}
+                // Il se pose : l'encre gicle de part et d'autre, en gouttes de tailles inégales, et retombe.
+                <svg key={dust} aria-hidden="true" viewBox="0 0 192 208" className="pointer-events-none absolute inset-0 z-0 h-full w-full overflow-visible"
+                    style={{ color: 'var(--color-ink)' }}>
+                    {inkSplash.map((drop, index) => (
+                        <motion.ellipse key={index} cx={96 + drop.side * 30} cy={196} rx={drop.r * 1.25} ry={drop.r} fill="currentColor"
                             style={{ transformBox: 'fill-box', transformOrigin: 'center' }}
-                            initial={{ opacity: .95, scale: .35, x: 0, y: 0 }}
-                            animate={{ opacity: 0, scale: 1.5, x: side * 20, y: -6 }}
-                            transition={{ duration: .65, ease: 'easeOut' }} />
+                            initial={{ opacity: 0, x: 0, y: 0, scale: .4 }}
+                            animate={{ opacity: [0, drop.ink, drop.ink, 0], x: [0, drop.dx * .6, drop.dx], y: [0, drop.dy, drop.dy * .2 + 10], scale: [.4, 1, .85] }}
+                            transition={{ duration: .7, times: [0, .15, .7, 1], ease: 'easeOut' }} />
                     ))}
+                    {[-1, 1].map(side => (
+                        // Tache au sol, qui sèche en s'éclaircissant.
+                        <motion.path key={side} fill="currentColor" d={`M${96 + side * 24} 198q${side * 10} -6 ${side * 22} -1q${side * 6} 4 ${-side * 4} 6q${-side * 12} 3 ${-side * 18} -5z`}
+                            initial={{ opacity: 0 }} animate={{ opacity: [0, .3, 0] }} transition={{ duration: 1.4, times: [0, .12, 1], ease: 'easeOut' }} />
+                    ))}
+                </svg>
+            )}
+            {pose === 'roll' && !still && (
+                <svg aria-hidden="true" viewBox="0 0 192 208" className="pointer-events-none absolute inset-0 z-0 h-full w-full overflow-visible">
+                    <InkTrail left={rollMirror} />
                 </svg>
             )}
             {hurrying && !still && (
                 <svg aria-hidden="true" data-pip-sweat viewBox="0 0 192 208" className="pointer-events-none absolute inset-0 z-30 h-full w-full overflow-visible">
                     {pose === 'travel-roll' && !stowingLaptop && (heading === 'left' || heading === 'right') && (
-                        // Speed lines trailing behind the tumble.
-                        <g transform={heading === 'left' ? 'translate(192 0) scale(-1 1)' : undefined}>
-                            {[[116, 40], [146, 56], [174, 32]].map(([y, length], index) => (
-                                <g key={index} transform={`translate(30 ${y})`}>
-                                    <motion.path d={`M0 0H${-length * .8}`} stroke={theme === 'dark' ? '#a6bed1' : '#526078'} strokeWidth={2.5} strokeLinecap="round"
-                                        initial={{ opacity: 0, x: 8 }} animate={{ opacity: [0, .6, 0], x: [8, -8, -20] }}
-                                        transition={{ duration: .32, repeat: Infinity, delay: index * .1, ease: 'easeOut' }} />
-                                </g>
-                            ))}
-                        </g>
+                        <InkTrail left={heading === 'left'} />
                     )}
                     {/* The head rotates during a tumble; fixed drops would float
                         away from it. Reserve sweat for the upright poses. */}
@@ -1470,7 +1722,7 @@ export default function PipCompanion() {
                 </svg>
             )}
             {stowingLaptop && !still && (
-                <motion.img src="/pip/laptop.svg" alt="" aria-hidden="true" draggable={false} data-pip-stowing-laptop
+                <motion.img src="/pip-ink/laptop.svg" alt="" aria-hidden="true" draggable={false} data-pip-stowing-laptop
                     className="pointer-events-none absolute bottom-[8%] left-[24%] z-20 h-[36%] w-[52%]"
                     style={{ transformOrigin: '50% 85%', filter: 'saturate(.88) sepia(.05)' }}
                     initial={{ y: 0, scaleX: 1, scaleY: 1, opacity: 1 }}
@@ -1546,5 +1798,32 @@ export default function PipCompanion() {
             </motion.div>
         </motion.button>
         </>
+    );
+}
+
+
+/** Une luciole, une aiguille ou un pétale qui vient se poser sur Pip, puis s'en va ou s'efface. */
+function PipVisitor({ visitor }: { visitor: Visitor }) {
+    const { kind, from, to } = visitor;
+    const { travel, stay } = visitorTiming[kind];
+    const total = travel + stay + .8;
+    const arrive = travel / total;
+    const leave = (travel + stay) / total;
+    const size = kind === 'firefly' ? 16 : kind === 'needle' ? 17 : 11;
+    const half = size / 2;
+    const sway = kind === 'firefly' ? 18 : 26;
+    // Trajet en feuille morte (aiguille, pétale) ou en vol hésitant (luciole), puis la pose sur Pip.
+    const xs = [0, .3, .6, .85, 1].map((t, i) => from.x + (to.x - from.x) * t + (i === 4 ? 0 : (i % 2 ? sway : -sway) * (1 - t)) - half);
+    const ys = [0, .3, .6, .85, 1].map(t => from.y + (to.y - from.y) * (kind === 'firefly' ? t : t * t * .4 + t * .6) - half);
+    const times = [0, arrive * .3, arrive * .6, arrive * .85, arrive];
+    const away = kind === 'firefly'
+        ? { x: [...xs, xs[4], xs[4] + 70, xs[4] + 150], y: [...ys, ys[4], ys[4] - 80, ys[4] - 190], opacity: [0, .9, .9, .9, 1, 1, .8, 0] }
+        : { x: [...xs, xs[4], xs[4] - 6, xs[4] - 10], y: [...ys, ys[4], ys[4] + 10, ys[4] + 22], opacity: [0, .9, .9, .9, .9, .9, .5, 0] };
+    return (
+        <motion.span aria-hidden="true" className={`pip-visitor pip-visitor-${kind} pointer-events-none fixed left-0 top-0 z-[31]`}
+            style={{ width: size, height: size }}
+            initial={{ x: xs[0], y: ys[0], opacity: 0 }}
+            animate={{ ...away, rotate: kind === 'firefly' ? 0 : [70, 20, 110, 40, 85, 85, 100, 120] }}
+            transition={{ duration: total, times: [...times, leave, leave + (1 - leave) * .4, 1], ease: 'easeInOut' }} />
     );
 }

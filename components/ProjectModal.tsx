@@ -704,7 +704,7 @@ export default function ProjectModal({ project, onClose, relatedProject, onSelec
                                                         <span className="relative block h-12 w-full overflow-hidden rounded-sm">
                                                             <Image src={screenshot.url} alt="" fill sizes="96px" className="object-contain" unoptimized={servesOriginalImages} />
                                                         </span>
-                                                        <span className="mt-1 block truncate text-[11px] font-semibold text-ink">
+                                                        <span className="mt-1 block truncate text-[0.6875rem] font-semibold text-ink">
                                                             {lang === 'en' ? (screenshot.shortTitleEn ?? screenshot.titleEn ?? screenshot.title) : (screenshot.shortTitle ?? screenshot.title)}
                                                         </span>
                                                     </button>

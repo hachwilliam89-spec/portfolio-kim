@@ -23,7 +23,7 @@ export default function BrushSeparator() {
     return (
         <div className="flex h-20 w-full items-center justify-center px-6 md:h-24" aria-hidden="true">
             <motion.svg
-                className="h-auto w-full max-w-[400px] text-ink opacity-55"
+                className="h-auto w-full max-w-[25rem] text-ink opacity-55"
                 viewBox="0 0 400 76"
                 fill="none"
                 focusable="false"

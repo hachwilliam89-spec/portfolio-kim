@@ -45,6 +45,13 @@
        la page ne se décale plus quand la modale bloque le défilement. */
     scrollbar-gutter: stable;
   }
+  /* Bureau : tout le site est dessiné pour un écran de 1440 × 900 et suit la largeur de l'écran (tailles en rem).
+     La hauteur borne aussi l'échelle, pour qu'un écran très large (21:9) garde la même allure avec du papier
+     en plus sur les côtés. Taille de texte bornée : jamais sous 14 px, jamais au-dessus de 32 px.
+     Le mobile et la tablette gardent leur mise en page, en 16 px. */
+  @media (min-width: 1024px) {
+    html { font-size: clamp(0.875rem, min(100vw / 90, 100vh / 45), 2rem); }
+  }
 
   /* Safari affiche encore le triangle natif de <summary> malgré list-none. */
   summary::-webkit-details-marker {
@@ -54,7 +61,10 @@
   body {
     @apply bg-washi text-ink antialiased;
     font-family: var(--font-sans);
+    /* Grain du papier washi, très léger, en clair seulement : une texture fixe tuilée, sans calcul au défilement. */
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .45  0 0 0 0 .38  0 0 0 0 .3  1.6 0 0 0 -.55'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23g)' opacity='.3'/%3E%3C/svg%3E");
   }
+  .dark body { background-image: none; }
 
   h1, h2, h3, h4, h5, h6 {
     font-family: var(--font-display);
@@ -107,5 +117,33 @@
   .scrollbar-thin {
     scrollbar-width: thin;
     scrollbar-color: rgba(184, 149, 106, 0.3) transparent;
+  }
+}
+
+/* Passage jour/nuit en goutte d'encre (ThemeProvider) : le nouvel état se révèle à travers une tache
+   au bord bavé qui s'étale depuis le bouton. La nuit coule comme de l'encre, le jour revient comme un lavis. */
+::view-transition-old(root),
+::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+/* Le compilateur CSS sépare « html[…]::view-transition-new » : le masque et la durée passent donc par
+   des variables posées sur <html> au moment du clic (héritées par l'arbre de la transition). */
+::view-transition-new(root) {
+  -webkit-mask: var(--ink-drop-mask, none) no-repeat;
+  mask: var(--ink-drop-mask, none) no-repeat;
+  animation: ink-drop var(--ink-drop-duration, 1.15s) var(--ink-drop-ease, cubic-bezier(.6, 0, .3, 1)) both;
+}
+@keyframes ink-drop {
+  0% {
+    -webkit-mask-size: 0 0; mask-size: 0 0;
+    -webkit-mask-position: var(--ink-drop-x) var(--ink-drop-y); mask-position: var(--ink-drop-x) var(--ink-drop-y);
+  }
+  12% {
+    -webkit-mask-size: 90px 90px; mask-size: 90px 90px;
+    -webkit-mask-position: calc(var(--ink-drop-x) - 45px) calc(var(--ink-drop-y) - 45px);
+    mask-position: calc(var(--ink-drop-x) - 45px) calc(var(--ink-drop-y) - 45px);
+  }
+  100% {
+    -webkit-mask-size: 440vmax 440vmax; mask-size: 440vmax 440vmax;
+    -webkit-mask-position: calc(var(--ink-drop-x) - 220vmax) calc(var(--ink-drop-y) - 220vmax);
+    mask-position: calc(var(--ink-drop-x) - 220vmax) calc(var(--ink-drop-y) - 220vmax);
   }
 }

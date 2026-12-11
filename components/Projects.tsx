@@ -21,6 +21,8 @@ import type { Project } from '@/lib/types';
 import { useLanguage, fr, en } from '@/lib/i18n';
 import BatmanSpeechBubble from './BatmanSpeechBubble';
 import './batman-visitor.css';
+import { cardLines, cardPose, cardTopic, tellPip, type CardTopic } from './batman-lines';
+import { batmanFrameDelay, batmanFrames, batmanSprite } from './batman-sprites';
 import './tilt-card.css';
 
 type TechIconMap = Record<string, IconType | null>;
@@ -136,7 +138,7 @@ export default function Projects() {
     const t = lang === 'fr' ? fr : en;
     const [selectedProject, setSelectedProject] = useState<Project | null>(null);
     const [activeFilter, setActiveFilter] = useState('all');
-    const [batmanCameo, setBatmanCameo] = useState<{ projectId: number; line: number } | null>(null);
+    const [batmanCameo, setBatmanCameo] = useState<{ projectId: number; topic: CardTopic; line: number } | null>(null);
     const [batmanLaptopFrame, setBatmanLaptopFrame] = useState(0);
     const batmanNextCameoAt = useRef(0);
     const batmanHoverTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -147,26 +149,29 @@ export default function Projects() {
     }, []);
     useEffect(() => {
         if (!batmanCameo || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-        const interval = setInterval(() => setBatmanLaptopFrame(frame => 1 - frame), 650);
+        const sequence = batmanFrames[cardPose[batmanCameo.topic]];
+        const interval = setInterval(() => setBatmanLaptopFrame(index => (index + 1) % sequence.length), batmanFrameDelay[cardPose[batmanCameo.topic]]);
         return () => clearInterval(interval);
     }, [batmanCameo]);
+    // Batman passe sur la carte survolée et réagit à sa techno (il adore PHP et le backend, déteste Java et JavaScript).
     const showBatmanOnJava = (project: Project, eventTime: number) => {
-        if (!project.tech.includes('Java') || selectedProject || batmanCameo || document.hidden || eventTime < batmanNextCameoAt.current) return;
+        const topic = cardTopic(project.tech);
+        if (!topic || selectedProject || batmanCameo || document.hidden || eventTime < batmanNextCameoAt.current) return;
         if (batmanHoverTimer.current) clearTimeout(batmanHoverTimer.current);
         batmanHoverTimer.current = setTimeout(() => {
             if (document.hidden) return;
+            const line = Math.floor(Math.random() * cardLines[topic].length);
             setBatmanLaptopFrame(0);
-            setBatmanCameo({ projectId: project.id, line: Math.floor(Math.random() * 2) });
-            batmanNextCameoAt.current = performance.now() + 120_000 + Math.random() * 120_000;
+            setBatmanCameo({ projectId: project.id, topic, line });
+            const tone = cardLines[topic][line].tone;
+            if (tone) setTimeout(() => tellPip(tone), 900);
+            batmanNextCameoAt.current = performance.now() + 90_000 + Math.random() * 60_000;
             batmanLeaveTimer.current = setTimeout(() => setBatmanCameo(null), 6_500);
         }, 1_200);
     };
     const cancelBatmanHover = () => {
         if (batmanHoverTimer.current) clearTimeout(batmanHoverTimer.current);
     };
-    const javaLines = lang === 'fr'
-        ? ['Java et du front ?\nTu aimes souffrir.', 'Bon... ce Java-là\nse défend. Un peu.']
-        : ['Java and front-end?\nYou like pain.', 'Fine... this Java\nis decent. A little.'];
     const openProject = (event: MouseEvent<HTMLAnchorElement>, project: Project) => {
         if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
         event.preventDefault();
@@ -251,12 +256,12 @@ export default function Projects() {
                                     <ProjectCover project={project} />
                                     {batmanCameo?.projectId === project.id && !selectedProject && (
                                         <span data-batman-project className="batman-project-cameo pointer-events-none absolute inset-0 z-10 block" aria-hidden="true">
-                                            <BatmanSpeechBubble text={javaLines[batmanCameo.line]}
-                                                className="absolute bottom-[66px] right-1 z-10" />
-                                            <Image src={`/pip/batman-v2/laptop/0${batmanLaptopFrame}.webp`} unoptimized alt=""
+                                            <BatmanSpeechBubble text={cardLines[batmanCameo.topic][batmanCameo.line][lang]}
+                                                className="absolute bottom-[5.4rem] right-2 z-10" />
+                                            <Image src={batmanSprite(cardPose[batmanCameo.topic], batmanFrames[cardPose[batmanCameo.topic]][batmanLaptopFrame % batmanFrames[cardPose[batmanCameo.topic]].length])} unoptimized alt=""
                                                 width={384} height={384}
-                                                className="batman-sprite absolute bottom-[-4px] right-3 h-[96px] w-[96px] object-contain drop-shadow-md"
-                                                data-batman-pose="laptop" data-batman-frame={batmanLaptopFrame} />
+                                                className="batman-sprite absolute bottom-[-0.25rem] right-3 h-24 w-24 object-contain drop-shadow-md"
+                                                data-batman-pose={cardPose[batmanCameo.topic]} data-batman-frame={batmanLaptopFrame} />
                                         </span>
                                     )}
                                 </a>
