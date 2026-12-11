@@ -18,8 +18,11 @@
   animation: batman-type 650ms ease-in-out infinite alternate;
 }
 
-.batman-sprite[data-batman-pose='beer'],
 .batman-sprite[data-batman-pose='cheese'] {
+  animation: batman-breathe 2.4s ease-in-out infinite;
+}
+
+.batman-sprite[data-batman-pose='beer'] {
   animation: batman-snack 600ms ease-in-out infinite alternate;
 }
 

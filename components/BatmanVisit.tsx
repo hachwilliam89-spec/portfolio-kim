@@ -15,10 +15,13 @@ type Phase = 'away' | 'entering' | 'visiting' | 'leaving';
 type Visit = { phase: Phase; pose: Pose; line: Line | null; loud: boolean; lazy: boolean; walk: number };
 
 const frames: Record<Pose, number[]> = {
-    idle: [0], walk: [0, 1], box: [0, 0, 0, 0, 1], laptop: [0, 1], beer: [0, 0, 1, 1], cheese: [0, 0, 1, 1], laugh: [0, 1],
+    idle: [0], walk: [0, 1], box: [0, 0, 0, 0, 1], laptop: [0, 1], beer: [0, 0, 1, 1], laugh: [0, 1],
+    // Fromage (images intermédiaires, scripts/batman-anime.py) : la queue bat, il cligne, croque, mâche les yeux fermés.
+    cheese: [1, 1, 2, 2, 2, 1, 1, 0, 0, 0, 1, 1, 3, 4, 4, 3, 1, 1, 2, 2, 5, 5, 6, 7, 6, 5, 6, 7, 6, 5, 8, 8, 6, 5, 1, 1, 0, 0],
 };
-const frameDelay: Record<Pose, number> = { idle: 1000, walk: 320, box: 420, laptop: 650, beer: 600, cheese: 600, laugh: 150 };
-const sprite = (pose: Pose, frame: number) => `/pip-ink/batman-v2/${pose}/${String(frame).padStart(2, '0')}.webp`;
+const frameDelay: Record<Pose, number> = { idle: 1000, walk: 320, box: 420, laptop: 650, beer: 600, cheese: 150, laugh: 150 };
+const folders: Partial<Record<Pose, string>> = { cheese: 'cheese-v2' };
+const sprite = (pose: Pose, frame: number) => `/pip-ink/batman-v2/${folders[pose] ?? pose}/${String(frame).padStart(2, '0')}.webp`;
 const away: Visit = { phase: 'away', pose: 'idle', line: null, loud: false, lazy: false, walk: 1.9 };
 const laughDuration = 2600;
 const leafPath = 'M2 12C6 5 14 2 22 3C17 8 9 12 2 12Z';
