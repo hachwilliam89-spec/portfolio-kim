@@ -112,3 +112,31 @@
     scrollbar-color: rgba(184, 149, 106, 0.3) transparent;
   }
 }
+
+/* Passage jour/nuit en goutte d'encre (ThemeProvider) : le nouvel état se révèle à travers une tache
+   au bord bavé qui s'étale depuis le bouton. La nuit coule comme de l'encre, le jour revient comme un lavis. */
+::view-transition-old(root),
+::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+/* Le compilateur CSS sépare « html[…]::view-transition-new » : le masque et la durée passent donc par
+   des variables posées sur <html> au moment du clic (héritées par l'arbre de la transition). */
+::view-transition-new(root) {
+  -webkit-mask: var(--ink-drop-mask, none) no-repeat;
+  mask: var(--ink-drop-mask, none) no-repeat;
+  animation: ink-drop var(--ink-drop-duration, 1.15s) var(--ink-drop-ease, cubic-bezier(.6, 0, .3, 1)) both;
+}
+@keyframes ink-drop {
+  0% {
+    -webkit-mask-size: 0 0; mask-size: 0 0;
+    -webkit-mask-position: var(--ink-drop-x) var(--ink-drop-y); mask-position: var(--ink-drop-x) var(--ink-drop-y);
+  }
+  12% {
+    -webkit-mask-size: 90px 90px; mask-size: 90px 90px;
+    -webkit-mask-position: calc(var(--ink-drop-x) - 45px) calc(var(--ink-drop-y) - 45px);
+    mask-position: calc(var(--ink-drop-x) - 45px) calc(var(--ink-drop-y) - 45px);
+  }
+  100% {
+    -webkit-mask-size: 440vmax 440vmax; mask-size: 440vmax 440vmax;
+    -webkit-mask-position: calc(var(--ink-drop-x) - 220vmax) calc(var(--ink-drop-y) - 220vmax);
+    mask-position: calc(var(--ink-drop-x) - 220vmax) calc(var(--ink-drop-y) - 220vmax);
+  }
+}

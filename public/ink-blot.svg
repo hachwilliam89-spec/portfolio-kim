@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+  <!-- Goutte d'encre qui s'étale dans le papier : bord bavé, quelques gouttelettes autour. Utilisée comme masque. -->
+  <filter id="bleed" x="-20%" y="-20%" width="140%" height="140%">
+    <feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="4" seed="11" result="noise"/>
+    <feDisplacementMap in="SourceGraphic" in2="noise" scale="22" xChannelSelector="R" yChannelSelector="G" result="ragged"/>
+    <feGaussianBlur in="ragged" stdDeviation=".8"/>
+  </filter>
+  <g filter="url(#bleed)" fill="#000">
+    <circle cx="100" cy="100" r="72"/>
+    <circle cx="178" cy="62" r="5"/>
+    <circle cx="24" cy="150" r="4"/>
+    <circle cx="160" cy="170" r="3.5"/>
+    <circle cx="40" cy="34" r="3"/>
+  </g>
+</svg>

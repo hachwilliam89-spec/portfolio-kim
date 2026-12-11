@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+  <!-- L'eau qui lave l'encre : bord plus doux et plus large, comme un lavis qui pâlit. Utilisée comme masque. -->
+  <filter id="wash" x="-20%" y="-20%" width="140%" height="140%">
+    <feTurbulence type="fractalNoise" baseFrequency=".025" numOctaves="3" seed="5" result="noise"/>
+    <feDisplacementMap in="SourceGraphic" in2="noise" scale="26" xChannelSelector="R" yChannelSelector="G" result="ragged"/>
+    <feGaussianBlur in="ragged" stdDeviation="5"/>
+  </filter>
+  <circle cx="100" cy="100" r="70" fill="#000" filter="url(#wash)"/>
+</svg>
