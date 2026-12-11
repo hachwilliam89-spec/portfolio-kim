@@ -1,3 +1,4 @@
+import { useId, type CSSProperties } from 'react';
 import { polygon, seeded, type Point } from './ink-brush';
 
 /**
@@ -34,11 +35,12 @@ const gaps = Array.from({ length: 46 }, () => {
     }));
 }).join('');
 
-export default function InkSeal({ className }: { className?: string }) {
+export default function InkSeal({ className, style }: { className?: string; style?: CSSProperties }) {
+    const maskId = useId();
     return (
-        <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} className={className} aria-hidden="true" focusable="false">
+        <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} className={className} style={style} aria-hidden="true" focusable="false">
             <defs>
-                <mask id="ink-seal-mask" maskUnits="userSpaceOnUse" x="0" y="0" width={WIDTH} height={HEIGHT}>
+                <mask id={maskId} maskUnits="userSpaceOnUse" x="0" y="0" width={WIDTH} height={HEIGHT}>
                     <path d={outline} fill="white" />
                     <g fill="black" fontFamily="var(--font-display), serif" fontWeight="700" fontSize="21" textAnchor="middle">
                         <text x={WIDTH / 2} y="25">W</text>
@@ -48,7 +50,7 @@ export default function InkSeal({ className }: { className?: string }) {
                     <path d={gaps} fill="black" />
                 </mask>
             </defs>
-            <rect width={WIDTH} height={HEIGHT} fill="currentColor" mask="url(#ink-seal-mask)" />
+            <rect width={WIDTH} height={HEIGHT} fill="currentColor" mask={`url(#${maskId})`} />
         </svg>
     );
 }

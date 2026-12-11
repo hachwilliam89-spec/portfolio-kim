@@ -16,6 +16,7 @@ import {
 import ProjectModal from './ProjectModal';
 import ProjectCover from './ProjectCover';
 import SectionTitle from './SectionTitle';
+import InkSeal from './InkSeal';
 import LanternHeading from './LanternHeading';
 import type { Project } from '@/lib/types';
 import { useLanguage, fr, en } from '@/lib/i18n';
@@ -92,6 +93,29 @@ const TILT_X = 3;
 const TILT_Y = 6;
 /** Après ce délai sans mouvement, la carte se remet à plat pour qu'on lise un texte net. */
 const SETTLE_DELAY = 650;
+/**
+ * Bordure au pinceau, dans un repère 0–100 étiré à la taille de la carte : un tour du cadre à main levée
+ * (bords un peu ondulés, coins arrondis), et un second passage plus court et décalé, comme un pinceau repris.
+ */
+const BRUSH_BORDER = (() => {
+    let seed = 7;
+    const wobble = () => {
+        seed = (seed * 9301 + 49297) % 233280;
+        return seed / 233280 - .5;
+    };
+    const side = (from: [number, number], to: [number, number], steps: number) => Array.from({ length: steps }, (_, step) => {
+        const t = (step + 1) / steps;
+        return `${(from[0] + (to[0] - from[0]) * t + wobble() * .5).toFixed(2)} ${(from[1] + (to[1] - from[1]) * t + wobble() * .35).toFixed(2)}`;
+    });
+    const loop = (inset: number) => [
+        `M${inset} ${inset + 1.2}`, `Q${inset} ${inset} ${inset + 1.2} ${inset}`, 'L', side([inset + 1.2, inset], [100 - inset - 1.2, inset], 6).join(' '),
+        `Q${100 - inset} ${inset} ${100 - inset} ${inset + 1.2}`, 'L', side([100 - inset, inset + 1.2], [100 - inset, 100 - inset - 1.2], 9).join(' '),
+        `Q${100 - inset} ${100 - inset} ${100 - inset - 1.2} ${100 - inset}`, 'L', side([100 - inset - 1.2, 100 - inset], [inset + 1.2, 100 - inset], 6).join(' '),
+        `Q${inset} ${100 - inset} ${inset} ${100 - inset - 1.2}`, 'L', side([inset, 100 - inset - 1.2], [inset, inset + 1.2], 9).join(' '),
+    ].join(' ');
+    return [loop(.4), loop(.9)];
+})();
+
 const TILT_VARIABLES = ['--tilt-rx', '--tilt-ry', '--tilt-gx', '--tilt-gy', '--tilt-sx', '--tilt-sy'];
 const settleTimers = new WeakMap<HTMLElement, ReturnType<typeof setTimeout>>();
 
@@ -135,6 +159,10 @@ export default function Projects() {
     const { lang } = useLanguage();
     const t = lang === 'fr' ? fr : en;
     const [selectedProject, setSelectedProject] = useState<Project | null>(null);
+    // Tampon vermillon posé au clic, juste avant l'ouverture de la modale.
+    const [stamp, setStamp] = useState<{ id: number; projectId: number; x: number; y: number } | null>(null);
+    const stampTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+    useEffect(() => () => { if (stampTimer.current) clearTimeout(stampTimer.current); }, []);
     const [activeFilter, setActiveFilter] = useState('all');
     const [batmanCameo, setBatmanCameo] = useState<{ projectId: number; line: number } | null>(null);
     const [batmanLaptopFrame, setBatmanLaptopFrame] = useState(0);
@@ -172,7 +200,22 @@ export default function Projects() {
         event.preventDefault();
         cancelBatmanHover();
         setBatmanCameo(null);
-        setSelectedProject(project);
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            setSelectedProject(project);
+            return;
+        }
+        // Le sceau s'imprime là où l'on a cliqué (au centre de la carte au clavier), puis la modale s'ouvre.
+        const card = event.currentTarget.closest('.tilt-card-inner')?.getBoundingClientRect();
+        if (card) {
+            const fromPointer = event.detail > 0;
+            setStamp({ id: event.timeStamp, projectId: project.id,
+                x: fromPointer ? event.clientX - card.left : card.width / 2, y: fromPointer ? event.clientY - card.top : card.height / 3 });
+        }
+        if (stampTimer.current) clearTimeout(stampTimer.current);
+        stampTimer.current = setTimeout(() => {
+            setSelectedProject(project);
+            stampTimer.current = setTimeout(() => setStamp(null), 600);
+        }, 320);
     };
 
     const featuredIds = [10, 9, 8];
@@ -241,7 +284,7 @@ export default function Projects() {
                         >
                             {/* Le cadre visible tourne en 3D ; l'article garde l'apparition au défilement (framer-motion).
                                 Sous-grilles : image, badge, titre, texte, technos et liens s'alignent d'une carte à l'autre. */}
-                            <div className="tilt-card-inner relative row-span-6 grid grid-rows-subgrid gap-y-0 rounded-lg border-2 border-gold/40 bg-white dark:bg-washi-dark group-hover:border-vermillon">
+                            <div className="tilt-card-inner relative row-span-6 grid grid-rows-subgrid gap-y-0 rounded-lg border-2 border-gold/40 bg-white dark:bg-washi-dark">
                                 <a
                                     href={projectPath(project)}
                                     onClick={event => openProject(event, project)}
@@ -342,6 +385,14 @@ export default function Projects() {
                                     </div>
                                 </div>
                                 <span className="tilt-glare" aria-hidden="true" />
+                                {/* Bordure au pinceau : deux passages d'encre qui se tracent autour de la carte au survol. */}
+                                <svg className="tilt-brush" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+                                    <path pathLength={1} d={BRUSH_BORDER[0]} />
+                                    <path pathLength={1} d={BRUSH_BORDER[1]} />
+                                </svg>
+                                {stamp?.projectId === project.id && (
+                                    <InkSeal key={stamp.id} className="tilt-stamp text-vermillon" style={{ left: stamp.x, top: stamp.y }} />
+                                )}
                             </div>
                         </motion.article>
                         );

@@ -21,12 +21,46 @@
 :is(.tilt-card[data-tilt], .tilt-card:has(:focus-visible)) .tilt-pop-tags { transform: translateZ(calc(22px * var(--pop))); }
 :is(.tilt-card[data-tilt], .tilt-card:has(:focus-visible)) .tilt-pop-actions { transform: translateZ(calc(28px * var(--pop))); }
 .tilt-glare {
+  /* Grain du papier : là où passe la lumière du curseur, la fibre du washi apparaît (pas de reflet de verre). */
   position: absolute; inset: 0; border-radius: 6px; pointer-events: none; opacity: 0;
-  background: radial-gradient(circle at var(--tilt-gx, 50%) var(--tilt-gy, 0%), rgb(255 255 255 / .3), rgb(255 255 255 / 0) 58%);
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .42  0 0 0 0 .35  0 0 0 0 .28  1.8 0 0 0 -.62'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23g)'/%3E%3C/svg%3E");
+  -webkit-mask-image: radial-gradient(circle at var(--tilt-gx, 50%) var(--tilt-gy, 0%), #000, transparent 62%);
+  mask-image: radial-gradient(circle at var(--tilt-gx, 50%) var(--tilt-gy, 0%), #000, transparent 62%);
   transition: opacity .5s ease;
 }
-.dark .tilt-glare {
-  background: radial-gradient(circle at var(--tilt-gx, 50%) var(--tilt-gy, 0%), rgb(242 214 160 / .13), rgb(242 214 160 / 0) 58%);
+.dark .tilt-glare { filter: invert(1); opacity: 0; }
+/* Ombre en lavis sous la carte : une tache d'encre diluée, au bord un peu plus chargé, qui glisse à l'opposé du curseur. */
+.tilt-card { position: relative; }
+.tilt-card::before {
+  content: ""; position: absolute; left: 6%; right: 6%; bottom: -18px; height: 46px; z-index: -1; pointer-events: none;
+  border-radius: 46% 54% 50% 50% / 60% 55% 45% 40%;
+  background: radial-gradient(closest-side, rgb(43 37 32 / .16), rgb(43 37 32 / .12) 66%, rgb(43 37 32 / .22) 84%, rgb(43 37 32 / 0));
+  filter: blur(5px); opacity: 0;
+  transform: translate(var(--tilt-sx, 0px), calc(var(--tilt-sy, 0px) * .4));
+  transition: opacity .6s ease, transform .6s ease;
+}
+.dark .tilt-card::before { background: radial-gradient(closest-side, rgb(0 0 0 / .6), rgb(0 0 0 / .5) 66%, rgb(0 0 0 / .75) 84%, rgb(0 0 0 / 0)); }
+/* Bordure au pinceau : invisible au repos, elle se trace au survol (et au focus clavier). */
+@property --brush-sweep { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+.tilt-brush {
+  position: absolute; inset: -2px; width: calc(100% + 4px); height: calc(100% + 4px); pointer-events: none; overflow: visible;
+  /* Le trait se dessine en faisant le tour de la carte, depuis le coin haut gauche. */
+  -webkit-mask-image: conic-gradient(from -45deg, #000 var(--brush-sweep), transparent 0);
+  mask-image: conic-gradient(from -45deg, #000 var(--brush-sweep), transparent 0);
+  transition: --brush-sweep .9s cubic-bezier(.5, 0, .2, 1);
+}
+.tilt-brush path { fill: none; stroke: var(--color-ink); stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.tilt-brush path:first-child { stroke-width: 2.4; opacity: .7; }
+.tilt-brush path:last-child { stroke-width: 1.1; opacity: .3; }
+.tilt-card:has(:focus-visible) .tilt-brush { --brush-sweep: 360deg; }
+/* Tampon vermillon au clic, avant l'ouverture de la modale. */
+.tilt-stamp { position: absolute; width: 22px; height: auto; margin: -26px 0 0 -11px; z-index: 5; pointer-events: none;
+  mix-blend-mode: multiply; animation: tilt-stamp .32s cubic-bezier(.3, 1.6, .5, 1) both; }
+.dark .tilt-stamp { mix-blend-mode: normal; color: #b8442a; }
+@keyframes tilt-stamp {
+  0% { opacity: 0; transform: rotate(-6deg) scale(1.8); }
+  55% { opacity: .95; transform: rotate(-3deg) scale(.92); }
+  100% { opacity: .9; transform: rotate(-3deg) scale(1); }
 }
 
 /* Souris : soulèvement, inclinaison, couches, reflet, ombre mobile. */
@@ -34,26 +68,28 @@
   .tilt-card:hover .tilt-card-inner {
     --pop: 1;
     transform: translateZ(14px) rotateX(var(--tilt-rx, 0deg)) rotateY(var(--tilt-ry, 0deg));
-    box-shadow: var(--tilt-sx, 0px) calc(var(--tilt-sy, 0px) + 24px) 44px -20px rgb(199 62 29 / .34), 0 2px 6px rgb(26 26 26 / .08);
+    box-shadow: 0 1px 2px rgb(43 37 32 / .06);
+    border-color: transparent;
   }
-  .dark .tilt-card:hover .tilt-card-inner {
-    box-shadow: var(--tilt-sx, 0px) calc(var(--tilt-sy, 0px) + 24px) 48px -18px rgb(0 0 0 / .9), 0 0 32px -12px rgb(233 140 112 / .3);
-  }
+  .dark .tilt-card:hover .tilt-card-inner { box-shadow: 0 1px 2px rgb(0 0 0 / .3); }
+  .tilt-card:hover::before { opacity: 1; }
+  .tilt-card:hover .tilt-brush { --brush-sweep: 360deg; }
   /* Pendant le mouvement, la carte suit le curseur de près ; à l'arrêt, elle se repose lentement à plat. */
   .tilt-card[data-tilt="live"] .tilt-card-inner { transition: transform .22s ease-out, box-shadow .22s ease-out, border-color .3s ease; }
   .tilt-card[data-tilt="settled"] .tilt-card-inner { --pop: .45; transition: transform 1s cubic-bezier(.2, .8, .2, 1), box-shadow 1s ease, border-color .3s ease; }
-  .tilt-card[data-tilt="live"] .tilt-glare { opacity: 1; }
-  .tilt-card[data-tilt="settled"] .tilt-glare { opacity: .45; transition-duration: 1s; }
+  .tilt-card[data-tilt="live"] .tilt-glare { opacity: .55; }
+  .tilt-card[data-tilt="settled"] .tilt-glare { opacity: .25; transition-duration: 1s; }
+  .dark .tilt-card[data-tilt="live"] .tilt-glare { opacity: .18; }
+  .dark .tilt-card[data-tilt="settled"] .tilt-glare { opacity: .08; }
 }
 
 /* Clavier : même soulèvement qu'au survol, sans inclinaison. */
 .tilt-card:has(:focus-visible) .tilt-card-inner {
   --pop: .45;
   transform: translateZ(14px);
-  border-color: var(--color-vermillon);
-  box-shadow: 0 24px 44px -20px rgb(199 62 29 / .34), 0 2px 6px rgb(26 26 26 / .08);
+  border-color: transparent;
 }
-.dark .tilt-card:has(:focus-visible) .tilt-card-inner { box-shadow: 0 24px 48px -18px rgb(0 0 0 / .9), 0 0 32px -12px rgb(233 140 112 / .3); }
+.tilt-card:has(:focus-visible)::before { opacity: 1; }
 
 /* Tactile : la carte s'enfonce un instant sous le doigt. */
 @media (hover: none) {
@@ -63,4 +99,6 @@
 @media (prefers-reduced-motion: reduce) {
   .tilt-card .tilt-card-inner, .tilt-card .tilt-pop { transform: none !important; }
   .tilt-glare { display: none; }
+  .tilt-brush { transition: none; }
+  .tilt-stamp { animation: none; }
 }
