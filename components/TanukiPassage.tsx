@@ -108,6 +108,12 @@ function Scene({ view, spot, face, vanishing, puffs, onTrick }: {
                     <feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="2" seed="4" />
                     <feDisplacementMap in="SourceGraphic" scale="2.6" />
                 </filter>
+                {/* Masse du feuillage des érables : un lavis vermillon qui a coulé dans le papier. */}
+                <filter id={`ink-404-cloud-${view}`} x="-20%" y="-20%" width="140%" height="140%">
+                    <feTurbulence type="fractalNoise" baseFrequency=".05" numOctaves="2" seed="5" />
+                    <feDisplacementMap in="SourceGraphic" scale="8" />
+                    <feGaussianBlur stdDeviation="2" />
+                </filter>
                 <filter id={`ink-404-bleed-${view}`} x="-50%" y="-50%" width="200%" height="200%">
                     <feTurbulence type="fractalNoise" baseFrequency=".03" numOctaves="3" seed="7" />
                     <feDisplacementMap in="SourceGraphic" scale="30" />
@@ -178,14 +184,23 @@ function Scene({ view, spot, face, vanishing, puffs, onTrick }: {
                 <path d={STAIR_TUFTS} fillOpacity=".6" />
             </g>
 
-            {/* Érables momiji le long des marches : tronc à l'encre, feuillage en lavis vermillon. */}
+            {/* Érables momiji le long des marches, peints comme le pin et le prunier. */}
             {MOMIJI.map((tree, index) => (
-                <g key={index} className="ink-404-momiji" style={{ '--sway': `${5 + index * 1.3}s` } as CSSProperties}>
-                    <path d={tree.trunk} className="ink-404-trunk" />
-                    <g filter={`url(#ink-404-wash-${view})`}>
-                        {tree.leaves.map(leaf => <path key={leaf.d.slice(0, 24)} d={leaf.d} className="ink-404-vermillon" style={{ fillOpacity: leaf.tone.toFixed(2) }} />)}
+                <g key={index} className="ink-404-momiji">
+                    <g filter={`url(#ink-404-wash-${view})`}><path d={tree.wash} className="ink-momiji-bark-wash" /></g>
+                    <g filter={`url(#ink-404-cloud-${view})`} className="ink-momiji-cloud">{tree.clouds.flatMap((c, k) => c.wash.map((d, j) => <path key={`${k}-${j}`} d={d} />))}</g>
+                    {tree.clouds.map((c, k) => <path key={`l${k}`} d={c.light} className="ink-momiji-light" />)}
+                    <g className="ink-momiji-ink">
+                        <path d={tree.dense} />
+                        <path d={tree.light} opacity=".5" />
+                        <path d={tree.twigs} opacity=".9" />
                     </g>
-                    <path d={tree.stars} className="ink-404-momiji-star" />
+                    {tree.clouds.map((c, k) => (
+                        <g key={`m${k}`}>
+                            <path d={c.mid} className="ink-momiji-mid" />
+                            <path d={c.dark} className="ink-momiji-dark" />
+                        </g>
+                    ))}
                 </g>
             ))}
 

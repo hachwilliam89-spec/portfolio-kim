@@ -1,4 +1,5 @@
 import { dryStroke, polygon, seeded, type Point } from './ink-brush';
+import { paintMomiji } from './ink-momiji';
 
 /**
  * Décor de la page 404 : un passage. Un escalier de pierre au pinceau monte du bas de la page, se resserre en
@@ -250,85 +251,11 @@ export const PETALS = Array.from({ length: 9 }, () => {
 });
 
 /**
- * Érables momiji le long de l'escalier, d'après les références de Kim : un tronc et des branches à l'encre, au
- * pinceau sec, et des feuillages en lavis vermillon (taches qui se chevauchent) piqués de petites feuilles
- * étoilées plus sombres. Un grand érable à droite, au premier plan, penché au-dessus des marches ; deux plus
- * petits plus haut, à gauche puis à droite.
+ * Érables momiji le long de l'escalier (dessin dans ink-momiji.ts, à la manière du pin et du prunier) : un grand
+ * à droite au premier plan, dont les branches s'avancent au-dessus des marches ; deux plus petits plus haut.
  */
-type Tree = { trunk: string; leaves: { d: string; tone: number }[]; stars: string };
-const momijiLeaf = (center: Point, size: number, angle: number) => {
-    const points: Point[] = [];
-    for (let k = 0; k < 10; k++) {
-        const a = angle + k / 10 * Math.PI * 2;
-        const r = k % 2 === 0 ? size : size * 0.42;
-        points.push([center[0] + Math.cos(a) * r, center[1] + Math.sin(a) * r]);
-    }
-    return polygon(points);
-};
-const blob = (center: Point, radius: number) => {
-    const points: Point[] = [];
-    const phase = random() * 6;
-    for (let k = 0; k < 14; k++) {
-        const a = k / 14 * Math.PI * 2;
-        const r = radius * (0.82 + 0.18 * Math.sin(a * 3 + phase) + (random() - 0.5) * 0.12);
-        points.push([center[0] + Math.cos(a) * r, center[1] + Math.sin(a) * r * 0.78]);
-    }
-    return polygon(points);
-};
-function momiji(base: Point, height: number, lean: number): Tree {
-    const strokes: string[] = [];
-    const tips: { at: Point; size: number }[] = [];
-    const stroke = (from: Point, angle: number, length: number, width: number): Point => {
-        const rad = angle * Math.PI / 180;
-        const to: Point = [from[0] + Math.cos(rad) * length, from[1] + Math.sin(rad) * length];
-        const brush = dryStroke(random, from, to, width, 1.1);
-        strokes.push(brush.dense, brush.light);
-        return to;
-    };
-    const branch = (from: Point, angle: number, length: number, width: number, depth: number) => {
-        // Une branche d'érable se coude : deux gestes, le second un peu dévié.
-        const bend = (random() - 0.5) * 24;
-        const middle = stroke(from, angle, length * 0.55, width);
-        const to = stroke(middle, angle + bend, length * 0.5, width * 0.8);
-        if (depth === 0) {
-            tips.push({ at: to, size: length * 0.75 });
-            tips.push({ at: middle, size: length * 0.5 });
-            return;
-        }
-        const forks = 2 + Math.floor(random() * 2);
-        for (let k = 0; k < forks; k++) {
-            const spread = (k - (forks - 1) / 2) * (30 + random() * 18);
-            branch(to, angle + bend + spread, length * (0.6 + random() * 0.16), width * 0.6, depth - 1);
-        }
-    };
-    // Tronc : trois gestes qui s'incurvent, plus épais au pied ; les maîtresses branches partent des deux derniers coudes.
-    let at = base;
-    let angle = -90 + lean;
-    const width = height * 0.075;
-    for (let k = 0; k < 3; k++) {
-        at = stroke(at, angle, height * 0.15, width * (1 - k * 0.18));
-        if (k > 0) branch(at, angle + (k === 1 ? -48 : 44) * Math.sign(lean || 1), height * 0.22, width * 0.5, 2);
-        angle += lean * 0.35;
-    }
-    branch(at, angle, height * 0.26, width * 0.55, 2);
-    const leaves: Tree['leaves'] = [];
-    const stars: string[] = [];
-    for (const tip of tips) {
-        const count = 12 + Math.floor(random() * 6);
-        for (let k = 0; k < count; k++) {
-            const reach = tip.size * 0.9;
-            const spot: Point = [tip.at[0] + (random() - 0.5) * reach * 2, tip.at[1] + (random() - 0.65) * reach * 1.3];
-            leaves.push({ d: blob(spot, tip.size * (0.2 + random() * 0.24)), tone: 0.22 + random() * 0.4 });
-        }
-        for (let k = 0; k < 6; k++) {
-            const spot: Point = [tip.at[0] + (random() - 0.5) * tip.size * 2.2, tip.at[1] + (random() - 0.5) * tip.size * 1.5];
-            stars.push(momijiLeaf(spot, tip.size * (0.05 + random() * 0.04), random() * Math.PI));
-        }
-    }
-    return { trunk: strokes.join(''), leaves, stars: stars.join('') };
-}
-export const MOMIJI: Tree[] = [
-    momiji([STEPS[1].x + STEPS[1].half + 130, STEPS[1].y + 8], 520, -16),
-    momiji([STEPS[7].x - STEPS[7].half - 60, STEPS[7].y + 2], 200, 14),
-    momiji([STEPS[12].x - STEPS[12].half - 90, STEPS[12].y + 1], 96, 10),
+export const MOMIJI = [
+    paintMomiji(20261231, [STEPS[1].x + STEPS[1].half + 150, STEPS[1].y + 8], 440, -6, -1),
+    paintMomiji(20261232, [STEPS[7].x - STEPS[7].half - 70, STEPS[7].y + 2], 190, 4, -1),
+    paintMomiji(20261233, [STEPS[12].x - STEPS[12].half - 100, STEPS[12].y + 1], 96, 3, 1),
 ];

@@ -81,11 +81,16 @@
 .dark .ink-404-stairs { opacity: .55; }
 .dark .ink-404-ridge-edge { fill-opacity: .05; }
 
-/* Érables momiji : tronc à l'encre (adouci la nuit, où l'encre du thème est claire), feuilles vermillon. */
-.ink-404-trunk { fill: var(--color-ink); fill-opacity: .82; }
-.dark .ink-404-trunk { fill-opacity: .38; }
-.ink-404-momiji-star { fill: #a33318; fill-opacity: .8; }
-.dark .ink-404-momiji-star { fill: #c73e1d; fill-opacity: .6; }
-/* Feuillage de momiji : un vermillon plus profond que celui du torii, comme les érables des références. */
-.ink-404-momiji .ink-404-vermillon { fill: #b8321a; }
-.dark .ink-404-momiji .ink-404-vermillon { fill: #a02c16; }
+/* Érables momiji (ink-momiji.ts) : écorce à l'encre sur lavis gris ; feuillage en trois tons de vermillon. */
+.ink-momiji-ink { fill: var(--color-ink); }
+.dark .ink-momiji-ink { fill-opacity: .55; }
+.ink-momiji-bark-wash { fill: #2f2b27; fill-opacity: .72; }
+.dark .ink-momiji-bark-wash { fill: #6e675d; fill-opacity: .45; }
+.ink-momiji-cloud { fill: #d9603f; fill-opacity: .26; }
+.ink-momiji-light { fill: #e0745a; fill-opacity: .55; }
+.ink-momiji-mid { fill: #c0391c; fill-opacity: .88; }
+.ink-momiji-dark { fill: #7d1f0e; fill-opacity: .85; }
+.dark .ink-momiji-cloud { fill: #a8351a; fill-opacity: .3; }
+.dark .ink-momiji-light { fill: #b44a30; fill-opacity: .6; }
+.dark .ink-momiji-mid { fill: #a8301a; }
+.dark .ink-momiji-dark { fill: #e0745a; fill-opacity: .55; }
