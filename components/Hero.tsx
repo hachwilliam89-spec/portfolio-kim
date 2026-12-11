@@ -70,7 +70,7 @@ export default function Hero() {
                     {t.hero.badge}
                 </p>
                 <h1 className="font-display text-ink tracking-tight leading-[1.02]">
-                    <span className="block text-[clamp(1.6rem,3vw,2.6rem)] font-normal tracking-[.12em] text-ink/60">William Kim</span>
+                    <span className="block font-script text-[clamp(2rem,3.6vw,3.1rem)] font-medium italic leading-none tracking-[.01em] text-ink/85 dark:text-ink/75">William Kim</span>
                     <span className="mt-1 block text-[clamp(4rem,7.5vw,6.5rem)] font-bold"><span className="relative inline-block">HACH
                         <span data-pip-home aria-hidden="true" style={{ width: 'clamp(3.25rem, 5.5vw, 4.75rem)', aspectRatio: '192 / 208' }} className={`absolute top-1/2 -translate-y-1/2 ${theme === 'dark' ? 'left-full ml-1 sm:ml-4' : 'right-full mr-1 sm:mr-4'}`} />
                         <BatmanVisit theme={theme} lang={lang} />

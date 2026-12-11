@@ -1,0 +1,237 @@
+'use client';
+
+import { useEffect, type RefObject } from 'react';
+import type { Point } from './ink-brush';
+import { CRANE } from './ink-birds';
+
+/**
+ * La grue de Kim, posée sur le pin : au clic (ou au toucher) sur elle ou sur le feuillage, elle déploie les ailes,
+ * s'élance et s'envole vers les montagnes de l'accueil. En partant, elle appuie sur la branche : elle ploie,
+ * remonte, oscille et s'amortit ; le coussin d'à côté se secoue et lâche des aiguilles ; Pip sursaute et la suit
+ * des yeux. Elle bat vite des ailes au départ, plus lentement en montant, plane, puis se fond dans la brume.
+ * Un moment après, elle est de retour sur sa branche. Rien avec « réduire les animations » (elle reste posée).
+ *
+ * Les six poses de la grue sont dans une bande (scripts/grue-kim.py) ; entre deux poses du battement, la
+ * suivante apparaît en fondu pendant que la précédente s'efface, pour que le vol reste fluide.
+ */
+const [FRAME_W, FRAME_H] = CRANE.frame;
+/** Où elle se fond : dans la brume entre les deux grands sommets (repère du calque des montagnes). */
+const DESTINATION: Point = [1130, 505];
+/** Taille dans le ciel, rapportée à l'échelle des montagnes. */
+const SIZE_IN_SKY = 0.13;
+/** Poses : posée, ailes qui s'ouvrent, envol ; puis le battement en vol (ailes hautes, mi-course, basses, mi-course). */
+const TAKEOFF = [{ pose: 0, until: 110 }, { pose: 1, until: 300 }, { pose: 2, until: 520 }];
+const FLAP = [4, 5, 3, 5];
+const GLIDE_POSE = 5;
+/** Temps avant qu'elle revienne sur la branche, après la fin de son vol. */
+const RETURN_AFTER = 7000;
+
+const smooth = (t: number) => t * t * (3 - 2 * t);
+const clamp = (value: number, low: number, high: number) => Math.min(high, Math.max(low, value));
+const bezier = (a: Point, b: Point, c: Point, d: Point, t: number): Point => {
+    const u = 1 - t;
+    return [u * u * u * a[0] + 3 * u * u * t * b[0] + 3 * u * t * t * c[0] + t * t * t * d[0],
+        u * u * u * a[1] + 3 * u * u * t * b[1] + 3 * u * t * t * c[1] + t * t * t * d[1]];
+};
+
+/** Oscillation amortie d'une branche qu'on vient de quitter : elle ploie d'abord, puis rebondit. */
+function springFrames(amplitude: number, frequency: number, damping: number, duration: number) {
+    const steps = 40;
+    return Array.from({ length: steps + 1 }, (_, i) => {
+        const t = i / steps * duration;
+        const push = Math.min(1, t / 0.09);
+        return { rotate: `${(-amplitude * push * Math.exp(-damping * t) * Math.cos(2 * Math.PI * frequency * Math.max(0, t - 0.09))).toFixed(3)}deg` };
+    });
+}
+
+/** Un calque de pose : la silhouette couleur papier, puis le trait. */
+const layer = () => `<span class="ink-flyer-pose" style="opacity:0"><span class="ink-flyer-part ink-flyer-fill" style="--src:url(${CRANE.fill})"></span><span class="ink-flyer-part" style="--src:url(${CRANE.src})"></span></span>`;
+
+export function usePineBird(ref: RefObject<SVGSVGElement | null>, pads: Point[], view: [x: number, y: number, w: number, h: number]) {
+    useEffect(() => {
+        const svg = ref.current;
+        const host = svg?.parentElement;
+        const perched = svg?.querySelector<SVGSVGElement>('.ink-crane');
+        if (!svg || !host || !perched) return;
+        const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+        let bird: HTMLElement | null = null;
+        let frame = 0;
+        let returnTimer = 0;
+        let hovering = false;
+
+        const toScreen = ([x, y]: Point): Point => {
+            const box = svg.getBoundingClientRect();
+            return [box.left + (x - view[0]) / view[2] * box.width, box.top + (y - view[1]) / view[3] * box.height];
+        };
+        const perchedHere = () => !bird && !perched.classList.contains('ink-crane-away');
+        /** Le feuillage ou la grue sous le doigt ou le curseur ? */
+        const onPine = (x: number, y: number) => {
+            const box = svg.getBoundingClientRect();
+            if (box.width === 0) return false;
+            const crane = perched.getBoundingClientRect();
+            if (x > crane.left + crane.width * 0.2 && x < crane.right - crane.width * 0.2 && y > crane.top && y < crane.bottom) return true;
+            const reach = 34 * box.width / view[2];
+            return pads.some(pad => { const [px, py] = toScreen(pad); return Math.hypot(px - x, py - y) < reach; });
+        };
+        const interactive = (target: EventTarget | null) =>
+            target instanceof Element && !!target.closest('a, button, input, textarea, select, label, [role="button"], [data-pip-project]');
+
+        /** La branche sous les pattes ploie, le coussin le plus proche se secoue et perd des aiguilles. */
+        const shake = (at: Point) => {
+            let index = 0;
+            pads.forEach((pad, k) => { if (Math.hypot(pad[0] - at[0], pad[1] - at[1]) < Math.hypot(pads[index][0] - at[0], pads[index][1] - at[1])) index = k; });
+            const reach = clamp((440 - at[0]) / 340, 0.3, 1);
+            svg.querySelector<SVGGElement>('.ink-spring')?.animate(springFrames(2.8 * reach, 1.5, 2.4, 2.2), { duration: 2200, easing: 'linear' });
+            svg.querySelectorAll<SVGGElement>('[data-pad]').forEach(pad => {
+                const other = pads[Number(pad.dataset.pad)];
+                const near = Math.hypot(other[0] - pads[index][0], other[1] - pads[index][1]);
+                if (near > 120) return;
+                const strength = near < 1 ? 1 : 0.45 * (1 - near / 120);
+                pad.animate(springFrames(9 * strength, 3.2, 3.6, 1.4), { duration: 1400, easing: 'linear', delay: near * 2 });
+            });
+            svg.dispatchEvent(new CustomEvent('ink:shed', { detail: { at: pads[index], count: 4 + Math.floor(Math.random() * 3) } }));
+        };
+
+        const takeOff = () => {
+            const mountains = document.querySelector<SVGSVGElement>('.ink-layer-right');
+            const crane = perched.getBoundingClientRect();
+            // Échelle de la grue posée, à l'écran : l'oiseau qui part a exactement la même taille.
+            const startSize = crane.width / FRAME_W;
+            const matrix = mountains?.getScreenCTM();
+            const endSize = matrix ? Math.max(0.05, matrix.a * SIZE_IN_SKY) : startSize * 0.35;
+            // La branche est pâlie la nuit et sur mobile : la grue part avec la même pâleur, puis s'affirme en vol.
+            const dim = Number.parseFloat(getComputedStyle(svg).opacity) || 1;
+            const feet: Point = [CRANE.perch.x + 150 * CRANE.perch.scale, CRANE.perch.y + 292 * CRANE.perch.scale];
+
+            const flyer = document.createElement('div');
+            flyer.className = 'ink-flyer';
+            flyer.setAttribute('aria-hidden', 'true');
+            flyer.innerHTML = layer() + layer();
+            flyer.style.width = `${FRAME_W}px`;
+            flyer.style.height = `${FRAME_H}px`;
+            flyer.style.transformOrigin = `${CRANE.anchor[0] / FRAME_W * 100}% ${CRANE.anchor[1] / FRAME_H * 100}%`;
+            document.body.appendChild(flyer);
+            bird = flyer;
+            const [back, front] = [...flyer.querySelectorAll<HTMLElement>('.ink-flyer-pose')];
+            /** Montre la pose a, et la pose b qui arrive par-dessus en fondu (mix de 0 à 1). */
+            const show = (a: number, b = a, mix = 0) => {
+                back.style.setProperty('--pose', `${a * 100 / (CRANE.poses - 1)}%`);
+                front.style.setProperty('--pose', `${b * 100 / (CRANE.poses - 1)}%`);
+                back.style.opacity = (b === a ? 1 : Math.min(1, 2 * (1 - mix))).toFixed(2);
+                front.style.opacity = (b === a ? 0 : Math.min(1, 2 * mix)).toFixed(2);
+            };
+            show(0);
+            perched.classList.add('ink-crane-away');
+
+            // Les deux bouts du vol sont relus à chaque image : le défilement les déplace ensemble.
+            const start = (): Point => {
+                const box = svg.getBoundingClientRect();
+                const unit = box.width / view[2];
+                const [x, y] = toScreen([CRANE.perch.x, CRANE.perch.y]);
+                return [x + CRANE.anchor[0] * CRANE.perch.scale * unit, y + CRANE.anchor[1] * CRANE.perch.scale * unit];
+            };
+            const end = (): Point => {
+                const m = mountains?.isConnected ? mountains.getScreenCTM() : null;
+                if (!m) return [start()[0] - 260, -120];
+                const point = new DOMPoint(DESTINATION[0], DESTINATION[1]).matrixTransform(m);
+                return [point.x, point.y];
+            };
+            const [sx, sy] = start();
+            const [ex, ey] = end();
+            const duration = clamp(Math.hypot(ex - sx, ey - sy) / 240, 3.6, 6) * 1000;
+            const lift = TAKEOFF[TAKEOFF.length - 1].until;
+            const away = ex < sx ? -1 : 1;
+            let shaken = false;
+            let began = -1;
+            let previous = 0;
+            let beat = 0;
+            let bank = 0;
+            let facing = 1;
+            let last: Point = [sx, sy];
+
+            const step = (now: number) => {
+                if (began < 0) { began = now; previous = now; }
+                const elapsed = now - began;
+                const a = start();
+                let x = a[0], y = a[1], size = startSize, opacity = dim;
+                if (elapsed < lift) {
+                    // Sur la branche : elle s'accroupit, ouvre les ailes, puis pousse sur ses pattes.
+                    const index = TAKEOFF.findIndex(phase => elapsed < phase.until);
+                    const phase = TAKEOFF[index];
+                    const from = index === 0 ? 0 : TAKEOFF[index - 1].until;
+                    const mix = (elapsed - from) / (phase.until - from);
+                    const next = TAKEOFF[index + 1]?.pose ?? FLAP[0];
+                    show(phase.pose, mix > 0.6 ? next : phase.pose, mix > 0.6 ? (mix - 0.6) / 0.4 : 0);
+                    if (index === 0) y += Math.sin(mix * Math.PI) * 3 * size;
+                    if (index === 2) y -= smooth(mix) * 10 * size;
+                    if (index === 2 && !shaken) { shaken = true; shake(feet); }
+                } else {
+                    const t = Math.min(1, (elapsed - lift) / duration);
+                    const b = end();
+                    const rise = Math.abs(b[1] - a[1]);
+                    const c1: Point = [a[0] + away * 170, a[1] - 30];
+                    const c2: Point = [b[0] - away * 40, b[1] + rise * 0.5];
+                    const progress = 0.3 * t + 0.7 * smooth(t);
+                    [x, y] = bezier(a, c1, c2, b, progress);
+                    y -= 10 * startSize * (1 - t);
+                    size = startSize + (endSize - startSize) * Math.pow(smooth(t), 0.75);
+
+                    // Battement : vif au départ, plus ample ensuite ; elle plane deux fois, et à la fin.
+                    const gliding = (t > 0.48 && t < 0.6) || t > 0.8;
+                    beat += Math.max(0, now - previous) / 1000 * (3.4 - 1.6 * Math.min(1, t / 0.5)) * FLAP.length;
+                    if (gliding) show(GLIDE_POSE);
+                    else {
+                        const k = Math.floor(beat) % FLAP.length;
+                        show(FLAP[k], FLAP[(k + 1) % FLAP.length], smooth(beat % 1));
+                        // Le corps monte quand les ailes poussent vers le bas.
+                        y += Math.sin(beat / FLAP.length * Math.PI * 2) * 30 * size;
+                    }
+                    opacity = (dim + (1 - dim) * smooth(clamp(t / 0.3, 0, 1))) * (1 - smooth(clamp((t - 0.8) / 0.2, 0, 1)));
+                    if (t >= 1) {
+                        flyer.remove();
+                        bird = null;
+                        returnTimer = window.setTimeout(() => perched.classList.remove('ink-crane-away'), RETURN_AFTER);
+                        return;
+                    }
+                }
+                previous = now;
+
+                // Elle regarde où elle va (le dessin regarde à gauche), et s'incline en montant.
+                const dx = x - last[0];
+                const dy = y - last[1];
+                last = [x, y];
+                if (Math.abs(dx) > 0.8) facing = dx > 0 ? -1 : 1;
+                bank += (clamp(dy * 1.2 * facing, -14, 14) - bank) * 0.1;
+                flyer.style.opacity = opacity.toFixed(3);
+                flyer.style.transform = `translate(${(x - CRANE.anchor[0]).toFixed(1)}px, ${(y - CRANE.anchor[1]).toFixed(1)}px) rotate(${bank.toFixed(2)}deg) scale(${(size * facing).toFixed(3)}, ${size.toFixed(3)})`;
+                frame = requestAnimationFrame(step);
+            };
+            window.dispatchEvent(new CustomEvent('ink:bird-flight', { detail: { bird: flyer, duration: duration + lift } }));
+            frame = requestAnimationFrame(step);
+        };
+
+        const onClick = (event: MouseEvent) => {
+            if (motion.matches || interactive(event.target) || !perchedHere() || !onPine(event.clientX, event.clientY)) return;
+            takeOff();
+        };
+        // Le curseur devient une main sur la grue et le feuillage : on devine qu'il y a quelque chose à toucher.
+        const onMove = (event: PointerEvent) => {
+            if (event.pointerType === 'touch') return;
+            const over = !motion.matches && perchedHere() && !interactive(event.target) && onPine(event.clientX, event.clientY);
+            if (over === hovering) return;
+            hovering = over;
+            host.style.cursor = over ? 'pointer' : '';
+        };
+        window.addEventListener('click', onClick);
+        window.addEventListener('pointermove', onMove, { passive: true });
+        return () => {
+            window.removeEventListener('click', onClick);
+            window.removeEventListener('pointermove', onMove);
+            cancelAnimationFrame(frame);
+            window.clearTimeout(returnTimer);
+            bird?.remove();
+            perched.classList.remove('ink-crane-away');
+            host.style.cursor = '';
+        };
+    }, [ref, pads, view]);
+}

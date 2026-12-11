@@ -1308,6 +1308,20 @@ export default function PipCompanion() {
             }, 200);
         };
         window.addEventListener('batman:say', onBatman);
+        // Un oiseau s'envole du pin : Pip sursaute, puis le suit des yeux jusqu'aux montagnes.
+        const onBirdFlight = (event: Event) => {
+            const { bird, duration } = (event as CustomEvent<{ bird: Element; duration: number }>).detail;
+            const rect = buttonRef.current?.getBoundingClientRect();
+            if (!rect || rect.width === 0 || rect.bottom < 0 || rect.top > window.innerHeight) return;
+            window.setTimeout(() => setStartle(count => count + 1), 140);
+            clearTimeout(attention);
+            watchedCard = null;
+            watchCard(false);
+            cancelAnimationFrame(following);
+            following = 0;
+            window.setTimeout(() => follow(bird, duration), 200);
+        };
+        window.addEventListener('ink:bird-flight', onBirdFlight);
 
         const onMove = (event: PointerEvent) => {
             if (event.pointerType === 'touch' || following) return;
@@ -1349,6 +1363,7 @@ export default function PipCompanion() {
             clearInterval(fireflyWatch);
             window.removeEventListener('ink:leaf', onLeafFalling);
             window.removeEventListener('batman:say', onBatman);
+            window.removeEventListener('ink:bird-flight', onBirdFlight);
             window.removeEventListener('pointermove', onMove);
             window.removeEventListener('focusin', onFocus);
             window.removeEventListener('pointerout', onPointerOut);

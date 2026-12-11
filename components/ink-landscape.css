@@ -80,6 +80,11 @@
 /* Le vent balance le bosquet en bloc, autour du pied des tiges (le calque entier : rien n'est repeint). */
 .ink-bamboo { transform-origin: 17% 100%; animation: ink-sway 12s ease-in-out infinite alternate; }
 .ink-birds { animation: ink-flight 22s ease-in-out infinite alternate; }
+/* Les oiseaux : composition large sur ordinateur, resserrée dans le petit ciel de la tablette. La nuit, un gris
+   chaud et doux : la lune reste le point le plus lumineux du ciel. */
+.ink-bird-narrow { display: none; }
+@media (max-width: 1023px) { .ink-bird-wide { display: none; } .ink-bird-narrow { display: inline; } }
+.dark .ink-birds, .dark .ink-birds-far { color: #9a8f80; }
 .ink-mist { animation: ink-drift 18s ease-in-out infinite alternate; }
 .ink-stars { opacity: 0; transition: opacity .8s ease; filter: drop-shadow(0 0 3px currentColor); }
 .dark .ink-stars { opacity: 1; }
@@ -161,7 +166,7 @@
 }
 @keyframes ink-twinkle { 0%, 100% { opacity: .15; transform: scale(.55); } 50% { opacity: .9; transform: scale(1.5); } }
 @keyframes ink-sway { from { transform: rotate(-.6deg); } to { transform: rotate(.8deg); } }
-@keyframes ink-flight { from { transform: translate(0, 0); } to { transform: translate(-65px, -16px); } }
+@keyframes ink-flight { from { transform: translate(0, 0); } to { transform: translate(-14px, -8px); } }
 @keyframes ink-drift { from { transform: translateX(-20px); } to { transform: translateX(30px); } }
 @media (max-width: 767px) {
   .ink-hero { min-height: auto; padding: 108px 0 28px; }
@@ -369,3 +374,27 @@
 @media (max-width: 767px) {
   .ink-footer-pool-right { width: 70%; right: -10%; }
 }
+
+/* Barre de navigation : son papier se prolonge sous elle en un lavis qui s'efface au lieu
+   d'un filet et d'une ombre. Au défilement le lavis reste court, la barre plus opaque garde les liens lisibles. */
+.ink-navbar-wash {
+  position: absolute; left: 0; right: 0; top: 100%; height: 1.25rem; pointer-events: none;
+  background: linear-gradient(to bottom, color-mix(in oklab, var(--color-washi) 80%, transparent), transparent);
+  transition: height .3s ease, opacity .3s ease;
+}
+.ink-navbar[data-scrolled] .ink-navbar-wash {
+  height: .75rem;
+  background: linear-gradient(to bottom, color-mix(in oklab, var(--color-washi) 93%, transparent), transparent);
+}
+/* L'oiseau qui s'envole du pin (pine-bird.ts) : au-dessus de la page, sous la barre de navigation. */
+.ink-flyer { position: fixed; left: 0; top: 0; z-index: 45; pointer-events: none; color: var(--color-ink); opacity: 0; will-change: transform, opacity; }
+/* La grue de Kim en vol : une bande de six poses sert de masque (la couleur est celle de l'encre du thème) ;
+   deux calques, pour passer d'une pose à l'autre en fondu. */
+.ink-flyer-part { position: absolute; inset: 0; background: currentColor;
+  -webkit-mask: var(--src) var(--pose, 0%) 0 / 600% 100% no-repeat; mask: var(--src) var(--pose, 0%) 0 / 600% 100% no-repeat; }
+/* La grue posée sur le pin : elle disparaît quand elle s'envole, et revient doucement. */
+.ink-flyer-pose { position: absolute; inset: 0; }
+.ink-flyer-fill { background: var(--color-washi); }
+.ink-crane { transition: opacity 1.4s ease; }
+.ink-crane.ink-crane-away { opacity: 0; transition: none; }
+@media (prefers-reduced-motion: reduce) { .ink-flyer { display: none; } }

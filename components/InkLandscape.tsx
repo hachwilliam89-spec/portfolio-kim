@@ -5,6 +5,7 @@ import { BAMBOO, PIP_BAMBOO_REST, PIP_LEAF_START, type BambooPlane } from './ink
 import { useInkWind } from './ink-wind';
 import { RIDGE_ART } from './ink-ridges';
 import { MOON, SUN } from './ink-sky';
+import { FAR_BIRD, SKY_BIRDS, type SkyBird } from './ink-birds';
 
 /**
  * Le paysage est découpé en trois calques ancrés aux coins de la section :
@@ -256,6 +257,19 @@ function BambooLayer() {
     );
 }
 
+/** Un oiseau de Kim : l'image sert de masque, il prend la couleur de l'encre du thème. */
+function InkBird({ bird, id, className }: { bird: SkyBird; id: string; className?: string }) {
+    return (
+        <g className={className} opacity={bird.opacity}
+            transform={`rotate(${bird.rotate} ${bird.x + bird.width / 2} ${bird.y + bird.height / 2})`}>
+            <mask id={id} maskUnits="userSpaceOnUse" style={{ maskType: 'alpha' }} x={bird.x} y={bird.y} width={bird.width} height={bird.height}>
+                <image href={bird.src} x={bird.x} y={bird.y} width={bird.width} height={bird.height} />
+            </mask>
+            <rect x={bird.x} y={bird.y} width={bird.width} height={bird.height} mask={`url(#${id})`} />
+        </g>
+    );
+}
+
 /** Calque du ciel (ancré en haut à droite) : soleil / lune, éclats, oiseaux et étoiles de droite. */
 function SkyLayer() {
     return (
@@ -286,10 +300,14 @@ function SkyLayer() {
                 <Kira className="ink-kira-moon" color="#f0e5cb" />
             </Plane>
             <Plane depth={DEPTH.birds}>
-                <g className="ink-birds" fill="currentColor" opacity=".65">
-                    <path d="M984 297Q960 273 941 283Q967 282 984 303Q1005 288 1026 293Q1007 282 984 297Z" />
-                    <path d="M1067 340Q1050 322 1036 325Q1054 327 1067 344Q1080 333 1097 335Q1085 328 1067 340Z" />
-                    <path d="M1111 288Q1100 276 1086 279Q1100 280 1111 292Q1124 282 1138 285Q1126 278 1111 288Z" />
+                {/* Trois oiseaux à l'encre : le proche plane, les deux autres, plus pâles, vers l'astre. */}
+                <g className="ink-birds" fill="currentColor">
+                    {SKY_BIRDS.map((bird, index) => (
+                        <Fragment key={bird.wide.src}>
+                            <InkBird bird={bird.wide} id={`ink-sky-bird-${index}`} className="ink-bird-wide" />
+                            <InkBird bird={bird.narrow} id={`ink-sky-bird-n${index}`} className="ink-bird-narrow" />
+                        </Fragment>
+                    ))}
                 </g>
             </Plane>
         </svg>
@@ -349,6 +367,10 @@ function MountainLayer() {
                         </Fragment>
                     ))}
                 </g>
+                {/* Un oiseau au loin, juste au-dessus de la crête de droite. */}
+                <Plane depth={DEPTH.midRidge}>
+                    <g className="ink-birds-far" fill="currentColor"><InkBird bird={FAR_BIRD} id="ink-far-bird" /></g>
+                </Plane>
                 <Plane depth={DEPTH.ground}>
                     <path d="M713 841Q1000 805 1280 865M880 877Q1120 851 1435 885" stroke="currentColor" strokeOpacity=".13" strokeLinecap="round" />
                 </Plane>

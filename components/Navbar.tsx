@@ -1,15 +1,85 @@
 'use client';
 
 import { useState, useEffect, type MouseEvent } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence, MotionConfig } from 'framer-motion';
 import { HiMenu, HiX, HiDownload } from 'react-icons/hi';
 import { HiSun, HiMoon } from 'react-icons/hi2';
 import { useLanguage, fr, en } from '@/lib/i18n';
 import { useTheme } from './ThemeProvider';
 import CvFlag from './CvFlag';
+import { LogoSeal } from './InkSeal';
 import Link from 'next/link';
+import { polygon, seeded, type Point } from './ink-brush';
 
 const MotionLink = motion.create(Link);
+
+/** Bord de tampon tiré à la main : un rectangle aux côtés un peu décalés. */
+function roughRect(random: () => number, x0: number, y0: number, x1: number, y1: number, jitter: number) {
+    const points: Point[] = [];
+    const corners: Point[] = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
+    corners.forEach((corner, index) => {
+        const next = corners[(index + 1) % 4];
+        for (let step = 0; step < 10; step++) {
+            const t = step / 10;
+            points.push([corner[0] + (next[0] - corner[0]) * t + (random() - 0.5) * jitter, corner[1] + (next[1] - corner[1]) * t + (random() - 0.5) * jitter]);
+        }
+    });
+    return polygon(points);
+}
+/** Manques d'encre là où le tampon n'a pas bien touché. */
+function inkGaps(random: () => number, count: number, width: number, height: number, size: number) {
+    return Array.from({ length: count }, () => {
+        const x = random() * width, y = random() * height, r = size * (0.4 + random());
+        return polygon(Array.from({ length: 5 }, (_, step): Point => {
+            const angle = step * Math.PI * 2 / 5;
+            return [x + Math.cos(angle) * r * 1.5 * (0.6 + random() * 0.7), y + Math.sin(angle) * r * (0.6 + random() * 0.7)];
+        }));
+    }).join('');
+}
+const sealRandom = seeded(20261233);
+/** Le cachet de la section active : un petit carré vermillon plein, aux bords mangés, comme le sceau WKH. */
+const stampSeal = { body: roughRect(sealRandom, 1, 1, 19, 19, 1.6), gaps: inkGaps(sealRandom, 16, 20, 20, 0.55) };
+
+/**
+ * Le cachet de la section active : il se pose d'un coup, un peu de travers, à chaque changement de section.
+ * Il occupe la marge déjà réservée devant chaque lien : les mots ne bougent pas.
+ */
+function ActiveStamp({ group }: { group: string }) {
+    const maskId = `nav-stamp-${group}`;
+    return (
+        <motion.span
+            initial={{ opacity: 0, scale: 1.45, rotate: -7 }}
+            animate={{ opacity: 0.88, scale: 1, rotate: -3 }}
+            transition={{ duration: 0.22, ease: [0.2, 0.9, 0.3, 1.25] }}
+            className={`absolute ${group === 'mobile' ? '-left-3 h-3 w-3 -mt-1.5' : '-left-0.5 h-2.5 w-2.5 -mt-[.3125rem]'} top-1/2 text-vermillon dark:text-[#e98c70]`}
+            aria-hidden="true">
+            <svg viewBox="0 0 20 20" className="block h-full w-full">
+                <defs><mask id={maskId}><path d={stampSeal.body} fill="white" /><path d={stampSeal.gaps} fill="black" /></mask></defs>
+                <rect width="20" height="20" fill="currentColor" mask={`url(#${maskId})`} />
+            </svg>
+        </motion.span>
+    );
+}
+
+const SECTIONS = ['projects', 'about', 'contact'] as const;
+
+/**
+ * Section où l'on se trouve : la dernière dont le haut a passé le premier tiers de l'écran, et le contact
+ * dès qu'on touche le bas de la page (la section est trop courte pour atteindre ce tiers sur grand écran).
+ */
+function currentSection() {
+    const bottom = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 8;
+    if (bottom && document.getElementById('contact')) return 'contact';
+    const line = window.innerHeight * 0.35;
+    let current = '';
+    for (const id of SECTIONS) {
+        const element = document.getElementById(id);
+        if (!element) continue;
+        const rect = element.getBoundingClientRect();
+        if (rect.top <= line && rect.bottom > 80) current = id;
+    }
+    return current;
+}
 
 export default function Navbar() {
     const { lang, toggle } = useLanguage();
@@ -21,24 +91,26 @@ export default function Navbar() {
     const [cvDropdownOpen, setCvDropdownOpen] = useState(false);
 
     useEffect(() => {
-        const handleScroll = () => {
+        let frame = 0;
+        const update = () => {
+            frame = 0;
             setScrolled(window.scrollY > 20);
-
-            // Détection de la section active
-            const sections = ['projects', 'about'];
-            const current = sections.find(section => {
-                const element = document.getElementById(section);
-                if (element) {
-                    const rect = element.getBoundingClientRect();
-                    return rect.top <= 150 && rect.bottom >= 150;
-                }
-                return false;
-            });
-            setActiveSection(current || '');
+            setActiveSection(currentSection());
         };
-
-        window.addEventListener('scroll', handleScroll);
-        return () => window.removeEventListener('scroll', handleScroll);
+        const schedule = () => { if (!frame) frame = requestAnimationFrame(update); };
+        update();
+        // Ouverture directe sur #contact (ou retour arrière) : le navigateur fait défiler après le premier rendu.
+        const late = [150, 600, 1500].map(delay => window.setTimeout(schedule, delay));
+        window.addEventListener('scroll', schedule, { passive: true });
+        window.addEventListener('resize', schedule, { passive: true });
+        window.addEventListener('hashchange', schedule);
+        return () => {
+            window.removeEventListener('scroll', schedule);
+            window.removeEventListener('resize', schedule);
+            window.removeEventListener('hashchange', schedule);
+            late.forEach(timer => window.clearTimeout(timer));
+            cancelAnimationFrame(frame);
+        };
     }, []);
 
     const scrollToSection = (event: MouseEvent<HTMLAnchorElement>, id: string) => {
@@ -59,32 +131,32 @@ export default function Navbar() {
     ];
 
     return (
-        <>
+        <MotionConfig reducedMotion="user">
             <motion.nav
                 initial={{ y: -100 }}
                 animate={{ y: 0 }}
                 transition={{ duration: 0.5, ease: 'easeOut' }}
-                className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
-                    scrolled
-                        ? 'bg-washi/95 backdrop-blur-md shadow-lg border-b border-gold/20'
-                        : 'bg-washi/80 backdrop-blur-sm border-b border-gold/10'
+                className={`ink-navbar fixed top-0 left-0 right-0 z-50 transition-colors duration-300 ${
+                    scrolled ? 'bg-washi/[.93] backdrop-blur-md' : 'bg-washi/80 backdrop-blur-sm'
                 }`}
+                data-scrolled={scrolled || undefined}
                 role="navigation"
                 aria-label={t.nav.mainNavigation}
             >
+                {/* Lavis sous la barre : le papier se fond dans la page, sans filet ni ombre. */}
+                <span aria-hidden="true" className="ink-navbar-wash" />
                 <div className="max-w-7xl mx-auto px-6 lg:px-8">
                     <div className="flex justify-between items-center h-20">
-                        {/* Logo */}
+                        {/* Logo : les initiales en sceau vermillon ; au survol, il se presse comme un tampon. */}
                         <Link
                             href="/#home"
                             onClick={event => scrollToSection(event, 'home')}
-                            className="relative group"
+                            className="group relative block rounded-sm focus-visible:outline-offset-4"
                             aria-label={t.nav.home}
                         >
-                            <span className="font-display text-3xl font-bold text-ink transition-colors duration-200 group-hover:text-vermillon dark:group-hover:text-[#e98c70]">
-                                WKH
-                            </span>
-                            <span className="absolute -bottom-1 left-0 right-0 h-0.5 bg-gradient-to-r from-vermillon to-gold scale-x-0 group-hover:scale-x-100 transition-transform duration-300 origin-left" aria-hidden="true" />
+                            {/* Couché sur ordinateur (H, K, W), carré sur mobile. */}
+                            <LogoSeal shape="wide" className="hidden h-10 w-auto md:block -rotate-2 text-vermillon transition-transform duration-200 ease-out group-hover:rotate-0 group-hover:scale-[.94] group-active:scale-90 motion-reduce:transition-none dark:text-[#d8573a]" />
+                            <LogoSeal shape="square" className="block h-10 w-10 md:hidden -rotate-2 text-vermillon transition-transform duration-200 ease-out group-hover:rotate-0 group-hover:scale-[.94] group-active:scale-90 motion-reduce:transition-none dark:text-[#d8573a]" />
                         </Link>
 
                         {/* Navigation Desktop */}
@@ -94,13 +166,11 @@ export default function Navbar() {
                                     key={id}
                                     href={`/#${id}`}
                                     onClick={event => scrollToSection(event, id)}
-                                    className={`relative px-5 py-2.5 text-sm font-medium rounded-lg transition-all duration-200 ${
-                                        activeSection === id
-                                            ? 'text-washi bg-gradient-to-r from-vermillon to-gold shadow-md'
-                                            : 'text-ink hover:text-vermillon dark:hover:text-[#e98c70] hover:bg-gold/5'
-                                    }`}
+                                    aria-current={activeSection === id ? 'location' : undefined}
+                                    className="relative px-4 py-2.5 text-sm font-medium text-ink transition-colors duration-200 hover:text-vermillon dark:hover:text-[#e98c70]"
                                 >
                                     {label}
+                                    {activeSection === id && <ActiveStamp group="desktop" />}
                                 </Link>
                             ))}
 
@@ -170,9 +240,11 @@ export default function Navbar() {
                             <Link
                                 href="/#contact"
                                 onClick={event => scrollToSection(event, 'contact')}
-                                className="ml-2 px-6 py-2.5 bg-gradient-to-r from-vermillon to-gold text-washi text-sm font-semibold rounded-lg shadow-md hover:shadow-lg hover:scale-105 transition-all duration-200"
+                                aria-current={activeSection === 'contact' ? 'location' : undefined}
+                                className="relative ml-1 px-4 py-2.5 text-sm font-semibold text-vermillon transition-colors duration-200 hover:text-vermillon-dark dark:text-[#e98c70] dark:hover:text-[#f2a58e]"
                             >
                                 {t.nav.contact}
+                                {activeSection === 'contact' && <ActiveStamp group="desktop" />}
                             </Link>
 
                             {/* Séparateur */}
@@ -253,14 +325,14 @@ export default function Navbar() {
                             animate={{ x: 0 }}
                             exit={{ x: '100%' }}
                             transition={{ type: 'tween', duration: 0.3, ease: 'easeInOut' }}
-                            className="fixed top-0 right-0 bottom-0 w-80 bg-washi shadow-2xl z-50 md:hidden border-l border-gold/30"
+                            className="washi-grain fixed top-0 right-0 bottom-0 w-80 bg-washi shadow-2xl z-50 md:hidden"
                             role="dialog"
                             aria-modal="true"
                             aria-label={t.nav.navigationMenu}
                         >
                             <div className="flex flex-col h-full">
                                 {/* Header */}
-                                <div className="flex justify-between items-center p-6 border-b border-gold/20">
+                                <div className="flex justify-between items-center p-6">
                                     <span className="font-display text-2xl font-bold text-ink">
                                         Menu
                                     </span>
@@ -274,7 +346,7 @@ export default function Navbar() {
                                 </div>
 
                                 {/* Navigation Items */}
-                                <div className="flex-1 px-6 py-8 space-y-2">
+                                <div className="flex-1 px-6 py-4 space-y-2">
                                     {navItems.map(({ id, label }, index) => (
                                         <MotionLink
                                             key={id}
@@ -283,13 +355,13 @@ export default function Navbar() {
                                             initial={{ opacity: 0, x: 20 }}
                                             animate={{ opacity: 1, x: 0 }}
                                             transition={{ delay: index * 0.08, duration: 0.3 }}
-                                            className={`block w-full text-left px-5 py-4 rounded-lg font-medium transition-all duration-200 ${
-                                                activeSection === id
-                                                    ? 'bg-gradient-to-r from-vermillon to-gold text-washi shadow-lg'
-                                                    : 'text-ink hover:bg-gold/10 border border-gold/20'
-                                            }`}
+                                            aria-current={activeSection === id ? 'location' : undefined}
+                                            className="block w-full text-left px-2 py-3 font-display text-2xl font-semibold text-ink transition-colors duration-200 hover:text-vermillon dark:hover:text-[#e98c70]"
                                         >
-                                            {label}
+                                            <span className="relative inline-block px-3">
+                                                {label}
+                                                {activeSection === id && <ActiveStamp group="mobile" />}
+                                            </span>
                                         </MotionLink>
                                     ))}
 
@@ -300,6 +372,7 @@ export default function Navbar() {
                                         initial={{ opacity: 0, x: 20 }}
                                         animate={{ opacity: 1, x: 0 }}
                                         transition={{ delay: 0.24, duration: 0.3 }}
+                                        style={{ marginTop: '1.5rem' }}
                                         onClick={() => setMobileMenuOpen(false)}
                                         className="w-full flex items-center gap-3 px-5 py-4 rounded-lg font-medium text-ink border border-gold hover:bg-gold/10 transition-all duration-200"
                                     >
@@ -323,16 +396,20 @@ export default function Navbar() {
                                 </div>
 
                                 {/* Footer CTA */}
-                                <div className="p-6 border-t border-gold/20">
+                                <div className="p-6">
                                     <MotionLink
                                         href="/#contact"
                                         onClick={event => scrollToSection(event, 'contact')}
                                         initial={{ opacity: 0, y: 20 }}
                                         animate={{ opacity: 1, y: 0 }}
                                         transition={{ delay: 0.3, duration: 0.3 }}
-                                        className="block w-full px-6 py-4 bg-gradient-to-r from-vermillon to-gold text-washi text-center font-semibold rounded-lg shadow-lg hover:shadow-xl transition-shadow duration-200"
+                                        aria-current={activeSection === 'contact' ? 'location' : undefined}
+                                        className="block w-full px-2 py-3 text-left font-display text-2xl font-semibold text-vermillon transition-colors duration-200 hover:text-vermillon-dark dark:text-[#e98c70]"
                                     >
-                                        {t.nav.contact}
+                                        <span className="relative inline-block px-3">
+                                            {t.nav.contact}
+                                            {activeSection === 'contact' && <ActiveStamp group="mobile" />}
+                                        </span>
                                     </MotionLink>
                                 </div>
                             </div>
@@ -340,6 +417,6 @@ export default function Navbar() {
                     </>
                 )}
             </AnimatePresence>
-        </>
+        </MotionConfig>
     );
 }

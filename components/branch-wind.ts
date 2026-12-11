@@ -38,11 +38,17 @@ export function useBranchWind(ref: RefObject<SVGSVGElement | null>, kind: Kind, 
             const [x, y] = spots[Math.floor(Math.random() * spots.length)];
             return { x: box.left + (x - view[0]) / view[2] * box.width, y: box.top + (y - view[1]) / view[3] * box.height };
         };
+        /** Un point donné du dessin, à l'écran, à quelques unités près. */
+        const near = ([x, y]: Point, spread: number) => {
+            const box = svg.getBoundingClientRect();
+            return { x: box.left + (x + between(-spread, spread) - view[0]) / view[2] * box.width,
+                y: box.top + (y + between(-spread * 0.5, spread * 0.5) - view[1]) / view[3] * box.height };
+        };
         /** Un pétale (ou une aiguille) se détache d'un point du dessin et tombe en tournoyant. */
-        const drop = (max = MAX_LITTER) => {
+        const drop = (max = MAX_LITTER, from?: { x: number; y: number }) => {
             if (litter.size >= max || spots.length === 0) return;
             const base = host.getBoundingClientRect();
-            const spot = spotOnScreen();
+            const spot = from ?? spotOnScreen();
             const left = spot.x - base.left;
             const top = spot.y - base.top;
             const bit = document.createElement('span');
@@ -111,6 +117,13 @@ export function useBranchWind(ref: RefObject<SVGSVGElement | null>, kind: Kind, 
             if (kind !== 'plum' || (event as CustomEvent<string>).detail !== 'message-sent' || motion.matches || !visible) return;
             for (let k = 0; k < 9; k++) window.setTimeout(() => drop(16), k * 160 + between(0, 120));
         };
+        // L'oiseau caché s'envole : le coussin qu'il quitte lâche une poignée d'aiguilles, en quelques instants.
+        const onShed = (event: Event) => {
+            if (motion.matches) return;
+            const { at, count } = (event as CustomEvent<{ at: Point; count: number }>).detail;
+            for (let k = 0; k < count; k++) window.setTimeout(() => drop(MAX_LITTER + count, near(at, 26)), 60 + k * between(50, 140));
+        };
+        svg.addEventListener('ink:shed', onShed);
         window.addEventListener('pip:celebrate', onCelebrate);
         const observer = new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; });
         observer.observe(svg);
@@ -121,6 +134,7 @@ export function useBranchWind(ref: RefObject<SVGSVGElement | null>, kind: Kind, 
             observer.disconnect();
             window.removeEventListener('pointermove', onMove);
             window.removeEventListener('pip:celebrate', onCelebrate);
+            svg.removeEventListener('ink:shed', onShed);
             window.clearTimeout(gustTimer);
             window.clearTimeout(shiverTimer);
             cancelAnimationFrame(frame);

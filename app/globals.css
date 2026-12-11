@@ -29,6 +29,7 @@
      pour un rendu et une mise en page identiques quel que soit le navigateur ou le système. */
   --font-sans: var(--font-inter), 'Inter', system-ui, sans-serif;
   --font-display: var(--font-playfair), 'Playfair Display', Georgia, serif;
+  --font-script: var(--font-cormorant), 'Cormorant Garamond', Georgia, serif;
 }
 
 /* ── Palette dark mode ── */
@@ -80,6 +81,9 @@
 }
 
 @layer utilities {
+  /* Le grain du papier, pour un panneau posé sur la page (menu mobile) : le même que celui du fond. */
+  .washi-grain { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .45  0 0 0 0 .38  0 0 0 0 .3  1.6 0 0 0 -.55'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23g)' opacity='.3'/%3E%3C/svg%3E"); }
+  .dark .washi-grain { background-image: none; }
   .text-gradient-gold {
     background: linear-gradient(135deg, #b8956a 0%, #c9a66b 100%);
     -webkit-background-clip: text;
