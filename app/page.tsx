@@ -7,6 +7,7 @@ import Projects from '@/components/Projects';
 import About from '@/components/About';
 import Contact from '@/components/Contact';
 import BrushSeparator from '@/components/BrushSeparator';
+import BambooTrail from '@/components/BambooTrail';
 import { PineBranch, PlumBranch, SakuraBranch } from '@/components/InkBranch';
 
 export const metadata: Metadata = { alternates: { canonical: '/' } };
@@ -28,28 +29,33 @@ export default function Home() {
             }} />
             <Hero />
 
-            <BrushSeparator />
+            {/* Le bosquet de l'accueil continue le long du bord gauche, jusqu'en bas de la page. */}
+            <div className="relative">
+                <BambooTrail />
 
-            <div className="relative overflow-x-clip">
-                {/* Une branche de pin entre par la droite au-dessus des projets et descend vers la première carte. */}
-                <PineBranch className="ink-branch ink-pine" />
-                <Projects />
-            </div>
+                <BrushSeparator />
 
-            <BrushSeparator />
+                <div className="relative overflow-x-clip">
+                    {/* Une branche de pin entre par la droite au-dessus des projets et descend vers la première carte. */}
+                    <PineBranch className="ink-branch ink-pine" />
+                    <Projects />
+                </div>
 
-            <div className="relative overflow-x-clip">
-                {/* Une branche de cerisier entre par la droite, au-dessus du titre ; la gauche reste au pied des bambous. */}
-                <SakuraBranch className="ink-branch ink-sakura ink-mirror" />
-                <About />
-            </div>
+                <BrushSeparator />
 
-            <BrushSeparator />
+                <div className="relative overflow-x-clip">
+                    {/* Une branche de cerisier entre par la droite, au-dessus du titre ; la gauche reste au pied des bambous. */}
+                    <SakuraBranch className="ink-branch ink-sakura ink-mirror" />
+                    <About />
+                </div>
 
-            <div className="relative overflow-x-clip">
-                {/* Un rameau de prunier en fleurs, dans le coin, comme un dernier détail en bas de page. */}
-                <PlumBranch className="ink-branch ink-plum" />
-                <Contact />
+                <BrushSeparator />
+
+                <div className="relative overflow-x-clip">
+                    {/* Un rameau de prunier en fleurs, dans le coin, comme un dernier détail en bas de page. */}
+                    <PlumBranch className="ink-branch ink-plum" />
+                    <Contact />
+                </div>
             </div>
         </div>
     );

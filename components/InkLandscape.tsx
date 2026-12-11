@@ -435,6 +435,8 @@ function useInkDepth(ref: RefObject<HTMLDivElement | null>) {
                 current.y = target.y;
             }
             landscape.style.setProperty('--ink-x', current.x.toFixed(4));
+            // Les tiges qui continuent sous le hero (BambooTrail) suivent le même curseur.
+            root.style.setProperty('--ink-x', current.x.toFixed(4));
             landscape.style.setProperty('--ink-y', current.y.toFixed(4));
             placeLantern();
             frame = moving ? requestAnimationFrame(settle) : 0;

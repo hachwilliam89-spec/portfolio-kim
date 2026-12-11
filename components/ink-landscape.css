@@ -424,3 +424,30 @@
 .ink-crane { transition: opacity 1.4s ease; }
 .ink-crane.ink-crane-away { opacity: 0; transition: none; }
 @media (prefers-reduced-motion: reduce) { .ink-flyer { display: none; } }
+
+/* Suite du bosquet le long du bord gauche (BambooTrail) : fûts sans feuilles, encre au ras du bord,
+   presque effacés dans la zone de lecture. Ils prennent le relais du hero en fondu et s'éteignent en bas. */
+.ink-trail { position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none;
+  color: color-mix(in oklab, var(--color-ink) 58%, #5f7a55); }
+.dark .ink-trail { color: var(--color-ink); }
+.ink-trail svg {
+  position: absolute; top: 0; height: 100%;
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 var(--trail-in), #000 calc(100% - 16rem), transparent),
+    linear-gradient(to right, #000 0, #000 20%, rgb(0 0 0 / .4) 32%, rgb(0 0 0 / .16) 48%, rgb(0 0 0 / .08));
+  -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(to bottom, transparent, #000 var(--trail-in), #000 calc(100% - 16rem), transparent),
+    linear-gradient(to right, #000 0, #000 20%, rgb(0 0 0 / .4) 32%, rgb(0 0 0 / .16) 48%, rgb(0 0 0 / .08));
+  mask-composite: intersect;
+}
+.ink-trail-plane { transform: translateX(calc(var(--ink-x, 0) * var(--depth, 0) * -32px)); }
+@media (max-width: 767px) {
+  /* Mobile : en filigrane comme le hero, et seulement au ras du bord. */
+  .ink-trail { opacity: .35; }
+  .ink-trail svg {
+    -webkit-mask-image: linear-gradient(to bottom, transparent, #000 var(--trail-in), #000 calc(100% - 12rem), transparent),
+      linear-gradient(to right, #000 0, #000 9%, rgb(0 0 0 / .32) 19%, rgb(0 0 0 / .1) 32%, rgb(0 0 0 / .06));
+    mask-image: linear-gradient(to bottom, transparent, #000 var(--trail-in), #000 calc(100% - 12rem), transparent),
+      linear-gradient(to right, #000 0, #000 9%, rgb(0 0 0 / .32) 19%, rgb(0 0 0 / .1) 32%, rgb(0 0 0 / .06));
+  }
+}
+@media (prefers-reduced-motion: reduce) { .ink-trail-plane { transform: none; } }
