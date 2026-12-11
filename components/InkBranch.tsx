@@ -1,12 +1,13 @@
 'use client';
 
-import { useSyncExternalStore } from 'react';
+import { useMemo, useSyncExternalStore } from 'react';
 import { dryStroke, polygon, seeded, type Point } from './ink-brush';
+import { paintPlum } from './ink-plum';
 
 /**
  * Branches peintes qui entrent par un bord de la page, comme dans les estampes : un pin au-dessus des projets
- * (sa branche descend vers la première carte et guide le regard), un rameau de prunier en fleurs dans un coin
- * du contact. Dessins fixes, calculés une fois dans le navigateur (pas dans le HTML, pour qu'il reste léger) ;
+ * (sa branche descend vers la première carte et guide le regard), une grosse branche de prunier en fleurs qui entre
+ * par le coin du contact. Dessins fixes, calculés une fois dans le navigateur (pas dans le HTML, pour qu'il reste léger) ;
  * ils restent derrière le contenu et ne bougent pas.
  */
 const subscribeNothing = () => () => {};
@@ -62,54 +63,6 @@ const PINE = {
     back: PINE_CLUSTERS.filter(cluster => cluster[6]).map(([x, y, f, s, c, l]) => needles(pineRandom, [x, y], f, s, c, l)).join(''),
 };
 
-/** Fleur de prunier : cinq pétales ronds, un cœur plus foncé et quelques étamines. */
-function blossom(random: Random, center: Point, size: number) {
-    const turn = random() * 72;
-    const petals = Array.from({ length: 5 }, (_, index) => {
-        const angle = rad(turn + index * 72);
-        const cx = center[0] + Math.cos(angle) * size * 0.62;
-        const cy = center[1] + Math.sin(angle) * size * 0.62;
-        return polygon(Array.from({ length: 10 }, (_, step) => {
-            const a = step * Math.PI * 2 / 10;
-            const r = size * 0.52 * (0.9 + random() * 0.2);
-            return [cx + Math.cos(a) * r, cy + Math.sin(a) * r] as Point;
-        }));
-    }).join('');
-    const stamens = Array.from({ length: 6 }, (_, index) => {
-        const angle = rad(turn + index * 60 + 20);
-        const [x, y] = [center[0] + Math.cos(angle) * size * 0.45, center[1] + Math.sin(angle) * size * 0.45];
-        return polygon([[x - 0.7, y - 0.7], [x + 0.7, y - 0.7], [x + 0.7, y + 0.7], [x - 0.7, y + 0.7]]);
-    }).join('');
-    const heart = polygon(Array.from({ length: 8 }, (_, step) => {
-        const a = step * Math.PI / 4;
-        return [center[0] + Math.cos(a) * size * 0.2, center[1] + Math.sin(a) * size * 0.2] as Point;
-    }));
-    return { petals, heart: heart + stamens };
-}
-
-const plumRandom = seeded(20261217);
-const plumLimbs = [
-    limb(plumRandom, [[372, 268], [344, 244], [318, 222], [306, 200], [300, 182], [276, 164], [252, 150], [238, 126], [228, 104], [206, 92], [186, 84]], 12, 3, .7),
-    limb(plumRandom, [[300, 182], [256, 196], [214, 186], [176, 200]], 5.5, 2, .7),
-    limb(plumRandom, [[252, 150], [262, 112], [244, 76]], 5, 1.8, .7),
-    limb(plumRandom, [[228, 104], [196, 120], [168, 116]], 4.5, 1.6, .7),
-];
-const PLUM_FLOWERS: [x: number, y: number, size: number][] = [
-    [186, 84, 14], [244, 76, 12.5], [168, 116, 11.5], [176, 200, 13.5], [214, 186, 10], [276, 168, 11], [232, 128, 9.5], [300, 214, 10],
-    [206, 150, 8], [262, 112, 8.5],
-];
-const plumFlowers = PLUM_FLOWERS.map(([x, y, size]) => blossom(plumRandom, [x, y], size));
-const PLUM = {
-    dense: plumLimbs.map(part => part.dense).join(''),
-    light: plumLimbs.map(part => part.light).join(''),
-    petals: plumFlowers.map(flower => flower.petals).join(''),
-    hearts: plumFlowers.map(flower => flower.heart).join(''),
-    buds: [[206, 92], [262, 96], [190, 206], [154, 118]].map(([x, y]) => polygon(Array.from({ length: 8 }, (_, step) => {
-        const a = step * Math.PI / 4;
-        return [x + Math.cos(a) * 3.6, y + Math.sin(a) * 4.4] as Point;
-    }))).join(''),
-};
-
 export function PineBranch({ className }: { className?: string }) {
     if (!usePainted()) return null;
     return (
@@ -124,13 +77,52 @@ export function PineBranch({ className }: { className?: string }) {
 
 export function PlumBranch({ className }: { className?: string }) {
     if (!usePainted()) return null;
+    return <PlumPainting className={className} />;
+}
+
+/** Calculé dans le navigateur seulement : le dessin pèse lourd, il reste hors du HTML. */
+function PlumPainting({ className }: { className?: string }) {
+    const plum = useMemo(() => paintPlum(), []);
     return (
-        <svg viewBox="0 0 380 280" className={className} aria-hidden="true" focusable="false" fill="currentColor">
-            <path d={PLUM.dense} opacity=".8" />
-            <path d={PLUM.light} opacity=".42" />
-            <path d={PLUM.petals} className="ink-plum-petals" />
-            <path d={PLUM.buds} className="ink-plum-buds" />
-            <path d={PLUM.hearts} className="ink-plum-hearts" />
+        <svg viewBox="0 0 360 640" className={className} aria-hidden="true" focusable="false" fill="currentColor">
+            <defs>
+                {/* Lavis : bord qui a bu le papier, et taches plus soutenues là où l'eau s'est attardée. */}
+                <filter id="plum-wash" x="-5%" y="-5%" width="110%" height="110%">
+                    <feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="3" seed="4" result="noise" />
+                    <feDisplacementMap in="SourceGraphic" in2="noise" scale="7" result="moved" />
+                    <feGaussianBlur in="moved" stdDeviation=".8" />
+                </filter>
+                <filter id="plum-mottle" x="-5%" y="-5%" width="110%" height="110%">
+                    <feTurbulence type="fractalNoise" baseFrequency=".03" numOctaves="2" seed="9" result="noise" />
+                    <feColorMatrix in="noise" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  2.6 0 0 0 -1.1" result="spots" />
+                    <feComposite in="SourceGraphic" in2="spots" operator="in" result="patchy" />
+                    <feGaussianBlur in="patchy" stdDeviation="1.6" />
+                </filter>
+                {/* Encre : bords mangés par le grain du papier. */}
+                <filter id="plum-rough" x="-5%" y="-5%" width="110%" height="110%">
+                    <feTurbulence type="fractalNoise" baseFrequency=".09" numOctaves="2" seed="7" result="noise" />
+                    <feDisplacementMap in="SourceGraphic" in2="noise" scale="2.6" />
+                </filter>
+                {/* Fleurs : lavis rose dont le bord sèche plus foncé. */}
+                <filter id="plum-bloom" x="-20%" y="-20%" width="140%" height="140%">
+                    <feTurbulence type="fractalNoise" baseFrequency=".12" numOctaves="2" seed="3" result="noise" />
+                    <feDisplacementMap in="SourceGraphic" in2="noise" scale="2.5" result="moved" />
+                    <feMorphology in="moved" operator="erode" radius=".7" result="inside" />
+                    <feComposite in="moved" in2="inside" operator="out" result="rim" />
+                    <feColorMatrix in="rim" type="matrix" values="0 0 0 0 .78  0 0 0 0 .3  0 0 0 0 .4  0 0 0 .55 0" result="rimColor" />
+                    <feMerge><feMergeNode in="moved" /><feMergeNode in="rimColor" /></feMerge>
+                </filter>
+            </defs>
+            <g filter="url(#plum-wash)"><path d={plum.wash} className="ink-plum-wash" /></g>
+            <g filter="url(#plum-mottle)"><path d={plum.mottle} className="ink-plum-wash" /></g>
+            <g filter="url(#plum-rough)">
+                <path d={plum.dense} />
+                <path d={plum.light} opacity=".5" />
+                <path d={plum.twigs} opacity=".85" />
+            </g>
+            <g filter="url(#plum-bloom)"><path d={plum.petals} className="ink-plum-petals" /></g>
+            <path d={plum.buds} className="ink-plum-buds" />
+            <path d={plum.hearts} className="ink-plum-hearts" />
         </svg>
     );
 }
