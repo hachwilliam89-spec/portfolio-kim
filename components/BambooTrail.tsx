@@ -207,7 +207,10 @@ export default function BambooTrail() {
                 return Math.round(((end ? rect.bottom : rect.top) - top) / scale);
             };
             // La forêt descend jusqu'en bas du document (sous le pied de page) : Pip s'y assoit en fin de page.
-            const docBottom = document.documentElement.scrollHeight - window.scrollY;
+            // Bas du pied de page, pas scrollHeight : la forêt elle-même compte dans scrollHeight, et la page
+            // s'allongeait d'elle-même (zone vide sous le pied de page).
+            const footer = document.querySelector('footer');
+            const docBottom = footer ? footer.getBoundingClientRect().bottom : (host.parentElement ?? host).getBoundingClientRect().bottom;
             const extra = Math.max(0, Math.round(docBottom - (host.parentElement ?? host).getBoundingClientRect().bottom));
             host.style.bottom = `${-extra}px`;
             // Pip, rangé dans son coin, a les pattes à ~20 px du bas de l'écran.
