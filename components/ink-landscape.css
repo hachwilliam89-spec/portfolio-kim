@@ -369,3 +369,15 @@
 @media (max-width: 767px) {
   .ink-footer-pool-right { width: 70%; right: -10%; }
 }
+
+/* Barre de navigation : son papier se prolonge sous elle en un lavis qui s'efface au lieu
+   d'un filet et d'une ombre. Au défilement le lavis reste court, la barre plus opaque garde les liens lisibles. */
+.ink-navbar-wash {
+  position: absolute; left: 0; right: 0; top: 100%; height: 1.25rem; pointer-events: none;
+  background: linear-gradient(to bottom, color-mix(in oklab, var(--color-washi) 80%, transparent), transparent);
+  transition: height .3s ease, opacity .3s ease;
+}
+.ink-navbar[data-scrolled] .ink-navbar-wash {
+  height: .75rem;
+  background: linear-gradient(to bottom, color-mix(in oklab, var(--color-washi) 93%, transparent), transparent);
+}
