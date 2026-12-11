@@ -201,3 +201,15 @@
     mask-image: linear-gradient(to bottom, transparent, #000 18%, #000 84%, transparent);
   }
 }
+/* Sceau WKH : en bas à droite du hero, sur le papier au pied des montagnes. Il se tamponne à l'arrivée. */
+.ink-seal { right: clamp(18px, 4vw, 64px); bottom: clamp(18px, 4vh, 44px); width: clamp(18px, 1.9vw, 28px); height: auto;
+  opacity: .88; transform: rotate(-2deg); mix-blend-mode: multiply; }
+.dark .ink-seal { opacity: .72; mix-blend-mode: normal; color: #b8442a; }
+@media (prefers-reduced-motion: no-preference) {
+  .ink-seal { animation: ink-stamp .55s cubic-bezier(.3, 1.6, .5, 1) 1.5s both; }
+}
+@keyframes ink-stamp {
+  0% { opacity: 0; transform: rotate(-2deg) scale(1.5); }
+  60% { opacity: .95; transform: rotate(-2deg) scale(.94); }
+  100% { opacity: .88; transform: rotate(-2deg) scale(1); }
+}
