@@ -144,10 +144,32 @@ export function useInkWind(ref: RefObject<HTMLDivElement | null>) {
         };
         window.addEventListener('pointermove', onPointerMove, { passive: true });
 
+        // Pip se pose près de la forêt : les éventails à portée frissonnent, et l'un d'eux lâche parfois une feuille.
+        const onRustle = (event: Event) => {
+            const { x, y } = (event as CustomEvent<{ x: number; y: number }>).detail;
+            if (reduced.matches || document.hidden) return;
+            let dropped = false;
+            for (const spray of landscape.querySelectorAll<SVGGElement>('[data-ink-spray]')) {
+                const box = spray.getBoundingClientRect();
+                if (Math.hypot(box.left + box.width / 2 - x, box.top + box.height / 2 - y) > 220 || spray.dataset.shiver !== undefined) continue;
+                spray.dataset.shiver = '';
+                later(() => delete spray.dataset.shiver, 1600);
+                const matrix = svg.getScreenCTM();
+                if (!dropped && matrix && Math.random() < 0.5) {
+                    dropped = true;
+                    const grove = spray.closest('.ink-grove');
+                    const at = new DOMPoint(box.left + box.width / 2, box.top + box.height / 2).matrixTransform(matrix.inverse());
+                    drop(at.x, at.y, grove?.classList.contains('ink-grove-front') ? 2 : grove?.classList.contains('ink-grove-mid') ? 1 : 0, 0.2);
+                }
+            }
+        };
+        window.addEventListener('ink:rustle', onRustle);
+
         return () => {
             timers.forEach(id => window.clearTimeout(id));
             cancelAnimationFrame(frame);
             window.removeEventListener('pointermove', onPointerMove);
+            window.removeEventListener('ink:rustle', onRustle);
             delete landscape.dataset.gust;
             litter.replaceChildren();
         };

@@ -192,6 +192,64 @@ function inMealWindow(now: number) {
     return meals.some(([start, end]) => minutes >= start && minutes < end);
 }
 
+// Gouttes d'encre qui giclent quand il se pose : côté, élan, taille, charge d'encre.
+const inkSplash = [
+    { side: -1, dx: -26, dy: -16, r: 3.2, ink: .55 }, { side: -1, dx: -40, dy: -6, r: 2, ink: .45 },
+    { side: -1, dx: -14, dy: -24, r: 1.6, ink: .4 }, { side: -1, dx: -48, dy: 2, r: 1.2, ink: .35 },
+    { side: 1, dx: 28, dy: -14, r: 3, ink: .55 }, { side: 1, dx: 44, dy: -4, r: 1.8, ink: .45 },
+    { side: 1, dx: 16, dy: -22, r: 1.4, ink: .4 }, { side: 1, dx: 52, dy: 4, r: 1.1, ink: .35 },
+];
+
+/** Traînée d'encre derrière lui quand il roule : trois coups de pinceau effilés qui sèchent en s'éloignant. */
+function InkTrail({ left }: { left: boolean }) {
+    return (
+        <g transform={left ? 'translate(192 0) scale(-1 1)' : undefined} style={{ color: 'var(--color-ink)' }}>
+            {[[120, 46, 4.2], [150, 64, 5.4], [176, 38, 3.4]].map(([y, length, width], index) => (
+                <g key={index} transform={`translate(34 ${y})`}>
+                    <motion.path fill="currentColor"
+                        d={`M0 ${-width}Q${-length * .45} ${-width * .8} ${-length} ${-width * .1}L${-length * .8} ${width * .25}Q${-length * .4} ${width * .9} 0 ${width}Z`}
+                        initial={{ opacity: 0, x: 6, scaleX: .4 }} animate={{ opacity: [0, .5, 0], x: [6, -6, -18], scaleX: [.4, 1, 1.1] }}
+                        style={{ transformOrigin: '0px 0px' }}
+                        transition={{ duration: .42, repeat: Infinity, delay: index * .12, ease: 'easeOut' }} />
+                </g>
+            ))}
+        </g>
+    );
+}
+
+/**
+ * Pip peint dans la scène : ses sprites gardent leur dessin, mais leurs bords sont un peu bousculés,
+ * un contour d'encre irrégulier les reprend comme un pinceau, et leurs couleurs se fondent vers le papier.
+ * Un filtre pour le jour (contour d'encre), un pour la nuit (contour d'encre fondu dans le noir).
+ */
+function PipBrushFilters() {
+    return (
+        <svg aria-hidden="true" width="0" height="0" style={{ position: 'absolute' }} focusable="false">
+            {(['light', 'dark'] as const).map(mode => (
+                <filter key={mode} id={`pip-brush-${mode}`} x="-12%" y="-12%" width="124%" height="124%" colorInterpolationFilters="sRGB">
+                    {/* Contour : un anneau autour de la silhouette, ondulé à main levée, avec des manques de pinceau sec. */}
+                    <feTurbulence type="fractalNoise" baseFrequency=".045" numOctaves={2} seed={7} result="wobble" />
+                    <feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves={2} seed={3} result="dry" />
+                    <feMorphology in="SourceAlpha" operator="dilate" radius={mode === 'light' ? 1.5 : 1.1} result="fat" />
+                    <feComposite in="fat" in2="SourceAlpha" operator="out" result="ring" />
+                    <feDisplacementMap in="ring" in2="wobble" scale={2.2} xChannelSelector="R" yChannelSelector="G" result="ringWobble" />
+                    <feColorMatrix in="dry" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  7 0 0 0 -2.3" result="gaps" />
+                    <feComposite in="ringWobble" in2="gaps" operator="in" result="ringDry" />
+                    <feFlood floodColor={mode === 'light' ? '#2b2520' : '#e8dcc2'} floodOpacity={mode === 'light' ? .8 : .32} />
+                    <feComposite in2="ringDry" operator="in" result="outline" />
+                    <feDisplacementMap in="SourceGraphic" in2="wobble" scale={1.2} xChannelSelector="R" yChannelSelector="G" result="rough" />
+                    {/* Couleurs adoucies : un peu moins saturées, tirées vers le papier washi (ou l'encre de nuit). */}
+                    <feColorMatrix in="rough" type="saturate" values=".72" result="muted" />
+                    <feColorMatrix in="muted" type="matrix" result="soft" values={mode === 'light'
+                        ? '.88 0 0 0 .115  0 .88 0 0 .113  0 0 .88 0 .105  0 0 0 1 0'
+                        : '.9 0 0 0 .02  0 .9 0 0 .018  0 0 .9 0 .015  0 0 0 1 0'} />
+                    <feMerge><feMergeNode in="outline" /><feMergeNode in="soft" /></feMerge>
+                </filter>
+            ))}
+        </svg>
+    );
+}
+
 export default function PipCompanion() {
     const screenGlowId = useId();
     const controls = useAnimationControls();
@@ -1290,6 +1348,8 @@ export default function PipCompanion() {
             setTemporaryAction('roll', rollDuration);
         });
         later(rollCrouch, () => setOffset(direction * distance));
+        later(rollDuration - 160, () => setDust(count => count + 1));
+        later(rollDuration * 2 - 160, () => setDust(count => count + 1));
         later(rollDuration, () => {
             setRollMirror(direction === 1);
             setTemporaryAction('roll', rollDuration);
@@ -1299,6 +1359,13 @@ export default function PipCompanion() {
         later(rollDuration * 2 + dizzyDuration, () => setTemporaryAction('wave', 720));
         later(rollDuration * 2 + dizzyDuration + 720, () => { nightRunning.current = false; });
     };
+
+    // Quand il se pose près de la forêt, les éventails voisins frissonnent (ink-wind.ts).
+    useEffect(() => {
+        if (dust === 0) return;
+        const box = buttonRef.current?.getBoundingClientRect();
+        if (box) window.dispatchEvent(new CustomEvent('ink:rustle', { detail: { x: box.left + box.width / 2, y: box.bottom } }));
+    }, [dust]);
 
     if (now === null || placement === null) return null;
     const currentFrame = frames[pose][reducedMotion || !visible || frame.pose !== pose ? 0 : frame.index % frames[pose].length];
@@ -1339,6 +1406,7 @@ export default function PipCompanion() {
 
     return (
         <>
+        <PipBrushFilters />
         {decoration && !still && (
             <motion.svg key={decoration.kind} aria-hidden="true" viewBox="0 0 24 24"
                 className="pointer-events-none fixed left-0 top-0 z-20 h-5 w-5"
@@ -1405,29 +1473,32 @@ export default function PipCompanion() {
                 </span>
             )}
             {dust > 0 && !still && (
-                <svg key={dust} aria-hidden="true" viewBox="0 0 192 208" className="pointer-events-none absolute inset-0 z-0 h-full w-full overflow-visible">
-                    {[-1, 1].map(side => (
-                        <motion.ellipse key={side} cx={96 + side * 34} cy={198} rx={12} ry={7} fill="#efe8dc" stroke="#c9bca9" strokeWidth={1.6}
+                // Il se pose : l'encre gicle de part et d'autre, en gouttes de tailles inégales, et retombe.
+                <svg key={dust} aria-hidden="true" viewBox="0 0 192 208" className="pointer-events-none absolute inset-0 z-0 h-full w-full overflow-visible"
+                    style={{ color: 'var(--color-ink)' }}>
+                    {inkSplash.map((drop, index) => (
+                        <motion.ellipse key={index} cx={96 + drop.side * 30} cy={196} rx={drop.r * 1.25} ry={drop.r} fill="currentColor"
                             style={{ transformBox: 'fill-box', transformOrigin: 'center' }}
-                            initial={{ opacity: .95, scale: .35, x: 0, y: 0 }}
-                            animate={{ opacity: 0, scale: 1.5, x: side * 20, y: -6 }}
-                            transition={{ duration: .65, ease: 'easeOut' }} />
+                            initial={{ opacity: 0, x: 0, y: 0, scale: .4 }}
+                            animate={{ opacity: [0, drop.ink, drop.ink, 0], x: [0, drop.dx * .6, drop.dx], y: [0, drop.dy, drop.dy * .2 + 10], scale: [.4, 1, .85] }}
+                            transition={{ duration: .7, times: [0, .15, .7, 1], ease: 'easeOut' }} />
                     ))}
+                    {[-1, 1].map(side => (
+                        // Tache au sol, qui sèche en s'éclaircissant.
+                        <motion.path key={side} fill="currentColor" d={`M${96 + side * 24} 198q${side * 10} -6 ${side * 22} -1q${side * 6} 4 ${-side * 4} 6q${-side * 12} 3 ${-side * 18} -5z`}
+                            initial={{ opacity: 0 }} animate={{ opacity: [0, .3, 0] }} transition={{ duration: 1.4, times: [0, .12, 1], ease: 'easeOut' }} />
+                    ))}
+                </svg>
+            )}
+            {pose === 'roll' && !still && (
+                <svg aria-hidden="true" viewBox="0 0 192 208" className="pointer-events-none absolute inset-0 z-0 h-full w-full overflow-visible">
+                    <InkTrail left={rollMirror} />
                 </svg>
             )}
             {hurrying && !still && (
                 <svg aria-hidden="true" data-pip-sweat viewBox="0 0 192 208" className="pointer-events-none absolute inset-0 z-30 h-full w-full overflow-visible">
                     {pose === 'travel-roll' && !stowingLaptop && (heading === 'left' || heading === 'right') && (
-                        // Speed lines trailing behind the tumble.
-                        <g transform={heading === 'left' ? 'translate(192 0) scale(-1 1)' : undefined}>
-                            {[[116, 40], [146, 56], [174, 32]].map(([y, length], index) => (
-                                <g key={index} transform={`translate(30 ${y})`}>
-                                    <motion.path d={`M0 0H${-length * .8}`} stroke={theme === 'dark' ? '#a6bed1' : '#526078'} strokeWidth={2.5} strokeLinecap="round"
-                                        initial={{ opacity: 0, x: 8 }} animate={{ opacity: [0, .6, 0], x: [8, -8, -20] }}
-                                        transition={{ duration: .32, repeat: Infinity, delay: index * .1, ease: 'easeOut' }} />
-                                </g>
-                            ))}
-                        </g>
+                        <InkTrail left={heading === 'left'} />
                     )}
                     {/* The head rotates during a tumble; fixed drops would float
                         away from it. Reserve sweat for the upright poses. */}
