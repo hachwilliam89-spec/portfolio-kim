@@ -462,8 +462,12 @@ function useInkDepth(ref: RefObject<HTMLDivElement | null>) {
         let intro = 0;
 
         const placeLantern = () => {
-            landscape.style.setProperty('--ink-lx', `${((current.x + 1) / 2 * window.innerWidth - box.left).toFixed(1)}px`);
-            landscape.style.setProperty('--ink-ly', `${((current.y + 1) / 2 * window.innerHeight - box.top).toFixed(1)}px`);
+            // Le halo reste dans le hero : le hero ne coupe plus ce qui dépasse en bas (bambous prolongés), et un halo
+            // placé sous le curseur alors qu'on est loin en bas allongeait la page sous le pied de page.
+            const x = Math.min(Math.max((current.x + 1) / 2 * window.innerWidth - box.left, 0), box.width);
+            const y = Math.min(Math.max((current.y + 1) / 2 * window.innerHeight - box.top, 0), box.height);
+            landscape.style.setProperty('--ink-lx', `${x.toFixed(1)}px`);
+            landscape.style.setProperty('--ink-ly', `${y.toFixed(1)}px`);
         };
         const settle = (time: number) => {
             const elapsed = previous ? Math.min(time - previous, 64) : 16;
