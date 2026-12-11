@@ -22,12 +22,9 @@
 /* La nuit, pas de brume en lavis (elle faisait des auréoles sur le papier sombre) : les crêtes pâlissent seules. */
 .dark .ink-404-mist { display: none; }
 
-/* Le tanuki : encre du thème, ventre couleur papier ; il respire, les poses se relaient en fondu. */
+/* Le tanuki : il respire ; il change de grimace pendant qu'il a disparu. */
 .ink-tanuki-button { pointer-events: auto; cursor: pointer; outline: none; }
 .ink-tanuki-button:focus-visible .ink-tanuki-body { filter: drop-shadow(0 0 6px rgb(199 62 29 / .55)); }
-.ink-tanuki-fill { fill: var(--color-washi); }
-.ink-tanuki-pose { opacity: 0; transition: opacity .7s ease; }
-.ink-tanuki-pose[data-shown] { opacity: 1; }
 .ink-tanuki-body { transform-box: fill-box; transform-origin: 50% 100%; transition: transform .35s ease, opacity .3s ease; }
 @media (prefers-reduced-motion: no-preference) {
   .ink-tanuki-body { animation: ink-tanuki-breathe 3.6s ease-in-out infinite; }

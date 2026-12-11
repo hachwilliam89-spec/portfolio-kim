@@ -7,7 +7,7 @@ canal alpha (tout ce qui est plus clair que le papier, liseré compris, est tran
 la recolore avec `currentColor`. Une seconde bande (-fond) donne la silhouette pleine, peinte couleur papier
 sous le trait (le ventre du tanuki, le corps du dragon), pour que le décor ne se voie pas au travers.
 
-Usage : python3 scripts/tanuki-dragon-kim.py tanuki planche.png public/yokai/tanuki.webp
+(Le tanuki de la 404 vient désormais de scripts/tanuki-expressions.py.)
         python3 scripts/tanuki-dragon-kim.py dragon planche.png public/yokai/dragon.webp
 """
 import sys

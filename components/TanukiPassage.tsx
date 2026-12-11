@@ -6,28 +6,26 @@ import { MISTS, MOMIJI, PASSAGE, PETALS, RIDGES, STAIR_BANKS, STAIR_RISERS, STAI
 import './not-found.css';
 
 /**
- * Le passage de la page 404 (géométrie dans ink-torii.ts) et son gardien, le tanuki de Kim (planche Gemini de
- * Kim, détourée par scripts/tanuki-dragon-kim.py). Le tanuki est le farceur du folklore : c'est lui qui a égaré
- * la page. Assis sur une marche, il respire et penche la tête de temps en temps ; au clic, il disparaît dans
- * une bouffée d'encre et réapparaît plus haut sur l'escalier, jusqu'au torii, puis revient en bas.
+ * Le passage de la page 404 (géométrie dans ink-torii.ts) et son gardien, le tanuki de Kim (planche d'expressions
+ * générée par Kim, détourée par scripts/tanuki-expressions.py). Le tanuki est le farceur du folklore : c'est lui qui
+ * a égaré la page. Assis sur une marche, il respire ; au clic, il disparaît dans une bouffée d'encre et réapparaît
+ * plus haut sur l'escalier avec une autre grimace, jusqu'au torii, puis revient en bas.
  * Pip le suit des yeux (événement ink:bird-flight, le même que pour l'oiseau du pin).
  * Deux cadrages du même dessin : large (le passage à droite, le texte à gauche) et étroit (téléphone).
  */
 
-const STRIP = '/yokai/tanuki.webp';
-const FILL = '/yokai/tanuki-fond.webp';
-const FRAME = [340, 380] as const;
-const POSES = 6;
-/** Poses de repos (tête droite) et poses où il penche la tête. */
-const CALM = [0, 1, 4, 5];
-const TILT = [2, 3];
+/** Planche d'expressions de Kim, en couleur : clin d'œil, langue tirée, éclat de rire, joues gonflées,
+ *  patte devant la bouche, air narquois (scripts/tanuki-expressions.py). */
+const STRIP = '/yokai/tanuki-expressions.webp';
+const FRAME = [340, 360] as const;
+const FACES = 6;
 
 /** Où il peut s'asseoir : une marche, et de quel côté. Le dernier est sous le torii. */
 const SPOTS = [
     { step: 1, side: -0.58 },
-    { step: 5, side: 0.6 },
-    { step: 9, side: -0.55 },
-    { step: 14, side: 0.42 },
+    { step: 5, side: -0.5 },
+    { step: 9, side: 0.45 },
+    { step: 14, side: -0.2 },
 ].map(({ step, side }) => {
     const at = STEPS[step];
     const height = 172 * (0.14 + 0.86 * at.depth);
@@ -41,36 +39,20 @@ const VIEWS = {
 
 type View = keyof typeof VIEWS;
 
-function Tanuki({ view, spot, pose, vanishing, onTrick }: { view: View; spot: number; pose: number; vanishing: boolean; onTrick: () => void }) {
+function Tanuki({ view, spot, face, vanishing, onTrick }: { view: View; spot: number; face: number; vanishing: boolean; onTrick: () => void }) {
     const place = SPOTS[spot];
-    const id = `ink-tanuki-${view}`;
     return (
         <g className="ink-tanuki" data-tanuki={view} data-vanishing={vanishing || undefined}
             transform={`translate(${(place.x - place.width / 2).toFixed(1)} ${(place.y - place.height).toFixed(1)})`}>
-            <svg width={place.width} height={place.height} viewBox={`0 0 ${FRAME[0]} ${FRAME[1]}`} overflow="visible"
+            <svg width={place.width} height={place.height} viewBox={`0 0 ${FRAME[0]} ${FRAME[1]}`} overflow="hidden"
                 role="button" tabIndex={0} aria-label="Tanuki" className="ink-tanuki-button" onClick={onTrick}
                 onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); onTrick(); } }}>
-                <defs>
-                    {Array.from({ length: POSES }, (_, index) => (
-                        <g key={index}>
-                            <mask id={`${id}-ink-${index}`} maskUnits="userSpaceOnUse" x="0" y="0" width={FRAME[0]} height={FRAME[1]} style={{ maskType: 'alpha' }}>
-                                <image href={STRIP} x={-index * FRAME[0]} y="0" width={FRAME[0] * POSES} height={FRAME[1]} />
-                            </mask>
-                            <mask id={`${id}-fill-${index}`} maskUnits="userSpaceOnUse" x="0" y="0" width={FRAME[0]} height={FRAME[1]} style={{ maskType: 'alpha' }}>
-                                <image href={FILL} x={-index * FRAME[0]} y="0" width={FRAME[0] * POSES} height={FRAME[1]} />
-                            </mask>
-                        </g>
-                    ))}
-                </defs>
                 {/* Zone de clic : tout le cadre, même là où il n'y a que du papier. */}
                 <rect width={FRAME[0]} height={FRAME[1]} fill="transparent" />
                 <g className="ink-tanuki-body">
-                    {Array.from({ length: POSES }, (_, index) => (
-                        <g key={index} className="ink-tanuki-pose" data-shown={index === pose || undefined}>
-                            <rect width={FRAME[0]} height={FRAME[1]} mask={`url(#${id}-fill-${index})`} className="ink-tanuki-fill" />
-                            <rect width={FRAME[0]} height={FRAME[1]} mask={`url(#${id}-ink-${index})`} fill="currentColor" />
-                        </g>
-                    ))}
+                    <svg width={FRAME[0]} height={FRAME[1]} viewBox={`${face * FRAME[0]} 0 ${FRAME[0]} ${FRAME[1]}`}>
+                        <image href={STRIP} width={FRAME[0] * FACES} height={FRAME[1]} />
+                    </svg>
                 </g>
             </svg>
         </g>
@@ -91,8 +73,8 @@ function Puff({ spot, run, view }: { spot: number; run: number; view: View }) {
     );
 }
 
-function Scene({ view, spot, pose, vanishing, puffs, onTrick }: {
-    view: View; spot: number; pose: number; vanishing: boolean; puffs: { spot: number; run: number }[]; onTrick: () => void;
+function Scene({ view, spot, face, vanishing, puffs, onTrick }: {
+    view: View; spot: number; face: number; vanishing: boolean; puffs: { spot: number; run: number }[]; onTrick: () => void;
 }) {
     return (
         <svg className={`ink-404-scene ink-404-${view}`} viewBox={VIEWS[view]} preserveAspectRatio={view === 'wide' ? 'xMidYMax slice' : 'xMidYMax meet'}
@@ -215,35 +197,19 @@ function Scene({ view, spot, pose, vanishing, puffs, onTrick }: {
             </g>
 
             {puffs.map(puff => <Puff key={puff.run} spot={puff.spot} run={puff.run} view={view} />)}
-            <Tanuki view={view} spot={spot} pose={pose} vanishing={vanishing} onTrick={onTrick} />
+            <Tanuki view={view} spot={spot} face={face} vanishing={vanishing} onTrick={onTrick} />
         </svg>
     );
 }
 
 export default function TanukiPassage() {
     const [spot, setSpot] = useState(0);
-    const [pose, setPose] = useState(0);
+    const [face, setFace] = useState(0);
     const [vanishing, setVanishing] = useState(false);
     const [puffs, setPuffs] = useState<{ spot: number; run: number }[]>([]);
     const busy = useRef(false);
     const run = useRef(0);
     const root = useRef<HTMLDivElement>(null);
-
-    // Au repos : il change de pose de temps en temps, et penche parfois la tête.
-    useEffect(() => {
-        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-        let timer = 0;
-        const next = () => {
-            setPose(current => {
-                if (TILT.includes(current)) return CALM[Math.floor(Math.random() * CALM.length)];
-                const pool = Math.random() < 0.35 ? TILT : CALM.filter(item => item !== current);
-                return pool[Math.floor(Math.random() * pool.length)];
-            });
-            timer = window.setTimeout(next, 1800 + Math.random() * 2600);
-        };
-        timer = window.setTimeout(next, 2200);
-        return () => clearTimeout(timer);
-    }, []);
 
     // Relief : les crêtes glissent un peu avec la souris, les lointaines moins que les proches.
     useEffect(() => {
@@ -282,7 +248,8 @@ export default function TanukiPassage() {
         setPuffs(list => [...list.slice(-3), { spot: from, run: ++run.current }]);
         window.setTimeout(() => {
             setSpot(to);
-            setPose(CALM[0]);
+            // À chaque téléportation, une autre grimace.
+            setFace(current => (current + 1 + Math.floor(Math.random() * (FACES - 1))) % FACES);
             setPuffs(list => [...list.slice(-3), { spot: to, run: ++run.current }]);
             window.setTimeout(() => {
                 setVanishing(false);
@@ -297,7 +264,7 @@ export default function TanukiPassage() {
     return (
         <div ref={root} className="ink-404-passage" aria-hidden="false">
             {(['wide', 'narrow'] as const).map(view => (
-                <Scene key={view} view={view} spot={spot} pose={pose} vanishing={vanishing} puffs={puffs} onTrick={trick} />
+                <Scene key={view} view={view} spot={spot} face={face} vanishing={vanishing} puffs={puffs} onTrick={trick} />
             ))}
         </div>
     );
