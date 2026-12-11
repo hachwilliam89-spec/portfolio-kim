@@ -22,6 +22,7 @@ import { useLanguage, fr, en } from '@/lib/i18n';
 import BatmanSpeechBubble from './BatmanSpeechBubble';
 import './batman-visitor.css';
 import { cardLines, cardPose, cardTopic, tellPip, type CardTopic } from './batman-lines';
+import { batmanFrameDelay, batmanFrames, batmanSprite } from './batman-sprites';
 import './tilt-card.css';
 
 type TechIconMap = Record<string, IconType | null>;
@@ -148,7 +149,8 @@ export default function Projects() {
     }, []);
     useEffect(() => {
         if (!batmanCameo || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-        const interval = setInterval(() => setBatmanLaptopFrame(frame => 1 - frame), 650);
+        const sequence = batmanFrames[cardPose[batmanCameo.topic]];
+        const interval = setInterval(() => setBatmanLaptopFrame(index => (index + 1) % sequence.length), batmanFrameDelay[cardPose[batmanCameo.topic]]);
         return () => clearInterval(interval);
     }, [batmanCameo]);
     // Batman passe sur la carte survolée et réagit à sa techno (il adore PHP et le backend, déteste Java et JavaScript).
@@ -256,7 +258,7 @@ export default function Projects() {
                                         <span data-batman-project className="batman-project-cameo pointer-events-none absolute inset-0 z-10 block" aria-hidden="true">
                                             <BatmanSpeechBubble text={cardLines[batmanCameo.topic][batmanCameo.line][lang]}
                                                 className="absolute bottom-[5.4rem] right-2 z-10" />
-                                            <Image src={`/pip-ink/batman-v2/${cardPose[batmanCameo.topic]}/0${batmanLaptopFrame}.webp`} unoptimized alt=""
+                                            <Image src={batmanSprite(cardPose[batmanCameo.topic], batmanFrames[cardPose[batmanCameo.topic]][batmanLaptopFrame % batmanFrames[cardPose[batmanCameo.topic]].length])} unoptimized alt=""
                                                 width={384} height={384}
                                                 className="batman-sprite absolute bottom-[-0.25rem] right-3 h-24 w-24 object-contain drop-shadow-md"
                                                 data-batman-pose={cardPose[batmanCameo.topic]} data-batman-frame={batmanLaptopFrame} />

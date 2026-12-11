@@ -8,20 +8,16 @@ import {
     activityWeights, againLines, dumbledoreLine, dumbledoreShout, fireflyLine, foodLines, leafLine, moodAt,
     pick, pickWeighted, tellPip, themeLines, visitLines, type Activity, type Lang, type Line,
 } from './batman-lines';
+import { batmanFrameDelay, batmanFrames, batmanSprite, type BatmanPose } from './batman-sprites';
 import './batman-visitor.css';
 
-type Pose = 'idle' | 'walk' | Activity | 'laugh';
+type Pose = BatmanPose;
 type Phase = 'away' | 'entering' | 'visiting' | 'leaving';
 type Visit = { phase: Phase; pose: Pose; line: Line | null; loud: boolean; lazy: boolean; walk: number };
 
-const frames: Record<Pose, number[]> = {
-    idle: [0], walk: [0, 1], box: [0, 0, 0, 0, 1], laptop: [0, 1], beer: [0, 0, 1, 1], laugh: [0, 1],
-    // Fromage (images intermédiaires, scripts/batman-anime.py) : la queue bat, il cligne, croque, mâche les yeux fermés.
-    cheese: [1, 1, 2, 2, 2, 1, 1, 0, 0, 0, 1, 1, 3, 4, 4, 3, 1, 1, 2, 2, 5, 5, 6, 7, 6, 5, 6, 7, 6, 5, 8, 8, 6, 5, 1, 1, 0, 0],
-};
-const frameDelay: Record<Pose, number> = { idle: 1000, walk: 320, box: 420, laptop: 650, beer: 600, cheese: 150, laugh: 150 };
-const folders: Partial<Record<Pose, string>> = { cheese: 'cheese-v2' };
-const sprite = (pose: Pose, frame: number) => `/pip-ink/batman-v2/${folders[pose] ?? pose}/${String(frame).padStart(2, '0')}.webp`;
+const frames = batmanFrames;
+const frameDelay = batmanFrameDelay;
+const sprite = batmanSprite;
 const away: Visit = { phase: 'away', pose: 'idle', line: null, loud: false, lazy: false, walk: 1.9 };
 const laughDuration = 2600;
 const leafPath = 'M2 12C6 5 14 2 22 3C17 8 9 12 2 12Z';
@@ -67,7 +63,7 @@ export default function BatmanVisit({ theme, lang }: { theme: 'light' | 'dark'; 
     useEffect(() => { visitRef.current = visit; }, [visit]);
 
     useEffect(() => {
-        (['idle', 'walk', 'box', 'laptop', 'beer', 'cheese', 'laugh'] as Pose[]).forEach(pose => {
+        (['idle', 'walk', 'box', 'laptop', 'beer', 'cheese', 'laugh', 'nap'] as Pose[]).forEach(pose => {
             for (const index of new Set(frames[pose])) {
                 const image = new window.Image();
                 image.src = sprite(pose, index);
@@ -182,8 +178,13 @@ export default function BatmanVisit({ theme, lang }: { theme: 'light' | 'dark'; 
                     if (!await wait(3000, id)) return;
                     return leave(id, walk);
                 }
-                update({ phase: 'visiting', pose: activity });
-                // Paresse : il s'arrête à mi-chemin, se couche dans son carton et repart sans un mot.
+                // Le matin, il arrive en bâillant.
+                if (mood === 'morning' && !lazy && !reduced.matches) {
+                    update({ phase: 'visiting', pose: 'yawn' });
+                    if (!await wait(1500, id)) return;
+                }
+                update({ phase: 'visiting', pose: lazy ? 'nap' : activity });
+                // Paresse : il s'arrête à mi-chemin, fait la sieste dans son carton et repart sans un mot.
                 if (lazy) {
                     if (!await wait(5200, id)) return;
                     return leave(id, walk);
@@ -248,7 +249,7 @@ export default function BatmanVisit({ theme, lang }: { theme: 'light' | 'dark'; 
         // Une feuille de bambou peut tomber dans son carton.
         const onLeaf = () => {
             const current = visitRef.current;
-            if (!visiting || leafDone || current.pose !== 'box' || current.phase !== 'visiting' || Math.random() > .7) return;
+            if (!visiting || leafDone || (current.pose !== 'box' && current.pose !== 'nap') || current.phase !== 'visiting' || Math.random() > .7) return;
             leafDone = true;
             setLeaf(count => count + 1);
             const id = run;
@@ -334,7 +335,7 @@ export default function BatmanVisit({ theme, lang }: { theme: 'light' | 'dark'; 
             <span className={`batman-travel relative block ${shown ? 'opacity-100' : 'opacity-0'}`}
                 style={{ transform: `translateX(${dark ? -offset : offset}rem)`, '--batman-walk': `${visit.walk}s` } as CSSProperties}>
                 {firefly > 0 && visit.phase === 'visiting' && <span key={firefly} className="batman-firefly left-[44%] top-[30%]" />}
-                {leaf > 0 && visit.pose === 'box' && (
+                {leaf > 0 && (visit.pose === 'box' || visit.pose === 'nap') && (
                     <svg key={leaf} viewBox="0 0 24 14" className="batman-leaf" aria-hidden="true"><path d={leafPath} fill="currentColor" /></svg>
                 )}
                 <span key={hop} className={`relative block ${hop ? 'batman-hop' : ''}`} style={{ '--hop-x': dark ? '8%' : '-8%' } as CSSProperties}>
