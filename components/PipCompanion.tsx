@@ -47,7 +47,7 @@ const travelRollFrames = [0, 1, 2, 3, 4, 14, 15, 16, 5, 6, 7, 8, 9, 10, 11];
 const hold = (frame: number, count: number) => Array<number>(count).fill(frame);
 const frames: Record<Pose, number[]> = {
     // Resting (kim, scripts/pip-kim.py, Kim's ink drawing): one pose held still, quick blinks,
-    // a double blink, a glance to each side; reads ~13 s before looping.
+    // a double blink, a sly glance left, a surprised look right; reads ~13 s before looping.
     idle: [
         ...hold(0, 28), 1, 1, ...hold(0, 24), ...hold(2, 18), ...hold(0, 20),
         1, 0, 0, 1, 1, ...hold(0, 26), ...hold(3, 18), ...hold(0, 12),
@@ -201,7 +201,7 @@ const sweatTilt = (dx: number, dy: number) => Math.atan2(-dx, dy) * 180 / Math.P
 const startleLines = ['M34 30L16 14', 'M22 60L0 56', 'M158 30L176 14', 'M170 60L192 56'];
 // Horizontal side of each gaze direction (0 = right, clockwise).
 const gazeSide = [1, 1, 0, -1, -1, -1, 0, 1];
-// Resting Pip (Kim's drawing) follows a gaze with his eyes: left, straight ahead, right.
+// Resting Pip (Kim's drawing) follows a gaze with his eyes: sly to the left, straight ahead, surprised to the right.
 const idleGlance = [2, 0, 3] as const;
 // The whole body turns a little in depth toward his gaze (degrees, same eight directions):
 // to the right is a positive rotateY, looking up a positive rotateX around his feet.
