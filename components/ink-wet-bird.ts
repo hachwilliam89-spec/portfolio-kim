@@ -16,7 +16,8 @@ export type WetStroke = { d: string; o: number };
  * on voit l'oiseau un peu de biais.
  */
 export type Wing = { angle: number; length: number; chord: number; sweep: number };
-export type WingPose = { wings: [left: Wing, right: Wing]; tilt: number };
+/** beak : direction du bec en degrés (180 = vers la gauche, 90 = vers le haut). */
+export type WingPose = { wings: [left: Wing, right: Wing]; tilt: number; beak?: number };
 
 const rad = (degrees: number) => degrees * Math.PI / 180;
 const add = (a: Point, b: Point, k = 1): Point => [a[0] + b[0] * k, a[1] + b[1] * k];
@@ -75,7 +76,7 @@ function wing(random: Random, side: -1 | 1, { angle, length, chord, sweep }: Win
         const p = add(lead(t), backAt(t), chord * (0.72 - 0.5 * t) * (0.85 + random() * 0.25));
         wash.push(add(p, dirAt(t), chord * 0.18 * t));
     }
-    strokes.push({ d: polygon(wash), o: 0.34 });
+    strokes.push({ d: polygon(wash), o: 0.4 });
     // Près de l'épaule, l'encre a coulé : une tache plus dense, aux bords arrondis.
     const root: Point[] = [];
     for (let i = 0; i <= 10; i++) root.push(lead(i / 10 * 0.36));
@@ -83,19 +84,19 @@ function wing(random: Random, side: -1 | 1, { angle, length, chord, sweep }: Win
         const t = i / 10;
         root.push(add(lead(t * 0.36), backAt(t * 0.36), chord * 0.62 * Math.sin(Math.PI * (0.25 + 0.75 * (1 - t)) / 1.0) * (0.9 + random() * 0.15)));
     }
-    strokes.push({ d: polygon(root), o: 0.55 });
+    strokes.push({ d: polygon(root), o: 0.38 });
 
     // Plumes : des touches qui partent du bord d'attaque et filent en biais vers l'arrière et la pointe.
-    const count = 15;
+    const count = 13;
     for (let k = 0; k < count; k++) {
         const t = 0.04 + 0.92 * (k + random() * 0.7) / count;
         const base = add(lead(t), backAt(t), 1.2);
         const slant = unit(add(backAt(t), dirAt(t), 0.25 + 0.75 * t));
-        const reach = chord * (1.02 - 0.42 * t) * (0.7 + random() * 0.45);
+        const reach = chord * (0.95 - 0.38 * t) * (0.78 + random() * 0.3);
         const end = add(base, slant, reach);
-        const width = (6.4 - 3.4 * t) * (0.75 + random() * 0.5);
+        const width = (8.2 - 4 * t) * (0.8 + random() * 0.4);
         const o = Math.max(0.14, 0.5 - 0.3 * t - random() * 0.16);
-        if (random() < 0.32) {
+        if (random() < 0.18) {
             // Le pinceau sec se fend : deux poils qui s'écartent.
             const split = add(base, slant, reach * 0.55);
             strokes.push({ d: dab(base, split, width, width * 0.6, (random() - 0.5) * 0.12), o });
@@ -103,7 +104,7 @@ function wing(random: Random, side: -1 | 1, { angle, length, chord, sweep }: Win
             strokes.push({ d: dab(split, add(end, spread, 1.2), width * 0.32, 0.15, 0.04), o: o * 0.8 });
             strokes.push({ d: dab(split, add(end, spread, -1.4), width * 0.28, 0.15, -0.04), o: o * 0.7 });
         } else {
-            strokes.push({ d: dab(base, end, width, 0.25, (random() - 0.5) * 0.16), o });
+            strokes.push({ d: dab(base, end, width, width * 0.22, (random() - 0.5) * 0.12), o });
         }
     }
 
@@ -130,32 +131,39 @@ function wing(random: Random, side: -1 | 1, { angle, length, chord, sweep }: Win
     return strokes;
 }
 
-/** Corps en goutte, petite tête, queue en éventail de trois touches. */
-function body(random: Random): WetStroke[] {
-    const outline: Point[] = [];
-    for (let i = 0; i < 18; i++) {
-        const a = i / 18 * Math.PI * 2;
-        const top = Math.sin(a) < 0;
-        const rx = 4.6 * (top ? 0.9 : 1);
-        const ry = top ? 8.5 : 7.5;
-        outline.push([Math.cos(a) * rx * (0.94 + random() * 0.12), Math.sin(a) * ry]);
-    }
+/**
+ * Corps fuselé (poitrine large, ventre qui s'affine), tête tournée de trois quarts avec un bec pointu,
+ * queue en éventail échancré.
+ */
+function body(random: Random, beak: number): WetStroke[] {
+    const jitter = () => 0.92 + random() * 0.16;
+    // Demi-largeurs du corps de la gorge (y = -8) à la base de la queue (y = 7).
+    const profile: [number, number][] = [[-8, 1.9], [-6, 3.6], [-3, 4.4], [0, 4.1], [3, 3.2], [5.5, 2.2], [7, 1.5]];
+    const right = profile.map(([y, half]) => [half * jitter(), y] as Point);
+    const left = profile.map(([y, half]) => [-half * jitter(), y] as Point).reverse();
+    const torso = polygon([...right, ...left]);
+
+    // Tête : petite, ronde, décalée du côté où elle regarde ; le bec file dans la même direction.
+    const look: Point = [Math.cos(rad(beak)), -Math.sin(rad(beak))];
+    const centre: Point = [look[0] * 1.2, -10.2];
     const head: Point[] = [];
-    for (let i = 0; i < 12; i++) {
-        const a = i / 12 * Math.PI * 2;
-        head.push([Math.cos(a) * 3 + 0.3, -9.6 + Math.sin(a) * 3.2]);
+    for (let i = 0; i < 14; i++) {
+        const a = i / 14 * Math.PI * 2;
+        head.push([centre[0] + Math.cos(a) * 2.9, centre[1] + Math.sin(a) * 2.6]);
     }
-    const tail = [-14, 0, 14].map(spread => {
-        const a = rad(90 + spread + (random() - 0.5) * 6);
-        return { d: dab([0, 4], [Math.cos(a) * 10, 4 + Math.sin(a) * 10], 5, 1.2, (random() - 0.5) * 0.1), o: spread === 0 ? 0.85 : 0.6 };
-    });
-    return [{ d: polygon(outline), o: 1 }, { d: polygon(head), o: 1 }, ...tail];
+    const side: Point = [-look[1], look[0]];
+    const base = add(centre, look, 2.2);
+    const bill = polygon([add(base, side, 1.25), add(add(base, look, 4.6), side, -0.25), add(base, side, -1.05)]);
+
+    // Queue : un éventail court, échancré au milieu.
+    const tail = polygon([[-1.7, 5.5], [-4.4, 14.5], [-1.2, 12.6], [0, 13.6], [1.2, 12.6], [4.4, 14.5], [1.7, 5.5]]);
+    return [{ d: polygon(head), o: 1 }, { d: bill, o: 0.95 }, { d: torso, o: 1 }, { d: tail, o: 0.8 }];
 }
 
 /** Les touches d'une pose, corps droit ; la pente du corps (pose.tilt) s'applique à l'affichage. */
 export function paintWetBird(seed: number, pose: WingPose): WetStroke[] {
     const random = seeded(seed);
-    return [...wing(random, -1, pose.wings[0]), ...wing(random, 1, pose.wings[1]), ...body(random)];
+    return [...wing(random, -1, pose.wings[0]), ...wing(random, 1, pose.wings[1]), ...body(random, pose.beak ?? 150)];
 }
 
 const w = (angle: number, length: number, chord: number, sweep: number): Wing => ({ angle, length, chord, sweep });
@@ -185,4 +193,4 @@ export const wetMarkup = (strokes: WetStroke[], tilt = 0) =>
 /** Filtre : bord qui a bu le papier, un rien flou, comme l'encre sur papier mouillé. */
 export const WET_FILTER = (id: string) => `<filter id="${id}" x="-20%" y="-20%" width="140%" height="140%">`
     + '<feTurbulence type="fractalNoise" baseFrequency=".16" numOctaves="2" seed="3" result="n"/>'
-    + '<feDisplacementMap in="SourceGraphic" in2="n" scale="2.2" result="m"/><feGaussianBlur in="m" stdDeviation=".45"/></filter>';
+    + '<feDisplacementMap in="SourceGraphic" in2="n" scale="2.2" result="m"/><feGaussianBlur in="m" stdDeviation=".7"/></filter>';
