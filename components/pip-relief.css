@@ -17,3 +17,17 @@
 }
 .dark .pip-ground { background: radial-gradient(closest-side, rgb(0 0 0 / .5), rgb(0 0 0 / .42) 62%, rgb(0 0 0 / .62) 80%, rgb(0 0 0 / 0)); }
 .pip-ground-off { opacity: 0; }
+
+/* Feuille du goûter de Pip : la teinte des bambous du premier plan. */
+.ink-pip-leaf { color: color-mix(in oklab, var(--color-ink) 80%, #5f7a55); }
+.dark .ink-pip-leaf { color: var(--color-ink); }
+
+/* Ce qui se pose sur Pip : une luciole (la nuit), une aiguille de pin, un pétale de prunier. */
+.pip-visitor-firefly { border-radius: 50%; background: radial-gradient(circle, #fff6cf 0 18%, rgb(246 222 140 / .85) 32%, rgb(246 222 140 / 0) 70%);
+  animation: pip-firefly-glow 1.6s ease-in-out infinite; }
+@keyframes pip-firefly-glow { 50% { filter: brightness(1.5); } }
+.pip-visitor-needle { width: 2.8px !important; border-radius: 2px; background: linear-gradient(#1c2416, #3d4a31 70%, #6b5a3a); }
+.pip-visitor-petal { border-radius: 60% 40% 55% 45%; background: #f6b2b4; box-shadow: inset -1px -1px 0 rgb(184 67 92 / .35); }
+.dark .pip-visitor-needle { background: #9fae8c; }
+.dark .pip-visitor-petal { background: #e59aa3; }
+@media (prefers-reduced-motion: reduce) { .pip-visitor { display: none; } }

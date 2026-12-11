@@ -32,14 +32,19 @@ export function useBranchWind(ref: RefObject<SVGSVGElement | null>, kind: Kind, 
 
         const still = () => motion.matches || !visible || document.hidden;
 
-        /** Un pétale (ou une aiguille) se détache d'un point du dessin et tombe en tournoyant. */
-        const drop = () => {
-            if (litter.size >= MAX_LITTER || spots.length === 0) return;
+        /** Un point du dessin, à l'écran. */
+        const spotOnScreen = () => {
             const box = svg.getBoundingClientRect();
-            const base = host.getBoundingClientRect();
             const [x, y] = spots[Math.floor(Math.random() * spots.length)];
-            const left = box.left - base.left + (x - view[0]) / view[2] * box.width;
-            const top = box.top - base.top + (y - view[1]) / view[3] * box.height;
+            return { x: box.left + (x - view[0]) / view[2] * box.width, y: box.top + (y - view[1]) / view[3] * box.height };
+        };
+        /** Un pétale (ou une aiguille) se détache d'un point du dessin et tombe en tournoyant. */
+        const drop = (max = MAX_LITTER) => {
+            if (litter.size >= max || spots.length === 0) return;
+            const base = host.getBoundingClientRect();
+            const spot = spotOnScreen();
+            const left = spot.x - base.left;
+            const top = spot.y - base.top;
             const bit = document.createElement('span');
             bit.className = kind === 'plum' ? 'ink-fall ink-fall-petal' : 'ink-fall ink-fall-needle';
             bit.setAttribute('aria-hidden', 'true');
@@ -68,7 +73,9 @@ export function useBranchWind(ref: RefObject<SVGSVGElement | null>, kind: Kind, 
                 svg.dataset.gust = '';
                 window.setTimeout(() => { delete svg.dataset.gust; }, GUST[kind]);
                 const count = 1 + Math.floor(Math.random() * 3);
-                for (let k = 0; k < count; k++) window.setTimeout(drop, between(400, kind === 'plum' ? 3200 : 1600));
+                for (let k = 0; k < count; k++) window.setTimeout(() => drop(), between(400, kind === 'plum' ? 3200 : 1600));
+                // Pip, s'il est dans le coin, peut recevoir une aiguille ou un pétale emporté par cette rafale.
+                if (spots.length) window.dispatchEvent(new CustomEvent('ink:branch-gust', { detail: { kind, from: spotOnScreen() } }));
             }
             gustTimer = window.setTimeout(gust, kind === 'plum' ? between(6500, 13000) : between(8000, 15000));
         };
@@ -93,6 +100,12 @@ export function useBranchWind(ref: RefObject<SVGSVGElement | null>, kind: Kind, 
             });
         };
 
+        // Message envoyé : une petite pluie de pétales salue l'envoi.
+        const onCelebrate = (event: Event) => {
+            if (kind !== 'plum' || (event as CustomEvent<string>).detail !== 'message-sent' || motion.matches || !visible) return;
+            for (let k = 0; k < 9; k++) window.setTimeout(() => drop(16), k * 160 + between(0, 120));
+        };
+        window.addEventListener('pip:celebrate', onCelebrate);
         const observer = new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; });
         observer.observe(svg);
         window.addEventListener('pointermove', onMove, { passive: true });
@@ -101,6 +114,7 @@ export function useBranchWind(ref: RefObject<SVGSVGElement | null>, kind: Kind, 
         return () => {
             observer.disconnect();
             window.removeEventListener('pointermove', onMove);
+            window.removeEventListener('pip:celebrate', onCelebrate);
             window.clearTimeout(gustTimer);
             window.clearTimeout(shiverTimer);
             cancelAnimationFrame(frame);

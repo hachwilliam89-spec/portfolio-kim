@@ -60,6 +60,8 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
         root.style.setProperty('--ink-drop-y', `${y.toFixed(0)}px`);
         root.style.setProperty('--ink-drop-mask', next === 'dark' ? "url('/ink-blot.svg')" : "url('/ink-wash.svg')");
         root.style.setProperty('--ink-drop-duration', next === 'dark' ? '1.15s' : '1.3s');
+        // Pip sursaute quand l'encre l'atteint : on lui dit d'où part la goutte et combien de temps elle s'étend.
+        window.dispatchEvent(new CustomEvent('ink:drop', { detail: { x, y, duration: next === 'dark' ? 1150 : 1300 } }));
         root.style.setProperty('--ink-drop-ease', next === 'dark' ? 'cubic-bezier(.6, 0, .3, 1)' : 'cubic-bezier(.45, 0, .25, 1)');
         const done = transition.call(document, async () => {
             apply();

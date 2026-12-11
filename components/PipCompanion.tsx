@@ -11,6 +11,9 @@ type Pose = 'idle' | 'sleep' | 'eat' | 'roll' | 'wave' | 'edge' | 'run-left' | '
 type Spot = { x: number; y: number; size: number };
 type Phase = 'unplaced' | 'home' | 'leaving' | 'corner' | 'returning' | 'scene';
 type SceneDecoration = { kind: 'leaf' | 'star'; x: number; y: number; endX: number; endY: number };
+/** Ce qui vient se poser sur lui : une luciole sur le nez, une aiguille de pin ou un pétale sur la tête. */
+type Visitor = { kind: 'firefly' | 'needle' | 'petal'; id: number; from: { x: number; y: number }; to: { x: number; y: number } };
+const visitorTiming = { firefly: { travel: 2.6, stay: 3.2 }, needle: { travel: 3.4, stay: 1.6 }, petal: { travel: 3.8, stay: 1.8 } } as const;
 const spriteRatio = 208 / 192;
 const travelEase = [0.42, 0, 0.25, 1] as const;
 
@@ -256,6 +259,7 @@ export default function PipCompanion() {
     const [visible, setVisible] = useState(true);
     const [scene, setScene] = useState<'bamboo' | 'moon' | null>(null);
     const [decoration, setDecoration] = useState<SceneDecoration | null>(null);
+    const [visitor, setVisitor] = useState<Visitor | null>(null);
     const actionRef = useRef<Pose | null>(null);
     const actionTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
     const returnTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -847,6 +851,13 @@ export default function PipCompanion() {
             if (!active()) return;
             void returnHome();
         };
+        // Une feuille de la forêt tombe : parfois, il part l'attraper (la scène du goûter).
+        const onLeaf = () => {
+            if (theme !== 'light' || phaseRef.current !== 'home' || Date.now() < sceneCooldown.current || Math.random() > .22) return;
+            sceneDue = Date.now() + 25_000;
+            window.setTimeout(() => void playScene(), 700);
+        };
+        window.addEventListener('ink:leaf', onLeaf);
         const sceneClock = window.setInterval(() => {
             if (Date.now() >= Math.max(sceneDue, sceneCooldown.current)) {
                 sceneDue = Date.now() + 25_000;
@@ -883,6 +894,7 @@ export default function PipCompanion() {
             controls.stop();
             cancelAnimationFrame(scrollFrame);
             clearInterval(sceneClock);
+            window.removeEventListener('ink:leaf', onLeaf);
             clearScene();
             cancelNight();
             setHurrying(false);
@@ -1099,6 +1111,61 @@ export default function PipCompanion() {
     }, [daytimeWorking, setTemporaryAction]);
 
     useEffect(() => {
+        // Son monde agit sur lui : la goutte d'encre du jour/nuit le fait sursauter quand elle l'atteint ;
+        // une luciole vient parfois se poser sur son nez la nuit ; dans le coin, une rafale lui apporte
+        // une aiguille du pin ou un pétale du prunier, qui atterrit sur sa tête.
+        if (reducedMotion) return;
+        const timers: ReturnType<typeof setTimeout>[] = [];
+        let busy = false;
+        const pip = () => buttonRef.current?.getBoundingClientRect();
+        const onScreen = (rect: DOMRect | undefined): rect is DOMRect => !!rect && rect.width > 0
+            && rect.bottom > 0 && rect.top < window.innerHeight && rect.right > 0 && rect.left < window.innerWidth;
+        const arrive = (next: Omit<Visitor, 'id'>, then?: () => void) => {
+            busy = true;
+            const id = Date.now();
+            setVisitor({ ...next, id });
+            const { travel, stay } = visitorTiming[next.kind];
+            timers.push(setTimeout(() => then?.(), travel * 1000));
+            timers.push(setTimeout(() => {
+                busy = false;
+                setVisitor(current => (current?.id === id ? null : current));
+            }, (travel + stay) * 1000 + 900));
+        };
+        const onDrop = (event: Event) => {
+            const { x, y, duration } = (event as CustomEvent<{ x: number; y: number; duration: number }>).detail;
+            const rect = pip();
+            if (!onScreen(rect)) return;
+            const reach = Math.hypot(rect.left + rect.width / 2 - x, rect.top + rect.height / 2 - y) / Math.hypot(window.innerWidth, window.innerHeight);
+            timers.push(setTimeout(() => setStartle(count => count + 1), duration * (.22 + .55 * reach)));
+        };
+        const onGust = (event: Event) => {
+            const { kind, from } = (event as CustomEvent<{ kind: 'pine' | 'plum'; from: { x: number; y: number } }>).detail;
+            const rect = pip();
+            if (busy || phaseRef.current !== 'corner' || !onScreen(rect) || Math.random() > .45) return;
+            arrive({ kind: kind === 'pine' ? 'needle' : 'petal', from, to: { x: rect.left + rect.width * .52, y: rect.top + rect.height * .1 } },
+                () => setStartle(count => count + 1));
+        };
+        const fireflies = setInterval(() => {
+            const rect = pip();
+            if (busy || document.hidden || !document.documentElement.classList.contains('dark') || !onScreen(rect) || Math.random() > .3) return;
+            const pose = buttonRef.current?.dataset.pipPose ?? '';
+            const lying = pose === 'sleep' || pose === 'doze' || pose === 'nap';
+            const nose = { x: rect.left + rect.width * (lying ? .54 : .5), y: rect.top + rect.height * (lying ? .62 : .3) };
+            const flies = [...document.querySelectorAll('.ink-firefly')].map(fly => fly.getBoundingClientRect()).filter(onScreen);
+            const fly = flies.sort((a, b) => Math.hypot(a.left - nose.x, a.top - nose.y) - Math.hypot(b.left - nose.x, b.top - nose.y))[0];
+            arrive({ kind: 'firefly', from: fly ? { x: fly.left + fly.width / 2, y: fly.top + fly.height / 2 } : { x: nose.x + 160, y: nose.y - 140 }, to: nose });
+        }, 20_000);
+        window.addEventListener('ink:drop', onDrop);
+        window.addEventListener('ink:branch-gust', onGust);
+        return () => {
+            timers.forEach(clearTimeout);
+            clearInterval(fireflies);
+            window.removeEventListener('ink:drop', onDrop);
+            window.removeEventListener('ink:branch-gust', onGust);
+        };
+    }, [reducedMotion]);
+
+    useEffect(() => {
         // His eyes follow a cursor moving nearby while he rests.
         if (reducedMotion) return;
         let frameId = 0;
@@ -1157,8 +1224,43 @@ export default function PipCompanion() {
                 watchCard(false);
             }, 220);
         };
+        // Ses yeux suivent une feuille qui tombe près de lui, ou une luciole qui passe la nuit.
+        let following = 0;
+        const follow = (target: Element, duration: number) => {
+            if (watchingCard || following) return;
+            const until = performance.now() + duration;
+            const step = (time: number) => {
+                const rect = buttonRef.current?.getBoundingClientRect();
+                if (time > until || !target.isConnected || !rect) {
+                    following = 0;
+                    look(null);
+                    return;
+                }
+                const box = target.getBoundingClientRect();
+                look(direction(box.left + box.width / 2 - rect.left - rect.width / 2, box.top + box.height / 2 - rect.top - rect.height * .38));
+                following = requestAnimationFrame(step);
+            };
+            following = requestAnimationFrame(step);
+        };
+        const near = (target: Element, reach: number) => {
+            const rect = buttonRef.current?.getBoundingClientRect();
+            const box = target.getBoundingClientRect();
+            return !!rect && box.width > 0 && Math.hypot(box.left - rect.left, box.top - rect.top) < reach;
+        };
+        const onLeafFalling = (event: Event) => {
+            const leaf = (event as CustomEvent<{ leaf: Element }>).detail.leaf;
+            // Mesurée une fois la chute commencée, quand la feuille a pris sa place à l'écran.
+            window.setTimeout(() => { if (near(leaf, 560)) follow(leaf, 3200); }, 250);
+        };
+        const fireflyWatch = window.setInterval(() => {
+            if (!document.documentElement.classList.contains('dark') || document.hidden || Math.random() < .5) return;
+            const candidates = [...document.querySelectorAll('.ink-firefly')].filter(fly => near(fly, 640));
+            if (candidates.length) follow(candidates[Math.floor(Math.random() * candidates.length)], 4200);
+        }, 9000);
+        window.addEventListener('ink:leaf', onLeafFalling);
+
         const onMove = (event: PointerEvent) => {
-            if (event.pointerType === 'touch') return;
+            if (event.pointerType === 'touch' || following) return;
             cancelAnimationFrame(frameId);
             frameId = requestAnimationFrame(() => {
                 const rect = buttonRef.current?.getBoundingClientRect();
@@ -1193,6 +1295,9 @@ export default function PipCompanion() {
         window.addEventListener('blur', reset);
         return () => {
             reset();
+            cancelAnimationFrame(following);
+            clearInterval(fireflyWatch);
+            window.removeEventListener('ink:leaf', onLeafFalling);
             window.removeEventListener('pointermove', onMove);
             window.removeEventListener('focusin', onFocus);
             window.removeEventListener('pointerout', onPointerOut);
@@ -1419,20 +1524,33 @@ export default function PipCompanion() {
 
     return (
         <>
-        {decoration && !still && (
+        {decoration && !still && (decoration.kind === 'leaf' ? (
+            // La feuille du goûter est une feuille de la forêt : même forme, même encre, même chute en feuille morte.
+            <motion.svg key="leaf" aria-hidden="true" viewBox="-15 -15 30 30"
+                className="ink-pip-leaf pointer-events-none fixed left-0 top-0 z-20 h-6 w-6"
+                initial={{ x: decoration.x - 12, y: decoration.y - 12, opacity: 0 }}
+                animate={{
+                    x: [0, .25, .5, .75, 1].map((t, i) => decoration.x - 12 + (decoration.endX - decoration.x) * t + (i % 2 ? 12 : -8) * (i < 4 ? 1 : 0)),
+                    y: [0, .22, .48, .74, 1].map(t => decoration.y - 12 + (decoration.endY - decoration.y) * t),
+                    rotate: [60, 22, 98, 30, 88],
+                    opacity: [0, .72, .72, .72, .72] }}
+                transition={{ duration: 3.4, ease: 'easeInOut' }}>
+                <path fill="currentColor" d="M0 -13Q5 -3 1 12L0 14L-1 12Q-5 -3 0 -13Z" />
+            </motion.svg>
+        ) : (
             <motion.svg key={decoration.kind} aria-hidden="true" viewBox="0 0 24 24"
                 className="pointer-events-none fixed left-0 top-0 z-20 h-5 w-5"
-                style={{ color: decoration.kind === 'leaf' ? 'var(--color-ink)' : '#d8bf89' }}
+                style={{ color: '#e8dcc2' }}
                 initial={{ x: decoration.x - 10, y: decoration.y - 10, opacity: 0 }}
                 animate={{ x: [decoration.x - 10, decoration.endX + 8, decoration.endX - 10],
                     y: [decoration.y - 10, (decoration.y + decoration.endY) / 2, decoration.endY - 10],
-                    rotate: decoration.kind === 'leaf' ? [-25, 25, 70] : [0, 12, 0],
-                    opacity: decoration.kind === 'leaf' ? [0, .45, .45] : [0, .7, 0] }}
-                transition={{ duration: decoration.kind === 'leaf' ? 3.4 : 5.2, ease: 'easeInOut' }}>
-                <path fill="currentColor" d={decoration.kind === 'leaf'
-                    ? 'M4 20Q1 4 21 3Q20 18 4 20ZM5 19L17 7'
-                    : 'M12 1L15 9L23 12L15 15L12 23L9 15L1 12L9 9Z'} />
+                    rotate: [0, 12, 0], opacity: [0, .7, 0] }}
+                transition={{ duration: 5.2, ease: 'easeInOut' }}>
+                <path fill="currentColor" d="M12 1L15 9L23 12L15 15L12 23L9 15L1 12L9 9Z" />
             </motion.svg>
+        ))}
+        {visitor && !still && (
+            <PipVisitor key={visitor.id} visitor={visitor} />
         )}
         <motion.button
             ref={buttonRef}
@@ -1629,5 +1747,32 @@ export default function PipCompanion() {
             </motion.div>
         </motion.button>
         </>
+    );
+}
+
+
+/** Une luciole, une aiguille ou un pétale qui vient se poser sur Pip, puis s'en va ou s'efface. */
+function PipVisitor({ visitor }: { visitor: Visitor }) {
+    const { kind, from, to } = visitor;
+    const { travel, stay } = visitorTiming[kind];
+    const total = travel + stay + .8;
+    const arrive = travel / total;
+    const leave = (travel + stay) / total;
+    const size = kind === 'firefly' ? 16 : kind === 'needle' ? 17 : 11;
+    const half = size / 2;
+    const sway = kind === 'firefly' ? 18 : 26;
+    // Trajet en feuille morte (aiguille, pétale) ou en vol hésitant (luciole), puis la pose sur Pip.
+    const xs = [0, .3, .6, .85, 1].map((t, i) => from.x + (to.x - from.x) * t + (i === 4 ? 0 : (i % 2 ? sway : -sway) * (1 - t)) - half);
+    const ys = [0, .3, .6, .85, 1].map(t => from.y + (to.y - from.y) * (kind === 'firefly' ? t : t * t * .4 + t * .6) - half);
+    const times = [0, arrive * .3, arrive * .6, arrive * .85, arrive];
+    const away = kind === 'firefly'
+        ? { x: [...xs, xs[4], xs[4] + 70, xs[4] + 150], y: [...ys, ys[4], ys[4] - 80, ys[4] - 190], opacity: [0, .9, .9, .9, 1, 1, .8, 0] }
+        : { x: [...xs, xs[4], xs[4] - 6, xs[4] - 10], y: [...ys, ys[4], ys[4] + 10, ys[4] + 22], opacity: [0, .9, .9, .9, .9, .9, .5, 0] };
+    return (
+        <motion.span aria-hidden="true" className={`pip-visitor pip-visitor-${kind} pointer-events-none fixed left-0 top-0 z-[31]`}
+            style={{ width: size, height: size }}
+            initial={{ x: xs[0], y: ys[0], opacity: 0 }}
+            animate={{ ...away, rotate: kind === 'firefly' ? 0 : [70, 20, 110, 40, 85, 85, 100, 120] }}
+            transition={{ duration: total, times: [...times, leave, leave + (1 - leave) * .4, 1], ease: 'easeInOut' }} />
     );
 }

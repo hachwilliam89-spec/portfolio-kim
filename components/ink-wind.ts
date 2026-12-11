@@ -63,6 +63,8 @@ export function useInkWind(ref: RefObject<HTMLDivElement | null>, painted: boole
             fall.append(spin);
             outer.append(fall);
             litter.append(outer);
+            // Pip suit des yeux la feuille qui tombe près de lui (PipCompanion).
+            window.dispatchEvent(new CustomEvent('ink:leaf', { detail: { leaf: outer } }));
 
             const height = Math.max(40, look.ground - y);
             const lands = Math.random() < 0.5;
