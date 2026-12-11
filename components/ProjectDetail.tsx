@@ -1,11 +1,87 @@
 'use client';
 
 import Link from 'next/link';
-import type { Project } from '@/lib/types';
+import Image from 'next/image';
+import type { ReactNode } from 'react';
+import type { AnnotatedShot, Project } from '@/lib/types';
 import { useLanguage, fr, en } from '@/lib/i18n';
-import RichText from './RichText';
+import RichText, { renderInline } from './RichText';
 import ProjectCover from './ProjectCover';
 import ScreenshotGallery from './ScreenshotGallery';
+import BrushRule from './BrushRule';
+
+/** Titre de section des fiches : police d'affichage et trait de pinceau de l'accueil dessous. */
+function Heading({ children, accent = false }: { children: ReactNode; accent?: boolean }) {
+    return (
+        <div className="mb-4">
+            <h2 className={`font-display text-2xl ${accent ? 'text-vermillon dark:text-[#e98c70]' : ''}`}>{children}</h2>
+            <BrushRule className="mt-2" />
+        </div>
+    );
+}
+
+/**
+ * Détails techniques repliables : le premier paragraphe reste ouvert ; chaque bloc qui commence par un intitulé
+ * en gras (« **Architecture :** … ») devient une section qu'on déplie.
+ */
+function TechnicalDetails({ text }: { text: string }) {
+    const blocks = text.split('\n\n');
+    const [intro, ...rest] = blocks;
+    return (
+        <div>
+            <RichText text={intro} />
+            <div className="divide-y divide-gold/25 border-y border-gold/25">
+                {rest.map((block, index) => {
+                    const match = block.match(/^\*\*([^*]+?)\s*[:.]?\*\*\s*([\s\S]*)$/);
+                    if (!match) return <div key={index} className="py-3"><RichText text={block} /></div>;
+                    const [, title, body] = match;
+                    return (
+                        <details key={index} className="project-fold group py-1">
+                            <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-2.5 text-[0.9375rem] font-semibold text-ink hover:text-vermillon dark:hover:text-[#e98c70]">
+                                {renderInline(title)}
+                                <svg className="h-4 w-4 shrink-0 text-ink/50 transition-transform group-open:rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                                </svg>
+                            </summary>
+                            <div className="pb-2 pt-1"><RichText text={body.replace(/^\n/, '')} /></div>
+                        </details>
+                    );
+                })}
+            </div>
+        </div>
+    );
+}
+
+/** Capture annotée : des pastilles numérotées sur l'image, la légende dessous. */
+function AnnotatedFigure({ shot }: { shot: AnnotatedShot }) {
+    return (
+        <figure className="my-2">
+            <div className="relative overflow-hidden rounded-lg border border-gold/30">
+                {/* Sur téléphone, la capture s'ouvre en grand pour qu'on puisse zoomer. */}
+                <a href={shot.url} target="_blank" rel="noopener noreferrer" className="block">
+                    <Image src={shot.url} alt={shot.alt} width={shot.width} height={shot.height} unoptimized={shot.url.includes('?')} sizes="(min-width: 1024px) 60rem, 100vw" className="block h-auto w-full" />
+                </a>
+                {shot.marks.map((mark, index) => (
+                    <span key={index} aria-hidden="true" style={{ left: `${mark.x}%`, top: `${mark.y}%` }}
+                        className="pointer-events-none absolute flex h-6 w-6 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-white bg-vermillon text-xs font-bold text-white shadow-md sm:h-8 sm:w-8 sm:text-sm">
+                        {index + 1}
+                    </span>
+                ))}
+            </div>
+            <figcaption className="mt-3 text-sm text-ink/80">
+                <ol className="space-y-1.5">
+                    {shot.marks.map((mark, index) => (
+                        <li key={index} className="flex gap-2.5">
+                            <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-vermillon text-[0.6875rem] font-bold text-white">{index + 1}</span>
+                            <span>{mark.label}</span>
+                        </li>
+                    ))}
+                </ol>
+                <p className="mt-2 text-xs text-ink/65">{shot.caption}</p>
+            </figcaption>
+        </figure>
+    );
+}
 
 export default function ProjectDetail({ project, others }: {
     project: Project;
@@ -16,10 +92,14 @@ export default function ProjectDetail({ project, others }: {
     const t = english ? en : fr;
     const study = english ? project.caseStudyEn ?? project.caseStudy : project.caseStudy;
     const accessNote = english ? project.accessNoteEn ?? project.accessNote : project.accessNote;
-    const fields = study ? [
-        [t.projects.caseNeed, study.need], [t.projects.caseRole, study.role],
-        [t.projects.caseResult, study.result], [t.projects.caseChallenge, study.challenge],
-    ] : [];
+    const highlight = english ? project.highlightEn ?? project.highlight : project.highlight;
+    const shot = english ? project.annotatedShotEn ?? project.annotatedShot : project.annotatedShot;
+    const section = (label: string, text: string) => (
+        <section key={label}>
+            <Heading accent>{label}</Heading>
+            <RichText text={text} />
+        </section>
+    );
     return (
         <article className="mx-auto max-w-5xl px-6 pb-20 pt-32 text-ink">
             <nav aria-label={english ? 'Breadcrumb' : 'Fil d’Ariane'} className="mb-8 text-sm text-ink/70">
@@ -30,6 +110,7 @@ export default function ProjectDetail({ project, others }: {
             </nav>
             <header className="mb-10">
                 <h1 className="font-display text-4xl font-bold sm:text-5xl">{project.title}</h1>
+                <BrushRule className="mt-3 w-44" />
                 <p className="mt-5 max-w-3xl text-lg leading-relaxed">{english ? project.shortDescriptionEn ?? project.shortDescription : project.shortDescription}</p>
                 {project.status === 'development' && <p className="mt-4 text-sm text-vermillon dark:text-[#e98c70]">{t.projects.inDevelopment}</p>}
                 <ul aria-label={t.projects.technologies} className="mt-6 flex flex-wrap gap-2">
@@ -44,22 +125,35 @@ export default function ProjectDetail({ project, others }: {
                 {project.links?.apk && <p className="mt-3 max-w-xl text-xs opacity-80">{t.projects.apkHint}</p>}
             </header>
             <div className={`relative mb-12 overflow-hidden rounded-lg border border-gold/30 ${project.imageKind === 'screenshot' ? 'aspect-[1440/1000]' : 'h-52 sm:h-80'}`}><ProjectCover project={project} /></div>
-            {fields.length > 0 && <div className="mb-10 grid gap-x-10 gap-y-5 md:grid-cols-2">
-                {fields.map(([label, text]) => <section key={label}>
-                    <h2 className="mb-3 font-display text-2xl text-vermillon dark:text-[#e98c70]">{label}</h2>
-                    <RichText text={text} />
-                </section>)}
+            {study && <div className="mb-10 space-y-10">
+                <div className="grid gap-x-10 gap-y-5 md:grid-cols-2">
+                    {section(t.projects.caseNeed, study.need)}
+                    {section(t.projects.caseRole, study.role)}
+                </div>
+                <section>
+                    <Heading accent>{t.projects.caseResult}</Heading>
+                    <div className={`grid items-start gap-x-10 gap-y-5 ${highlight ? 'md:grid-cols-[minmax(0,1fr)_15rem]' : ''}`}>
+                        <RichText text={study.result} />
+                        {highlight && <p className="project-highlight rounded-lg border border-gold/40 bg-white/70 px-5 py-4 dark:bg-washi-dark">
+                            <span className="block font-display text-4xl font-bold text-vermillon dark:text-[#e98c70]">{highlight.value}</span>
+                            <span className="block text-sm font-semibold uppercase tracking-wider text-ink">{highlight.label}</span>
+                            <span className="mt-2 block text-xs leading-5 text-ink/75">{highlight.note}</span>
+                        </p>}
+                    </div>
+                    {shot && <AnnotatedFigure shot={shot} />}
+                </section>
+                {section(t.projects.caseChallenge, study.challenge)}
             </div>}
             <section className="border-t border-gold/30 pt-8">
-                <h2 className="mb-5 font-display text-2xl">{t.projects.technicalDetails}</h2>
-                <RichText text={english ? project.descriptionEn ?? project.description : project.description} />
+                <Heading>{t.projects.technicalDetails}</Heading>
+                <TechnicalDetails text={english ? project.descriptionEn ?? project.description : project.description} />
             </section>
             {project.screenshots.length > 0 && <section className="mt-10">
-                <h2 className="mb-6 font-display text-2xl">{english ? 'Screenshots' : 'Aperçu du projet'}</h2>
+                <Heading>{english ? 'Screenshots' : 'Aperçu du projet'}</Heading>
                 <ScreenshotGallery screenshots={project.screenshots} english={english} enlarged={project.slug === 'equilibre' || project.slug === 'trame'} />
             </section>}
             <nav aria-label={t.projects.moreProjects} className="mt-12 border-t border-gold/30 pt-8">
-                <h2 className="mb-4 font-display text-2xl">{t.projects.moreProjects}</h2>
+                <Heading>{t.projects.moreProjects}</Heading>
                 <ul className="flex flex-wrap gap-x-6 gap-y-3">{others.map(other => <li key={other.href}><Link href={other.href} className="text-vermillon underline underline-offset-4 dark:text-[#e98c70]">{other.title}</Link></li>)}</ul>
             </nav>
             <Link href="/#contact" className="mt-10 inline-block rounded-lg border border-gold px-5 py-3 text-sm font-medium">{t.nav.contact}</Link>

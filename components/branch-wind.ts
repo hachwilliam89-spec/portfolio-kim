@@ -9,10 +9,10 @@ import type { Point } from './ink-brush';
  * et un frisson quand le curseur passe dessus. Rien ne bouge avec « réduire les animations », quand la
  * branche est hors de l'écran ou quand l'onglet est caché.
  */
-type Kind = 'pine' | 'plum';
+type Kind = 'pine' | 'plum' | 'sakura';
 
 /** Durée d'une rafale : la brise du prunier traverse les rameaux un à un, elle dure plus longtemps. */
-const GUST = { pine: 2600, plum: 5400 };
+const GUST = { pine: 2600, plum: 5400, sakura: 5400 };
 const SHIVER = 1400;
 const MAX_LITTER = 8;
 
@@ -46,24 +46,30 @@ export function useBranchWind(ref: RefObject<SVGSVGElement | null>, kind: Kind, 
             const left = spot.x - base.left;
             const top = spot.y - base.top;
             const bit = document.createElement('span');
-            bit.className = kind === 'plum' ? 'ink-fall ink-fall-petal' : 'ink-fall ink-fall-needle';
+            bit.className = kind === 'pine' ? 'ink-fall ink-fall-needle' : kind === 'sakura' ? 'ink-fall ink-fall-petal ink-fall-sakura' : 'ink-fall ink-fall-petal';
             bit.setAttribute('aria-hidden', 'true');
             bit.style.left = `${left}px`;
             bit.style.top = `${top}px`;
             host.appendChild(bit);
             litter.add(bit);
-            const fall = between(180, 320);
-            const drift = between(-90, 10);
+            // Le cerisier : le vent emporte ses pétales vers le titre de la section, où ils se posent et s'effacent.
+            const title = kind === 'sakura' ? host.querySelector('h2')?.getBoundingClientRect() : undefined;
+            const towardTitle = title && title.width > 0;
+            const fall = towardTitle ? title.top + title.height * between(0.15, 0.95) - spot.y : between(180, 320);
+            const drift = towardTitle ? title.left + title.width * between(-0.05, 0.85) - spot.x : between(-90, 10);
             const spin = between(260, 620) * (Math.random() < 0.5 ? -1 : 1);
             const flip = between(360, 900);
-            const sway = between(14, 30);
+            const sway = between(14, 30) * (towardTitle ? 0.6 : 1);
+            // Vers le titre, le pétale file d'abord avec le vent puis plane en descendant (le chemin se courbe).
+            const carry = towardTitle ? [0.3, 0.62, 0.88] : [0.2, 0.45, 0.75];
+            const sink = towardTitle ? [0.05, 0.3, 0.7] : [0.18, 0.45, 0.75];
             const animation = bit.animate([
                 { transform: 'translate(0, 0) rotate(0deg) rotateX(0deg)', opacity: 0 },
-                { transform: `translate(${drift * 0.2 + sway}px, ${fall * 0.18}px) rotate(${spin * 0.2}deg) rotateX(${flip * 0.2}deg)`, opacity: 0.9, offset: 0.12 },
-                { transform: `translate(${drift * 0.45 - sway}px, ${fall * 0.45}px) rotate(${spin * 0.5}deg) rotateX(${flip * 0.5}deg)`, opacity: 0.85, offset: 0.45 },
-                { transform: `translate(${drift * 0.75 + sway * 0.6}px, ${fall * 0.75}px) rotate(${spin * 0.8}deg) rotateX(${flip * 0.8}deg)`, opacity: 0.6, offset: 0.75 },
+                { transform: `translate(${drift * carry[0] + sway}px, ${fall * sink[0] - sway * 0.4}px) rotate(${spin * 0.2}deg) rotateX(${flip * 0.2}deg)`, opacity: 0.9, offset: 0.12 },
+                { transform: `translate(${drift * carry[1] - sway}px, ${fall * sink[1]}px) rotate(${spin * 0.5}deg) rotateX(${flip * 0.5}deg)`, opacity: 0.85, offset: 0.45 },
+                { transform: `translate(${drift * carry[2] + sway * 0.6}px, ${fall * sink[2]}px) rotate(${spin * 0.8}deg) rotateX(${flip * 0.8}deg)`, opacity: towardTitle ? 0.8 : 0.6, offset: 0.75 },
                 { transform: `translate(${drift}px, ${fall}px) rotate(${spin}deg) rotateX(${flip}deg)`, opacity: 0 },
-            ], { duration: between(4200, 6800), easing: 'cubic-bezier(.35,.1,.55,1)', fill: 'forwards' });
+            ], { duration: towardTitle ? between(6500, 9000) : between(4200, 6800), easing: towardTitle ? 'cubic-bezier(.3,.05,.6,1)' : 'cubic-bezier(.35,.1,.55,1)', fill: 'forwards' });
             animation.onfinish = () => { bit.remove(); litter.delete(bit); };
         };
 
@@ -72,12 +78,12 @@ export function useBranchWind(ref: RefObject<SVGSVGElement | null>, kind: Kind, 
             if (!still()) {
                 svg.dataset.gust = '';
                 window.setTimeout(() => { delete svg.dataset.gust; }, GUST[kind]);
-                const count = 1 + Math.floor(Math.random() * 3);
-                for (let k = 0; k < count; k++) window.setTimeout(() => drop(), between(400, kind === 'plum' ? 3200 : 1600));
+                const count = (kind === 'sakura' ? 2 : 1) + Math.floor(Math.random() * 3);
+                for (let k = 0; k < count; k++) window.setTimeout(() => drop(), between(400, kind !== 'pine' ? 3200 : 1600));
                 // Pip, s'il est dans le coin, peut recevoir une aiguille ou un pétale emporté par cette rafale.
                 if (spots.length) window.dispatchEvent(new CustomEvent('ink:branch-gust', { detail: { kind, from: spotOnScreen() } }));
             }
-            gustTimer = window.setTimeout(gust, kind === 'plum' ? between(6500, 13000) : between(8000, 15000));
+            gustTimer = window.setTimeout(gust, kind !== 'pine' ? between(6500, 13000) : between(8000, 15000));
         };
 
         const shiver = () => {

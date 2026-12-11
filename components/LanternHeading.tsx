@@ -7,7 +7,7 @@ import { useEffect, useId, useRef, useState } from 'react';
  * La lanterne s'allume au survol du titre, ou quand le visiteur se trouve dans la catégorie
  * (du titre jusqu'au titre suivant / fin de la grille) au milieu de l'écran.
  */
-export default function LanternHeading({ children, featured = false }: { children: React.ReactNode; featured?: boolean }) {
+export default function LanternHeading({ children, featured = false, className = '' }: { children: React.ReactNode; featured?: boolean; className?: string }) {
     const ref = useRef<HTMLDivElement>(null);
     const [inView, setInView] = useState(false);
     const [hover, setHover] = useState(false);
@@ -47,7 +47,7 @@ export default function LanternHeading({ children, featured = false }: { childre
             ref={ref}
             onMouseEnter={() => setHover(true)}
             onMouseLeave={() => setHover(false)}
-            className={`project-chapter col-span-full flex items-center gap-4 sm:gap-6 ${featured ? 'chapter-featured' : ''} ${lit ? 'lantern-lit' : ''}`}
+            className={`project-chapter col-span-full flex items-center gap-4 sm:gap-6 ${featured ? 'chapter-featured' : ''} ${lit ? 'lantern-lit' : ''} ${className}`}
         >
             <svg className="lantern shrink-0" width="52" height="100" viewBox="0 0 64 124" fill="none" aria-hidden="true">
                 <defs>

@@ -4,6 +4,7 @@ import { motion } from 'framer-motion';
 import type { IconType } from 'react-icons';
 import { SiAngular, SiReact, SiExpo, SiNextdotjs, SiTypescript, SiTailwindcss, SiNestjs, SiSpring, SiPython, SiPostgresql, SiMongodb, SiSqlite, SiRabbitmq, SiRedis, SiKeycloak, SiVitest, SiPytest, SiDocker, SiGithubactions, SiGit, SiNx } from 'react-icons/si';
 import SectionTitle from './SectionTitle';
+import { dryStroke, polygon, seeded, type Point } from './ink-brush';
 import { useLanguage, fr, en } from '@/lib/i18n';
 
 const techIcons: Record<string, IconType | null> = {
@@ -43,6 +44,42 @@ const skillKeys = [
     { key: 'devops' as const, items: ['Docker', 'GitHub Actions / GitLab CI', 'Git'] },
     { key: 'practices' as const, items: ['Architecture hexagonale', 'Nx', 'Scrum'] },
 ];
+
+/** Frise : un trait vertical au pinceau à demi sec, une goutte d'encre par repère (la dernière, à venir, au vermillon). */
+const timelineStroke = dryStroke(seeded(20261223), [6, 2], [6.4, 238], 3.4, 0.7);
+const blotRandom = seeded(20261224);
+const blots = Array.from({ length: 4 }, () => polygon(Array.from({ length: 14 }, (_, index): Point => {
+    const angle = index / 14 * Math.PI * 2;
+    const radius = 5.2 * (0.86 + blotRandom() * 0.24);
+    return [7 + Math.cos(angle) * radius * 1.08, 7 + Math.sin(angle) * radius * 0.94];
+})));
+
+function Timeline({ label, steps }: { label: string; steps: readonly { date: string; title: string; place: string }[] }) {
+    return (
+        <div className="relative mt-7">
+            <svg aria-hidden="true" viewBox="0 0 12 240" preserveAspectRatio="none"
+                className="pointer-events-none absolute left-[0.1875rem] top-2 bottom-3 w-3 text-ink">
+                <g fill="currentColor" opacity=".5">
+                    <path d={timelineStroke.dense} />
+                    <path d={timelineStroke.light} />
+                </g>
+            </svg>
+            <ol aria-label={label} className="relative space-y-4">
+                {steps.map((step, index) => (
+                    <li key={step.date} className="relative pl-8">
+                        <svg aria-hidden="true" viewBox="0 0 14 14"
+                            className={`absolute left-0 top-[0.1875rem] w-[1.125rem] h-[1.125rem] ${index === steps.length - 1 ? 'text-vermillon dark:text-[#e98c70]' : 'text-ink'}`}>
+                            <path d={blots[index % blots.length]} fill="currentColor" opacity={index === steps.length - 1 ? .95 : .85} />
+                        </svg>
+                        <p className="text-xs font-bold uppercase tracking-wider text-vermillon dark:text-[#e98c70]">{step.date}</p>
+                        <p className="text-[0.9375rem] font-semibold leading-6 text-ink">{step.title}</p>
+                        <p className="text-[0.8125rem] leading-5 text-ink/75">{step.place}</p>
+                    </li>
+                ))}
+            </ol>
+        </div>
+    );
+}
 
 function ChineseSeal() {
     return (
@@ -102,10 +139,9 @@ export default function About() {
                     className="relative bg-white dark:bg-washi-dark border-2 border-gold/40 rounded-lg p-6 sm:p-8"
                 >
                     <h3 className="font-display text-2xl font-bold text-vermillon dark:text-[#e98c70] mb-5">{t.about.background}</h3>
-                    <div className="space-y-5 pb-14 text-[0.9375rem] text-ink leading-7">
-                        <p dangerouslySetInnerHTML={{ __html: t.about.p1.replace(/<strong>/g, '<strong class="text-ink font-bold">') }} />
-                        <p dangerouslySetInnerHTML={{ __html: t.about.p2.replace(/<strong>/g, '<strong class="text-ink font-bold">') }} />
-                        <p dangerouslySetInnerHTML={{ __html: t.about.p3.replace(/<strong>/g, '<strong class="text-ink font-bold">') }} />
+                    <div className="pb-14 text-[0.9375rem] text-ink leading-7">
+                        <p dangerouslySetInnerHTML={{ __html: t.about.story.replace(/<strong>/g, '<strong class="text-ink font-bold">') }} />
+                        <Timeline label={t.about.timelineLabel} steps={t.about.timeline} />
                     </div>
                     <ChineseSeal />
                 </motion.div>

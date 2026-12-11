@@ -30,6 +30,30 @@ export interface CaseStudy {
     challenge: string;
 }
 
+/** Chiffre clé d'une fiche, mis en avant sous « Résultat ». */
+export interface ProjectHighlight {
+    value: string;
+    label: string;
+    note: string;
+}
+
+/** Repère posé sur une capture : position en % de l'image, et ce qu'il faut y voir. */
+export interface ShotMark {
+    x: number;
+    y: number;
+    label: string;
+}
+
+/** Capture annotée, montrée juste après « Résultat » (utile quand la démo demande un compte). */
+export interface AnnotatedShot {
+    url: string;
+    width: number;
+    height: number;
+    alt: string;
+    caption: string;
+    marks: ShotMark[];
+}
+
 export interface Project {
     id: number;
     slug: string;
@@ -41,6 +65,10 @@ export interface Project {
     descriptionEn?: string;
     caseStudy?: CaseStudy;
     caseStudyEn?: CaseStudy;
+    highlight?: ProjectHighlight;
+    highlightEn?: ProjectHighlight;
+    annotatedShot?: AnnotatedShot;
+    annotatedShotEn?: AnnotatedShot;
     tech: string[];
     image: string;
     imageKind?: 'logo' | 'screenshot' | 'brand';

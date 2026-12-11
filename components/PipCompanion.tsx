@@ -1180,7 +1180,7 @@ export default function PipCompanion() {
             timers.push(setTimeout(() => setStartle(count => count + 1), duration * (.22 + .55 * reach)));
         };
         const onGust = (event: Event) => {
-            const { kind, from } = (event as CustomEvent<{ kind: 'pine' | 'plum'; from: { x: number; y: number } }>).detail;
+            const { kind, from } = (event as CustomEvent<{ kind: 'pine' | 'plum' | 'sakura'; from: { x: number; y: number } }>).detail;
             const rect = pip();
             if (busy || phaseRef.current !== 'corner' || !onScreen(rect) || Math.random() > .45) return;
             arrive({ kind: kind === 'pine' ? 'needle' : 'petal', from, to: { x: rect.left + rect.width * .52, y: rect.top + rect.height * .1 } },
