@@ -8,6 +8,8 @@ Les 6 poses gardent la même échelle et la même ligne de sol (cadre 384 × 416
 Ordre : 0 sourire bouche ouverte, 1 yeux fermés qui rit, 2 regard malicieux à gauche, 3 surprise vers la droite,
 4 patte à mi-hauteur, 5 salut (avec lignes de mouvement).
 Usage : python3 scripts/pip-kim.py planche.jpg public/pip-ink/kim
+        python3 scripts/pip-kim.py planche-sommeil.jpg public/pip-ink/kim-nuit poses=5 capot=0,1 couche=2,3,4
+Sommeil : 0 paupières lourdes, 1 bâillement, 2 couché endormi, 3 bulle au nez, 4 mâchonne en rêvant.
 """
 import sys, math, numpy as np, cv2
 from PIL import Image, ImageDraw, ImageFilter
@@ -76,17 +78,29 @@ def paint_shoot(cell, lx=352, ly=612, h=50):
     reg = reg*(1-l*0.9) + inkc*l*0.9
     cell[py:py+size, px:px+size] = reg
 
-frames = []
-for i in range(6):
+# Options : nombre de poses lues dans la grille, poses dont on voit le capot (pousse de bambou), poses couchées
+# (plus larges : réduites pour tenir dans le cadre, fermeture large partout).
+opts = dict(a.split('=', 1) for a in sys.argv[3:])
+COUNT = int(opts.get('poses', 6))
+SHOOT = {int(v) for v in opts.get('capot', '0,1,2,3,4,5').split(',') if v}
+LYING = {int(v) for v in opts.get('couche', '').split(',') if v}
+RECALE = opts.get('recale') == '1'
+FEET_REF = 417.0  # milieu du bas du corps sur la planche du repos (scripts/pip-kim.py, recale=1)
+
+for i in range(COUNT):
     r, c = divmod(i, 3)
     cell = A[r*C:(r+1)*C, c*C:(c+1)*C].copy()
-    paint_shoot(cell)
+    if i in SHOOT: paint_shoot(cell)
     lum = cell.mean(2)
     sat = cell.max(2) - cell.min(2)
     bg = cv2.GaussianBlur(cv2.dilate(lum, np.ones((61, 61))), (0, 0), 20)
     ink = bg - lum
     # l'ombre portée au sol (gris léger) ne compte pas dans la silhouette
-    floor = np.zeros_like(ink); floor[700:] = 1
+    floor = np.zeros_like(ink)
+    if i in LYING:  # le sol est sous le trait le plus bas de la pose
+        floor[np.where((ink > 100).any(1))[0].max() - 50:] = 1
+    else:
+        floor[700:] = 1
     m = ((ink > 35 + 50*floor) | (sat > 22)).astype(np.uint8)
     m[:6] = m[-6:] = 0; m[:, :6] = m[:, -6:] = 0
     n, lab, st, cen = cv2.connectedComponentsWithStats(m)
@@ -100,7 +114,11 @@ for i in range(6):
     closed = cv2.morphologyEx(solid.astype(np.uint8), cv2.MORPH_CLOSE, disk(34))
     # le contour de la tête est parfois très ouvert : fermeture plus large sur le haut
     head = cv2.morphologyEx(solid.astype(np.uint8), cv2.MORPH_CLOSE, disk(60))
-    closed[:480] |= head[:480]
+    top = 480
+    if i in LYING:  # la tête occupe le haut de la pose couchée
+        rows = np.where(solid.any(1))[0]
+        top = int(rows.min() + 0.55 * (rows.max() - rows.min()))
+    closed[:top] |= head[:top]
     # remplir l'intérieur : tout ce que le bord n'atteint pas
     ff = closed.copy()*255
     pad = np.zeros((C+2, C+2), np.uint8)
@@ -112,9 +130,18 @@ for i in range(6):
     alpha = np.maximum(sil, stray * keep.astype(np.float32))
     rgba = np.dstack([np.clip(cell, 0, 255), alpha*255]).astype(np.uint8)
     im = Image.fromarray(rgba, 'RGBA')
-    sx, sy = ANCHOR_SRC
-    big = im.resize((round(C*SCALE), round(C*SCALE)), Image.LANCZOS)
+    # assis : le corps de la planche est au même endroit d'une case à l'autre ; couché : on cale la boîte englobante
+    # (milieu, bas) sur le même point du cadre, réduite si besoin pour tenir en largeur.
+    scale, (sx, sy) = SCALE, ANCHOR_SRC
+    if RECALE and i not in LYING:  # planche décalée : on cale le milieu du bas du corps (pieds, ordinateur)
+        ys, xs = np.where(sil[700:780] > .5)
+        sx = ANCHOR_SRC[0] + xs.mean() - FEET_REF
+    if i in LYING:
+        ys, xs = np.where(sil > .5)
+        sx, sy = (xs.min() + xs.max()) / 2, ys.max()
+        scale = min(SCALE, (FW - 12) / (xs.max() - xs.min()))
+    big = im.resize((round(C*scale), round(C*scale)), Image.LANCZOS)
     f = Image.new('RGBA', (FW, FH), (0, 0, 0, 0))
-    f.alpha_composite(big, (round(ANCHOR_DST[0]-sx*SCALE), round(ANCHOR_DST[1]-sy*SCALE)))
+    f.alpha_composite(big, (round(ANCHOR_DST[0]-sx*scale), round(ANCHOR_DST[1]-sy*scale)))
     print(i, f.getbbox())
     f.save(f'{out}/{i:02d}.webp', 'WEBP', quality=92, method=6)
