@@ -7,7 +7,7 @@ import Projects from '@/components/Projects';
 import About from '@/components/About';
 import Contact from '@/components/Contact';
 import BrushSeparator from '@/components/BrushSeparator';
-import { PineBranch, PlumBranch } from '@/components/InkBranch';
+import { OrchidSprig, PineBranch, PlumBranch } from '@/components/InkBranch';
 
 export const metadata: Metadata = { alternates: { canonical: '/' } };
 
@@ -38,7 +38,11 @@ export default function Home() {
 
             <BrushSeparator />
 
-            <About />
+            <div className="relative overflow-x-clip">
+                {/* Une orchidée dans la marge gauche, à hauteur du titre « À propos ». */}
+                <OrchidSprig className="ink-branch ink-orchid" />
+                <About />
+            </div>
 
             <BrushSeparator />
 

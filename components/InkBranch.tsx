@@ -5,6 +5,7 @@ import { useBranchWind } from './branch-wind';
 import type { Point } from './ink-brush';
 import { paintPine } from './ink-pine';
 import { paintPlum } from './ink-plum';
+import { ORCHID_VIEW, paintOrchid } from './ink-orchid';
 
 /**
  * Branches peintes qui entrent par un bord de la page, comme dans les estampes : un pin au-dessus des projets
@@ -135,6 +136,47 @@ function PlumPainting({ className }: { className?: string }) {
                     <path d={sprig.stamens} className="ink-plum-stamens" />
                 </g></g>
             ))}
+        </svg>
+    );
+}
+
+export function OrchidSprig({ className }: { className?: string }) {
+    if (!usePainted()) return null;
+    return <OrchidPainting className={className} />;
+}
+
+/** Orchidée près d'« À propos » : feuilles et tige se balancent à peine, autour de la touffe. */
+function OrchidPainting({ className }: { className?: string }) {
+    const orchid = useMemo(() => paintOrchid(), []);
+    return (
+        <svg viewBox={ORCHID_VIEW.join(' ')} className={className} aria-hidden="true" focusable="false" fill="currentColor">
+            <defs>
+                <filter id="orchid-rough" x="-5%" y="-5%" width="110%" height="110%">
+                    <feTurbulence type="fractalNoise" baseFrequency=".11" numOctaves="2" seed="3" result="noise" />
+                    <feDisplacementMap in="SourceGraphic" in2="noise" scale="1.6" />
+                </filter>
+                <filter id="orchid-wash" x="-20%" y="-20%" width="140%" height="140%">
+                    <feTurbulence type="fractalNoise" baseFrequency=".08" numOctaves="2" seed="6" result="noise" />
+                    <feDisplacementMap in="SourceGraphic" in2="noise" scale="2.4" result="moved" />
+                    <feGaussianBlur in="moved" stdDeviation=".45" />
+                </filter>
+            </defs>
+            <g className="ink-sway" style={{ transformOrigin: '70px 316px' }}>
+                <g filter="url(#orchid-rough)">
+                    <path d={orchid.leavesDense} />
+                    <path d={orchid.leavesLight} opacity=".82" />
+                    <path d={orchid.sheaths} opacity=".9" />
+                    <path d={orchid.stemDense} className="ink-orchid-stem" />
+                    <path d={orchid.stemLight} className="ink-orchid-stem" opacity=".6" />
+                    <path d={orchid.nodes} className="ink-orchid-stem" />
+                </g>
+                <g filter="url(#orchid-wash)">
+                    <path d={orchid.petals} className="ink-orchid-petals" />
+                    <path d={orchid.blush} className="ink-orchid-rims" opacity=".5" />
+                    <path d={orchid.rims} className="ink-orchid-rims" />
+                </g>
+                <path d={orchid.hearts} className="ink-orchid-heart" />
+            </g>
         </svg>
     );
 }
