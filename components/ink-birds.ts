@@ -4,8 +4,7 @@
  *
  * - SKY_BIRDS : les trois du ciel de l'accueil, dans le viewBox du calque du ciel (astre en 1180, 230) :
  *   le proche plane, le moyen a les ailes hautes, le lointain pique près de l'astre.
- * - FLYER : l'oiseau qui s'envole du pin, en trois calques de même cadre (aile lointaine, corps, aile proche),
- *   avec le point d'attache de chaque aile (en % du cadre) pour les faire battre.
+ * - CRANE : la grue de Kim posée sur le pin, en bande de six poses de même cadre (scripts/grue-kim.py).
  */
 export type SkyBird = { src: string; x: number; y: number; width: number; height: number; rotate: number; opacity: number };
 
@@ -20,12 +19,15 @@ export const SKY_BIRDS: SkyBird[] = [
     sky('/birds/ciel-pique.webp', [300, 293], [1104, 240], 30, -10, 0.4),
 ];
 
-export const FLYER = {
-    /** Cadre commun des trois calques (360 × 411). */
-    ratio: 411 / 360,
-    farWing: { src: '/birds/vol-aile-loin.webp', pivot: [41.7, 64.7] as const },
-    body: { src: '/birds/vol-corps.webp' },
-    nearWing: { src: '/birds/vol-aile-proche.webp', pivot: [48.1, 68.9] as const },
-    /** Le corps, là où passe la trajectoire. */
-    centre: [41, 77] as const,
+export const CRANE = {
+    src: '/birds/grue.webp',
+    /** Silhouette pleine de chaque pose, peinte couleur papier sous le trait. */
+    fill: '/birds/grue-fond.webp',
+    /** Une pose : 360 × 320, le corps en (180, 165). */
+    frame: [360, 320] as const,
+    anchor: [180, 165] as const,
+    /** 0 posée, 1 ailes qui s'ouvrent, 2 envol, 3 ailes basses, 4 ailes hautes, 5 à mi-course. */
+    poses: 6,
+    /** Sur le pin (repère 440 × 280) : coin haut gauche et échelle de la grue posée sur la branche. */
+    perch: { x: 202, y: -26, scale: 0.4 },
 };

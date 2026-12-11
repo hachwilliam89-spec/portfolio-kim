@@ -3,6 +3,7 @@
 import { useMemo, useRef, useSyncExternalStore, type CSSProperties } from 'react';
 import { useBranchRelief } from './branch-relief';
 import { useBranchWind } from './branch-wind';
+import { CRANE } from './ink-birds';
 import { usePineBird } from './pine-bird';
 import type { Point } from './ink-brush';
 import { paintPine } from './ink-pine';
@@ -102,6 +103,19 @@ function PinePainting({ className }: { className?: string }) {
                         </g></g>
                     ))}
                     </g>
+                    {/* La grue de Kim, posée sur la branche, devant les aiguilles : au clic, elle s'envole (pine-bird.ts). */}
+                    <svg className="ink-crane" x={CRANE.perch.x} y={CRANE.perch.y} width={CRANE.frame[0] * CRANE.perch.scale}
+                        height={CRANE.frame[1] * CRANE.perch.scale} viewBox={`0 0 ${CRANE.frame[0]} ${CRANE.frame[1]}`} overflow="hidden">
+                        <mask id="pine-crane-fill" maskUnits="userSpaceOnUse" x="0" y="0" width={CRANE.frame[0]} height={CRANE.frame[1]} style={{ maskType: 'alpha' }}>
+                            <image href={CRANE.fill} width={CRANE.frame[0] * CRANE.poses} height={CRANE.frame[1]} />
+                        </mask>
+                        <mask id="pine-crane" maskUnits="userSpaceOnUse" x="0" y="0" width={CRANE.frame[0]} height={CRANE.frame[1]} style={{ maskType: 'alpha' }}>
+                            <image href={CRANE.src} width={CRANE.frame[0] * CRANE.poses} height={CRANE.frame[1]} />
+                        </mask>
+                        {/* Blanche comme sur la planche : le papier sous le trait cache les aiguilles derrière elle. */}
+                        <rect width={CRANE.frame[0]} height={CRANE.frame[1]} mask="url(#pine-crane-fill)" fill="var(--color-washi)" />
+                        <rect width={CRANE.frame[0]} height={CRANE.frame[1]} mask="url(#pine-crane)" />
+                    </svg>
                 </g>
                 </g>
             </g>

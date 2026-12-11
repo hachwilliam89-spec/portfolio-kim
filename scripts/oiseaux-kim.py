@@ -1,11 +1,8 @@
 """
-Oiseaux à l'encre de Kim (images générées par Kim) : détourage et découpe pour le site.
+Oiseaux à l'encre de Kim (images générées par Kim) : détourage pour le ciel de l'accueil.
 
 - L'encre devient un canal alpha (papier blanc = transparent), en noir pur : le site recolore l'oiseau avec
   `currentColor` (masque CSS / SVG), donc il passe du noir le jour au clair la nuit.
-- L'oiseau aux ailes levées (oiseau1) est découpé en trois calques de même cadre : aile lointaine, corps,
-  aile proche. Les ailes gardent leur base (elle recouvre l'épaule quand elles tournent) ; le corps perd
-  seulement le bout des ailes.
 
 Usage : python3 scripts/oiseaux-kim.py oiseau1.jpg oiseau2.jpg oiseau3.jpg public/birds
 """
@@ -54,21 +51,6 @@ def save(img, path, width):
 
 
 def main(o1, o2, o3, out):
-    # --- Oiseau 1, découpé (coordonnées de l'image 864 x 1152).
-    alpha = clean_frame(ink_alpha(Image.open(o1)), 70)
-    size = alpha.size
-    far = polygon_mask(size, [(128, 296), (220, 380), (300, 520), (398, 588), (416, 648), (372, 676), (312, 664), (196, 540), (136, 420)])
-    near = polygon_mask(size, [(352, 672), (430, 590), (500, 470), (600, 260), (640, 170), (700, 180), (800, 300), (780, 420), (700, 560), (620, 620), (560, 700), (430, 704)])
-    # Le corps garde l'épaule : on n'enlève aux ailes que ce qui est loin de leur attache.
-    shoulder = Image.new('L', size, 0)
-    ImageDraw.Draw(shoulder).ellipse([330, 655, 470, 745], fill=255)
-    shoulder = shoulder.filter(ImageFilter.GaussianBlur(8))
-    wings = ImageChops.subtract(ImageChops.lighter(far, near), shoulder)
-    body = ImageChops.subtract(alpha, wings)
-    box = crop_box(alpha)
-    print('cadre oiseau 1', box)
-    for name, part in (('vol-aile-loin', ImageChops.multiply(alpha, far)), ('vol-corps', body), ('vol-aile-proche', ImageChops.multiply(alpha, near))):
-        save(layer(part).crop(box), f'{out}/{name}.webp', 360)
     # --- Oiseaux entiers pour le ciel.
     for name, src, margin in (('ciel-plane', o3, 60), ('ciel-ailes-hautes', o1, 70), ('ciel-pique', o2, 30)):
         a = clean_frame(ink_alpha(Image.open(src)), margin)
