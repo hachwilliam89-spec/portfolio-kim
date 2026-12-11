@@ -3,10 +3,10 @@
 import { Project } from "@/lib/types";
 import ProjectCover from "./ProjectCover";
 import RichText, { renderInline } from "./RichText";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, animate, motion, type Variants } from "framer-motion";
 import { ChevronLeft, ChevronRight, X, ZoomIn } from "lucide-react";
 import Image from "next/image";
-import { useEffect, useState, useCallback, useRef, useId } from "react";
+import { useEffect, useEffectEvent, useState, useCallback, useRef, useId } from "react";
 import type { IconType } from "react-icons";
 import {
     SiJavascript, SiPhp, SiHtml5, SiCss3, SiNextdotjs, SiPrisma,
@@ -17,6 +17,7 @@ import {
     SiAngular, SiRabbitmq, SiNx, SiKeycloak, SiGithubactions,
 } from 'react-icons/si';
 import { useLanguage, fr, en } from '@/lib/i18n';
+import './project-modal.css';
 
 const techIcons: Record<string, IconType | null> = {
     'Javascript': SiJavascript,
@@ -53,6 +54,110 @@ const techIcons: Record<string, IconType | null> = {
     'OSRM': null,
 };
 
+type Box = { left: number; top: number; width: number; height: number };
+type Controls = { stop: () => void };
+
+const EASE = [0.2, 0.8, 0.2, 1] as const;
+const prefersReducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+/** Cadre visible de la carte d'un projet dans la grille (voir Projects.tsx). */
+const cardSurface = (id: number) => document.querySelector<HTMLElement>(`[data-project-card="${id}"] .tilt-card-inner`);
+const onScreen = (box: Box) => box.top + box.height > 0 && box.top < window.innerHeight
+    && box.left + box.width > 0 && box.left < window.innerWidth;
+/** Canaux r, g, b, a d'une couleur calculée (rgb() ou rgba()). */
+const channels = (color: string) => {
+    const [r = 0, g = 0, b = 0, a = 1] = (color.match(/[\d.]+/g) ?? []).map(Number);
+    return [r, g, b, a];
+};
+const toBox = ({ left, top, width, height }: DOMRect): Box => ({ left, top, width, height });
+
+/** Apparence de la carte au départ (fond et liseré), pour que le panneau en prenne le relais sans saut. */
+type CardLook = { background: string; border: string };
+const lookOf = (card: HTMLElement): CardLook => {
+    const style = getComputedStyle(card);
+    return { background: style.backgroundColor, border: style.borderTopColor };
+};
+
+/**
+ * La modale naît de la carte : seule la boîte du panneau se transforme (position, taille, arrondi,
+ * fond, liseré), le contenu masqué apparaît une fois la modale en place. Le panneau est mesuré
+ * à sa place finale ; progress 0 = cadre de la carte, 1 = panneau en place.
+ */
+function morphPanel(panel: HTMLElement, card: Box, look: CardLook, from: number, to: number, onNearlyOpen?: () => void) {
+    releasePanel(panel);
+    const final = panel.getBoundingClientRect();
+    const cardColor = channels(look.background);
+    const panelColor = channels(getComputedStyle(panel).backgroundColor);
+    const [br, bg, bb, ba] = channels(look.border);
+    const dx = card.left - final.left;
+    const dy = card.top - final.top;
+    const sx = card.width / final.width;
+    const sy = card.height / final.height;
+    let nearlyOpen = false;
+    const paint = (progress: number) => {
+        // Le contenu commence à apparaître quand la boîte a presque sa taille : pas de temps mort.
+        if (!nearlyOpen && onNearlyOpen && to > from && progress >= 0.86) {
+            nearlyOpen = true;
+            onNearlyOpen();
+        }
+        const scaleX = sx + (1 - sx) * progress;
+        const scaleY = sy + (1 - sy) * progress;
+        // L'arrondi est compensé par axe pour rester rond malgré l'étirement.
+        const radius = 8 + 4 * progress;
+        panel.style.transform = `translate(${dx * (1 - progress)}px, ${dy * (1 - progress)}px) scale(${scaleX}, ${scaleY})`;
+        panel.style.borderRadius = `${radius / scaleX}px / ${radius / scaleY}px`;
+        panel.style.backgroundColor = `rgb(${cardColor.slice(0, 3).map((value, index) => Math.round(value + (panelColor[index] - value) * progress)).join(' ')})`;
+        // Liseré de 2 px de la carte (épaisseur compensée par axe), qui s'efface en arrivant :
+        // c'est lui qui rend la boîte lisible sur le voile sombre.
+        const edge = `rgb(${br} ${bg} ${bb} / ${(ba * (1 - progress)).toFixed(3)})`;
+        const ex = (2 / scaleX).toFixed(2);
+        const ey = (2 / scaleY).toFixed(2);
+        panel.style.boxShadow = `inset ${ex}px 0 0 0 ${edge}, inset -${ex}px 0 0 0 ${edge}, inset 0 ${ey}px 0 0 ${edge}, inset 0 -${ey}px 0 0 ${edge}, 0 25px 50px -12px rgb(0 0 0 / ${(0.25 * progress).toFixed(3)})`;
+    };
+    panel.style.transformOrigin = '0 0';
+    paint(from);
+    return animate(from, to, { duration: to > from ? 0.55 : 0.42, ease: EASE, onUpdate: paint });
+}
+
+function releasePanel(panel: HTMLElement) {
+    panel.style.transform = '';
+    panel.style.transformOrigin = '';
+    panel.style.borderRadius = '';
+    panel.style.backgroundColor = '';
+    panel.style.boxShadow = '';
+}
+
+/** Rectangle occupé par une image « contain » (ou « scale-down » si sa taille réelle est connue) dans sa boîte. */
+function fittedImage(box: Box, aspect: number, natural?: { width: number; height: number }) {
+    let width = Math.min(box.width, box.height * aspect);
+    if (natural && natural.width > 0) width = Math.min(width, natural.width);
+    const height = width / aspect;
+    return { left: box.left + (box.width - width) / 2, top: box.top + (box.height - height) / 2, width, height };
+}
+
+/** Décalage et échelle qui posent l'image plein écran exactement sur la capture de la modale. */
+function zoomFlip(source: HTMLElement, stage: HTMLElement) {
+    const thumbnail = source.querySelector('img');
+    if (!thumbnail || !thumbnail.naturalWidth) return null;
+    const aspect = thumbnail.naturalWidth / thumbnail.naturalHeight;
+    const full = stage.querySelector('img');
+    const from = fittedImage(toBox(source.getBoundingClientRect()), aspect);
+    const box = toBox(stage.getBoundingClientRect());
+    const to = fittedImage(box, aspect, full?.naturalWidth ? { width: full.naturalWidth, height: full.naturalHeight } : undefined);
+    return {
+        x: from.left - to.left,
+        y: from.top - to.top,
+        scale: from.width / to.width,
+        origin: `${to.left - box.left}px ${to.top - box.top}px`,
+    };
+}
+
+/** Les captures tournent comme les faces d'un rouleau : axe vertical placé derrière l'écran. */
+const pageTurn: Variants = {
+    enter: (direction: number) => ({ opacity: 0, rotateY: direction * 38, x: direction * 24 }),
+    center: { opacity: 1, rotateY: 0, x: 0 },
+    exit: (direction: number) => ({ opacity: 0, rotateY: direction * -38, x: direction * -24 }),
+};
+
 interface ProjectModalProps {
     project: Project | null;
     onClose: () => void;
@@ -66,11 +171,78 @@ export default function ProjectModal({ project, onClose, relatedProject, onSelec
     const [currentIndex, setCurrentIndex] = useState(0);
     const [zoomed, setZoomed] = useState(false);
     const [lastProjectId, setLastProjectId] = useState<number | null>(null);
+    const [direction, setDirection] = useState(1);
     const dialogRef = useRef<HTMLDialogElement>(null);
     const zoomDialogRef = useRef<HTMLDialogElement>(null);
     const closeRef = useRef<HTMLButtonElement>(null);
+    const overlayRef = useRef<HTMLDivElement>(null);
+    const panelRef = useRef<HTMLDivElement>(null);
+    const contentRef = useRef<HTMLDivElement>(null);
+    const stageRef = useRef<HTMLDivElement>(null);
+    const zoomStageRef = useRef<HTMLDivElement>(null);
+    const zoomBackdropRef = useRef<HTMLDivElement>(null);
+    const zoomHeaderRef = useRef<HTMLDivElement>(null);
+    const zoomLinkRef = useRef<HTMLAnchorElement>(null);
+    const runningRef = useRef<Controls[]>([]);
+    const runRef = useRef(0);
+    const closingRef = useRef(false);
+    const zoomClosingRef = useRef(false);
+    const hiddenCardRef = useRef<HTMLElement | null>(null);
+    const originRef = useRef<{ id: number; box: Box } | null>(null);
     const titleId = useId();
     const isOpen = project !== null;
+    const zoomUrl = project?.screenshots[currentIndex]?.url;
+
+    const track = <T extends Controls>(controls: T) => {
+        runningRef.current.push(controls);
+        return controls;
+    };
+    const stopAll = () => {
+        runningRef.current.forEach(controls => controls.stop());
+        runningRef.current = [];
+    };
+    // La carte s'efface pendant que la modale est ouverte (opacité : instantanée pour tout son contenu).
+    const showCard = () => {
+        if (hiddenCardRef.current) hiddenCardRef.current.style.opacity = '';
+        hiddenCardRef.current = null;
+    };
+
+    // La modale naît de la carte cliquée et la page recule derrière elle, floutée.
+    const playOpen = useEffectEvent(() => {
+        const overlay = overlayRef.current;
+        const panel = panelRef.current;
+        const content = contentRef.current;
+        if (!overlay || !panel || !content || !project) return;
+        const run = ++runRef.current;
+        closingRef.current = false;
+        const card = cardSurface(project.id);
+        const origin = card ? toBox(card.getBoundingClientRect()) : null;
+        const root = document.documentElement;
+        root.style.setProperty('--modal-focus-y', `${window.scrollY + window.innerHeight / 2}px`);
+        root.classList.add('modal-open');
+        if (prefersReducedMotion()) {
+            overlay.style.opacity = '1';
+            content.style.opacity = '1';
+            return;
+        }
+        track(animate(overlay, { opacity: [0, 1] }, { duration: 0.4, ease: 'easeOut' }));
+        if (card && origin && onScreen(origin)) {
+            originRef.current = { id: project.id, box: origin };
+            const look = lookOf(card);
+            hiddenCardRef.current = card;
+            card.style.opacity = '0';
+            const revealContent = () => {
+                if (run === runRef.current) track(animate(content, { opacity: [0, 1], y: [8, 0] }, { duration: 0.26, ease: 'easeOut' }));
+            };
+            track(morphPanel(panel, origin, look, 0, 1, revealContent)).then(() => {
+                if (run === runRef.current) releasePanel(panel);
+            });
+        } else {
+            originRef.current = null;
+            content.style.opacity = '1';
+            track(animate(panel, { opacity: [0, 1], scale: [0.95, 1] }, { type: 'spring', damping: 25, stiffness: 300 }));
+        }
+    });
 
     // Native modal dialogs make the background inert and contain keyboard focus.
     useEffect(() => {
@@ -80,12 +252,130 @@ export default function ProjectModal({ project, onClose, relatedProject, onSelec
         const previousOverflow = document.body.style.overflow;
         dialog.showModal();
         document.body.style.overflow = 'hidden';
+        playOpen();
         return () => {
+            runningRef.current.forEach(controls => controls.stop());
+            runningRef.current = [];
+            if (hiddenCardRef.current) hiddenCardRef.current.style.opacity = '';
+            hiddenCardRef.current = null;
+            document.documentElement.classList.remove('modal-open');
+            // En se fermant, le dialogue natif rend le focus au lien d'origine et le fait défiler
+            // jusqu'au centre de l'écran : on garde la page exactement où la modale l'a laissée.
+            const { scrollX, scrollY } = window;
             dialog.close();
             document.body.style.overflow = previousOverflow;
             if (trigger?.isConnected) trigger.focus({ preventScroll: true });
+            window.scrollTo({ left: scrollX, top: scrollY, behavior: 'instant' });
         };
     }, [isOpen]);
+
+    // Fermeture : le contenu s'efface, le panneau rentre dans sa carte, la page revient au premier plan.
+    const requestClose = () => {
+        if (!project || closingRef.current) return;
+        closingRef.current = true;
+        const run = ++runRef.current;
+        stopAll();
+        document.documentElement.classList.remove('modal-open');
+        const overlay = overlayRef.current;
+        const panel = panelRef.current;
+        const content = contentRef.current;
+        const finish = () => {
+            if (run !== runRef.current) return;
+            showCard();
+            onClose();
+        };
+        if (!overlay || !panel || !content || prefersReducedMotion()) {
+            finish();
+            return;
+        }
+        // Même projet qu'à l'ouverture : on rentre dans le cadre mesuré avant que la page ne recule.
+        const card = cardSurface(project.id);
+        const target = originRef.current?.id === project.id ? originRef.current.box : null;
+        releasePanel(panel);
+        track(animate(overlay, { opacity: 0 }, { duration: 0.4, ease: 'easeOut' }));
+        track(animate(content, { opacity: 0 }, { duration: 0.12 })).then(() => {
+            if (run !== runRef.current) return;
+            if (card && target && onScreen(target)) {
+                if (hiddenCardRef.current !== card) {
+                    showCard();
+                    hiddenCardRef.current = card;
+                    card.style.opacity = '0';
+                }
+                track(morphPanel(panel, target, lookOf(card), 1, 0)).then(finish);
+            } else {
+                track(animate(panel, { opacity: 0, scale: 0.96 }, { duration: 0.2, ease: 'easeIn' })).then(finish);
+            }
+        });
+    };
+
+    // Plein écran : l'image grandit depuis sa place dans la modale, puis le titre et le lien apparaissent.
+    const playZoomOpen = useEffectEvent(() => {
+        const stage = zoomStageRef.current;
+        const backdrop = zoomBackdropRef.current;
+        const chrome = [zoomHeaderRef.current, zoomLinkRef.current];
+        const source = stageRef.current;
+        zoomClosingRef.current = false;
+        if (!stage || !backdrop) return;
+        stage.style.transform = '';
+        stage.style.opacity = '';
+        const showChrome = (duration: number) => chrome.forEach(element => {
+            if (element) track(animate(element, { opacity: [0, 1] }, { duration }));
+        });
+        if (prefersReducedMotion() || !source) {
+            backdrop.style.opacity = '1';
+            showChrome(0);
+            return;
+        }
+        chrome.forEach(element => { if (element) element.style.opacity = '0'; });
+        track(animate(backdrop, { opacity: [0, 1] }, { duration: 0.35, ease: 'easeOut' }));
+        const flip = zoomFlip(source, stage);
+        if (flip) {
+            stage.style.transformOrigin = flip.origin;
+            track(animate(stage, { x: [flip.x, 0], y: [flip.y, 0], scale: [flip.scale, 1] }, { duration: 0.48, ease: EASE }))
+                .then(() => showChrome(0.2));
+        } else {
+            track(animate(stage, { opacity: [0, 1], scale: [0.96, 1] }, { duration: 0.3, ease: 'easeOut' }));
+            showChrome(0.2);
+        }
+    });
+
+    const requestZoomClose = () => {
+        if (zoomClosingRef.current) return;
+        zoomClosingRef.current = true;
+        const stage = zoomStageRef.current;
+        const backdrop = zoomBackdropRef.current;
+        const source = stageRef.current;
+        const finish = () => {
+            if (stage) {
+                stage.style.transform = '';
+                stage.style.transformOrigin = '';
+            }
+            setZoomed(false);
+        };
+        if (!stage || !backdrop || prefersReducedMotion()) {
+            finish();
+            return;
+        }
+        [zoomHeaderRef.current, zoomLinkRef.current].forEach(element => {
+            if (element) track(animate(element, { opacity: 0 }, { duration: 0.12 }));
+        });
+        track(animate(backdrop, { opacity: 0 }, { duration: 0.35, ease: 'easeOut' }));
+        stage.style.transform = '';
+        const flip = source ? zoomFlip(source, stage) : null;
+        if (flip) {
+            stage.style.transformOrigin = flip.origin;
+            track(animate(stage, { x: [0, flip.x], y: [0, flip.y], scale: [1, flip.scale] }, { duration: 0.38, ease: EASE })).then(finish);
+        } else {
+            track(animate(stage, { opacity: 0 }, { duration: 0.2 })).then(finish);
+        }
+    };
+
+    // Image plein écran chargée d'avance : à l'agrandissement, elle est déjà là.
+    useEffect(() => {
+        if (!zoomUrl) return;
+        const image = new window.Image();
+        image.src = zoomUrl;
+    }, [zoomUrl]);
 
     useEffect(() => {
         if (project?.id !== undefined) closeRef.current?.focus({ preventScroll: true });
@@ -94,7 +384,10 @@ export default function ProjectModal({ project, onClose, relatedProject, onSelec
     useEffect(() => {
         const dialog = zoomDialogRef.current;
         if (!dialog) return;
-        if (zoomed && !dialog.open) dialog.showModal();
+        if (zoomed && !dialog.open) {
+            dialog.showModal();
+            playZoomOpen();
+        }
         if (!zoomed && dialog.open) dialog.close();
     }, [zoomed]);
 
@@ -109,6 +402,7 @@ export default function ProjectModal({ project, onClose, relatedProject, onSelec
 
     const handleNext = useCallback(() => {
         if (!project || !hasScreenshots) return;
+        setDirection(1);
         setCurrentIndex((prev) =>
             prev === project.screenshots.length - 1 ? 0 : prev + 1
         );
@@ -116,6 +410,7 @@ export default function ProjectModal({ project, onClose, relatedProject, onSelec
 
     const handlePrevious = useCallback(() => {
         if (!project || !hasScreenshots) return;
+        setDirection(-1);
         setCurrentIndex((prev) =>
             prev === 0 ? project.screenshots.length - 1 : prev - 1
         );
@@ -163,25 +458,24 @@ export default function ProjectModal({ project, onClose, relatedProject, onSelec
             ref={dialogRef}
             aria-labelledby={titleId}
             aria-modal="true"
-            onCancel={(event) => { event.preventDefault(); if (zoomed) setZoomed(false); else onClose(); }}
+            onCancel={(event) => { event.preventDefault(); if (zoomed) requestZoomClose(); else requestClose(); }}
             className="fixed inset-0 m-0 h-dvh w-full max-h-none max-w-none border-0 bg-transparent p-0 text-ink backdrop:bg-transparent"
         >
-        <AnimatePresence>
-            <motion.div
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                className="fixed inset-0 z-50 flex items-center justify-center bg-ink/90 dark:bg-[#090807]/95 p-4"
-                onClick={onClose}
-            >
-                <motion.div
-                    initial={{ scale: 0.95, opacity: 0 }}
-                    animate={{ scale: 1, opacity: 1 }}
-                    exit={{ scale: 0.95, opacity: 0 }}
-                    transition={{ type: "spring", damping: 25, stiffness: 300 }}
-                    className="relative w-full max-w-6xl max-h-[90dvh] bg-washi rounded-xl shadow-2xl overflow-hidden flex flex-col"
-                    onClick={(e) => e.stopPropagation()}
+            {/* Voile éclairci et flou : la page reste devinable derrière, au second plan. Animations : playOpen / requestClose. */}
+            <div
+                ref={overlayRef}
+                style={{ opacity: 0 }}
+                aria-hidden="true"
+                className="fixed inset-0 z-50 bg-ink/60 dark:bg-[#090807]/75 backdrop-blur-[6px]"
+                onClick={requestClose}
+            />
+            {/* Le panneau n'est pas dans le voile : il reste opaque dès la première image, posé sur la carte. */}
+            <div className="pointer-events-none fixed inset-0 z-50 flex items-center justify-center p-4">
+                <div
+                    ref={panelRef}
+                    className="pointer-events-auto relative w-full max-w-6xl max-h-[90dvh] bg-washi rounded-xl shadow-2xl overflow-hidden flex flex-col"
                 >
+                    <div ref={contentRef} style={{ opacity: 0 }} className="flex min-h-0 flex-1 flex-col">
                     {/* HEADER */}
                     <div className="shrink-0 flex items-center justify-between px-6 py-4 border-b border-gold/20">
                         <h3 id={titleId} className="font-display text-xl md:text-2xl text-ink font-semibold">
@@ -189,7 +483,7 @@ export default function ProjectModal({ project, onClose, relatedProject, onSelec
                         </h3>
                         <button
                             ref={closeRef}
-                            onClick={onClose}
+                            onClick={requestClose}
                             className="ml-auto p-2 hover:bg-gold/10 rounded-full transition-all duration-300"
                             aria-label={t.projects.close}
                         >
@@ -314,14 +608,18 @@ export default function ProjectModal({ project, onClose, relatedProject, onSelec
                                 <>
                                     {/* Image */}
                                     <div className="flex-1 min-h-0 relative bg-ink/5 p-4">
-                                        <div className="relative w-full h-full rounded-lg overflow-hidden">
-                                            <AnimatePresence mode="wait" initial={false}>
+                                        {/* Perspective portée par le cadre : au repos la capture n'a aucun transform (pas d'agrandissement). */}
+                                        <div ref={stageRef} className="relative w-full h-full rounded-lg overflow-hidden [perspective:1300px]">
+                                            <AnimatePresence mode="wait" initial={false} custom={direction}>
                                                 <motion.div
                                                     key={currentIndex}
-                                                    initial={{ opacity: 0, x: 60 }}
-                                                    animate={{ opacity: 1, x: 0 }}
-                                                    exit={{ opacity: 0, x: -60 }}
-                                                    transition={{ duration: 0.25, ease: "easeOut" }}
+                                                    custom={direction}
+                                                    variants={pageTurn}
+                                                    initial="enter"
+                                                    animate="center"
+                                                    exit="exit"
+                                                    transition={{ duration: 0.32, ease: EASE }}
+                                                    style={{ originZ: -420 }}
                                                     className="relative w-full h-full"
                                                 >
                                                     <button
@@ -386,15 +684,19 @@ export default function ProjectModal({ project, onClose, relatedProject, onSelec
 
                                         {/* Miniatures des montages affichés. */}
                                         {project.screenshots.length > 1 && (
-                                            <div className="flex gap-2 overflow-x-auto pb-1">
+                                            <div className="flex gap-2 overflow-x-auto px-1 pt-1.5 pb-2">
                                                 {project.screenshots.map((screenshot, idx) => (
                                                     <button
                                                         key={idx}
-                                                        onClick={() => setCurrentIndex(idx)}
+                                                        onClick={() => {
+                                                            if (idx === currentIndex) return;
+                                                            setDirection(idx > currentIndex ? 1 : -1);
+                                                            setCurrentIndex(idx);
+                                                        }}
                                                         className={`shrink-0 w-24 rounded-md p-1 text-left transition-all duration-300 ${
                                                             idx === currentIndex
-                                                                ? "bg-vermillon/10 ring-2 ring-vermillon"
-                                                                : "ring-1 ring-gold/20 hover:ring-gold/50"
+                                                                ? "bg-vermillon/10 ring-2 ring-vermillon -translate-y-1 shadow-md shadow-vermillon/25"
+                                                                : "ring-1 ring-gold/20 hover:ring-gold/50 hover:-translate-y-0.5"
                                                         }`}
                                                         aria-label={`${t.projects.viewImage} ${idx + 1} : ${lang === 'en' && screenshot.titleEn ? screenshot.titleEn : screenshot.title}`}
                                                         aria-current={idx === currentIndex ? 'true' : undefined}
@@ -423,32 +725,34 @@ export default function ProjectModal({ project, onClose, relatedProject, onSelec
                             )}
                         </div>
                     </div>
-                </motion.div>
-            </motion.div>
-        </AnimatePresence>
+                    </div>
+                </div>
+            </div>
         <dialog
             ref={zoomDialogRef}
             aria-label={currentScreenshot ? (lang === 'en' && currentScreenshot.titleEn ? currentScreenshot.titleEn : currentScreenshot.title) : undefined}
-            onCancel={(event) => { event.preventDefault(); setZoomed(false); }}
+            onCancel={(event) => { event.preventDefault(); requestZoomClose(); }}
             onClose={() => setZoomed(false)}
-            className="fixed inset-0 m-0 h-dvh w-full max-h-none max-w-none border-0 bg-ink/95 p-4 text-white backdrop:bg-ink/95 sm:p-6"
+            className="fixed inset-0 m-0 h-dvh w-full max-h-none max-w-none border-0 bg-transparent p-4 text-white backdrop:bg-transparent sm:p-6"
         >
+            {/* Fond de visionneuse sombre dans les deux thèmes (bg-ink devient clair en mode sombre). */}
+            <div ref={zoomBackdropRef} aria-hidden="true" className="pointer-events-none fixed inset-0 -z-10 bg-[#0c0b0a]/95" />
             {currentScreenshot && <div className="flex h-full min-h-0 flex-col gap-4">
-                <div className="flex shrink-0 items-center justify-between gap-4">
+                <div ref={zoomHeaderRef} className="flex shrink-0 items-center justify-between gap-4">
                     <strong className="min-w-0 truncate text-sm sm:text-base">
                         {lang === 'en' && currentScreenshot.titleEn ? currentScreenshot.titleEn : currentScreenshot.title}
                         <span className="ml-2 font-normal opacity-70">{currentIndex + 1}/{project.screenshots.length}</span>
                     </strong>
                     <button
                         type="button"
-                        onClick={() => setZoomed(false)}
+                        onClick={requestZoomClose}
                         aria-label={lang === 'fr' ? 'Fermer l’image agrandie' : 'Close enlarged image'}
                         className="shrink-0 rounded-full bg-washi p-2 text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vermillon"
                     >
                         <X className="h-5 w-5" aria-hidden="true" />
                     </button>
                 </div>
-                <div className="relative min-h-0 flex-1">
+                <div ref={zoomStageRef} className="relative min-h-0 flex-1">
                     <Image
                         src={currentScreenshot.url}
                         alt={lang === 'en' && currentScreenshot.titleEn ? currentScreenshot.titleEn : currentScreenshot.title}
@@ -458,7 +762,7 @@ export default function ProjectModal({ project, onClose, relatedProject, onSelec
                         unoptimized
                     />
                 </div>
-                <a href={currentScreenshot.url} target="_blank" rel="noopener noreferrer" className="shrink-0 self-start text-sm underline underline-offset-4">
+                <a ref={zoomLinkRef} href={currentScreenshot.url} target="_blank" rel="noopener noreferrer" className="shrink-0 self-start text-sm underline underline-offset-4">
                     {lang === 'fr' ? 'Ouvrir l’image en taille réelle' : 'Open full-size image'}
                 </a>
             </div>}

@@ -1,0 +1,7 @@
+/* La page recule derrière la modale ouverte, vers le centre de l'écran au moment de l'ouverture.
+   La modale elle-même, dans la couche supérieure du navigateur, n'est pas concernée. */
+main { transform-origin: 50% var(--modal-focus-y, 50%); }
+@media (prefers-reduced-motion: no-preference) {
+  main { transition: scale .55s cubic-bezier(.2, .8, .2, 1); }
+  html.modal-open main { scale: .965; }
+}

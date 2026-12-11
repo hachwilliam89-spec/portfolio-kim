@@ -72,6 +72,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <head>
             {/* Anti-flash : applique .dark avant le premier rendu */}
             <script dangerouslySetInnerHTML={{ __html: `try{var t=localStorage.getItem('theme');var d=window.matchMedia('(prefers-color-scheme: dark)').matches;if(t==='dark'||(t===null&&d))document.documentElement.classList.add('dark')}catch(e){}` }} />
+            {/* Mise au point du paysage : les plans partent écartés dès le premier rendu (voir InkLandscape). */}
+            <script dangerouslySetInnerHTML={{ __html: `try{if(!matchMedia('(prefers-reduced-motion: reduce)').matches&&scrollY<40)document.documentElement.setAttribute('data-ink-intro','')}catch(e){}` }} />
         </head>
         <body className="bg-washi text-ink antialiased font-sans transition-colors duration-300">
         <Providers>

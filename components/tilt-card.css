@@ -1,0 +1,66 @@
+/* Cartes en relief. Au survol, le cadre se soulève et se tourne vers le curseur : le coin survolé
+   vient vers l'avant, le badge, le titre, les technos et les liens se détachent en couches,
+   un reflet suit la souris et l'ombre glisse à l'opposé. Quand le curseur s'arrête, la carte
+   se remet à plat (toujours soulevée) : le texte redevient net pour la lecture.
+   Variables posées par onTiltMove (Projects.tsx) ; data-tilt = live | settled.
+   Souris : inclinaison. Clavier : soulèvement sans inclinaison. Tactile : léger enfoncement.
+   Rien en mouvement réduit. */
+.tilt-card { perspective: 1100px; }
+.tilt-card-inner {
+  --pop: 0;
+  transform-style: preserve-3d;
+  box-shadow: 0 1px 2px rgb(26 26 26 / .05), 0 14px 26px -22px rgb(26 26 26 / .45);
+  transition: transform .7s cubic-bezier(.2, .8, .2, 1), box-shadow .6s ease, border-color .3s ease;
+}
+.dark .tilt-card-inner { box-shadow: inset 0 1px 0 rgb(255 255 255 / .04), 0 14px 26px -20px rgb(0 0 0 / .8); }
+.tilt-card-body { transform-style: preserve-3d; }
+.tilt-pop { transition: transform .6s cubic-bezier(.2, .8, .2, 1), color .3s ease; }
+/* Couches en relief seulement pendant le survol ou le focus clavier : au repos, aucun transform sur le texte. */
+:is(.tilt-card[data-tilt], .tilt-card:has(:focus-visible)) .tilt-pop-badge { transform: translateZ(calc(20px * var(--pop))); }
+:is(.tilt-card[data-tilt], .tilt-card:has(:focus-visible)) .tilt-pop-title { transform: translateZ(calc(36px * var(--pop))); }
+:is(.tilt-card[data-tilt], .tilt-card:has(:focus-visible)) .tilt-pop-tags { transform: translateZ(calc(22px * var(--pop))); }
+:is(.tilt-card[data-tilt], .tilt-card:has(:focus-visible)) .tilt-pop-actions { transform: translateZ(calc(28px * var(--pop))); }
+.tilt-glare {
+  position: absolute; inset: 0; border-radius: 6px; pointer-events: none; opacity: 0;
+  background: radial-gradient(circle at var(--tilt-gx, 50%) var(--tilt-gy, 0%), rgb(255 255 255 / .3), rgb(255 255 255 / 0) 58%);
+  transition: opacity .5s ease;
+}
+.dark .tilt-glare {
+  background: radial-gradient(circle at var(--tilt-gx, 50%) var(--tilt-gy, 0%), rgb(242 214 160 / .13), rgb(242 214 160 / 0) 58%);
+}
+
+/* Souris : soulèvement, inclinaison, couches, reflet, ombre mobile. */
+@media (hover: hover) and (pointer: fine) {
+  .tilt-card:hover .tilt-card-inner {
+    --pop: 1;
+    transform: translateZ(14px) rotateX(var(--tilt-rx, 0deg)) rotateY(var(--tilt-ry, 0deg));
+    box-shadow: var(--tilt-sx, 0px) calc(var(--tilt-sy, 0px) + 24px) 44px -20px rgb(199 62 29 / .34), 0 2px 6px rgb(26 26 26 / .08);
+  }
+  .dark .tilt-card:hover .tilt-card-inner {
+    box-shadow: var(--tilt-sx, 0px) calc(var(--tilt-sy, 0px) + 24px) 48px -18px rgb(0 0 0 / .9), 0 0 32px -12px rgb(233 140 112 / .3);
+  }
+  /* Pendant le mouvement, la carte suit le curseur de près ; à l'arrêt, elle se repose lentement à plat. */
+  .tilt-card[data-tilt="live"] .tilt-card-inner { transition: transform .22s ease-out, box-shadow .22s ease-out, border-color .3s ease; }
+  .tilt-card[data-tilt="settled"] .tilt-card-inner { --pop: .45; transition: transform 1s cubic-bezier(.2, .8, .2, 1), box-shadow 1s ease, border-color .3s ease; }
+  .tilt-card[data-tilt="live"] .tilt-glare { opacity: 1; }
+  .tilt-card[data-tilt="settled"] .tilt-glare { opacity: .45; transition-duration: 1s; }
+}
+
+/* Clavier : même soulèvement qu'au survol, sans inclinaison. */
+.tilt-card:has(:focus-visible) .tilt-card-inner {
+  --pop: .45;
+  transform: translateZ(14px);
+  border-color: var(--color-vermillon);
+  box-shadow: 0 24px 44px -20px rgb(199 62 29 / .34), 0 2px 6px rgb(26 26 26 / .08);
+}
+.dark .tilt-card:has(:focus-visible) .tilt-card-inner { box-shadow: 0 24px 48px -18px rgb(0 0 0 / .9), 0 0 32px -12px rgb(233 140 112 / .3); }
+
+/* Tactile : la carte s'enfonce un instant sous le doigt. */
+@media (hover: none) {
+  .tilt-card:active .tilt-card-inner { transform: scale(.985); transition: transform .12s ease-out; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tilt-card .tilt-card-inner, .tilt-card .tilt-pop { transform: none !important; }
+  .tilt-glare { display: none; }
+}

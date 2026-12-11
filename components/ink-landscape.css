@@ -13,6 +13,31 @@
   .ink-layer-sky { top: 4.5rem; height: 42vw; }
 }
 .hero-content { text-shadow: 0 1px 16px var(--color-washi); }
+/* Relief : chaque plan (<g class="ink-depth">) glisse selon sa profondeur --depth (-1 au fond, +1 devant).
+   --ink-x / --ink-y : curseur lissé (-1 → 1) et --ink-scroll : défilement du hero (px), posés par InkLandscape.
+   Ce qui est derrière le titre suit le curseur, le bambou part à l'opposé ; au défilement le fond traîne,
+   le bambou file. À 0 (mouvement réduit, tactile, curseur au centre), le dessin est celui d'origine. */
+.ink-landscape { --ink-shade: var(--color-ink); --ink-shade-alpha: .09; }
+.dark .ink-landscape { --ink-shade: var(--color-washi); --ink-shade-alpha: .42; }
+/* Mise au point à l'arrivée : plans écartés dès le premier rendu (attribut posé par le script d'en-tête),
+   InkLandscape les ramène en place puis retire l'attribut. */
+[data-ink-intro] .ink-landscape { --ink-scroll: 240; }
+/* Lanterne : halo chaud qui suit le curseur dans le hero, la nuit seulement. Déplacé par transform (GPU). */
+.ink-lantern {
+  position: absolute; left: 0; top: 0; width: 560px; height: 560px; margin: -280px 0 0 -280px;
+  border-radius: 50%; pointer-events: none; opacity: 0;
+  background: radial-gradient(closest-side, rgb(255 190 120 / .14), rgb(255 160 80 / .05) 55%, rgb(255 160 80 / 0));
+  transform: translate(var(--ink-lx, 50vw), var(--ink-ly, 40vh));
+  mix-blend-mode: screen; transition: opacity .9s ease;
+}
+.dark .ink-landscape[data-lantern] .ink-lantern { opacity: 1; }
+.ink-depth {
+  transform: translate(
+    calc(var(--ink-x, 0) * var(--depth, 0) * -32px),
+    calc((var(--ink-y, 0) * 14 + var(--ink-scroll, 0) * .3) * var(--depth, 0) * -1px));
+}
+/* Versant à l'ombre des sommets (lumière en haut à droite) : encre le jour, nuit la nuit. */
+.ink-facet-stop { stop-color: var(--ink-shade); stop-opacity: var(--ink-shade-alpha); }
 .ink-moon { opacity: 0; }
 /* Panda de nuit passé en tons d'encre pour s'accorder au paysage */
 .panda-ink { filter: sepia(.45) saturate(.35) brightness(.92); opacity: .9; }
@@ -34,6 +59,7 @@
 .ink-bamboo { transform-origin: 60px 930px; animation: ink-sway 12s ease-in-out infinite alternate; }
 .ink-birds { animation: ink-flight 22s ease-in-out infinite alternate; }
 .ink-mist { animation: ink-drift 18s ease-in-out infinite alternate; }
+.ink-mist-far { animation-duration: 26s; animation-direction: alternate-reverse; }
 .ink-stars { opacity: 0; transition: opacity .8s ease; filter: drop-shadow(0 0 3px currentColor); }
 .dark .ink-stars { opacity: 1; }
 .ink-star { transform-box: fill-box; transform-origin: center; opacity: .2; animation: ink-twinkle var(--d, 3s) ease-in-out var(--delay, 0s) infinite; }
@@ -115,6 +141,8 @@
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto !important; }
   .ink-landscape *, .ink-landscape { animation: none !important; transition: none !important; }
+  .ink-depth { transform: none !important; }
+  .ink-lantern { display: none; }
 }
 
 /* Cadre du stage : halo vermillon en clair, lueur de lanterne qui tourne en sombre. */
