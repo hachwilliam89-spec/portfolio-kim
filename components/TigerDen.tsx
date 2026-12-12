@@ -7,7 +7,8 @@ import { useEffect, useRef, useState } from 'react';
  * au pied du dernier bosquet (BambooTrail). Au repos, deux yeux jaunes brillent par moments au fond de l'entrée.
  * Au clic sur la tanière, le tigre sort en deux pas vers la gauche, à demi caché par les tiges, se dresse
  * en grondant (Pip prend peur et remonte tout en haut de la page), puis se couche, la tête levée, et finit
- * par s'endormir. Un nouveau clic le fait rentrer. Mouvement réduit : il apparaît couché, sans mise en scène.
+ * par s'endormir. Un nouveau clic le fait rentrer. Une fois dehors, il se tourne vers Pip, où qu'il soit
+ * (le jour assis à gauche du bosquet, la nuit endormi en bas à droite), et le suit du regard tant qu'il est couché. Mouvement réduit : il apparaît couché, sans mise en scène.
  * Dessiné dans le SVG de la forêt, en unités du bambou : `base` est le pied de l'entrée de la tanière.
  */
 const STRIP = '/tiger/tigre.webp';
@@ -37,6 +38,7 @@ export default function TigerDen({ base, pokes }: { base: [number, number]; poke
     const busy = useRef(false);
     const timers = useRef<number[]>([]);
     const frame = useRef(0);
+    const den = useRef<SVGGElement>(null);
     // Au fond de la tanière ; une fois sorti, il se couche sur le seuil, au milieu de l'entrée (base).
     const home: [number, number] = [base[0] + OUT, base[1]];
 
@@ -46,7 +48,7 @@ export default function TigerDen({ base, pokes }: { base: [number, number]; poke
     }, []);
 
     /** Pose `a` mêlée à la pose `b` (0 → 1), tigre centré en `x`, tourné vers la gauche ou la droite. */
-    const draw = (a: number, b: number, mix: number, x: number, facing: 1 | -1, opacity: number, dy = 0) => {
+    const draw = (a: number, b: number, mix: number, x: number, facing: number, opacity: number, dy = 0) => {
         const node = group.current;
         if (!node || !poseA.current || !poseB.current) return;
         node.setAttribute('transform', `translate(${x.toFixed(1)} ${(home[1] - FEET + dy).toFixed(1)}) scale(${facing} 1) translate(${-WIDTH / 2} 0)`);
@@ -79,14 +81,37 @@ export default function TigerDen({ base, pokes }: { base: [number, number]; poke
         frame.current = requestAnimationFrame(tick);
     });
 
-    /** Où il s'est couché (pour rentrer de là). */
-    const restX = useRef(base[0]);
-    const settle = (x: number) => {
-        restX.current = x;
-        setStage('rest');
-        draw(1, 1, 0, x, 1, 1);
-        later(9000, () => { setStage('asleep'); draw(0, 0, 0, x, 1, 1); });
+    /**
+     * Côté de Pip vu du tigre (1 : à gauche, -1 : à droite), d'après la position de Pip à l'écran ramenée dans
+     * les unités de la forêt. `null` si Pip n'est pas visible (dans le hero, en train de fuir hors champ…).
+     */
+    const pipSide = (x: number): 1 | -1 | null => {
+        const pip = document.querySelector<HTMLElement>('[data-pip-pose]')?.getBoundingClientRect();
+        const matrix = den.current?.getScreenCTM();
+        if (!pip || !matrix || pip.width === 0 || pip.bottom < 0 || pip.top > window.innerHeight) return null;
+        const point = new DOMPoint(pip.left + pip.width / 2, pip.top + pip.height / 2).matrixTransform(matrix.inverse());
+        return point.x < x ? 1 : -1;
     };
+
+    /** Où il s'est couché (pour rentrer de là), et de quel côté il regarde. */
+    const restX = useRef(base[0]);
+    const facingRef = useRef<1 | -1>(1);
+    const pose = useRef(1);
+    const settle = (x: number, facing: 1 | -1) => {
+        restX.current = x;
+        facingRef.current = facing;
+        pose.current = 1;
+        setStage('rest');
+        draw(1, 1, 0, x, facing, 1);
+        later(9000, () => { pose.current = 0; setStage('asleep'); draw(0, 0, 0, x, facingRef.current, 1); });
+    };
+    /** Demi-tour sur place (la silhouette s'amincit puis s'ouvre de l'autre côté), pose `p`. */
+    const turn = (x: number, from: 1 | -1, p: number, ms = 360) => play(ms, t => {
+        const eased = t * t * (3 - 2 * t);
+        // Jamais tout à fait plat (une échelle nulle rend la matrice non inversible).
+        const scale = from * Math.cos(Math.PI * eased);
+        draw(p, p, 0, x, Math.abs(scale) < 0.03 ? (eased < 0.5 ? 0.03 * from : -0.03 * from) : scale, 1);
+    });
     /** Un geste sur `ms` : `step(t)` reçoit t de 0 à 1. */
     const play = (ms: number, step: (t: number) => void) => new Promise<void>(resolve => {
         let start = 0;
@@ -106,21 +131,26 @@ export default function TigerDen({ base, pokes }: { base: [number, number]; poke
         timers.current.forEach(clearTimeout);
         timers.current = [];
         if (stageRef.current === 'hidden') {
-            if (reduced) { settle(base[0]); return; }
+            if (reduced) { settle(base[0], pipSide(base[0]) ?? 1); return; }
             busy.current = true;
             setStage('out');
-            // Il sort de l'ombre à pas lents jusqu'au seuil…
-            const threshold = base[0] + 12;
+            // Pip est-il à gauche (le jour, assis au pied du bosquet) ou à droite (la nuit, endormi en bas à droite) ?
+            const facing = pipSide(base[0]) ?? 1;
+            // Il sort de l'ombre à pas lents jusqu'au seuil ; si Pip est à droite, il avance un peu plus loin
+            // pour avoir la place de se retourner et de bondir vers lui sans retomber sur le texte du pied de page.
+            const threshold = facing === 1 ? base[0] + 12 : base[0] - 40;
             await walk(home[0], threshold, 1);
+            if (facing === -1) await turn(threshold, 1, 5);
             // …se ramasse, prêt à bondir…
-            await play(380, t => draw(5, 5, 0, threshold, 1, 1, 5 * Math.sin(Math.PI * Math.min(1, t * 1.4) / 2)));
-            // …et bondit en grondant : Pip, quelque part sur la page, prend peur.
+            await play(380, t => draw(5, 5, 0, threshold, facing, 1, 5 * Math.sin(Math.PI * Math.min(1, t * 1.4) / 2)));
+            // …et bondit vers lui en grondant : Pip prend peur. Vers la droite, il ne bondit que d'un saut court,
+            // pour ne pas retomber dans sa tanière.
             window.dispatchEvent(new CustomEvent('ink:tiger-roar'));
-            const landing = base[0] - 34;
-            await play(460, t => draw(LEAP, LEAP, 0, threshold + (landing - threshold) * t, 1, 1, -34 * Math.sin(Math.PI * t)));
-            // Il retombe dressé, gronde encore, puis se couche devant sa tanière.
-            draw(2, 2, 0, landing, 1, 1);
-            later(1000, () => { busy.current = false; settle(landing); });
+            const landing = facing === 1 ? base[0] - 34 : base[0] - 14;
+            await play(460, t => draw(LEAP, LEAP, 0, threshold + (landing - threshold) * t, facing, 1, -34 * Math.sin(Math.PI * t)));
+            // Il retombe dressé, gronde encore, puis se couche devant sa tanière, toujours tourné vers Pip.
+            draw(2, 2, 0, landing, facing, 1);
+            later(1000, () => { busy.current = false; settle(landing, facing); });
             return;
         }
         if (reduced) { setStage('hidden'); draw(1, 1, 0, home[0], 1, 0); return; }
@@ -133,7 +163,6 @@ export default function TigerDen({ base, pokes }: { base: [number, number]; poke
 
     // Quand on remonte et que la tanière sort de l'écran, le tigre rentre : à la prochaine visite,
     // il n'y a de nouveau que ses yeux jaunes qui brillent au fond de l'entrée.
-    const den = useRef<SVGGElement>(null);
     useEffect(() => {
         let pending = 0;
         const check = () => {
@@ -150,6 +179,27 @@ export default function TigerDen({ base, pokes }: { base: [number, number]; poke
         const onScroll = () => { if (!pending) pending = requestAnimationFrame(check); };
         window.addEventListener('scroll', onScroll, { passive: true });
         return () => { cancelAnimationFrame(pending); window.removeEventListener('scroll', onScroll); };
+    });
+
+    // Couché ou endormi, il garde la tête tournée vers Pip : si Pip change de côté (passage jour/nuit,
+    // Pip qui revient s'asseoir), il se retourne. Sans mouvement réduit, en douceur ; sinon d'un coup.
+    useEffect(() => {
+        if (stage !== 'rest' && stage !== 'asleep') return;
+        const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const id = window.setInterval(() => {
+            if (busy.current || (stageRef.current !== 'rest' && stageRef.current !== 'asleep')) return;
+            const side = pipSide(restX.current);
+            if (!side || side === facingRef.current) return;
+            const from = facingRef.current;
+            facingRef.current = side;
+            if (reduced) { draw(pose.current, pose.current, 0, restX.current, side, 1); return; }
+            busy.current = true;
+            void turn(restX.current, from, pose.current, 520).then(() => {
+                busy.current = false;
+                draw(pose.current, pose.current, 0, restX.current, facingRef.current, 1);
+            });
+        }, 700);
+        return () => clearInterval(id);
     });
 
     // Le clic arrive du bouton posé sur la tanière, au-dessus des sections (BambooTrail).
