@@ -34,7 +34,7 @@ type Pool = [number, number, number, number, number];
 /** `origin` : haut de la forêt dans la page (px) ; `view` : hauteur de l'écran (px). */
 type Painted = { scale: number; left: number; height: number; origin: number; view: number; scene: Scene; den: Den; mist: Record<'deep' | 'veil', Pool[]>; ground: number; swarms: Swarm[] };
 /** Lucioles de la nuit, comme dans le hero : départ (unités du bambou), rythme de dérive, trajet 1 à 3. */
-type Firefly = { x: number; y: number; d: number; delay: number; path: 1 | 2 | 3 };
+type Firefly = { x: number; y: number; d: number; delay: number; path: 1 | 2 | 3; right?: boolean };
 /** Un essaim glisse au défilement avec son bosquet (`depth`, centré sur `at`). */
 type Swarm = { at: number; depth: number; flies: Firefly[] };
 /** Haut de chaque section, en unités du bambou, depuis le haut de la forêt. */
@@ -66,36 +66,36 @@ function wisp(random: () => number, tone: Tone, x: number, top: number, reach: n
 }
 
 /**
- * Les lucioles du hero continuent dans toute la forêt : quelques-unes le long des cartes, un petit essaim dans le
- * bosquet d'« À propos », une ou deux entre les deux, et beaucoup autour de Pip et de la tanière, en bas.
- * Toujours dans la marge gauche (x < 230), à l'écart du texte. Tirage à part : les tiges ne changent pas.
+ * Les lucioles du hero continuent dans toute la forêt, sans trou : un semis régulier du haut des projets
+ * jusqu'en bas de la page, plus serré dans le bosquet d'« À propos » et autour de Pip et de la tanière.
+ * Dans la marge gauche, entre les tiges, et dans la marge droite (pin, sakura, prunier), à l'écart du texte :
+ * `x` se compte depuis le bord de son côté. Tirage à part : les tiges ne changent pas.
  */
 function fireflies(marks: Marks): Swarm[] {
     const random = seeded(20261298);
-    const fly = (x: number, y: number): Firefly => ({
-        x, y, d: 16 + random() * 8, delay: -random() * 20, path: (1 + Math.floor(random() * 3)) as 1 | 2 | 3,
+    const fly = (x: number, y: number, right = false): Firefly => ({
+        x, y, right, d: 15 + random() * 9, delay: -random() * 20, path: (1 + Math.floor(random() * 3)) as 1 | 2 | 3,
     });
-    const swarms: Swarm[] = [];
-    // Le long des cartes : une luciole isolée de temps en temps, près des tiges pâles.
-    const cards: Firefly[] = [];
-    for (let y = marks.projects + 700; y < marks.about - 500; y += 560 + random() * 420) {
-        cards.push(fly(30 + random() * 170, y));
-    }
-    if (cards.length) swarms.push({ at: (marks.projects + marks.about) / 2, depth: 0.06, flies: cards });
-    // Le bosquet d'« À propos » : un petit essaim entre les tiges.
     const about = marks.about - 380;
-    swarms.push({ at: about + 300, depth: 0.3, flies: [
-        fly(150, about + 40), fly(40, about + 260), fly(200, about + 420), fly(96, about + 600), fly(170, about + 820),
-    ] });
-    // Entre « À propos » et le contact : une ou deux, pour garder le fil.
-    if (marks.contact - marks.about > 1400) {
-        swarms.push({ at: marks.about + 1000, depth: 0.14, flies: [fly(60, marks.about + 900), fly(180, marks.about + 1250)] });
-    }
-    // En bas, autour de Pip et de la tanière : la forêt la plus dense, le plus de lucioles.
     const ground = marks.floor;
-    swarms.push({ at: ground, depth: 0.3, flies: [
-        [40, -980], [190, -860], [110, -700], [260, -600], [30, -480], [160, -420], [300, -300], [80, -240], [220, -170], [130, -90],
-    ].map(([x, dy]) => fly(x, ground + dy)) });
+    // Plus serré dans les bosquets (À propos, bas de page), plus clairsemé le long des cartes.
+    const gap = (y: number) => (y > about - 200 && y < about + 1000) || y > ground - 1200 ? 70 + random() * 45 : 105 + random() * 70;
+    const flies: Firefly[] = [];
+    for (let y = Math.max(120, marks.projects - 300); y < ground - 40; y += gap(y)) {
+        flies.push(fly(18 + random() * 222, y));
+    }
+    // À droite, un peu moins serré (il n'y a pas de bambous, seulement les arbres des sections).
+    for (let y = Math.max(160, marks.projects - 200); y < ground - 60; y += 1.4 * gap(y)) {
+        flies.push(fly(14 + random() * 150, y, true));
+    }
+    // Par tranches de 1200 : chaque essaim glisse au défilement avec les tiges de sa hauteur.
+    const swarms: Swarm[] = [];
+    for (const item of flies) {
+        const index = Math.floor(item.y / 1200);
+        let swarm = swarms.find(entry => entry.at === index * 1200 + 600);
+        if (!swarm) swarms.push(swarm = { at: index * 1200 + 600, depth: index % 2 ? 0.3 : 0.14, flies: [] });
+        swarm.flies.push(item);
+    }
     return swarms;
 }
 
@@ -362,12 +362,12 @@ export default function BambooTrail() {
                 ))}
             </svg>
             {/* Lucioles (la nuit seulement), hors du SVG : de simples points animés en transform/opacité, sans
-                repeindre les tiges et leurs filtres d'encre. Masquées sur téléphone (seuls Pip et la grue bougent). */}
+                repeindre les tiges et leurs filtres d'encre. Immobiles sur téléphone (seuls Pip et la grue bougent). */}
             <div className="ink-fireflies ink-trail-fireflies">
                 {swarms.map((swarm, group) => (
                     <div key={group} className="ink-trail-item ink-trail-swarm" style={{ '--depth': swarm.depth, '--anchor': anchor(swarm.at) } as CSSProperties}>
                         {swarm.flies.map((f, index) => (
-                            <div key={index} className="ink-trail-fly" style={{ left: left + f.x * scale, top: f.y * scale, scale: scale.toFixed(3) }}>
+                            <div key={index} className={f.x > (f.right ? 70 : 110) ? 'ink-trail-fly ink-trail-fly-inner' : 'ink-trail-fly'} style={{ ...(f.right ? { right: f.x * scale } : { left: left + f.x * scale }), top: f.y * scale, scale: scale.toFixed(3) }}>
                                 <span className={`ink-firefly ink-firefly-${f.path}`} style={{ '--d': `${f.d.toFixed(1)}s`, '--delay': `${f.delay.toFixed(1)}s` } as CSSProperties} />
                             </div>
                         ))}
@@ -388,8 +388,8 @@ function Grove({ art }: { art: BambooPlane }) {
             <path d={art.dense} />
             <path d={art.light} fillOpacity=".5" />
             <path d={art.knots} />
-            {art.sprays.map(spray => (
-                <g key={`${spray.origin[0]}-${spray.origin[1]}`}>
+            {art.sprays.map((spray, index) => (
+                <g key={index}>
                     <path d={spray.twig} />
                     {spray.leaves.map((item, leaf) => <path key={leaf} d={item.shape} fillOpacity={item.tone.toFixed(2)} />)}
                     <path fill="var(--color-washi)" fillOpacity=".9" d={spray.leaves.map(item => item.vein + item.streaks).join('')} />
