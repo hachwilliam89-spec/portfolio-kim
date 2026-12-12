@@ -9,6 +9,7 @@ import type { Point } from './ink-brush';
 import { paintPine } from './ink-pine';
 import { paintPlum } from './ink-plum';
 import { paintSakura, SAKURA_VIEW } from './ink-sakura';
+import { SakuraButterfly } from './SakuraButterfly';
 
 /**
  * Branches peintes qui entrent par un bord de la page, comme dans les estampes : un pin au-dessus des projets
@@ -203,7 +204,7 @@ function SakuraPainting({ className }: { className?: string }) {
         // Les fleurs pendent au bout de longs pédoncules : elles se balancent plus que les rameaux du prunier.
         '--amp': (2.6 + ((index * 7) % 5) * 0.4).toFixed(2),
     } as CSSProperties);
-    return (
+    return (<>
         <svg ref={ref} viewBox={SAKURA_VIEW.join(' ')} className={className} aria-hidden="true" focusable="false" fill="currentColor">
             <defs>
                 <filter id="sakura-wash" x="-5%" y="-5%" width="110%" height="110%">
@@ -258,5 +259,7 @@ function SakuraPainting({ className }: { className?: string }) {
                 <Drifting shapes={sakura.flecks} className="ink-sakura-fleck" depth={1.3} />
             </g>
         </svg>
-    );
+        {/* Un papillon à l'encre qui voltige autour de la branche et se pose sur ses fleurs. */}
+        <SakuraButterfly svgRef={ref} spots={sakura.blooms} view={SAKURA_VIEW} />
+    </>);
 }

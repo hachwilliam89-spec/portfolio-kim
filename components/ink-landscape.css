@@ -296,12 +296,25 @@
 .dark .ink-plum-rims { fill: #e8909c; fill-opacity: .7; }
 .dark .ink-plum-stamens { fill: #f0ede8; fill-opacity: .7; }
 .dark .ink-plum-wash { fill: #8f8aa8; fill-opacity: .2; }
+/* Papillon de la branche de cerisier (SakuraButterfly.tsx) : placé et animé en JS, ailes = <svg> racines. */
+.ink-butterfly { position: absolute; left: 0; top: 0; z-index: 1; width: 4.75rem; aspect-ratio: 100 / 90; pointer-events: none;
+  color: #2b2725; transform-origin: var(--bf-foot); will-change: transform; }
+.ink-butterfly-part { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; transform-origin: var(--bf-hinge); will-change: transform; }
+.ink-butterfly-stop { stop-color: currentColor; }
+.ink-butterfly-rim { stroke: currentColor; stroke-opacity: .34; }
+.ink-butterfly-pool { stroke: currentColor; stroke-opacity: .16; }
+.ink-butterfly-ink { fill: currentColor; fill-opacity: .9; }
+.ink-butterfly-body { color: #1d1a18; }
+.dark .ink-butterfly { color: #e4ddd2; }
+.dark .ink-butterfly-body { color: #efe9df; }
+.dark .ink-butterfly-ink { fill-opacity: .8; }
 @media (max-width: 767px) {
   /* Mobile : juste un bout de branche dans le coin, en filigrane. */
   .ink-pine { width: 170px; top: -50px; right: -40px; opacity: .55; }
   .ink-plum { width: 180px; right: -24px; opacity: .6; }
   /* Mobile : seule l'extrémité fleurie, dans le coin supérieur droit. */
   .ink-sakura { width: 240px; right: -128px; top: -4.75rem; }
+  .ink-butterfly { width: 3rem; }
 }
 /* Mobile : pas de place libre au pied du hero (la liste des technos l'occupe), le sceau se retire. */
 @media (max-width: 767px) { .ink-seal { display: none; } }
