@@ -68,8 +68,14 @@ const frames: Record<Pose, number[]> = {
     sleep: [
         ...hold(2, 8), 3, 3, 3, 3, 3, ...hold(2, 6), 4, 2, 4, 2, 4, ...hold(2, 8), 3, 3, 3, 3, ...hold(2, 6), 4, 4, 2, 4, ...hold(2, 4),
     ],
-    // Bites, chews, eyes shut with delight, while his tummy grows bite after bite (kim-ventre).
-    eat: [...hold(0, 14), ...hold(1, 18), ...hold(2, 20), ...hold(3, 48)],
+    // He keeps biting and chewing in turn, so the meal never freezes on one drawing: bite / chew while
+    // his tummy is small, then chew / bite eyes shut, then the last bites with a very round tummy.
+    eat: [
+        ...Array.from({ length: 3 }, () => [...hold(0, 4), ...hold(1, 4)]).flat(),
+        ...Array.from({ length: 3 }, () => [...hold(1, 3), ...hold(2, 4)]).flat(),
+        ...Array.from({ length: 4 }, () => [...hold(2, 3), ...hold(3, 5)]).flat(),
+        ...hold(3, 10),
+    ],
     // Crouch, a forward roll with a little hop, then a landing in a puff of dust.
     roll: rollFrames,
     'travel-roll': travelRollFrames,
