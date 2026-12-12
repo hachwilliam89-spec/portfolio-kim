@@ -1,18 +1,18 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 80" fill="none">
   <defs>
     <linearGradient id="lid" x1="45" y1="9" x2="92" y2="67" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#d3e2ec"/>
-      <stop offset=".43" stop-color="#a9c3d8"/>
-      <stop offset="1" stop-color="#86a5bf"/>
+      <stop stop-color="#c3dcf3"/>
+      <stop offset=".43" stop-color="#93bfe6"/>
+      <stop offset="1" stop-color="#6fa4d6"/>
     </linearGradient>
     <linearGradient id="base" x1="11" y1="54" x2="68" y2="76" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#d6e4ee"/>
-      <stop offset="1" stop-color="#86a5bf"/>
+      <stop stop-color="#c8dff4"/>
+      <stop offset="1" stop-color="#6fa4d6"/>
     </linearGradient>
   </defs>
   <!-- Same three-quarter view, ink outline and the sky-blue lid of the MacBook Air as Pip's sprites. -->
   <path d="M6 55L28 43L102 60L85 73Q82 75 76 74L27 70Z" fill="url(#base)" stroke="#1c1a19" stroke-width="3.2" stroke-linejoin="round"/>
-  <path d="M11 55L29 46L49 52L28 65Z" fill="#7896b0"/>
+  <path d="M11 55L29 46L49 52L28 65Z" fill="#5f93c8"/>
   <path d="M15 55L32 60M19 52L36 57M23 49L40 54M20 53L27 62M27 49L34 58" stroke="#e2ecf3" stroke-width="1.4"/>
   <path d="M34 9Q35 6 40 6H110Q116 6 113 12L92 65Q91 68 86 68H22Q17 68 19 63Z" fill="url(#lid)" stroke="#1c1a19" stroke-width="3.2" stroke-linejoin="round"/>
   <path d="M36 10H109L105 15H38L23 61" stroke="#eef4f8" stroke-width="2.2" stroke-linecap="round"/>
