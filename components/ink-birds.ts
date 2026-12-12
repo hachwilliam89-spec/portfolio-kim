@@ -6,7 +6,8 @@
  *   et FAR_BIRD, un quatrième tout petit au-dessus d'une crête.
  * - CRANE : la grue de Kim posée sur le pin, en bande de six poses de même cadre (scripts/grue-kim.py).
  */
-export type SkyBird = { src: string; x: number; y: number; width: number; height: number; rotate: number; opacity: number };
+export const SKY_WING_FRAMES = 6;
+export type SkyBird = { src: string; wingAtlas: string; x: number; y: number; width: number; height: number; rotate: number; opacity: number };
 
 const SOURCES = {
     plane: { src: '/birds/ciel-plane.webp', size: [300, 289] },
@@ -17,7 +18,7 @@ const SOURCES = {
 const bird = (kind: keyof typeof SOURCES, [cx, cy]: [number, number], width: number, rotate: number, opacity: number): SkyBird => {
     const { src, size: [w, h] } = SOURCES[kind];
     const height = width * h / w;
-    return { src, x: cx - width / 2, y: cy - height / 2, width, height, rotate, opacity };
+    return { src, wingAtlas: `/birds/ciel-battements-${kind}.webp`, x: cx - width / 2, y: cy - height / 2, width, height, rotate, opacity };
 };
 
 /**

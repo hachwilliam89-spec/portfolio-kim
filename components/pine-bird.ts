@@ -21,7 +21,7 @@ const DESTINATION: Point = [1130, 505];
 const SIZE_IN_SKY = 0.13;
 /** Poses : posée, ailes qui s'ouvrent, envol ; puis le battement en vol (ailes hautes, mi-course, basses, mi-course). */
 const TAKEOFF = [{ pose: 0, until: 110 }, { pose: 1, until: 300 }, { pose: 2, until: 520 }];
-const FLAP = [4, 5, 3, 5];
+const FLAP = [5, 4, 5, 3];
 const GLIDE_POSE = 5;
 /** Temps avant qu'elle revienne sur la branche, après la fin de son vol. */
 const RETURN_AFTER = 7000;
@@ -33,6 +33,26 @@ const bezier = (a: Point, b: Point, c: Point, d: Point, t: number): Point => {
     return [u * u * u * a[0] + 3 * u * u * t * b[0] + 3 * u * t * t * c[0] + t * t * t * d[0],
         u * u * u * a[1] + 3 * u * u * t * b[1] + 3 * u * t * t * c[1] + t * t * t * d[1]];
 };
+
+/** Une série de battements commence et finit ailes ouvertes, dans la pose de plané. */
+function wingBeats(t: number, from: number, to: number, count: number) {
+    const p = clamp((t - from) / (to - from), 0, 1);
+    const beat = (0.65 * p + 0.35 * smooth(p)) * count;
+    const index = Math.floor(beat * FLAP.length);
+    return {
+        a: FLAP[index % FLAP.length],
+        b: FLAP[(index + 1) % FLAP.length],
+        mix: smooth(beat * FLAP.length - index),
+        lift: Math.sin(2 * Math.PI * beat) * Math.sin(Math.PI * p),
+    };
+}
+
+/** Inclinaison selon la tangente de la trajectoire, indépendante du défilement. */
+function pitch(a: Point, b: Point, c: Point, d: Point, t: number) {
+    const before = bezier(a, b, c, d, Math.max(0, t - 0.004));
+    const after = bezier(a, b, c, d, Math.min(1, t + 0.004));
+    return clamp(Math.atan2(before[1] - after[1], Math.abs(after[0] - before[0])) * 22, -9, 13);
+}
 
 /** Oscillation amortie d'une branche qu'on vient de quitter : elle ploie d'abord, puis rebondit. */
 function springFrames(amplitude: number, frequency: number, damping: number, duration: number) {
@@ -112,14 +132,18 @@ export function usePineBird(ref: RefObject<SVGSVGElement | null>, pads: Point[],
             };
             return { flyer, show };
         };
-        /** Où se tient la grue posée, à l'écran (son point d'ancrage), et sa taille. */
-        const perch = (): Point => {
-            const box = svg.getBoundingClientRect();
-            const unit = box.width / view[2];
-            const [x, y] = toScreen([CRANE.perch.x, CRANE.perch.y]);
-            return [x + CRANE.anchor[0] * CRANE.perch.scale * unit, y + CRANE.anchor[1] * CRANE.perch.scale * unit];
+        /** Ancre du corps dans le SVG imbriqué, avec le balancement réel du pin. */
+        const perch = () => {
+            const matrix = perched.getScreenCTM();
+            if (matrix) {
+                const point = new DOMPoint(...CRANE.anchor).matrixTransform(matrix);
+                return { at: [point.x, point.y] as Point, size: Math.hypot(matrix.a, matrix.b),
+                    angle: Math.atan2(matrix.b, matrix.a) * 180 / Math.PI };
+            }
+            const box = perched.getBoundingClientRect();
+            const size = box.width / FRAME_W;
+            return { at: [box.left + CRANE.anchor[0] * size, box.top + CRANE.anchor[1] * size] as Point, size, angle: 0 };
         };
-        const perchSize = () => svg.getBoundingClientRect().width / view[2] * CRANE.perch.scale;
         const feet: Point = [CRANE.perch.x + 150 * CRANE.perch.scale, CRANE.perch.y + 292 * CRANE.perch.scale];
 
         /**
@@ -129,17 +153,13 @@ export function usePineBird(ref: RefObject<SVGSVGElement | null>, pads: Point[],
         const land = () => {
             const { flyer, show } = makeFlyer();
             bird = flyer;
-            const size = perchSize();
             const dim = Number.parseFloat(getComputedStyle(svg).opacity) || 1;
             const duration = 3200;
             let began = -1;
-            let previous = 0;
-            let beat = 0;
-            let touched = false;
             const step = (now: number) => {
-                if (began < 0) { began = now; previous = now; }
+                if (began < 0) began = now;
                 const t = Math.min(1, (now - began) / duration);
-                const d = perch();
+                const { at: d, size, angle } = perch();
                 const a: Point = [window.innerWidth + FRAME_W * size, Math.max(-FRAME_H * size, d[1] - window.innerHeight * 0.55)];
                 const c1: Point = [a[0] - 160, a[1] + 30];
                 const c2: Point = [d[0] + 150, d[1] - 70];
@@ -147,26 +167,24 @@ export function usePineBird(ref: RefObject<SVGSVGElement | null>, pads: Point[],
                 const progress = 1 - Math.pow(1 - t, 2.2);
                 const [x, glideY] = bezier(a, c1, c2, d, progress);
                 let y = glideY;
-                beat += Math.max(0, now - previous) / 1000 * (2.6 - 1.2 * t) * FLAP.length;
-                previous = now;
-                if (t < 0.5) {
-                    const k = Math.floor(beat) % FLAP.length;
-                    show(FLAP[k], FLAP[(k + 1) % FLAP.length], smooth(beat % 1));
-                    y += Math.sin(beat / FLAP.length * Math.PI * 2) * 22 * size;
-                } else if (t < 0.72) show(GLIDE_POSE);
-                else if (t < 0.84) show(GLIDE_POSE, 2, smooth((t - 0.72) / 0.12));
-                else if (t < 0.94) show(2, 1, smooth((t - 0.84) / 0.1));
-                else show(1, 0, smooth((t - 0.94) / 0.06));
-                // Au contact : elle s'enfonce un peu, la branche ploie et lâche quelques aiguilles.
-                if (t > 0.94 && !touched) { touched = true; shake(feet); }
-                if (t > 0.94) y += Math.sin((t - 0.94) / 0.06 * Math.PI) * 4 * size;
+                if (t < 0.54) {
+                    const wing = wingBeats(t, 0, 0.54, 3);
+                    show(wing.a, wing.b, wing.mix);
+                    y -= wing.lift * 15 * size;
+                } else if (t < 0.68) show(GLIDE_POSE);
+                else if (t < 0.82) show(GLIDE_POSE, 2, smooth((t - 0.68) / 0.14));
+                else if (t < 0.93) show(2, 1, smooth((t - 0.82) / 0.11));
+                else show(1, 0, smooth((t - 0.93) / 0.07));
                 const opacity = Math.min(1, t / 0.12) * (1 - (1 - dim) * smooth(clamp((t - 0.6) / 0.4, 0, 1)));
-                // Légère inclinaison : tête un peu basse en descente, redressée pour se poser.
-                const bank = -8 * (1 - smooth(clamp((t - 0.55) / 0.35, 0, 1)));
+                const flare = smooth(clamp((t - 0.66) / 0.22, 0, 1));
+                const contact = smooth(clamp((t - 0.88) / 0.12, 0, 1));
+                const approach = pitch(a, c1, c2, d, progress) * (1 - flare) + 7 * flare;
+                const bank = approach * (1 - contact) + angle * contact;
                 flyer.style.opacity = opacity.toFixed(3);
                 flyer.style.transform = `translate(${(x - CRANE.anchor[0]).toFixed(1)}px, ${(y - CRANE.anchor[1]).toFixed(1)}px) rotate(${bank.toFixed(2)}deg) scale(${size.toFixed(3)})`;
                 if (t >= 1) {
                     perched.classList.remove('ink-crane-away');
+                    shake(feet);
                     flyer.remove();
                     bird = null;
                     return;
@@ -189,9 +207,7 @@ export function usePineBird(ref: RefObject<SVGSVGElement | null>, pads: Point[],
 
         const takeOff = () => {
             const mountains = document.querySelector<SVGSVGElement>('.ink-layer-right');
-            const crane = perched.getBoundingClientRect();
-            // Échelle de la grue posée, à l'écran : l'oiseau qui part a exactement la même taille.
-            const startSize = crane.width / FRAME_W;
+            const { at: [sx, sy], size: startSize } = perch();
             const matrix = mountains?.getScreenCTM();
             const endSize = matrix ? Math.max(0.05, matrix.a * SIZE_IN_SKY) : startSize * 0.35;
             // La branche est pâlie la nuit et sur mobile : la grue part avec la même pâleur, puis s'affirme en vol.
@@ -206,28 +222,26 @@ export function usePineBird(ref: RefObject<SVGSVGElement | null>, pads: Point[],
             const start = perch;
             const end = (): Point => {
                 const m = mountains?.isConnected ? mountains.getScreenCTM() : null;
-                if (!m) return [start()[0] - 260, -120];
+                if (!m) return [start().at[0] - 260, -120];
                 const point = new DOMPoint(DESTINATION[0], DESTINATION[1]).matrixTransform(m);
                 return [point.x, point.y];
             };
-            const [sx, sy] = start();
             const [ex, ey] = end();
             const duration = clamp(Math.hypot(ex - sx, ey - sy) / 240, 3.6, 6) * 1000;
             const lift = TAKEOFF[TAKEOFF.length - 1].until;
             const away = ex < sx ? -1 : 1;
             let shaken = false;
             let began = -1;
-            let previous = 0;
-            let beat = 0;
-            let bank = 0;
-            let facing = 1;
-            let last: Point = [sx, sy];
+            const flightFacing = away === 1 ? -1 : 1;
+            const launchX = away * 22 * startSize;
+            const launchY = -19 * startSize;
 
             const step = (now: number) => {
-                if (began < 0) { began = now; previous = now; }
+                if (began < 0) began = now;
                 const elapsed = now - began;
-                const a = start();
+                const { at: a, angle } = start();
                 let x = a[0], y = a[1], size = startSize, opacity = dim;
+                let bank = angle, facing = 1;
                 if (elapsed < lift) {
                     // Sur la branche : elle s'accroupit, ouvre les ailes, puis pousse sur ses pattes.
                     const index = TAKEOFF.findIndex(phase => elapsed < phase.until);
@@ -236,30 +250,32 @@ export function usePineBird(ref: RefObject<SVGSVGElement | null>, pads: Point[],
                     const mix = (elapsed - from) / (phase.until - from);
                     const next = TAKEOFF[index + 1]?.pose ?? FLAP[0];
                     show(phase.pose, mix > 0.6 ? next : phase.pose, mix > 0.6 ? (mix - 0.6) / 0.4 : 0);
-                    if (index === 0) y += Math.sin(mix * Math.PI) * 3 * size;
-                    if (index === 2) y -= smooth(mix) * 10 * size;
-                    if (index === 2 && !shaken) { shaken = true; shake(feet); }
+                    if (index === 0) y += Math.sin(mix * Math.PI) * 4 * size;
+                    if (index === 2) {
+                        const push = smooth(mix);
+                        x += launchX * push;
+                        y += launchY * push;
+                        if (mix > 0.14 && !shaken) { shaken = true; shake(feet); }
+                        if (mix > 0.55) facing = flightFacing;
+                    }
                 } else {
                     const t = Math.min(1, (elapsed - lift) / duration);
                     const b = end();
                     const rise = Math.abs(b[1] - a[1]);
-                    const c1: Point = [a[0] + away * 170, a[1] - 30];
-                    const c2: Point = [b[0] - away * 40, b[1] + rise * 0.5];
-                    const progress = 0.3 * t + 0.7 * smooth(t);
-                    [x, y] = bezier(a, c1, c2, b, progress);
-                    y -= 10 * startSize * (1 - t);
+                    const launch: Point = [a[0] + launchX, a[1] + launchY];
+                    const c1: Point = [a[0] + away * 145, a[1] - Math.max(34, rise * 0.16)];
+                    const c2: Point = [b[0] - away * 40, b[1] + rise * 0.38];
+                    const progress = 0.38 * t + 0.62 * smooth(t);
+                    [x, y] = bezier(launch, c1, c2, b, progress);
                     size = startSize + (endSize - startSize) * Math.pow(smooth(t), 0.75);
+                    facing = flightFacing;
+                    const release = smooth(clamp(t / 0.15, 0, 1));
+                    bank = angle * (1 - release) + pitch(launch, c1, c2, b, progress) * flightFacing * release;
 
-                    // Battement : vif au départ, plus ample ensuite ; elle plane deux fois, et à la fin.
-                    const gliding = (t > 0.48 && t < 0.6) || t > 0.8;
-                    beat += Math.max(0, now - previous) / 1000 * (3.4 - 1.6 * Math.min(1, t / 0.5)) * FLAP.length;
-                    if (gliding) show(GLIDE_POSE);
-                    else {
-                        const k = Math.floor(beat) % FLAP.length;
-                        show(FLAP[k], FLAP[(k + 1) % FLAP.length], smooth(beat % 1));
-                        // Le corps monte quand les ailes poussent vers le bas.
-                        y += Math.sin(beat / FLAP.length * Math.PI * 2) * 30 * size;
-                    }
+                    // Chaque série revient à la pose de plané, sans rupture de cadence ni saut en hauteur.
+                    const wing = t < 0.46 ? wingBeats(t, 0, 0.46, 4) : wingBeats(t, 0.62, 0.83, 1);
+                    show(wing.a, wing.b, wing.mix);
+                    y -= wing.lift * 24 * size;
                     opacity = (dim + (1 - dim) * smooth(clamp(t / 0.3, 0, 1))) * (1 - smooth(clamp((t - 0.8) / 0.2, 0, 1)));
                     if (t >= 1) {
                         flyer.remove();
@@ -268,14 +284,6 @@ export function usePineBird(ref: RefObject<SVGSVGElement | null>, pads: Point[],
                         return;
                     }
                 }
-                previous = now;
-
-                // Elle regarde où elle va (le dessin regarde à gauche), et s'incline en montant.
-                const dx = x - last[0];
-                const dy = y - last[1];
-                last = [x, y];
-                if (Math.abs(dx) > 0.8) facing = dx > 0 ? -1 : 1;
-                bank += (clamp(dy * 1.2 * facing, -14, 14) - bank) * 0.1;
                 flyer.style.opacity = opacity.toFixed(3);
                 flyer.style.transform = `translate(${(x - CRANE.anchor[0]).toFixed(1)}px, ${(y - CRANE.anchor[1]).toFixed(1)}px) rotate(${bank.toFixed(2)}deg) scale(${(size * facing).toFixed(3)}, ${size.toFixed(3)})`;
                 frame = requestAnimationFrame(step);

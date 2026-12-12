@@ -418,11 +418,10 @@
    deux calques, pour passer d'une pose à l'autre en fondu. */
 .ink-flyer-part { position: absolute; inset: 0; background: currentColor;
   -webkit-mask: var(--src) var(--pose, 0%) 0 / 600% 100% no-repeat; mask: var(--src) var(--pose, 0%) 0 / 600% 100% no-repeat; }
-/* La grue posée sur le pin : elle disparaît quand elle s'envole, et revient doucement. */
+/* Au contact, la grue du pin remplace directement le calque de vol. */
 .ink-flyer-pose { position: absolute; inset: 0; }
 .ink-flyer-fill { background: var(--color-washi); }
-.ink-crane { transition: opacity 1.4s ease; }
-.ink-crane.ink-crane-away { opacity: 0; transition: none; }
+.ink-crane.ink-crane-away { opacity: 0; }
 @media (prefers-reduced-motion: reduce) { .ink-flyer { display: none; } }
 
 /* Bosquets espacés le long de la page (BambooTrail) : encre au ras du bord gauche, pâle vers la zone de lecture. */

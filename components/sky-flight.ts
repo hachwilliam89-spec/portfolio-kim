@@ -1,96 +1,145 @@
 'use client';
 
 import { useEffect, type RefObject } from 'react';
+import { decorStill } from '@/lib/decor-motion';
 
-/**
- * Le vol des oiseaux du ciel de l'accueil. Les dessins sont à plat et regardent vers la gauche : ils ne se
- * retournent jamais (Kim : un dessin 2D qui se retourne casse l'illusion), ils ne vont que vers l'avant.
- * - `circle` : le grand tourne sur place dans un courant chaud, petite boucle lente et inclinaison ;
- * - `drift` : les petits entrent par le bord droit, glissent vers la gauche en ondulant avec quelques battements
- *   d'ailes, se perdent dans la brume un peu après leur place, puis repassent plus tard ;
- * - `far` : le tout petit, au-dessus de la crête, fait une boucle minuscule.
- * Chaque oiseau est un <g data-sky-flight> autour de son dessin ; son centre de repos est dans data-cx / data-cy
- * (unités du calque). Les sprites regardent vers la gauche : on les retourne quand ils vont vers la droite.
- * Mouvement réduit : rien ne bouge. Le hero hors de l'écran (data-running="false") : le vol se met en pause.
- */
-const SKY_RIGHT = 1440;
+export type SkyFlightKind = 'near' | 'drift' | 'far';
 
-type Flight = { node: SVGGElement; kind: string; cx: number; cy: number; seed: number };
+const paths = {
+    near: { cycle: 25, duration: 18, start: 92, end: 64, lift: 16, phase: 0.3 },
+    drift: { cycle: 38, duration: 29, start: 160, end: 56, lift: 13, phase: 0.12 },
+    far: { cycle: 31, duration: 24, start: 19, end: 18, lift: 4, phase: 0.26 },
+} satisfies Record<SkyFlightKind, { cycle: number; duration: number; start: number; end: number; lift: number; phase: number }>;
 
-function place(flight: Flight, time: number) {
-    const { node, kind, cx, cy, seed } = flight;
-    let dx = 0;
-    let dy = 0;
-    let bank = 0;
-    let scale = 1;
-    let opacity = 1;
-    let flap = 1;
-    if (kind === 'circle') {
-        // Il tourne sur place dans un courant chaud : petite boucle lente, il s'incline au rythme de la boucle.
-        const angle = time / 14 * Math.PI * 2;
-        dx = 24 * Math.cos(angle) - 24;
-        dy = 12 * Math.sin(angle);
-        bank = 5 * Math.sin(angle + 0.6);
-        scale = 1 + 0.04 * Math.sin(angle);
-    } else if (kind === 'far') {
-        const angle = time / 22 * Math.PI * 2 + seed;
-        dx = 7 * Math.cos(angle) - 7 * Math.cos(seed);
-        dy = 3 * Math.sin(angle) - 3 * Math.sin(seed);
-        bank = 3 * Math.sin(angle);
-    } else {
-        // Un passage, dans le sens où il regarde : entrée par le bord droit, glisse vers la gauche en ondulant
-        // jusqu'à un peu après sa place, puis se perd dans la brume ; une pause, et il repasse.
-        const travel = 30;
-        const cycle = travel + 8;
-        const local = (time + seed * cycle) % cycle;
-        const t = local / travel;
-        const from = SKY_RIGHT + 60;
-        const to = cx - 150;
-        if (t > 1) { opacity = 0; dx = from - cx; } else {
-            dx = from + (to - from) * t - cx;
-            const wave = t * Math.PI * 3 + seed * 5;
-            dy = 12 * Math.sin(wave);
-            bank = -4 * Math.cos(wave);
-            opacity = Math.min(1, (1 - t) / 0.25);
-            // Quelques battements d'ailes, de temps en temps : les ailes se replient et se rouvrent vite.
-            const beat = (local + seed * 3) % 7;
-            if (beat < 0.75) flap = 1 - 0.35 * Math.abs(Math.sin(beat * Math.PI * 4));
-        }
+type Wings = {
+    image: SVGImageElement;
+    base: SVGRectElement;
+    pose: SVGRectElement;
+    url: string;
+    x: number;
+    size: number;
+    ready: boolean;
+    frame: number;
+};
+type Flight = { node: SVGGElement; kind: SkyFlightKind; cx: number; cy: number; seed: number; wings: Wings | null };
+
+// Poussée rapide vers le bas, puis remontée plus longue, ailes repliées.
+const strokeEnds = [0.07, 0.23, 0.34, 0.51, 0.73, 1];
+
+function attachWings(node: SVGGElement): Wings | null {
+    const image = node.querySelector<SVGImageElement>('[data-wing-atlas]');
+    const base = node.querySelector<SVGRectElement>('[data-wing-base]');
+    const pose = node.querySelector<SVGRectElement>('[data-wing-pose]');
+    const url = image?.dataset.wingAtlas;
+    if (!image || !base || !pose || !url) return null;
+    return { image, base, pose, url, x: Number(image.dataset.wingX), size: Number(image.dataset.wingSize),
+        ready: false, frame: -1 };
+}
+
+function showWingFrame(wings: Wings | null, frame: number) {
+    if (!wings?.ready || wings.frame === frame) return;
+    if (frame < 0 || wings.frame < 0) {
+        wings.base.setAttribute('visibility', frame < 0 ? 'visible' : 'hidden');
+        wings.pose.setAttribute('visibility', frame < 0 ? 'hidden' : 'visible');
     }
-    // Jamais de miroir : ce sont des dessins à plat, ils gardent le sens où Kim les a peints.
-    node.setAttribute('transform', `translate(${dx.toFixed(1)} ${dy.toFixed(1)}) rotate(${bank.toFixed(2)} ${cx} ${cy}) `
-        + `translate(${cx} ${cy}) scale(${scale.toFixed(3)} ${(scale * flap).toFixed(3)}) translate(${-cx} ${-cy})`);
+    wings.frame = frame;
+    if (frame >= 0) wings.image.setAttribute('x', String(wings.x - frame * wings.size));
+}
+
+const smooth = (t: number) => t * t * (3 - 2 * t);
+const clamp01 = (value: number) => Math.min(1, Math.max(0, value));
+
+function place({ node, kind, cx, cy, seed, wings }: Flight, time: number) {
+    const path = paths[kind];
+    const cycle = path.cycle * (1 + seed * 0.11);
+    const local = (time + (path.phase + seed) * cycle) % cycle;
+    const t = Math.min(local / path.duration, 1);
+    // Chaque passage avance vers la gauche. Le retour au départ se fait pendant la pause, dans la brume.
+    const progress = 0.68 * t + 0.32 * smooth(t);
+    const dx = path.start - (path.start + path.end) * progress;
+    const wave = t * Math.PI * 2 + seed * 3;
+    const burst = (local + seed * 9) % (kind === 'far' ? 8.5 : 6.7 + seed);
+    const stroke = kind === 'near' ? 0.53 : 0.43;
+    const inStroke = burst < stroke * 2 && t > 0.1 && t < 0.86;
+    const beat = inStroke ? (burst / stroke) % 1 : 0;
+    const wingFrame = inStroke ? strokeEnds.findIndex(end => beat < end) : 0;
+    showWingFrame(wings, wingFrame);
+    const impulse = inStroke ? -(Math.sin(beat * Math.PI) ** 2) * Math.min(3, path.lift * 0.24) : 0;
+    const dy = Math.sin(wave) * path.lift + impulse;
+    const bank = -Math.cos(wave) * Math.min(9, path.lift * 0.45);
+    const opacity = smooth(clamp01(t / 0.16)) * smooth(clamp01((1 - t) / 0.2));
+    node.setAttribute('transform', `translate(${dx.toFixed(1)} ${dy.toFixed(1)}) rotate(${bank.toFixed(2)} ${cx} ${cy})`);
     node.style.opacity = opacity.toFixed(3);
 }
 
 export function useSkyFlight(ref: RefObject<HTMLElement | null>, painted: boolean) {
     useEffect(() => {
         const root = ref.current;
-        if (!root || !painted || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        if (!root || !painted) return;
+        const motion = decorStill();
         const flights: Flight[] = [...root.querySelectorAll<SVGGElement>('[data-sky-flight]')].map(node => ({
             node,
-            kind: node.dataset.skyFlight ?? 'drift',
+            kind: (node.dataset.skyFlight ?? 'drift') as SkyFlightKind,
             cx: Number(node.dataset.cx),
             cy: Number(node.dataset.cy),
             seed: Number(node.dataset.seed ?? 0),
+            wings: attachWings(node),
         }));
         const hero = root.closest<HTMLElement>('.ink-hero');
         let frame = 0;
         let clock = 0;
         let previous: number | undefined;
-        const tick = (now: number) => {
-            const dt = Math.min((now - (previous ?? now)) / 1000, 0.1);
-            previous = now;
-            if (hero?.dataset.running !== 'false') {
-                clock += dt;
-                flights.forEach(flight => place(flight, clock));
+        let active = true;
+        const preloads = new Map<string, Promise<void>>();
+        const loadWings = () => flights.forEach(({ wings }) => {
+            if (!wings || wings.ready) return;
+            let preload = preloads.get(wings.url);
+            if (!preload) {
+                const image = new window.Image();
+                image.src = wings.url;
+                preload = image.decode();
+                preloads.set(wings.url, preload);
             }
+            void preload.then(() => {
+                if (!active) return;
+                wings.image.setAttribute('href', wings.url);
+                wings.ready = true;
+            }).catch(() => { /* Keep the original silhouette if the atlas is unavailable. */ });
+        });
+        const reset = () => flights.forEach(({ node, wings }) => {
+            showWingFrame(wings, -1);
+            node.removeAttribute('transform');
+            node.style.opacity = '';
+        });
+        const tick = (now: number) => {
+            clock += Math.min((now - (previous ?? now)) / 1000, 0.1);
+            previous = now;
+            flights.forEach(flight => place(flight, clock));
             frame = requestAnimationFrame(tick);
         };
-        frame = requestAnimationFrame(tick);
+        const sync = () => {
+            if (motion.matches || document.hidden || hero?.dataset.running === 'false') {
+                cancelAnimationFrame(frame);
+                frame = 0;
+                previous = undefined;
+                if (motion.matches) reset();
+            } else if (frame === 0) {
+                loadWings();
+                frame = requestAnimationFrame(tick);
+            }
+        };
+        const visibility = new MutationObserver(sync);
+        if (hero) visibility.observe(hero, { attributes: true, attributeFilter: ['data-running'] });
+        motion.addEventListener('change', sync);
+        document.addEventListener('visibilitychange', sync);
+        sync();
         return () => {
+            active = false;
             cancelAnimationFrame(frame);
-            flights.forEach(({ node }) => { node.removeAttribute('transform'); node.style.opacity = ''; });
+            visibility.disconnect();
+            motion.removeEventListener('change', sync);
+            document.removeEventListener('visibilitychange', sync);
+            reset();
         };
     }, [ref, painted]);
 }

@@ -5,8 +5,8 @@ import { BAMBOO, BAMBOO_FOOT, BAMBOO_TAIL, FOREST_FADE, FOREST_MIST, PIP_BAMBOO_
 import { useInkWind } from './ink-wind';
 import { RIDGE_ART } from './ink-ridges';
 import { MOON, SUN } from './ink-sky';
-import { FAR_BIRD, SKY_BIRDS, type SkyBird } from './ink-birds';
-import { useSkyFlight } from './sky-flight';
+import { FAR_BIRD, SKY_BIRDS, SKY_WING_FRAMES, type SkyBird } from './ink-birds';
+import { useSkyFlight, type SkyFlightKind } from './sky-flight';
 import SkyDragon from './SkyDragon';
 import { decorStill } from '@/lib/decor-motion';
 
@@ -293,19 +293,28 @@ function ForestMist({ blobs }: { blobs: [number, number, number, number, number]
 
 /** Un oiseau de Kim : l'image sert de masque, il prend la couleur de l'encre du thème. */
 function InkBird({ bird, id, className }: { bird: SkyBird; id: string; className?: string }) {
+    const wingSize = bird.width * 1.24;
+    const wingX = bird.x + (bird.width - wingSize) / 2;
+    const wingY = bird.y + (bird.height - wingSize) / 2;
     return (
         <g className={className} opacity={bird.opacity}
             transform={`rotate(${bird.rotate} ${bird.x + bird.width / 2} ${bird.y + bird.height / 2})`}>
             <mask id={id} maskUnits="userSpaceOnUse" style={{ maskType: 'alpha' }} x={bird.x} y={bird.y} width={bird.width} height={bird.height}>
                 <image href={bird.src} x={bird.x} y={bird.y} width={bird.width} height={bird.height} />
             </mask>
-            <rect x={bird.x} y={bird.y} width={bird.width} height={bird.height} mask={`url(#${id})`} />
+            <rect data-wing-base x={bird.x} y={bird.y} width={bird.width} height={bird.height} mask={`url(#${id})`} />
+            <mask id={`${id}-wings`} maskUnits="userSpaceOnUse" style={{ maskType: 'alpha' }}
+                x={wingX} y={wingY} width={wingSize} height={wingSize}>
+                <image data-wing-atlas={bird.wingAtlas} data-wing-x={wingX} data-wing-size={wingSize}
+                    x={wingX} y={wingY} width={wingSize * SKY_WING_FRAMES} height={wingSize} />
+            </mask>
+            <rect data-wing-pose visibility="hidden" x={wingX} y={wingY} width={wingSize} height={wingSize} mask={`url(#${id}-wings)`} />
         </g>
     );
 }
 
 /** Un oiseau qui vole (sky-flight.ts) : son centre de repos sert de pivot. */
-function Flight({ bird, kind, seed, children }: { bird: SkyBird; kind: 'circle' | 'drift' | 'far'; seed: number; children: ReactNode }) {
+function Flight({ bird, kind, seed, children }: { bird: SkyBird; kind: SkyFlightKind; seed: number; children: ReactNode }) {
     return (
         <g data-sky-flight={kind} data-seed={seed} data-cx={bird.x + bird.width / 2} data-cy={bird.y + bird.height / 2}>
             {children}
@@ -349,10 +358,10 @@ function SkyLayer() {
                 <g className="ink-birds" fill="currentColor">
                     {SKY_BIRDS.map((bird, index) => (
                         <Fragment key={bird.wide.src}>
-                            <Flight bird={bird.wide} kind={index === 0 ? 'circle' : 'drift'} seed={index * 0.47}>
+                            <Flight bird={bird.wide} kind={index === 0 ? 'near' : 'drift'} seed={index * 0.47}>
                                 <InkBird bird={bird.wide} id={`ink-sky-bird-${index}`} className="ink-bird-wide" />
                             </Flight>
-                            <Flight bird={bird.narrow} kind={index === 0 ? 'circle' : 'drift'} seed={index * 0.47}>
+                            <Flight bird={bird.narrow} kind={index === 0 ? 'near' : 'drift'} seed={index * 0.47}>
                                 <InkBird bird={bird.narrow} id={`ink-sky-bird-n${index}`} className="ink-bird-narrow" />
                             </Flight>
                         </Fragment>
