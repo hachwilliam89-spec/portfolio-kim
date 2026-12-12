@@ -485,6 +485,8 @@
   transform: translate(calc(var(--ink-x, 0) * var(--depth, 0) * -32px * var(--trail-k, 1)), calc(var(--trail-scroll, 0) * .2 * var(--depth, 0) * -1px * var(--trail-k, 1))); }
 .ink-trail-shift { transform: translate(0, calc(var(--anchor, 0) * .2 * var(--depth, 0) * 1px)); }
 @media (min-width: 768px) and (prefers-reduced-motion: no-preference) { .ink-trail-plane { will-change: transform; } }
+/* TEMPORAIRE (aperçu de test, à retirer avant main) : ?calques=non désactive les calques forcés, pour comparer dans Safari. */
+[data-calques="non"] .ink-depth, [data-calques="non"] .ink-trail-plane { will-change: auto !important; }
 @media (max-width: 767px) {
   /* Mobile : en filigrane comme le hero, et seulement au ras du bord ; la tanière reste sur grand écran. */
   .ink-trail { opacity: .35; }

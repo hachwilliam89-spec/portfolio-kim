@@ -618,6 +618,10 @@ export default function InkLandscape() {
     const ref = useRef<HTMLDivElement>(null);
     const painted = useSyncExternalStore(subscribeNothing, () => true, () => false);
     useInkDepth(ref);
+    // TEMPORAIRE (aperçu de test, à retirer avant main) : ?calques=non pour comparer sans calques forcés.
+    useEffect(() => {
+        if (new URLSearchParams(window.location.search).get('calques') === 'non') document.documentElement.dataset.calques = 'non';
+    }, []);
     useInkWind(ref, painted);
     useSkyFlight(ref, painted);
     return (
