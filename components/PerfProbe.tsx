@@ -22,12 +22,23 @@ const OFF: Record<string, string> = {
     footer: 'footer{display:none!important}',
 };
 
+const SEQUENCE = ['', 'landscape', 'trail', 'branches', 'branchanim', 'pip', 'blur', 'grain', 'clouds', 'birds,dragon', 'filters', 'anim',
+    'landscape,trail,branches,pip', ''];
+
 export default function PerfProbe() {
     const [text, setText] = useState('');
     useEffect(() => {
         const params = new URLSearchParams(window.location.search);
         if (!params.get('bench')) return;
-        const off = (params.get('off') ?? '').split(',').filter(Boolean);
+        // ?bench=all : enchaîne toutes les variantes (une page rechargée par variante), puis affiche le tableau.
+        const all = params.get('bench') === 'all';
+        const store = all ? JSON.parse(sessionStorage.getItem('perfprobe') ?? '{"i":0,"rows":[]}') as { i: number; rows: string[] } : null;
+        if (store && store.i >= SEQUENCE.length) {
+            setText(`FINI — ${navigator.userAgent.match(/(Firefox|Version)\/[\d.]+/)?.[0] ?? ''} ${innerWidth}×${innerHeight}\n${store.rows.join('\n')}\n(?bench=all&reset=1 pour recommencer)`);
+            if (params.get('reset')) { sessionStorage.removeItem('perfprobe'); window.location.reload(); }
+            return;
+        }
+        const off = (store ? SEQUENCE[store.i] : params.get('off') ?? '').split(',').filter(Boolean);
         const style = document.createElement('style');
         style.textContent = off.map(key => OFF[key] ?? '').join('');
         document.head.append(style);
@@ -49,7 +60,7 @@ export default function PerfProbe() {
             requestAnimationFrame(frame);
         });
         let cancelled = false;
-        setText(`mesure dans 4 s… off=${off.join(',') || 'rien'}`);
+        setText(`${store ? `variante ${store.i + 1}/${SEQUENCE.length} — ` : ''}mesure en cours, ne touche à rien… off=${off.join(',') || 'rien'}`);
         window.setTimeout(async () => {
             window.scrollTo(0, 0);
             await measure(300);
@@ -63,13 +74,22 @@ export default function PerfProbe() {
             const hero = await measure(3000, () => { y += 6; window.scrollTo(0, y); });
             const max = document.documentElement.scrollHeight - innerHeight;
             const rest = await measure(5000, () => { y = Math.min(max, y + (max - 540) / 300); window.scrollTo(0, y); });
+            const row = `${(off.join(',') || 'rien').padEnd(28)} repos ${idle} · souris ${mouse} · hero ${hero} · page ${rest}`;
+            if (store && !cancelled) {
+                store.rows.push(row);
+                store.i++;
+                sessionStorage.setItem('perfprobe', JSON.stringify(store));
+                window.scrollTo(0, 0);
+                window.location.reload();
+                return;
+            }
             if (!cancelled) setText(`${navigator.userAgent.match(/(Firefox|Version)\/[\d.]+/)?.[0] ?? ''} ${innerWidth}×${innerHeight} off=${off.join(',') || 'rien'} | repos ${idle} · souris ${mouse} · hero ${hero} · page ${rest} img/s`);
         }, 4000);
         return () => { cancelled = true; };
     }, []);
     if (!text) return null;
     return (
-        <div style={{ position: 'fixed', left: 8, bottom: 8, zIndex: 9999, background: '#111', color: '#7f7', font: '16px/1.3 monospace', padding: '8px 12px', borderRadius: 6, maxWidth: '90vw' }}>
+        <div style={{ position: 'fixed', left: 8, bottom: 8, zIndex: 9999, background: '#111', color: '#7f7', font: '15px/1.35 monospace', padding: '8px 12px', borderRadius: 6, maxWidth: '96vw', whiteSpace: 'pre' }}>
             {text}
         </div>
     );
