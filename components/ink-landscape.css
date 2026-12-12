@@ -296,6 +296,20 @@
 .dark .ink-plum-rims { fill: #e8909c; fill-opacity: .7; }
 .dark .ink-plum-stamens { fill: #f0ede8; fill-opacity: .7; }
 .dark .ink-plum-wash { fill: #8f8aa8; fill-opacity: .2; }
+/* Panda roux du prunier (RedPanda.tsx) : même cadre que .ink-plum (repère 360 × 640), placé en %.
+   Cadre d'une pose 495 × 423, bout de la patte avant en 74.5 % 63.8 % (scripts/panda-roux-planches.py), posé
+   sur la branche en (297, 542) ; incliné comme la branche. --walk (1 → 0) : il arrive depuis le tronc. */
+.ink-plum-perch { position: absolute; z-index: 0; bottom: 0; right: 0; width: clamp(15rem, 26vw, 25rem); aspect-ratio: 360 / 640; pointer-events: none; }
+.ink-panda { position: absolute; left: -8.4%; top: 47.3%; width: 122%; aspect-ratio: 495 / 423; color: var(--color-ink);
+  transform-origin: 74.5% 63.8%;
+  transform: translate(calc(var(--walk, 0) * -21%), calc(var(--walk, 0) * -5.9%)) rotate(8deg);
+  opacity: calc(1 - max(0, var(--walk, 0) - .75) * 4); }
+.ink-panda-pose, .ink-panda-layer { position: absolute; inset: 0; }
+.ink-panda-pose { transition: opacity 220ms ease-in-out; }
+.ink-panda-layer { background: currentColor; mask-size: 600% 100%; -webkit-mask-size: 600% 100%; mask-repeat: no-repeat; -webkit-mask-repeat: no-repeat; }
+.ink-panda-paper { background: var(--color-washi); }
+.dark .ink-panda { color: #e8e2d8; }
+
 /* Papillon de la branche de cerisier (SakuraButterfly.tsx) : placé et animé en JS, ailes = <svg> racines. */
 .ink-butterfly { position: absolute; left: 0; top: 0; z-index: 1; width: 4.75rem; aspect-ratio: 100 / 90; pointer-events: none;
   color: #2b2725; transform-origin: var(--bf-foot); will-change: transform; }
@@ -312,6 +326,8 @@
   /* Mobile : juste un bout de branche dans le coin, en filigrane. */
   .ink-pine { width: 170px; top: -50px; right: -40px; opacity: .55; }
   .ink-plum { width: 180px; right: -24px; opacity: .6; }
+  /* Sur téléphone, le prunier n'est qu'un coin en filigrane sous la carte : le panda n'y a pas la place. */
+  .ink-plum-perch { display: none; }
   /* Mobile : seule l'extrémité fleurie, dans le coin supérieur droit. */
   .ink-sakura { width: 240px; right: -128px; top: -4.75rem; }
   .ink-butterfly { width: 3rem; }
