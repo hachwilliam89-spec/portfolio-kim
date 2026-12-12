@@ -20,12 +20,12 @@ const STEP = DRAGON.spine / SEGMENTS;
 /** La colonne de la pose dessinée. */
 const SOURCE: readonly number[] = DRAGON.source;
 
-/** Le déploiement (en ms depuis le clic) : il reste un instant roulé en S, puis se déroule du cou vers la queue. */
-const HOLD = 450;
-const DEPLOY_TIME = 3000;
+/** Le déploiement (en ms depuis le clic) : il prend corps roulé en S dans sa brume, puis se déroule du cou vers la queue. */
+const HOLD = 1300;
+const DEPLOY_TIME = 3900;
 /** Du dernier temps du déploiement à la première pose du vol, puis une onde complète du corps par PERIOD. */
 const BRIDGE = 300;
-const PERIOD = 1900;
+const PERIOD = 2300;
 /** La tête (jusqu'à ce point du corps) ne se plie pas : elle tourne d'un bloc avec le cou. */
 const HEAD = 0.08;
 /** Segments ajoutés au-delà du museau et du bout de la colonne (la touffe de la queue dépasse le squelette). */
@@ -39,17 +39,65 @@ const COLUMNS = BEFORE + SEGMENTS + 1 + AFTER;
 /** La durée du déploiement, pour la trajectoire. */
 export const UNFOLD = DEPLOY_TIME;
 
-/** Les clés du mouvement : quelle pose à quel instant. */
-function keys(duration: number) {
-    const out: { time: number; pose: number }[] = [{ time: 0, pose: 0 }];
-    DEPLOY.forEach((_, pose) => {
-        const t = pose / (DEPLOY.length - 1);
-        out.push({ time: HOLD + (DEPLOY_TIME - HOLD) * (0.6 * t * t * (3 - 2 * t) + 0.4 * t), pose });
+/**
+ * Le vol en boucle, lissé : pour chaque segment du corps, les 12 poses de vol sont résumées par leurs deux
+ * premières harmoniques sur une période. Les petits écarts d'un dessin à l'autre disparaissent, il reste une onde
+ * qui court sans à-coup de la tête vers la queue, et qui boucle parfaitement.
+ */
+const HARMONICS = 2;
+const WAVE = (() => {
+    const loop = ANGLES.slice(DEPLOY.length);
+    const count = loop.length;
+    return Array.from({ length: SEGMENTS }, (_, i) => {
+        const terms = [loop.reduce((sum, pose) => sum + pose[i], 0) / count];
+        for (let h = 1; h <= HARMONICS; h++) {
+            let cos = 0, sin = 0;
+            loop.forEach((pose, k) => {
+                cos += pose[i] * Math.cos(2 * Math.PI * h * k / count);
+                sin += pose[i] * Math.sin(2 * Math.PI * h * k / count);
+            });
+            terms.push(cos * 2 / count, sin * 2 / count);
+        }
+        return terms;
     });
-    const loop = ANGLES.length - DEPLOY.length;
-    for (let index = 0, time = DEPLOY_TIME + BRIDGE; time < duration + PERIOD; index++, time += PERIOD / loop) {
-        out.push({ time, pose: DEPLOY.length + (index % loop) });
+})();
+/** Angles du vol à la phase donnée (en périodes), et leur vitesse (radians par ms). */
+function wave(phase: number, out: Float32Array | number[], slope?: Float32Array | number[]) {
+    for (let i = 0; i < SEGMENTS; i++) {
+        const terms = WAVE[i];
+        let value = terms[0], speed = 0;
+        for (let h = 1; h <= HARMONICS; h++) {
+            const w = 2 * Math.PI * h;
+            value += terms[2 * h - 1] * Math.cos(w * phase) + terms[2 * h] * Math.sin(w * phase);
+            speed += (-terms[2 * h - 1] * Math.sin(w * phase) + terms[2 * h] * Math.cos(w * phase)) * w / PERIOD;
+        }
+        out[i] = value;
+        if (slope) slope[i] = speed;
     }
+}
+
+/** Les clés du déploiement (instant, colonne, pente), jusqu'à la première pose du vol lissé. */
+function keys() {
+    const out: { time: number; angles: readonly number[]; slope: number[] }[] = [{ time: 0, angles: DEPLOY[0], slope: [] }];
+    DEPLOY.forEach((angles, pose) => {
+        const t = pose / (DEPLOY.length - 1);
+        out.push({ time: HOLD + (DEPLOY_TIME - HOLD) * (0.6 * t * t * (3 - 2 * t) + 0.4 * t), angles, slope: [] });
+    });
+    const start: number[] = [];
+    const speed: number[] = [];
+    wave(0, start, speed);
+    out.push({ time: DEPLOY_TIME + BRIDGE, angles: start, slope: speed });
+    // Pente de chaque angle à chaque clé (Catmull-Rom selon le temps) : le corps ne s'arrête jamais net.
+    out.forEach((key, index) => {
+        if (index === out.length - 1) return;
+        if (index === 0) {
+            key.slope = key.angles.map(() => 0);
+            return;
+        }
+        const before = out[index - 1];
+        const after = out[index + 1];
+        key.slope = key.angles.map((_, i) => (after.angles[i] - before.angles[i]) / (after.time - before.time));
+    });
     return out;
 }
 
@@ -115,25 +163,61 @@ void main() {
     gl_Position = vec4(p.x * 2.0 - 1.0, 1.0 - p.y * 2.0, 0.0, 1.0);
     v_uv = a_uv;
 }`;
+/**
+ * L'encre du dragon. Il naît d'une brume : un lavis diffus (le dessin flouté, pâle, qui déborde comme de l'encre
+ * dans l'eau) se condense en trait net, du museau vers la queue, le long d'un front irrégulier (bruit). Il se
+ * dissout de la même façon en partant, la tête la première, quand il entre dans les nuages.
+ */
 const FRAGMENT = `
 precision mediump float;
 uniform sampler2D u_art;
 uniform vec3 u_ink;
+uniform vec2 u_size;
+uniform float u_reveal;
+uniform float u_vanish;
 varying vec2 v_uv;
+float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float noise(vec2 p) {
+    vec2 i = floor(p);
+    vec2 f = fract(p);
+    vec2 u = f * f * (3.0 - 2.0 * f);
+    return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), u.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x), u.y);
+}
 void main() {
-    float alpha = texture2D(u_art, v_uv).a;
+    vec2 px = v_uv * u_size;
+    float grain = noise(px / 38.0) * 0.6 + noise(px / 13.0) * 0.3 + noise(px / 5.0) * 0.1;
+    // Le front : du museau (à gauche) vers la queue, déchiré par le bruit.
+    float along = v_uv.x * 0.75 + grain * 0.35;
+    float g = min(u_reveal * 1.45 - along, (1.0 - u_vanish) * 1.45 - (1.1 - along));
+    float wash = clamp((g + 0.3) / 0.3, 0.0, 1.0);
+    float solid = smoothstep(0.0, 0.28, g);
+    // Le lavis : le dessin flouté, d'autant plus large que le trait n'est pas encore pris.
+    float radius = 4.0 + 28.0 * (1.0 - solid);
+    float blur = 0.0;
+    for (int i = 0; i < 12; i++) {
+        float a = float(i) * 2.39996;
+        float r = sqrt((float(i) + 0.5) / 12.0) * radius;
+        blur += texture2D(u_art, v_uv + vec2(cos(a), sin(a)) * r / u_size).a;
+    }
+    blur /= 12.0;
+    float sharp = texture2D(u_art, v_uv).a;
+    float mist = blur * wash * (0.45 + 0.3 * grain);
+    float alpha = mix(mist, sharp, solid);
     gl_FragColor = vec4(u_ink * alpha, alpha);
 }`;
 
 export type DragonBody = {
-    /** Dessine le corps à cet instant (ms depuis le clic), à l'encre donnée (r, g, b de 0 à 1). */
-    draw: (elapsed: number, ink: [number, number, number]) => void;
+    /**
+     * Dessine le corps à cet instant (ms depuis le clic), à l'encre donnée (r, g, b de 0 à 1) ; reveal va de 0
+     * (rien) à 1 (trait net), vanish de 0 (là) à 1 (dissous).
+     */
+    draw: (elapsed: number, ink: [number, number, number], reveal: number, vanish: number) => void;
     /** Le cadre du maillage, à donner à la taille du canvas. */
     frame: ReturnType<typeof extents>;
 };
 
 /** Prépare le maillage et le dessin dans le canvas WebGL ; null si le navigateur ne sait pas le faire. */
-export function body(gl: WebGLRenderingContext, art: HTMLImageElement, duration: number): DragonBody | null {
+export function body(gl: WebGLRenderingContext, art: HTMLImageElement): DragonBody | null {
     const compile = (type: number, source: string) => {
         const shader = gl.createShader(type)!;
         gl.shaderSource(shader, source);
@@ -193,6 +277,9 @@ export function body(gl: WebGLRenderingContext, art: HTMLImageElement, duration:
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     gl.uniform4f(gl.getUniformLocation(program, 'u_frame'), frame.left, frame.top, frame.width, frame.height);
     const inkLocation = gl.getUniformLocation(program, 'u_ink');
+    const revealLocation = gl.getUniformLocation(program, 'u_reveal');
+    const vanishLocation = gl.getUniformLocation(program, 'u_vanish');
+    gl.uniform2f(gl.getUniformLocation(program, 'u_size'), FW, FH);
 
     // Là où le corps se replie sur lui-même, on garde l'encre la plus dense au lieu de l'additionner.
     gl.enable(gl.BLEND);
@@ -204,34 +291,29 @@ export function body(gl: WebGLRenderingContext, art: HTMLImageElement, duration:
         gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     }
 
-    const timeline = keys(duration);
-    // Pente de chaque angle à chaque clé (Catmull-Rom selon le temps) : le corps ne s'arrête jamais net.
-    const slopes = timeline.map((key, index) => {
-        if (index === 0 || index === timeline.length - 1) return ANGLES[key.pose].map(() => 0);
-        const before = ANGLES[timeline[index - 1].pose];
-        const after = ANGLES[timeline[index + 1].pose];
-        const span = timeline[index + 1].time - timeline[index - 1].time;
-        return ANGLES[key.pose].map((_, i) => (after[i] - before[i]) / span);
-    });
+    const timeline = keys();
+    const flight = timeline[timeline.length - 1].time;
     const angles = new Float32Array(SEGMENTS);
     const head = Math.round(HEAD * SEGMENTS);
 
-    const draw = (elapsed: number, ink: [number, number, number]) => {
-        let index = 0;
-        while (index < timeline.length - 2 && timeline[index + 1].time <= elapsed) index++;
-        const from = timeline[index];
-        const to = timeline[index + 1];
-        const span = to.time - from.time;
-        const t = Math.min(1, Math.max(0, (elapsed - from.time) / span));
-        const h00 = 2 * t * t * t - 3 * t * t + 1;
-        const h10 = t * t * t - 2 * t * t + t;
-        const h01 = -2 * t * t * t + 3 * t * t;
-        const h11 = t * t * t - t * t;
-        const a = ANGLES[from.pose];
-        const b = ANGLES[to.pose];
-        const ma = slopes[index];
-        const mb = slopes[index + 1];
-        for (let i = 0; i < SEGMENTS; i++) angles[i] = h00 * a[i] + h10 * span * ma[i] + h01 * b[i] + h11 * span * mb[i];
+    const draw = (elapsed: number, ink: [number, number, number], reveal: number, vanish: number) => {
+        if (elapsed >= flight) {
+            wave((elapsed - flight) / PERIOD, angles);
+        } else {
+            let index = 0;
+            while (index < timeline.length - 2 && timeline[index + 1].time <= elapsed) index++;
+            const from = timeline[index];
+            const to = timeline[index + 1];
+            const span = to.time - from.time;
+            const t = Math.min(1, Math.max(0, (elapsed - from.time) / span));
+            const h00 = 2 * t * t * t - 3 * t * t + 1;
+            const h10 = t * t * t - 2 * t * t + t;
+            const h01 = -2 * t * t * t + 3 * t * t;
+            const h11 = t * t * t - t * t;
+            for (let i = 0; i < SEGMENTS; i++) {
+                angles[i] = h00 * from.angles[i] + h10 * span * from.slope[i] + h01 * to.angles[i] + h11 * span * to.slope[i];
+            }
+        }
         // La tête tourne d'un bloc avec le cou : elle garde la forme de la pose dessinée.
         const turn = angles[head] - SOURCE[head];
         for (let i = 0; i < head; i++) angles[i] = SOURCE[i] + turn;
@@ -243,6 +325,8 @@ export function body(gl: WebGLRenderingContext, art: HTMLImageElement, duration:
         gl.clearColor(0, 0, 0, 0);
         gl.clear(gl.COLOR_BUFFER_BIT);
         gl.uniform3f(inkLocation, ink[0], ink[1], ink[2]);
+        gl.uniform1f(revealLocation, reveal);
+        gl.uniform1f(vanishLocation, vanish);
         gl.drawElements(gl.TRIANGLES, indices.length, gl.UNSIGNED_SHORT, 0);
     };
     return { draw, frame };

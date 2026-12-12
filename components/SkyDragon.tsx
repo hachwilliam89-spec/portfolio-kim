@@ -20,7 +20,10 @@ import DRAGON from './dragon-spine';
 
 const STRIP = '/yokai/dragon-vol.webp';
 const LENGTH = DRAGON.length;
-const DURATION = 12500;
+const DURATION = 13500;
+/** La brume qui se condense en dragon, puis celle où il se dissout. */
+const APPEAR = 2000;
+const VANISH = 1800;
 /** Le point du corps qui suit la trajectoire (et autour duquel il s'incline) : un peu derrière la tête. */
 const PIVOT = 0.3;
 
@@ -35,7 +38,7 @@ const bezier = (a: Point, b: Point, c: Point, d: Point, t: number): Point => {
     ];
 };
 /** Lent pendant le déploiement, puis il prend de la vitesse et file à vitesse égale. */
-const RAMP = 0.26;
+const RAMP = 0.3;
 const travel = (t: number) => {
     const k = 1 / (2 * RAMP - RAMP * RAMP);
     return t < RAMP ? k * t * t : k * (RAMP * RAMP + 2 * RAMP * (t - RAMP));
@@ -91,7 +94,7 @@ export default function SkyDragon() {
                 strip = null;
                 return;
             }
-            dragon ??= body(gl, art, DURATION);
+            dragon ??= body(gl, art);
             if (!dragon) {
                 flying = false;
                 return;
@@ -141,10 +144,11 @@ export default function SkyDragon() {
                 // La tête se lève un peu quand il monte : un corps si long ne pivote presque pas d'un bloc. Il ne se retourne jamais.
                 if (Math.abs(dx) + Math.abs(dy) > 0.1) tilt += (clamp(Math.atan2(-dy, -dx) * 180 / Math.PI * 0.4, -6, 9) - tilt) * 0.04;
 
-                draw(elapsed, ink);
-
-                const fade = smooth(clamp(t / 0.04, 0, 1)) * (1 - smooth(clamp((t - 0.88) / 0.12, 0, 1)));
-                canvas.style.opacity = fade.toFixed(3);
+                // Il naît d'une brume d'encre (APPEAR) et s'y dissout en partant (VANISH) : pas de simple fondu.
+                const reveal = smooth(clamp(elapsed / APPEAR, 0, 1));
+                const vanish = smooth(clamp((elapsed - (DURATION - VANISH)) / VANISH, 0, 1));
+                draw(elapsed, ink, reveal, vanish);
+                canvas.style.opacity = '1';
                 canvas.style.transform = `translate(${(x - pivot[0]).toFixed(1)}px, ${(y - pivot[1]).toFixed(1)}px) rotate(${tilt.toFixed(2)}deg)`;
                 if (t >= 1) {
                     canvas.style.opacity = '0';
