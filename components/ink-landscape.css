@@ -477,6 +477,16 @@
    défilement (BambooTrail pose son style.transform), et chaque tige garde dans son plan un décalage fixe
    (--anchor). Le plan bouge sans être repeint : Safari et Firefox ne recalculent plus ses filtres d'encre. */
 .ink-trail svg.ink-trail-plane { overflow: visible; }
+/* Les tiges pâlissent vers le centre de la page : masque du plan entier, appliqué par la carte graphique. */
+.ink-trail svg.ink-trail-side {
+  -webkit-mask-image: linear-gradient(to right, #000 52%, rgb(0 0 0 / .45) 66%, rgb(0 0 0 / .2) 82%, rgb(0 0 0 / .1));
+  mask-image: linear-gradient(to right, #000 52%, rgb(0 0 0 / .45) 66%, rgb(0 0 0 / .2) 82%, rgb(0 0 0 / .1)); }
+@media (max-width: 767px) {
+  /* Téléphone : le fondu au ras du bord (plus fort) remplace celui-ci, comme pour les autres plans. */
+  .ink-trail svg.ink-trail-side {
+    -webkit-mask-image: linear-gradient(to right, #000 0, #000 9%, rgb(0 0 0 / .32) 19%, rgb(0 0 0 / .1) 32%, rgb(0 0 0 / .06));
+    mask-image: linear-gradient(to right, #000 0, #000 9%, rgb(0 0 0 / .32) 19%, rgb(0 0 0 / .1) 32%, rgb(0 0 0 / .06)); }
+}
 .ink-trail-shift { transform: translate(0, calc(var(--anchor, 0) * .2 * var(--depth, 0) * 1px)); }
 @media (min-width: 768px) and (prefers-reduced-motion: no-preference) { .ink-trail-plane { will-change: transform; } }
 /* TEMPORAIRE (aperçu de test, à retirer avant main) : ?calques=non désactive les calques forcés, pour comparer dans Safari. */
@@ -565,3 +575,7 @@
 /* Safari et Firefox : pas de halo en filtre (drop-shadow) sur les étoiles qui scintillent ; ces navigateurs le
    recalculaient sur tout le ciel à chaque image. */
 [data-ink-lite] .ink-stars { filter: none; }
+/* Safari et Firefox : pendant une rafale, le bosquet de l'accueil ne ploie plus tige par tige (chaque plan filtré
+   était repeint à chaque image) ; il garde son balancement d'ensemble et ses feuilles qui tombent. */
+[data-ink-lite] .ink-landscape[data-gust] .ink-grove, [data-ink-lite] .ink-landscape[data-gust] .ink-spray,
+[data-ink-lite] .ink-spray[data-shiver] { animation: none !important; }

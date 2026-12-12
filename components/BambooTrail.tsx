@@ -328,9 +328,13 @@ export default function BambooTrail() {
     const anchor = (y: number) => `${Math.round(origin + y * scale - view / 2)}`;
     const hit = tigerHitArea(den.base);
     const frame: CSSProperties = { left, width: scale * 500 };
+    // Le cadre de chaque plan déborde en haut et en bas : les tiges y sont décalées (.ink-trail-shift) et le masque
+    // CSS du plan (.ink-trail-side) efface tout ce qui sort de son cadre.
+    const pad = Math.ceil(height * 0.2);
     const planeProps = (depth: number) => ({
-        className: 'ink-trail-plane', viewBox: `0 0 500 ${height}`, preserveAspectRatio: 'xMinYMin meet', fill: 'currentColor',
-        focusable: 'false' as const, style: { ...frame, '--depth': depth } as CSSProperties, 'data-depth': depth,
+        className: 'ink-trail-plane', viewBox: `0 ${-pad} 500 ${height + pad * 2}`, preserveAspectRatio: 'xMinYMin meet', fill: 'currentColor',
+        focusable: 'false' as const, 'data-depth': depth,
+        style: { ...frame, top: -pad * scale, height: (height + pad * 2) * scale, '--depth': depth } as CSSProperties,
     });
     const denBox = { x: baked.den.x, y: baked.den.y, width: baked.den.width, height: baked.den.height };
     return (
@@ -340,26 +344,13 @@ export default function BambooTrail() {
                 (.ink-trail-plane, en px), sans repeindre ses tiges ni ses filtres d'encre. Dans un plan, chaque élément
                 garde son décalage propre, fixe (.ink-trail-shift) : la tige est à sa place quand elle passe au milieu
                 de l'écran. */}
-            <svg viewBox={`0 0 500 ${height}`} preserveAspectRatio="xMinYMin meet" focusable="false" style={frame}>
-                <defs>
-                    {/* Les tiges pâlissent vers le centre de la page ; la tanière et le tigre gardent leur encre.
-                        Le masque déborde largement en hauteur : les plans glissent au défilement. */}
-                    <linearGradient id="ink-trail-side-g" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="500" y2="0">
-                        <stop offset="0" stopColor="#fff" />
-                        <stop offset=".52" stopColor="#fff" />
-                        <stop offset=".66" stopColor="#fff" stopOpacity=".45" />
-                        <stop offset=".82" stopColor="#fff" stopOpacity=".2" />
-                        <stop offset="1" stopColor="#fff" stopOpacity=".1" />
-                    </linearGradient>
-                    <mask id="ink-trail-side" maskUnits="userSpaceOnUse" x="-300" y={-height} width="1100" height={height * 3}>
-                        <rect x="-300" y={-height} width="1100" height={height * 3} fill="url(#ink-trail-side-g)" />
-                    </mask>
-                </defs>
-            </svg>
             {TONES.map(({ tone, className, depth, dilute }) => (
                 <Fragment key={tone}>
-                    <svg {...planeProps(depth)}>
-                        <g mask="url(#ink-trail-side)"><g className={className} filter={dilute ? `url(#ink-dilute-${dilute})` : undefined}>
+                    {/* Les tiges pâlissent vers le centre de la page (masque CSS du plan, .ink-trail-side) ; la tanière
+                        et le tigre gardent leur encre. Le flou de dilution est posé tige par tige : sur tout le plan
+                        (la hauteur de la page), Safari et Firefox le recalculaient en entier à chaque morceau peint. */}
+                    <svg {...planeProps(depth)} className="ink-trail-plane ink-trail-side">
+                        <g><g className={className}>
                             {scene.find(entry => entry.tone === tone)?.wisps.map((item, index) => {
                                 const id = `ink-wisp-${tone}-${index}`;
                                 const span = item.to - item.from;
@@ -376,7 +367,7 @@ export default function BambooTrail() {
                                                 <rect x="-300" y={item.from} width="1100" height={span} fill={`url(#${id}-g)`} />
                                             </mask>
                                         </defs>
-                                        <g mask={`url(#${id})`}><Grove art={item.art} /></g>
+                                        <g mask={`url(#${id})`} filter={dilute ? `url(#ink-dilute-${dilute})` : undefined}><Grove art={item.art} /></g>
                                     </g>
                                 );
                             })}
