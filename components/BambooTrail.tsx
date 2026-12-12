@@ -4,6 +4,7 @@ import { Fragment, useEffect, useRef, useState, type CSSProperties } from 'react
 import { seeded, stalk, type Point } from './ink-brush';
 import { fan, plane, type BambooPlane } from './ink-bamboo';
 import TigerDen, { tigerHitArea } from './TigerDen';
+import { decorStill } from '@/lib/decor-motion';
 
 /**
  * Après l'accueil, la forêt ne fait plus une bordure : quelques bosquets espacés, comme dans un paysage.
@@ -188,7 +189,7 @@ export default function BambooTrail() {
     useEffect(() => {
         const host = ref.current;
         if (!host) return;
-        const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+        const reduced = decorStill(); // mouvement réduit, ou téléphone (lib/decor-motion.ts)
         let frame = 0;
         let scrollFrame = 0;
         let key = '';

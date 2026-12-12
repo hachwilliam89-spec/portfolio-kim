@@ -9,6 +9,7 @@ import InkSeal from './InkSeal';
 import InkLandscape from './InkLandscape';
 import BatmanVisit from './BatmanVisit';
 import './ink-landscape.css';
+import { decorStill } from '@/lib/decor-motion';
 
 const technologies = [
     { name: 'Angular', icon: SiAngular },
@@ -28,7 +29,7 @@ export default function Hero() {
         const section = sectionRef.current;
         if (!section) return;
         let visible = false;
-        const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+        const reduced = decorStill(); // mouvement réduit, ou téléphone (lib/decor-motion.ts)
         const update = () => {
             const running = visible && !document.hidden && !reduced.matches;
             section.dataset.running = String(running);

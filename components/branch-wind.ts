@@ -2,6 +2,7 @@
 
 import { useEffect, type RefObject } from 'react';
 import type { Point } from './ink-brush';
+import { decorStill } from '@/lib/decor-motion';
 
 /**
  * Le vent dans les branches des sections, dans l'esprit de la forêt de bambou : de temps en temps une rafale
@@ -23,7 +24,7 @@ export function useBranchWind(ref: RefObject<SVGSVGElement | null>, kind: Kind, 
         const svg = ref.current;
         const host = svg?.parentElement;
         if (!svg || !host) return;
-        const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+        const motion = decorStill(); // mouvement réduit, ou téléphone (lib/decor-motion.ts)
         let visible = false;
         let gustTimer = 0;
         let shiverTimer = 0;
