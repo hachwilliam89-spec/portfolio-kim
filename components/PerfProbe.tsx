@@ -20,9 +20,13 @@ const OFF: Record<string, string> = {
     dragon: '.ink-dragon{display:none!important}',
     nav: 'nav,header{display:none!important}',
     footer: 'footer{display:none!important}',
+    stars: '.ink-star,.ink-kira,.ink-kira *{animation:none!important}',
+    fireflies: '.ink-fireflies{display:none!important}',
+    lantern: '.ink-lantern{display:none!important}',
+    swayhero: '.ink-bamboo{animation:none!important}',
 };
 
-const SEQUENCE = ['', 'landscape', 'trail', 'branches', 'branchanim', 'pip', 'blur', 'grain', 'clouds', 'birds,dragon', 'filters', 'anim',
+const SEQUENCE = ['', 'landscape', 'trail', 'branches', 'pip', 'stars', 'fireflies', 'clouds', 'birds,dragon', 'swayhero', 'lantern', 'anim',
     'landscape,trail,branches,pip', ''];
 
 export default function PerfProbe() {

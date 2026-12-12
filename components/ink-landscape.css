@@ -37,27 +37,18 @@
    le bambou file. À 0 (mouvement réduit, tactile, curseur au centre), le dessin est celui d'origine. */
 /* Mise au point à l'arrivée : plans écartés dès le premier rendu (attribut posé par le script d'en-tête),
    InkLandscape les ramène en place puis retire l'attribut. */
-[data-ink-intro] .ink-landscape { --ink-scroll: 240; }
 /* Lanterne : halo chaud qui suit le curseur dans le hero, la nuit seulement. Déplacé par transform (GPU). */
 .ink-lantern {
   position: absolute; left: 0; top: 0; width: 35rem; height: 35rem; margin: -17.5rem 0 0 -17.5rem;
   border-radius: 50%; pointer-events: none; opacity: 0;
   background: radial-gradient(closest-side, rgb(255 190 120 / .14), rgb(255 160 80 / .05) 55%, rgb(255 160 80 / 0));
-  transform: translate(var(--ink-lx, 50vw), var(--ink-ly, 40vh));
+  transform: translate(50vw, 40vh); /* posé ensuite par InkLandscape, sous le curseur */
   mix-blend-mode: screen; transition: opacity .9s ease;
 }
 .dark .ink-landscape[data-lantern] .ink-lantern { opacity: 1; }
 /* Chaque plan est un <svg> à part, empilé dans son calque (InkLandscape : Plane), de la taille du calque.
-   Les décalages sont en unités du dessin : un pourcentage du plan divisé par la taille du dessin (--uw × --uh). */
+   Son décalage (parallaxe) est posé directement en style.transform par InkLandscape (useInkDepth). */
 .ink-plane { position: absolute; inset: 0; display: block; width: 100%; height: 100%; overflow: visible; }
-.ink-layer-left { --uw: 500; --uh: 900; }
-.ink-bamboo { --uh: 1580; }
-.ink-layer-right, .ink-layer-sky { --uw: 880; --uh: 900; }
-.ink-depth {
-  transform: translate(
-    calc(var(--ink-x, 0) * var(--depth, 0) * -32 / var(--uw) * 100%),
-    calc((var(--ink-y, 0) * 14 + var(--ink-scroll, 0) * .3) * var(--depth, 0) * -1 / var(--uh) * 100%));
-}
 /* Ordinateur : chaque plan a son calque de composition ; la parallaxe le déplace sans repeindre ses tracés
    ni ses filtres d'encre (Safari et Firefox repeignaient tout le paysage à chaque image de défilement). */
 @media (min-width: 768px) and (prefers-reduced-motion: no-preference) {
@@ -477,12 +468,11 @@
 .ink-trail svg { position: absolute; top: 0; height: 100%; overflow: hidden; }
 /* Chaque tige glisse autour de sa place : à sa place quand elle passe au milieu de l'écran (--anchor),
    plus bas avant, plus haut après, d'autant plus qu'elle est devant. Le curseur la décale comme dans le hero. */
-.ink-trail-item { transform: translate(calc(var(--ink-x, 0) * var(--depth, 0) * -32px), calc((var(--trail-scroll, 0) - var(--anchor, 0)) * .2 * var(--depth, 0) * -1px)); }
+/* (Position posée par BambooTrail en style.transform, au défilement et au curseur.) */
 /* Même glissement pour les tiges peintes, en deux temps (BambooTrail) : chaque plan <svg> glisse en bloc avec le
-   défilement (en px, --trail-k = px par unité du dessin), et chaque tige garde dans son plan un décalage fixe
+   défilement (BambooTrail pose son style.transform), et chaque tige garde dans son plan un décalage fixe
    (--anchor). Le plan bouge sans être repeint : Safari et Firefox ne recalculent plus ses filtres d'encre. */
-.ink-trail svg.ink-trail-plane { overflow: visible;
-  transform: translate(calc(var(--ink-x, 0) * var(--depth, 0) * -32px * var(--trail-k, 1)), calc(var(--trail-scroll, 0) * .2 * var(--depth, 0) * -1px * var(--trail-k, 1))); }
+.ink-trail svg.ink-trail-plane { overflow: visible; }
 .ink-trail-shift { transform: translate(0, calc(var(--anchor, 0) * .2 * var(--depth, 0) * 1px)); }
 @media (min-width: 768px) and (prefers-reduced-motion: no-preference) { .ink-trail-plane { will-change: transform; } }
 /* TEMPORAIRE (aperçu de test, à retirer avant main) : ?calques=non désactive les calques forcés, pour comparer dans Safari. */
@@ -506,7 +496,7 @@
 .dark .ink-forest-fade-front { mask: none; }
 .ink-trail-ground { opacity: .55; }
 .dark .ink-trail-ground { opacity: .4; }
-@media (prefers-reduced-motion: reduce) { .ink-trail-item, .ink-trail svg.ink-trail-plane, .ink-trail-shift { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .ink-trail-item, .ink-trail svg.ink-trail-plane, .ink-trail-shift { transform: none !important; } }
 /* Lucioles de la forêt (BambooTrail) : les mêmes que dans le hero (classes .ink-firefly-N), en points HTML.
    Chaque luciole est mise à l'échelle du bambou (scale) et dérive autour de son point de départ. */
 .ink-trail-fireflies { position: absolute; inset: 0; }
@@ -554,3 +544,17 @@
   .motion-safe\:animate-ping, [class*="animate-[ping"] { animation: none !important; }
 }
 
+
+/* Safari et Firefox ([data-ink-lite], posé par app/layout.tsx) : ces navigateurs repeignent tout un dessin SVG,
+   filtres d'encre compris, dès qu'un de ses groupes bouge. Mesuré sur le Safari de Kim : les animations internes
+   des branches (balancement, touffes, rameaux, pétales) et leur relief coûtaient à eux seuls la moitié de la
+   fluidité. Ici, la branche ne bouge plus de l'intérieur : elle se balance en entier, comme une image déjà peinte
+   (animation du <svg> lui-même, faite par la carte graphique). Chrome garde le vent complet. */
+[data-ink-lite] .ink-branch *, [data-ink-lite] .ink-branch[data-gust] *, [data-ink-lite] .ink-branch[data-shiver] * { animation: none !important; }
+[data-ink-lite] .ink-relief { transform: none !important; }
+@media (min-width: 768px) and (prefers-reduced-motion: no-preference) {
+  [data-ink-lite] .ink-branch { will-change: transform; animation: ink-lite-sway 11s ease-in-out infinite; }
+  [data-ink-lite] .ink-pine { transform-origin: 100% 25%; }
+  [data-ink-lite] .ink-plum { transform-origin: 11% 100%; animation-duration: 13s; }
+}
+@keyframes ink-lite-sway { 0%, 100% { rotate: -.3deg; } 50% { rotate: .4deg; } }

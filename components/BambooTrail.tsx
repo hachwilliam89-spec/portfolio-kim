@@ -6,6 +6,7 @@ import { fan, plane, type BambooPlane } from './ink-bamboo';
 import TigerDen, { tigerHitArea } from './TigerDen';
 import { ForestMist } from './InkLandscape';
 import { bakeMist, bakeWash } from './ink-bake';
+import { inkPointer, onInkPointer } from './ink-pointer';
 import { decorStill } from '@/lib/decor-motion';
 
 /**
@@ -273,11 +274,35 @@ export default function BambooTrail() {
             setPainted({ scale, left: Math.round(box.left), height, origin, view, ...art, baked });
         };
         const schedule = () => { if (!frame) frame = requestAnimationFrame(measure); };
+        // Défilement et curseur : chaque plan (et chaque essaim de lucioles) reçoit sa position en style.transform.
+        // Pas de variable CSS posée sur le calque : héritée par des milliers de tracés, elle faisait recalculer
+        // leur style à chaque image (Safari, Firefox).
+        let cache: { key: string; planes: SVGSVGElement[]; swarms: HTMLElement[] } = { key: '', planes: [], swarms: [] };
         const scroll = () => {
             scrollFrame = 0;
-            host.style.setProperty('--trail-scroll', reduced.matches ? '0' : window.scrollY.toFixed(1));
+            if (cache.key !== host.dataset.key) {
+                cache = {
+                    key: host.dataset.key ?? '',
+                    planes: [...host.querySelectorAll<SVGSVGElement>('svg.ink-trail-plane')],
+                    swarms: [...host.querySelectorAll<HTMLElement>('.ink-trail-swarm')],
+                };
+            }
+            const still = reduced.matches;
+            const y = still ? 0 : window.scrollY;
+            const x = still ? 0 : inkPointer.x;
+            const k = Number(host.dataset.k) || 1;
+            for (const plane of cache.planes) {
+                const depth = Number(plane.dataset.depth);
+                plane.style.transform = `translate(${(x * depth * -32 * k).toFixed(2)}px, ${(y * 0.2 * depth * -k).toFixed(2)}px)`;
+            }
+            for (const swarm of cache.swarms) {
+                const depth = Number(swarm.dataset.depth);
+                const shift = still ? 0 : (y - Number(swarm.dataset.anchor)) * 0.2 * depth;
+                swarm.style.transform = `translate(${(x * depth * -32).toFixed(2)}px, ${(-shift).toFixed(2)}px)`;
+            }
         };
         const onScroll = () => { if (!scrollFrame) scrollFrame = requestAnimationFrame(scroll); };
+        const stopPointer = onInkPointer(onScroll);
         const observer = new ResizeObserver(schedule);
         observer.observe(host);
         const hero = document.querySelector('.ink-hero');
@@ -291,8 +316,11 @@ export default function BambooTrail() {
             cancelAnimationFrame(frame);
             cancelAnimationFrame(scrollFrame);
             window.removeEventListener('scroll', onScroll);
+            stopPointer();
         };
     }, []);
+    // Un nouveau dessin (mise en page) : ses plans prennent tout de suite leur place de défilement.
+    useEffect(() => { if (painted) window.dispatchEvent(new Event('scroll')); }, [painted]);
 
     if (!painted) return <div ref={ref} className="ink-trail" aria-hidden="true" />;
     const { scale, left, height, origin, view, scene, den, ground, swarms, baked } = painted;
@@ -302,12 +330,12 @@ export default function BambooTrail() {
     const frame: CSSProperties = { left, width: scale * 500 };
     const planeProps = (depth: number) => ({
         className: 'ink-trail-plane', viewBox: `0 0 500 ${height}`, preserveAspectRatio: 'xMinYMin meet', fill: 'currentColor',
-        focusable: 'false' as const, style: { ...frame, '--depth': depth } as CSSProperties,
+        focusable: 'false' as const, style: { ...frame, '--depth': depth } as CSSProperties, 'data-depth': depth,
     });
     const denBox = { x: baked.den.x, y: baked.den.y, width: baked.den.width, height: baked.den.height };
     return (
         <>
-        <div ref={ref} className="ink-trail" aria-hidden="true" style={{ '--trail-k': scale.toFixed(4) } as CSSProperties}>
+        <div ref={ref} className="ink-trail" aria-hidden="true" data-k={scale.toFixed(4)} data-key={`${scale}|${height}|${origin}|${view}`}>
             {/* Un <svg> par plan (cadrage identique, empilés) : le défilement et le curseur déplacent chaque plan en bloc
                 (.ink-trail-plane, en px), sans repeindre ses tiges ni ses filtres d'encre. Dans un plan, chaque élément
                 garde son décalage propre, fixe (.ink-trail-shift) : la tige est à sa place quand elle passe au milieu
@@ -388,7 +416,7 @@ export default function BambooTrail() {
                 repeindre les tiges et leurs filtres d'encre. Immobiles sur téléphone (seuls Pip et la grue bougent). */}
             <div className="ink-fireflies ink-trail-fireflies">
                 {swarms.map((swarm, group) => (
-                    <div key={group} className="ink-trail-item ink-trail-swarm" style={{ '--depth': swarm.depth, '--anchor': anchor(swarm.at) } as CSSProperties}>
+                    <div key={group} className="ink-trail-item ink-trail-swarm" data-depth={swarm.depth} data-anchor={anchor(swarm.at)}>
                         {swarm.flies.map((f, index) => (
                             <div key={index} className={f.x > (f.right ? 70 : 110) ? 'ink-trail-fly ink-trail-fly-inner' : 'ink-trail-fly'} style={{ ...(f.right ? { right: f.x * scale } : { left: left + f.x * scale }), top: f.y * scale, scale: scale.toFixed(3) }}>
                                 <span className={`ink-firefly ink-firefly-${f.path}`} style={{ '--d': `${f.d.toFixed(1)}s`, '--delay': `${f.delay.toFixed(1)}s` } as CSSProperties} />

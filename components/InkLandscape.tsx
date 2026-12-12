@@ -10,6 +10,7 @@ import { useSkyFlight, type SkyFlightKind } from './sky-flight';
 import SkyDragon from './SkyDragon';
 import { decorStill } from '@/lib/decor-motion';
 import { bakeFade, bakeMist } from './ink-bake';
+import { setInkPointer } from './ink-pointer';
 
 /**
  * Le paysage est découpé en trois calques ancrés aux coins de la section :
@@ -116,22 +117,22 @@ const RIDGES = [
 ].map((ridge, index) => ({ ...ridge, art: RIDGE_ART[index] }));
 
 /** Cadrage d'un calque : même viewBox et même ancrage pour tous ses plans. */
-type View = { viewBox: string; fit: string };
-const LEFT_VIEW: View = { viewBox: `0 0 ${LEFT_WIDTH} 900`, fit: 'xMinYMax meet' };
-const BAMBOO_VIEW: View = { viewBox: `0 0 ${LEFT_WIDTH} ${900 + BAMBOO_FOOT}`, fit: 'xMinYMin meet' };
-const SKY_VIEW: View = { viewBox: `${RIGHT_X} 0 ${RIGHT_WIDTH} 900`, fit: 'xMaxYMin meet' };
-const RIGHT_VIEW: View = { viewBox: `${RIGHT_X} 0 ${RIGHT_WIDTH} 900`, fit: 'xMaxYMax meet' };
+type View = { viewBox: string; fit: string; uw: number; uh: number };
+const LEFT_VIEW: View = { viewBox: `0 0 ${LEFT_WIDTH} 900`, fit: 'xMinYMax meet', uw: LEFT_WIDTH, uh: 900 };
+const BAMBOO_VIEW: View = { viewBox: `0 0 ${LEFT_WIDTH} ${900 + BAMBOO_FOOT}`, fit: 'xMinYMin meet', uw: LEFT_WIDTH, uh: 900 + BAMBOO_FOOT };
+const SKY_VIEW: View = { viewBox: `${RIGHT_X} 0 ${RIGHT_WIDTH} 900`, fit: 'xMaxYMin meet', uw: RIGHT_WIDTH, uh: 900 };
+const RIGHT_VIEW: View = { viewBox: `${RIGHT_X} 0 ${RIGHT_WIDTH} 900`, fit: 'xMaxYMax meet', uw: RIGHT_WIDTH, uh: 900 };
 
 /**
- * Un plan du relief, dans son propre <svg> empilé dans le calque (même cadrage) : le décalage est calculé en CSS
- * à partir de --depth (voir ink-landscape.css) et appliqué au <svg> entier. Safari et Firefox le déplacent alors
+ * Un plan du relief, dans son propre <svg> empilé dans le calque (même cadrage) : useInkDepth pose son décalage
+ * (selon data-depth, en unités du dessin data-uw × data-uh) directement sur le <svg> entier. Safari et Firefox le déplacent alors
  * comme une image déjà peinte, au lieu de repeindre tout le calque et ses filtres d'encre à chaque image.
  * Sans depth, le plan ne bouge pas (définitions, feuilles qui tombent).
  */
 function Plane({ view, depth, children }: { view: View; depth?: number; children: ReactNode }) {
     return (
         <svg className={depth === undefined ? 'ink-plane' : 'ink-plane ink-depth'} viewBox={view.viewBox} preserveAspectRatio={view.fit}
-            fill="none" focusable="false" style={depth === undefined ? undefined : { '--depth': depth } as CSSProperties}>
+            fill="none" focusable="false" data-depth={depth} data-uw={view.uw} data-uh={view.uh}>
             {children}
         </svg>
     );
@@ -505,13 +506,26 @@ function useInkDepth(ref: RefObject<HTMLDivElement | null>) {
         let previous = 0;
         let intro = 0;
 
+        // Les plans sont posés un par un (style.transform du <svg>), jamais par une variable CSS héritée :
+        // celle-ci faisait recalculer le style des milliers de tracés du paysage à chaque image (Safari, Firefox).
+        let scroll = 0;
+        let planes: SVGSVGElement[] = [];
+        const placePlanes = () => {
+            if (!planes.length || !planes[0].isConnected) planes = [...landscape.querySelectorAll<SVGSVGElement>('svg.ink-depth')];
+            for (const plane of planes) {
+                const depth = Number(plane.dataset.depth);
+                const x = current.x * depth * -32 / Number(plane.dataset.uw) * 100;
+                const y = (current.y * 14 + scroll * 0.3) * depth * -1 / Number(plane.dataset.uh) * 100;
+                plane.style.transform = `translate(${x.toFixed(3)}%, ${y.toFixed(3)}%)`;
+            }
+        };
         const placeLantern = () => {
             // Le halo reste dans le hero : le hero ne coupe plus ce qui dépasse en bas (bambous prolongés), et un halo
             // placé sous le curseur alors qu'on est loin en bas allongeait la page sous le pied de page.
             const x = Math.min(Math.max((current.x + 1) / 2 * window.innerWidth - box.left, 0), box.width);
             const y = Math.min(Math.max((current.y + 1) / 2 * window.innerHeight - box.top, 0), box.height);
-            landscape.style.setProperty('--ink-lx', `${x.toFixed(1)}px`);
-            landscape.style.setProperty('--ink-ly', `${y.toFixed(1)}px`);
+            const lantern = landscape.querySelector<HTMLElement>('.ink-lantern');
+            if (lantern) lantern.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
         };
         const settle = (time: number) => {
             const elapsed = previous ? Math.min(time - previous, 64) : 16;
@@ -524,11 +538,9 @@ function useInkDepth(ref: RefObject<HTMLDivElement | null>) {
                 current.x = target.x;
                 current.y = target.y;
             }
-            landscape.style.setProperty('--ink-x', current.x.toFixed(4));
-            // Les tiges qui continuent sous le hero (BambooTrail) suivent le même curseur. Posé sur leur calque
-            // seulement : sur <html>, chaque mouvement de souris faisait recalculer le style de toute la page.
-            document.querySelector<HTMLElement>('.ink-trail')?.style.setProperty('--ink-x', current.x.toFixed(4));
-            landscape.style.setProperty('--ink-y', current.y.toFixed(4));
+            // Les tiges qui continuent sous le hero (BambooTrail) suivent le même curseur (ink-pointer.ts).
+            setInkPointer(current.x);
+            placePlanes();
             placeLantern();
             frame = moving ? requestAnimationFrame(settle) : 0;
             if (!moving) previous = 0;
@@ -554,7 +566,8 @@ function useInkDepth(ref: RefObject<HTMLDivElement | null>) {
             scrollFrame = 0;
             box = landscape.getBoundingClientRect();
             const scrolled = reduced.matches ? 0 : clamp(-hero.getBoundingClientRect().top, 0, hero.offsetHeight);
-            landscape.style.setProperty('--ink-scroll', (scrolled + intro * INTRO_SPREAD).toFixed(1));
+            scroll = scrolled + intro * INTRO_SPREAD;
+            placePlanes();
             placeLantern();
         };
         const onScroll = () => {
@@ -618,6 +631,8 @@ export default function InkLandscape() {
     const ref = useRef<HTMLDivElement>(null);
     const painted = useSyncExternalStore(subscribeNothing, () => true, () => false);
     useInkDepth(ref);
+    // Le dessin arrive après l'hydratation : ses plans prennent tout de suite leur place de défilement.
+    useEffect(() => { if (painted) window.dispatchEvent(new Event('scroll')); }, [painted]);
     // TEMPORAIRE (aperçu de test, à retirer avant main) : ?calques=non pour comparer sans calques forcés.
     useEffect(() => {
         if (new URLSearchParams(window.location.search).get('calques') === 'non') document.documentElement.dataset.calques = 'non';

@@ -17,7 +17,9 @@ export function useBranchRelief(ref: RefObject<SVGSVGElement | null>) {
         const svg = ref.current;
         if (!svg) return;
         const motion = decorStill(); // mouvement réduit, ou téléphone (lib/decor-motion.ts)
-        if (motion.matches) return;
+        // Safari et Firefox : pas de relief dans les branches. Chaque plan glissait à l'intérieur d'un dessin filtré
+        // (turbulence, flou), que ces navigateurs repeignaient en entier à chaque image de défilement.
+        if (motion.matches || document.documentElement.hasAttribute('data-ink-lite')) return;
         let visible = false;
         let frame = 0;
         const target = { x: 0, y: 0 };
