@@ -321,7 +321,12 @@ export function usePineBird(ref: RefObject<SVGSVGElement | null>, pads: Point[],
         });
         Promise.all([loaded, ...[CRANE.fill, CRANE.src].map(src => { const image = new Image(); image.src = src; return image.decode(); })])
             .catch(() => undefined)
-            .then(() => { if (alive) requestAnimationFrame(() => { perched.dataset.ready = ''; }); });
+            .then(() => {
+                if (!alive) return;
+                // Les masques sont relus (même adresse) pour que Safari oublie la version vide gardée en cache.
+                perched.querySelectorAll('mask image').forEach(image => image.setAttribute('href', image.getAttribute('href') ?? ''));
+                requestAnimationFrame(() => { perched.dataset.ready = ''; });
+            });
         window.addEventListener('click', onClick);
         window.addEventListener('pointermove', onMove, { passive: true });
         return () => {
