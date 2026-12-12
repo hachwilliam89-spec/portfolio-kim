@@ -311,9 +311,21 @@ export function usePineBird(ref: RefObject<SVGSVGElement | null>, pads: Point[],
             hovering = over;
             host.style.cursor = over ? 'pointer' : '';
         };
+        // Safari (iPhone surtout, où le pin ne bouge pas) peint la grue avant d'avoir chargé ses masques : le papier
+        // blanc sous le trait couvrait alors le pin, sans trait par-dessus, jusqu'au premier clic. La grue reste
+        // cachée tant que ses deux planches ne sont pas décodées ; l'afficher force Safari à la repeindre.
+        let alive = true;
+        const loaded = new Promise<void>(done => {
+            if (document.readyState === 'complete') done();
+            else window.addEventListener('load', () => done(), { once: true });
+        });
+        Promise.all([loaded, ...[CRANE.fill, CRANE.src].map(src => { const image = new Image(); image.src = src; return image.decode(); })])
+            .catch(() => undefined)
+            .then(() => { if (alive) requestAnimationFrame(() => { perched.dataset.ready = ''; }); });
         window.addEventListener('click', onClick);
         window.addEventListener('pointermove', onMove, { passive: true });
         return () => {
+            alive = false;
             window.removeEventListener('click', onClick);
             window.removeEventListener('pointermove', onMove);
             cancelAnimationFrame(frame);

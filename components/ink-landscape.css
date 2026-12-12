@@ -460,6 +460,8 @@
 .ink-flyer-pose { position: absolute; inset: 0; }
 .ink-flyer-fill { background: var(--color-washi); }
 .ink-crane.ink-crane-away { opacity: 0; }
+/* Cachée tant que ses planches ne sont pas décodées (pine-bird.ts) : Safari ne repeignait pas ses masques. */
+.ink-crane:not([data-ready]) { visibility: hidden; }
 @media (prefers-reduced-motion: reduce) { .ink-flyer { display: none; } }
 
 /* Bosquets espacés le long de la page (BambooTrail) : encre au ras du bord gauche, pâle vers la zone de lecture. */
