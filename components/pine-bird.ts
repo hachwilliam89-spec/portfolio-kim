@@ -206,7 +206,7 @@ export function usePineBird(ref: RefObject<SVGSVGElement | null>, pads: Point[],
         };
 
         const takeOff = () => {
-            const mountains = document.querySelector<SVGSVGElement>('.ink-layer-right');
+            const mountains = document.querySelector<SVGGElement>('[data-ink-mountain-frame]');
             const { at: [sx, sy], size: startSize } = perch();
             const matrix = mountains?.getScreenCTM();
             const endSize = matrix ? Math.max(0.05, matrix.a * SIZE_IN_SKY) : startSize * 0.35;

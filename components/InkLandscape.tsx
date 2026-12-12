@@ -9,6 +9,7 @@ import { FAR_BIRD, SKY_BIRDS, SKY_WING_FRAMES, type SkyBird } from './ink-birds'
 import { useSkyFlight, type SkyFlightKind } from './sky-flight';
 import SkyDragon from './SkyDragon';
 import { decorStill } from '@/lib/decor-motion';
+import { bakeFade, bakeMist } from './ink-bake';
 
 /**
  * Le paysage est découpé en trois calques ancrés aux coins de la section :
@@ -114,9 +115,26 @@ const RIDGES = [
     { depth: DEPTH.nearRidge, opacity: 1 },
 ].map((ridge, index) => ({ ...ridge, art: RIDGE_ART[index] }));
 
-/** Un plan du relief : le décalage est calculé en CSS à partir de --depth (voir ink-landscape.css). */
-function Plane({ depth, children }: { depth: number; children: ReactNode }) {
-    return <g className="ink-depth" style={{ '--depth': depth } as CSSProperties}>{children}</g>;
+/** Cadrage d'un calque : même viewBox et même ancrage pour tous ses plans. */
+type View = { viewBox: string; fit: string };
+const LEFT_VIEW: View = { viewBox: `0 0 ${LEFT_WIDTH} 900`, fit: 'xMinYMax meet' };
+const BAMBOO_VIEW: View = { viewBox: `0 0 ${LEFT_WIDTH} ${900 + BAMBOO_FOOT}`, fit: 'xMinYMin meet' };
+const SKY_VIEW: View = { viewBox: `${RIGHT_X} 0 ${RIGHT_WIDTH} 900`, fit: 'xMaxYMin meet' };
+const RIGHT_VIEW: View = { viewBox: `${RIGHT_X} 0 ${RIGHT_WIDTH} 900`, fit: 'xMaxYMax meet' };
+
+/**
+ * Un plan du relief, dans son propre <svg> empilé dans le calque (même cadrage) : le décalage est calculé en CSS
+ * à partir de --depth (voir ink-landscape.css) et appliqué au <svg> entier. Safari et Firefox le déplacent alors
+ * comme une image déjà peinte, au lieu de repeindre tout le calque et ses filtres d'encre à chaque image.
+ * Sans depth, le plan ne bouge pas (définitions, feuilles qui tombent).
+ */
+function Plane({ view, depth, children }: { view: View; depth?: number; children: ReactNode }) {
+    return (
+        <svg className={depth === undefined ? 'ink-plane' : 'ink-plane ink-depth'} viewBox={view.viewBox} preserveAspectRatio={view.fit}
+            fill="none" focusable="false" style={depth === undefined ? undefined : { '--depth': depth } as CSSProperties}>
+            {children}
+        </svg>
+    );
 }
 
 /** Éclat « kira » façon anime : traits de vitesse rayonnants + étoile à quatre branches. */
@@ -133,7 +151,7 @@ function Kira({ className, color }: { className: string; color: string }) {
     );
 }
 
-/** Définition du nuage, dupliquée dans chaque calque : aucune référence entre deux <svg> distincts. */
+/** Définition du nuage, dupliquée dans chaque calque (gauche, droite). */
 function CloudDefs({ id }: { id: string }) {
     return (
         <>
@@ -208,24 +226,26 @@ function Grove({ art, className, dilute, bend }: { art: BambooPlane; className: 
 }
 
 /**
- * Calque gauche, en deux : d'abord les détails animés (étoiles, nuages, feuilles qui tombent), puis le bosquet
- * peint. Celui-ci n'a aucune animation interne : le vent le balance en bloc (transform du calque, sans repeindre).
+ * Calque gauche, en deux : d'abord les détails animés (étoiles, nuages, lucioles), puis le bosquet peint.
+ * Chaque plan est son propre <svg> (voir Plane) : la parallaxe le déplace en bloc, sans repeindre ses filtres.
  */
 function BambooLayer() {
     return (
         <>
-            <svg className="ink-layer ink-layer-left" viewBox={`0 0 ${LEFT_WIDTH} 900`} preserveAspectRatio="xMinYMax meet" fill="none" focusable="false">
-                <defs>
-                    <CloudDefs id="ink-cloud-l" />
-                    <radialGradient id="ink-firefly-glow">
-                        <stop stopColor="#ffd77a" stopOpacity=".55" />
-                        <stop offset="1" stopColor="#ffb347" stopOpacity="0" />
-                    </radialGradient>
-                </defs>
-                <Plane depth={DEPTH.stars}><Stars side="left" /></Plane>
-                <Plane depth={DEPTH.cloudsLeft}><Clouds side="left" href="#ink-cloud-l" /></Plane>
+            <div className="ink-layer ink-layer-left">
+                <Plane view={LEFT_VIEW} depth={DEPTH.stars}><Stars side="left" /></Plane>
+                <Plane view={LEFT_VIEW} depth={DEPTH.cloudsLeft}>
+                    <defs><CloudDefs id="ink-cloud-l" /></defs>
+                    <Clouds side="left" href="#ink-cloud-l" />
+                </Plane>
                 {/* Lucioles (la nuit seulement) : elles dérivent lentement entre les tiges. */}
-                <Plane depth={DEPTH.bambooMid}>
+                <Plane view={LEFT_VIEW} depth={DEPTH.bambooMid}>
+                    <defs>
+                        <radialGradient id="ink-firefly-glow">
+                            <stop stopColor="#ffd77a" stopOpacity=".55" />
+                            <stop offset="1" stopColor="#ffb347" stopOpacity="0" />
+                        </radialGradient>
+                    </defs>
                     <g className="ink-fireflies">
                         {FIREFLIES.map(f => (
                             <g key={`${f.x}-${f.y}`} transform={`translate(${f.x} ${f.y})`}>
@@ -237,60 +257,68 @@ function BambooLayer() {
                         ))}
                     </g>
                 </Plane>
-            </svg>
-            <svg className="ink-layer ink-layer-left ink-bamboo" viewBox={`0 0 ${LEFT_WIDTH} ${900 + BAMBOO_FOOT}`} preserveAspectRatio="xMinYMin meet" fill="none" focusable="false">
-                <defs>
-                    {/* Feuillage dilué : bords fondus, comme une encre très allongée d'eau. */}
-                    <filter id="ink-dilute-near" x="-10%" y="-10%" width="120%" height="120%">
-                        <feGaussianBlur stdDeviation="1.6" />
-                    </filter>
-                    <filter id="ink-dilute-far" x="-10%" y="-10%" width="120%" height="120%">
-                        <feGaussianBlur stdDeviation="2.6" />
-                    </filter>
-                    {/* Brume sous le hero : un lavis mouillé, aux bords qui ont bu le papier. */}
-                    <filter id="ink-forest-mist" x="-50%" y="-80%" width="200%" height="260%">
-                        <feTurbulence type="fractalNoise" baseFrequency=".018 .045" numOctaves="3" seed="12" result="noise" />
-                        <feDisplacementMap in="SourceGraphic" in2="noise" scale="46" result="moved" />
-                        <feGaussianBlur in="moved" stdDeviation="14" />
-                    </filter>
-                    <filter id="ink-forest-fade" x="-20%" y="-20%" width="140%" height="140%">
-                        <feGaussianBlur stdDeviation="30" />
-                    </filter>
-                    {(Object.keys(FOREST_FADE) as (keyof typeof FOREST_FADE)[]).map(key => (
-                        <mask key={key} id={`ink-forest-fade-${key}`} maskUnits="userSpaceOnUse" x="-100" y="-700" width="720" height="2400">
-                            <path d={FOREST_FADE[key]} fill="#fff" filter="url(#ink-forest-fade)" />
-                        </mask>
-                    ))}
-                </defs>
+            </div>
+            <div className="ink-layer ink-layer-left ink-bamboo">
+                <Plane view={BAMBOO_VIEW}>
+                    <defs>
+                        {/* Feuillage dilué : bords fondus, comme une encre très allongée d'eau. */}
+                        <filter id="ink-dilute-near" x="-10%" y="-10%" width="120%" height="120%">
+                            <feGaussianBlur stdDeviation="1.6" />
+                        </filter>
+                        <filter id="ink-dilute-far" x="-10%" y="-10%" width="120%" height="120%">
+                            <feGaussianBlur stdDeviation="2.6" />
+                        </filter>
+                        {/* Sous le bord du hero, chaque plan s'efface dans un fondu ondulé très flou, cuit en image (ink-bake.ts). */}
+                        {(Object.keys(FOREST_FADE) as (keyof typeof FOREST_FADE)[]).map(key => (
+                            <mask key={key} id={`ink-forest-fade-${key}`} maskUnits="userSpaceOnUse" style={{ maskType: 'alpha' }} {...FADE_BOX}>
+                                <image href={FADE_IMAGES[key]} {...FADE_BOX} preserveAspectRatio="none" />
+                            </mask>
+                        ))}
+                    </defs>
+                </Plane>
                 {/* Sous le bord du hero, chaque plan s'efface à sa hauteur dans la brume ; le premier plan descend le plus bas. */}
-                <Plane depth={DEPTH.bambooFar}><g mask="url(#ink-forest-fade-far)"><Grove art={BAMBOO.far} className="ink-grove-far" dilute="far" bend={0.25} /></g></Plane>
-                <Plane depth={DEPTH.bambooBack}><g mask="url(#ink-forest-fade-back)"><Grove art={BAMBOO.back} className="ink-grove-back" dilute="near" bend={0.45} /></g></Plane>
-                <Plane depth={DEPTH.bambooMid}><ForestMist blobs={FOREST_MIST.deep} /></Plane>
-                <Plane depth={DEPTH.bambooMid}><g mask="url(#ink-forest-fade-mid)"><Grove art={BAMBOO.mid} className="ink-grove-mid" bend={0.7} /></g></Plane>
-                <Plane depth={(DEPTH.bambooMid + DEPTH.bambooFront) / 2}><ForestMist blobs={FOREST_MIST.veil} /></Plane>
-                <Plane depth={DEPTH.bambooFront}>
+                <Plane view={BAMBOO_VIEW} depth={DEPTH.bambooFar}><g mask="url(#ink-forest-fade-far)"><Grove art={BAMBOO.far} className="ink-grove-far" dilute="far" bend={0.25} /></g></Plane>
+                <Plane view={BAMBOO_VIEW} depth={DEPTH.bambooBack}><g mask="url(#ink-forest-fade-back)"><Grove art={BAMBOO.back} className="ink-grove-back" dilute="near" bend={0.45} /></g></Plane>
+                <Plane view={BAMBOO_VIEW} depth={DEPTH.bambooMid}>
+                    <ForestMist id="ink-forest-mist-deep" mist={FOREST_MIST_IMAGES.deep} />
+                    <g mask="url(#ink-forest-fade-mid)"><Grove art={BAMBOO.mid} className="ink-grove-mid" bend={0.7} /></g>
+                    {/* Repères de Pip : ils suivent le bosquet pour qu'il mesure le bambou là où on le voit. */}
+                    <circle data-pip-leaf-start cx={PIP_LEAF_START[0].toFixed(1)} cy={PIP_LEAF_START[1].toFixed(1)} r="1" fill="transparent" />
+                    <circle data-pip-bamboo-rest cx={PIP_BAMBOO_REST[0]} cy={PIP_BAMBOO_REST[1]} r="1" fill="transparent" />
+                </Plane>
+                <Plane view={BAMBOO_VIEW} depth={(DEPTH.bambooMid + DEPTH.bambooFront) / 2}><ForestMist id="ink-forest-mist-veil" mist={FOREST_MIST_IMAGES.veil} /></Plane>
+                <Plane view={BAMBOO_VIEW} depth={DEPTH.bambooFront}>
                     <g className="ink-forest-fade-front" mask="url(#ink-forest-fade-front)">
                         <Grove art={BAMBOO.front} className="ink-grove-front" bend={1} />
                         <Grove art={BAMBOO_TAIL.front} className="ink-grove-front" bend={1} />
                     </g>
                 </Plane>
                 {/* Feuilles détachées par le vent ou par le curseur (ajoutées et retirées par ink-wind.ts). */}
-                <g className="ink-litter" data-ink-litter="" />
-                {/* Repères de Pip : ils suivent le bosquet pour qu'il mesure le bambou là où on le voit. */}
-                <Plane depth={DEPTH.bambooMid}>
-                    <circle data-pip-leaf-start cx={PIP_LEAF_START[0].toFixed(1)} cy={PIP_LEAF_START[1].toFixed(1)} r="1" fill="transparent" />
-                    <circle data-pip-bamboo-rest cx={PIP_BAMBOO_REST[0]} cy={PIP_BAMBOO_REST[1]} r="1" fill="transparent" />
-                </Plane>
-            </svg>
+                <Plane view={BAMBOO_VIEW}><g className="ink-litter" data-ink-litter="" /></Plane>
+            </div>
         </>
     );
 }
 
-/** Brume entre les tiges, sous le hero : taches de lavis irrégulières (gris washi le jour, gris chaud la nuit). */
-function ForestMist({ blobs }: { blobs: [number, number, number, number, number][] }) {
+/** Zone des masques de fondu des tiges (unités du dessin) et leurs images cuites, calculées une fois. */
+const FADE_BOX = { x: -100, y: -700, width: 720, height: 2400 };
+const FADE_IMAGES = Object.fromEntries(
+    (Object.keys(FOREST_FADE) as (keyof typeof FOREST_FADE)[]).map(key => [key, bakeFade(FOREST_FADE[key], FADE_BOX)]),
+) as Record<keyof typeof FOREST_FADE, string>;
+const FOREST_MIST_IMAGES = { deep: bakeMist(FOREST_MIST.deep), veil: bakeMist(FOREST_MIST.veil) };
+
+/**
+ * Brume entre les tiges, sous le hero : taches de lavis irrégulières (gris washi le jour, gris chaud la nuit).
+ * Le lavis est cuit en image (ink-bake.ts) et sert de masque à un aplat de la couleur du thème.
+ */
+export function ForestMist({ id, mist, className = '', style }: { id: string; mist: ReturnType<typeof bakeMist>; className?: string; style?: CSSProperties }) {
+    const box = { x: mist.x, y: mist.y, width: mist.width, height: mist.height };
     return (
-        <g className="ink-forest-mist" fill="currentColor" filter="url(#ink-forest-mist)">
-            {blobs.map(([x, y, rx, ry, ink]) => <ellipse key={`${x}-${y}`} cx={x} cy={y} rx={rx} ry={ry} fillOpacity={ink} />)}
+        <g className={`ink-forest-mist ${className}`} fill="currentColor" style={style}>
+            <mask id={id} maskUnits="userSpaceOnUse" style={{ maskType: 'alpha' }} {...box}>
+                <image href={mist.href} {...box} preserveAspectRatio="none" />
+            </mask>
+            <rect {...box} mask={`url(#${id})`} />
         </g>
     );
 }
@@ -329,9 +357,9 @@ function Flight({ bird, kind, children }: { bird: SkyBird; kind: SkyFlightKind; 
 /** Calque du ciel (ancré en haut à droite) : soleil / lune, éclats, oiseaux et étoiles de droite. */
 function SkyLayer() {
     return (
-        <svg className="ink-layer ink-layer-sky" viewBox={`${RIGHT_X} 0 ${RIGHT_WIDTH} 900`} preserveAspectRatio="xMaxYMin meet" fill="none" focusable="false">
-            <Plane depth={DEPTH.stars}><Stars side="right" /></Plane>
-            <Plane depth={DEPTH.sky}>
+        <div className="ink-layer ink-layer-sky">
+            <Plane view={SKY_VIEW} depth={DEPTH.stars}><Stars side="right" /></Plane>
+            <Plane view={SKY_VIEW} depth={DEPTH.sky}>
                 <g className="ink-sun">
                     <path d={SUN.disc} fill="#c73e1d" fillOpacity=".85" />
                     <g fill="#8a2410">
@@ -357,7 +385,7 @@ function SkyLayer() {
                 <Kira className="ink-kira-sun" color="#c73e1d" />
                 <Kira className="ink-kira-moon" color="#f0e5cb" />
             </Plane>
-            <Plane depth={DEPTH.birds}>
+            <Plane view={SKY_VIEW} depth={DEPTH.birds}>
                 {/* Trois oiseaux à l'encre : le proche plane, les deux autres, plus pâles, vers l'astre. */}
                 <g className="ink-birds" fill="currentColor">
                     {SKY_BIRDS.map((bird, index) => (
@@ -372,7 +400,7 @@ function SkyLayer() {
                     ))}
                 </g>
             </Plane>
-        </svg>
+        </div>
     );
 }
 
@@ -383,39 +411,36 @@ function SkyLayer() {
 function MountainLayer() {
     return (
         <>
-            <svg className="ink-layer ink-layer-right" viewBox={`${RIGHT_X} 0 ${RIGHT_WIDTH} 900`} preserveAspectRatio="xMaxYMax meet" fill="none" focusable="false">
-                <defs>
-                    <linearGradient id="ink-mountain" x2="0" y2="1">
-                        {/* Lavis : dense sous l'arête, il s'éclaircit vite puis se perd dans le papier. */}
-                        <stop stopColor="currentColor" stopOpacity=".32" />
-                        <stop offset=".35" stopColor="currentColor" stopOpacity=".16" />
-                        <stop offset="1" stopColor="currentColor" stopOpacity="0" />
-                    </linearGradient>
-                    {/* Brume couleur du papier, dense au centre : la crête s'y perd. */}
-                    <radialGradient id="ink-haze">
-                        <stop style={{ stopColor: 'var(--color-washi)', stopOpacity: 0.82 }} />
-                        <stop offset=".45" style={{ stopColor: 'var(--color-washi)', stopOpacity: 0.5 }} />
-                        <stop offset="1" style={{ stopColor: 'var(--color-washi)', stopOpacity: 0 }} />
-                    </radialGradient>
-                    {/* Fondu fixe au pied des montagnes : au défilement, les crêtes descendent sans tracer de bord net en bas du hero. */}
-                    <linearGradient id="ink-foot-fade" gradientUnits="userSpaceOnUse" x1="0" y1="780" x2="0" y2="900">
-                        <stop stopColor="white" />
-                        <stop offset="1" stopColor="black" />
-                    </linearGradient>
-                    <mask id="ink-foot" maskUnits="userSpaceOnUse" x={RIGHT_X - 120} y="-200" width={RIGHT_WIDTH + 240} height="1100">
-                        <rect x={RIGHT_X - 120} y="-200" width={RIGHT_WIDTH + 240} height="1100" fill="url(#ink-foot-fade)" />
-                    </mask>
-                </defs>
-                <g mask="url(#ink-foot)">
+            <div className="ink-layer ink-layer-right">
+                <Plane view={RIGHT_VIEW}>
+                    <defs>
+                        <linearGradient id="ink-mountain" x2="0" y2="1">
+                            {/* Lavis : dense sous l'arête, il s'éclaircit vite puis se perd dans le papier. */}
+                            <stop stopColor="currentColor" stopOpacity=".32" />
+                            <stop offset=".35" stopColor="currentColor" stopOpacity=".16" />
+                            <stop offset="1" stopColor="currentColor" stopOpacity="0" />
+                        </linearGradient>
+                        {/* Brume couleur du papier, dense au centre : la crête s'y perd. */}
+                        <radialGradient id="ink-haze">
+                            <stop style={{ stopColor: 'var(--color-washi)', stopOpacity: 0.82 }} />
+                            <stop offset=".45" style={{ stopColor: 'var(--color-washi)', stopOpacity: 0.5 }} />
+                            <stop offset="1" style={{ stopColor: 'var(--color-washi)', stopOpacity: 0 }} />
+                        </radialGradient>
+                    </defs>
+                    {/* Repère fixe du calque (vol de la grue du pin, pine-bird.ts). */}
+                    <g data-ink-mountain-frame="" />
+                </Plane>
+                {/* Fondu fixe au pied des montagnes (CSS, .ink-foot) : au défilement, les crêtes descendent sans tracer de bord net en bas du hero. */}
+                <div className="ink-foot">
                     {RIDGES.map((ridge, index) => (
                         <Fragment key={ridge.depth}>
                             {index === 1 && (
                                 // Brume entre la crête du fond et celle du milieu : elle sépare les plans.
-                                <Plane depth={DEPTH.farMist}>
+                                <Plane view={RIGHT_VIEW} depth={DEPTH.farMist}>
                                     <g fill="var(--color-washi)" opacity=".35"><path d="M600 716Q860 668 1190 700Q1010 690 600 716ZM930 648Q1170 606 1500 632Q1240 624 930 648Z" /></g>
                                 </Plane>
                             )}
-                            <Plane depth={ridge.depth}>
+                            <Plane view={RIGHT_VIEW} depth={ridge.depth}>
                                 <g opacity={ridge.opacity} fill="currentColor">
                                     <path fill="url(#ink-mountain)" d={ridge.art.outline} />
                                     {/* Bord humide : le pigment s'accumule le long de la crête en séchant. */}
@@ -428,22 +453,24 @@ function MountainLayer() {
                             </Plane>
                         </Fragment>
                     ))}
-                </g>
+                </div>
                 {/* Un oiseau au loin, juste au-dessus de la crête de droite. */}
-                <Plane depth={DEPTH.midRidge}>
+                <Plane view={RIGHT_VIEW} depth={DEPTH.midRidge}>
                     <g className="ink-birds-far" fill="currentColor"><Flight bird={FAR_BIRD} kind="far"><InkBird bird={FAR_BIRD} id="ink-far-bird" /></Flight></g>
                 </Plane>
-                <Plane depth={DEPTH.ground}>
+                <Plane view={RIGHT_VIEW} depth={DEPTH.ground}>
                     <path d="M713 841Q1000 805 1280 865M880 877Q1120 851 1435 885" stroke="currentColor" strokeOpacity=".13" strokeLinecap="round" />
                 </Plane>
-            </svg>
-            <svg className="ink-layer ink-layer-right" viewBox={`${RIGHT_X} 0 ${RIGHT_WIDTH} 900`} preserveAspectRatio="xMaxYMax meet" fill="none" focusable="false">
-                <defs><CloudDefs id="ink-cloud-r" /></defs>
-                <Plane depth={DEPTH.cloudsRight}><Clouds side="right" href="#ink-cloud-r" /></Plane>
-                <Plane depth={DEPTH.mist}>
+            </div>
+            <div className="ink-layer ink-layer-right">
+                <Plane view={RIGHT_VIEW} depth={DEPTH.cloudsRight}>
+                    <defs><CloudDefs id="ink-cloud-r" /></defs>
+                    <Clouds side="right" href="#ink-cloud-r" />
+                </Plane>
+                <Plane view={RIGHT_VIEW} depth={DEPTH.mist}>
                     <g className="ink-mist" fill="var(--color-washi)" opacity=".3"><path d="M680 784Q890 735 1220 772Q1050 757 680 784ZM900 839Q1160 786 1490 817Q1230 800 900 839Z" /></g>
                 </Plane>
-            </svg>
+            </div>
         </>
     );
 }
@@ -498,8 +525,9 @@ function useInkDepth(ref: RefObject<HTMLDivElement | null>) {
                 current.y = target.y;
             }
             landscape.style.setProperty('--ink-x', current.x.toFixed(4));
-            // Les tiges qui continuent sous le hero (BambooTrail) suivent le même curseur.
-            root.style.setProperty('--ink-x', current.x.toFixed(4));
+            // Les tiges qui continuent sous le hero (BambooTrail) suivent le même curseur. Posé sur leur calque
+            // seulement : sur <html>, chaque mouvement de souris faisait recalculer le style de toute la page.
+            document.querySelector<HTMLElement>('.ink-trail')?.style.setProperty('--ink-x', current.x.toFixed(4));
             landscape.style.setProperty('--ink-y', current.y.toFixed(4));
             placeLantern();
             frame = moving ? requestAnimationFrame(settle) : 0;
