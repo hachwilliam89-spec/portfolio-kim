@@ -143,6 +143,16 @@ export default function Projects() {
     const [showOthers, setShowOthers] = useState(false);
     const [batmanCameo, setBatmanCameo] = useState<{ projectId: number; topic: CardTopic; line: number } | null>(null);
     const [batmanLaptopFrame, setBatmanLaptopFrame] = useState(0);
+    // Les images des cartes se chargent dès que la section est à un écran et demi (voir ProjectCover).
+    const sectionRef = useRef<HTMLElement>(null);
+    const [coversNear, setCoversNear] = useState(false);
+    useEffect(() => {
+        const section = sectionRef.current;
+        if (!section || coversNear) return;
+        const observer = new IntersectionObserver(([entry]) => { if (entry.isIntersecting) setCoversNear(true); }, { rootMargin: '150% 0px' });
+        observer.observe(section);
+        return () => observer.disconnect();
+    }, [coversNear]);
     const batmanNextCameoAt = useRef(0);
     const batmanHoverTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
     const batmanLeaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -207,7 +217,7 @@ export default function Projects() {
 
     return (
         <>
-            <section id="projects" className="max-w-6xl mx-auto px-4 pt-10 pb-16">
+            <section ref={sectionRef} id="projects" className="max-w-6xl mx-auto px-4 pt-10 pb-16">
                 <SectionTitle>{t.projects.title}</SectionTitle>
 
                 {/* Filtres */}
@@ -273,7 +283,7 @@ export default function Projects() {
                                     aria-label={`${t.projects.details} : ${project.title}`}
                                     className="relative block h-48 w-full overflow-hidden rounded-t-[6px] focus-visible:outline-2 focus-visible:outline-vermillon focus-visible:outline-offset-[-4px]"
                                 >
-                                    <ProjectCover project={project} />
+                                    <ProjectCover project={project} eager={coversNear && !folded} />
                                     {batmanCameo?.projectId === project.id && !selectedProject && (
                                         <span data-batman-project className="batman-project-cameo pointer-events-none absolute inset-0 z-10 block" aria-hidden="true">
                                             <BatmanSpeechBubble text={cardLines[batmanCameo.topic][batmanCameo.line][lang]}

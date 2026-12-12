@@ -1,12 +1,17 @@
 import Image from 'next/image';
 import type { Project } from '@/lib/types';
 
-export default function ProjectCover({ project }: { project: Project }) {
+/**
+ * eager : les images des cartes partent dès que la section des projets approche (Projects.tsx). En « lazy » seul,
+ * Safari n'attend que l'image soit presque à l'écran pour la télécharger : on voyait les cartes se remplir.
+ */
+export default function ProjectCover({ project, eager = false }: { project: Project; eager?: boolean }) {
+    const loading = eager ? 'eager' as const : undefined;
     if (project.imageKind === 'brand') {
         // Fond « encre » de la charte du projet, sur lequel son logo clair a été dessiné.
         return (
             <div className="flex h-full w-full items-center justify-center bg-[#181d31] p-8">
-                <Image src={project.image} alt={project.title} width={423} height={120}
+                <Image src={project.image} alt={project.title} width={423} height={120} loading={loading}
                     className="h-auto w-full max-w-xs" />
             </div>
         );
@@ -18,6 +23,7 @@ export default function ProjectCover({ project }: { project: Project }) {
                     <Image
                         src={project.image}
                         alt={project.title}
+                        loading={loading}
                         width={1160}
                         height={280}
                         className="h-full w-[168.12%] max-w-none"
@@ -31,6 +37,7 @@ export default function ProjectCover({ project }: { project: Project }) {
         <Image
             src={project.image}
             alt={project.title}
+            loading={loading}
             fill
             sizes="(max-width: 767px) 100vw, (max-width: 1023px) 50vw, 33vw"
             className={`object-cover ${project.imageKind === 'screenshot' ? 'object-top' : ''}`}

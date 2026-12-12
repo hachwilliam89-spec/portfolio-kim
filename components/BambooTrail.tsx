@@ -292,7 +292,9 @@ export default function BambooTrail() {
             // Safari et Firefox font défiler la page hors du fil principal : une parallaxe posée en JS y arrive
             // une image en retard et la forêt saute quand on défile vite. Là-bas, elle suit la page (curseur gardé).
             const y = still || lite ? 0 : window.scrollY;
-            const x = still ? 0 : inkPointer.x;
+            // Safari et Firefox : la forêt n'a plus de calque à elle (ink-landscape.css), la décaler au curseur la
+            // ferait repeindre sur toute la hauteur de la page. Elle reste fixe dans la page.
+            const x = still || lite ? 0 : inkPointer.x;
             const k = Number(host.dataset.k) || 1;
             for (const plane of cache.planes) {
                 const depth = Number(plane.dataset.depth);
