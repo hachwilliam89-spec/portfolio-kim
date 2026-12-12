@@ -641,10 +641,6 @@ export default function InkLandscape() {
     useInkDepth(ref);
     // Le dessin arrive après l'hydratation : ses plans prennent tout de suite leur place de défilement.
     useEffect(() => { if (painted) window.dispatchEvent(new Event('scroll')); }, [painted]);
-    // TEMPORAIRE (aperçu de test, à retirer avant main) : ?calques=non pour comparer sans calques forcés.
-    useEffect(() => {
-        if (new URLSearchParams(window.location.search).get('calques') === 'non') document.documentElement.dataset.calques = 'non';
-    }, []);
     useInkWind(ref, painted);
     useSkyFlight(ref, painted);
     return (
