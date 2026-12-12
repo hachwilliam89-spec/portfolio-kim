@@ -325,12 +325,12 @@ export function ForestMist({ id, mist, className = '', style }: { id: string; mi
 }
 
 /** Un oiseau de Kim : l'image sert de masque, il prend la couleur de l'encre du thème. */
-function InkBird({ bird, id, className }: { bird: SkyBird; id: string; className?: string }) {
+function InkBird({ bird, id }: { bird: SkyBird; id: string }) {
     const wingSize = bird.width * 1.24;
     const wingX = bird.x + (bird.width - wingSize) / 2;
     const wingY = bird.y + (bird.height - wingSize) / 2;
     return (
-        <g className={className} opacity={bird.opacity}
+        <g opacity={bird.opacity}
             transform={`rotate(${bird.rotate} ${bird.x + bird.width / 2} ${bird.y + bird.height / 2})`}>
             <mask id={id} maskUnits="userSpaceOnUse" style={{ maskType: 'alpha' }} x={bird.x} y={bird.y} width={bird.width} height={bird.height}>
                 <image href={bird.src} x={bird.x} y={bird.y} width={bird.width} height={bird.height} />
@@ -347,9 +347,9 @@ function InkBird({ bird, id, className }: { bird: SkyBird; id: string; className
 }
 
 /** Un oiseau qui vole (sky-flight.ts) : son centre de repos sert de pivot. */
-function Flight({ bird, kind, children }: { bird: SkyBird; kind: SkyFlightKind; children: ReactNode }) {
+function Flight({ bird, kind, variant, children }: { bird: SkyBird; kind: SkyFlightKind; variant?: 'wide' | 'narrow'; children: ReactNode }) {
     return (
-        <g data-sky-flight={kind} data-cx={bird.x + bird.width / 2} data-cy={bird.y + bird.height / 2}>
+        <g className={variant && `ink-bird-${variant}`} data-sky-flight={kind} data-sky-variant={variant} data-cx={bird.x + bird.width / 2} data-cy={bird.y + bird.height / 2}>
             {children}
         </g>
     );
@@ -391,11 +391,11 @@ function SkyLayer() {
                 <g className="ink-birds" fill="currentColor">
                     {SKY_BIRDS.map((bird, index) => (
                         <Fragment key={bird.wide.src}>
-                            <Flight bird={bird.wide} kind={bird.path}>
-                                <InkBird bird={bird.wide} id={`ink-sky-bird-${index}`} className="ink-bird-wide" />
+                            <Flight bird={bird.wide} kind={bird.path} variant="wide">
+                                <InkBird bird={bird.wide} id={`ink-sky-bird-${index}`} />
                             </Flight>
-                            <Flight bird={bird.narrow} kind={bird.path}>
-                                <InkBird bird={bird.narrow} id={`ink-sky-bird-n${index}`} className="ink-bird-narrow" />
+                            <Flight bird={bird.narrow} kind={bird.path} variant="narrow">
+                                <InkBird bird={bird.narrow} id={`ink-sky-bird-n${index}`} />
                             </Flight>
                         </Fragment>
                     ))}

@@ -22,7 +22,14 @@ type Wings = {
     ready: boolean;
     frame: number;
 };
-type Flight = { node: SVGGElement; kind: SkyFlightKind; cx: number; cy: number; wings: Wings | null };
+type Flight = {
+    node: SVGGElement;
+    kind: SkyFlightKind;
+    variant: string | undefined;
+    cx: number;
+    cy: number;
+    wings: Wings | null;
+};
 
 // Poussée rapide vers le bas, puis remontée plus longue, ailes repliées.
 const strokeEnds = [0.07, 0.23, 0.34, 0.51, 0.73, 1];
@@ -76,20 +83,27 @@ export function useSkyFlight(ref: RefObject<HTMLElement | null>, painted: boolea
         const root = ref.current;
         if (!root || !painted) return;
         const motion = decorStill();
+        const narrow = window.matchMedia('(max-width: 1023px)');
         const flights: Flight[] = [...root.querySelectorAll<SVGGElement>('[data-sky-flight]')].map(node => ({
             node,
             kind: (node.dataset.skyFlight ?? 'near') as SkyFlightKind,
+            variant: node.dataset.skyVariant,
             cx: Number(node.dataset.cx),
             cy: Number(node.dataset.cy),
             wings: attachWings(node),
         }));
         const hero = root.closest<HTMLElement>('.ink-hero');
+        const visibleFlights = () => {
+            const variant = narrow.matches ? 'narrow' : 'wide';
+            return flights.filter(flight => !flight.variant || flight.variant === variant);
+        };
+        let visible = visibleFlights();
         let frame = 0;
         let clock = 0;
         let previous: number | undefined;
         let active = true;
         const preloads = new Map<string, Promise<void>>();
-        const loadWings = () => flights.forEach(({ wings }) => {
+        const loadWings = () => visible.forEach(({ wings }) => {
             if (!wings || wings.ready) return;
             let preload = preloads.get(wings.url);
             if (!preload) {
@@ -111,7 +125,7 @@ export function useSkyFlight(ref: RefObject<HTMLElement | null>, painted: boolea
         const tick = (now: number) => {
             clock += Math.min((now - (previous ?? now)) / 1000, 0.1);
             previous = now;
-            flights.forEach(flight => place(flight, clock));
+            visible.forEach(flight => place(flight, clock));
             frame = requestAnimationFrame(tick);
         };
         const sync = () => {
@@ -125,8 +139,13 @@ export function useSkyFlight(ref: RefObject<HTMLElement | null>, painted: boolea
                 frame = requestAnimationFrame(tick);
             }
         };
+        const updateViewport = () => {
+            visible = visibleFlights();
+            if (frame) loadWings();
+        };
         const visibility = new MutationObserver(sync);
         if (hero) visibility.observe(hero, { attributes: true, attributeFilter: ['data-running'] });
+        narrow.addEventListener('change', updateViewport);
         motion.addEventListener('change', sync);
         document.addEventListener('visibilitychange', sync);
         sync();
@@ -134,6 +153,7 @@ export function useSkyFlight(ref: RefObject<HTMLElement | null>, painted: boolea
             active = false;
             cancelAnimationFrame(frame);
             visibility.disconnect();
+            narrow.removeEventListener('change', updateViewport);
             motion.removeEventListener('change', sync);
             document.removeEventListener('visibilitychange', sync);
             reset();

@@ -450,6 +450,18 @@
   height: .75rem;
   background: linear-gradient(to bottom, color-mix(in oklab, var(--color-washi) 93%, transparent), transparent);
 }
+/* Papier presque opaque : le décor qui défile sous la barre n'a plus besoin d'être flouté. */
+[data-ink-lite] .ink-navbar {
+  --ink-nav-paper: 94%;
+  background-color: color-mix(in oklab, var(--color-washi) var(--ink-nav-paper), transparent);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+[data-ink-lite] .ink-navbar[data-scrolled] { --ink-nav-paper: 97%; }
+[data-ink-lite] .ink-navbar-wash {
+  background: linear-gradient(to bottom, color-mix(in oklab, var(--color-washi) var(--ink-nav-paper), transparent), transparent);
+}
+
 /* L'oiseau qui s'envole du pin (pine-bird.ts) : au-dessus de la page, sous la barre de navigation. */
 .ink-flyer { position: fixed; left: 0; top: 0; z-index: 45; pointer-events: none; color: var(--color-ink); opacity: 0; will-change: transform, opacity; }
 /* La grue de Kim en vol : une bande de six poses sert de masque (la couleur est celle de l'encre du thème) ;
@@ -488,7 +500,11 @@
     mask-image: linear-gradient(to right, #000 0, #000 9%, rgb(0 0 0 / .32) 19%, rgb(0 0 0 / .1) 32%, rgb(0 0 0 / .06)); }
 }
 .ink-trail-shift { transform: translate(0, calc(var(--anchor, 0) * .2 * var(--depth, 0) * 1px)); }
-@media (min-width: 768px) and (prefers-reduced-motion: no-preference) { .ink-trail-plane { will-change: transform; } }
+/* La forêt suit déjà le document en mode allégé. Réserver un calque par SVG
+   sur toute la hauteur de la page ralentit le défilement dans Safari. */
+@media (min-width: 768px) and (prefers-reduced-motion: no-preference) {
+  :root:not([data-ink-lite]) .ink-trail-plane { will-change: transform; }
+}
 @media (max-width: 767px) {
   /* Mobile : en filigrane comme le hero, et seulement au ras du bord ; la tanière reste sur grand écran. */
   .ink-trail { opacity: .35; }
