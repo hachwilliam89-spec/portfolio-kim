@@ -172,19 +172,28 @@ const gazeSheet: ReadonlyArray<readonly [string, number]> = [
 const lapPoses = new Set<Pose>(['idle', 'wave', 'work', 'work-tired', 'think', 'laugh', 'hide', 'scared', 'suspicious']);
 const asidePoses = new Set<Pose>(['eat', 'digest', 'stretch', 'look', 'groom', 'dizzy', 'moon-look']);
 
-// Eye anchors in each 192 × 208 typing sprite. Apply the same discrete frame
-// change to the glasses: tweening here would make them slide across the face.
-const workEyeAnchors = [
-    [64.3, 78.4, 113.5, 77.4],
-    [64, 77.7, 114, 77.3],
-    [63, 78.1, 113.5, 77.2],
-    [65.3, 78.9, 114.5, 77.7],
-    [66, 67.6, 119.2, 72.5],
-    [70.9, 70, 124.3, 73.8],
-] as const;
+// Where his eyes are (left x, y, right x, y, in the 192 × 208 frame) on every sprite where he wears his
+// glasses: typing and thinking (kim-travail), closing and reopening the laptop (kim-ordi). The frames
+// change discretely, and so do the glasses: tweening them would make them slide across the face.
+type EyeAnchor = readonly [number, number, number, number];
+const eyeAnchors: Record<string, EyeAnchor> = {
+    'kim-travail/0': [61, 86, 116.2, 83.5],
+    'kim-travail/1': [61.7, 83.4, 116.3, 82.2],
+    'kim-travail/2': [61, 82.3, 115.4, 81.3],
+    'kim-travail/3': [62.8, 84.8, 117.3, 83.6],
+    'kim-travail/4': [66, 67.6, 119.2, 72.5],
+    'kim-travail/5': [70.9, 70, 124.3, 73.8],
+    'kim-ordi/0': [63.8, 91.5, 112.9, 90],
+    'kim-ordi/1': [63.7, 80, 113.9, 81],
+    'kim-ordi/4': [59.4, 87.5, 106.8, 89.8],
+    'kim-ordi/5': [62.6, 76.3, 114.2, 80.4],
+};
+// Sprites where the open screen faces him and lights his face: typing, closing the lid, the lid back up,
+// and hiding behind it (kim-expr3).
+const screenLitSprites = new Set(['kim-travail/0', 'kim-travail/1', 'kim-travail/2', 'kim-travail/3', 'kim-travail/4', 'kim-travail/5',
+    'kim-ordi/0', 'kim-ordi/5', 'kim-expr3/1', 'kim-expr3/2', 'kim-expr3/6']);
 
-function glassesTransform(frame: number) {
-    const [leftX, leftY, rightX, rightY] = workEyeAnchors[frame];
+function glassesTransform([leftX, leftY, rightX, rightY]: EyeAnchor) {
     const a = (rightX - leftX) / 60;
     const b = (rightY - leftY) / 60;
     // The untransformed lens centers are (65.5, 87.5) and (125.5, 87.5).
@@ -1063,8 +1072,12 @@ export default function PipCompanion() {
             await move(target.x, target.y, 'run-right', true);
             if (!active()) return;
             setDecoration(null);
+            // The whole meal, bite after bite while his tummy grows, then he pats it and burps.
             setMovingPose('eat');
-            await pause(4400);
+            await pause(playTime('eat'));
+            if (!active()) return;
+            setMovingPose('digest');
+            await pause(digestDuration);
             if (!active()) return;
             await move(laneX, target.y, 'run-left');
             if (!active()) return;
@@ -1795,8 +1808,12 @@ export default function PipCompanion() {
     // A contact shadow only when he sits still (not while tumbling, climbing or running).
     const grounded = !hurrying && movingPose === null && !rolling && pose !== 'travel-roll' && pose !== 'edge';
     const leanLift = leaning && gaze !== null && gaze >= 5 ? -placement.size * .03 : 0;
-    const laptopOpen = pose === 'work' || pose === 'work-tired' || pose === 'think';
-    const lookingAtScreen = laptopOpen && pose !== 'think' && !gazing;
+    // He wears his glasses whenever he deals with his laptop (typing, thinking over it, closing or
+    // reopening it), and the screen lights his face whenever it faces him.
+    const shownSprite = pose === 'hurry' || gazing ? null : `${spriteDirectories[pose] ?? pose}/${currentFrame}`;
+    const glassesAnchor = shownSprite && (pose === 'work' || pose === 'work-tired' || pose === 'think' || pose === 'stow' || pose === 'unstow')
+        ? eyeAnchors[shownSprite] : undefined;
+    const screenLit = shownSprite !== null && screenLitSprites.has(shownSprite);
     const reaction = !still && (pose === 'laugh' || pose === 'scared') ? reactionSounds[pose][lang] : null;
     const bubbleLines = bubble ? bubbleTexts[bubble.message][lang === 'fr' ? 'fr' : 'en'].split('\n') : [];
     const longestLine = Math.max(1, ...bubbleLines.map(line => line.length));
@@ -2001,7 +2018,7 @@ export default function PipCompanion() {
                 <img src={pose === 'hurry' ? gazeFile(hurryLook ?? (facingLeftEdge ? 4 : 0))
                     : gazing ? gazeFile(gaze) : spriteSource(pose, currentFrame)} alt=""
                     draggable={false} className="block h-full w-full object-contain" />
-                {laptopOpen && (
+                {(screenLit || glassesAnchor) && (
                     <svg data-pip-screen aria-hidden="true" viewBox="0 0 192 208" className="pointer-events-none absolute inset-0 h-full w-full">
                         <defs>
                             <radialGradient id={screenGlowId} cx="50%" cy="72%" r="66%">
@@ -2011,18 +2028,23 @@ export default function PipCompanion() {
                             </radialGradient>
                         </defs>
                         {/* The light comes from the screen, even when Pip looks up. */}
-                        <g className="pip-screen-light">
-                            <ellipse cx="91" cy="117" rx="58" ry="46" fill={`url(#${screenGlowId})`} />
-                            <path d="M43 136Q93 132 131 138" stroke="#bceaff" strokeWidth="2.4" strokeOpacity=".75" strokeLinecap="round" fill="none" />
-                        </g>
-                        {lookingAtScreen && (
-                            <g data-pip-glasses transform={glassesTransform(currentFrame)}>
+                        {screenLit && (
+                            <g className="pip-screen-light">
+                                <ellipse cx="91" cy="117" rx="58" ry="46" fill={`url(#${screenGlowId})`} />
+                                {pose !== 'hide' && pose !== 'stow' && pose !== 'unstow' && (
+                                    <path d="M43 136Q93 132 131 138" stroke="#bceaff" strokeWidth="2.4" strokeOpacity=".75" strokeLinecap="round" fill="none" />
+                                )}
+                            </g>
+                        )}
+                        {glassesAnchor && (
+                            <g data-pip-glasses transform={glassesTransform(glassesAnchor)}>
                                 <g fill="#dae9ed" fillOpacity=".12" stroke="#756354" strokeWidth="3.2" strokeLinejoin="round">
                                     <rect x="46" y="75" width="39" height="25" rx="4" />
                                     <rect x="106" y="75" width="39" height="25" rx="4" />
                                     <path d="M85 84Q95 79 106 84M39 80L46 82M145 82L152 80" fill="none" />
                                 </g>
-                                <motion.g initial={false} animate={{ opacity: still ? .64 : [.56, .76, .64, .56] }}
+                                {/* The screen reflected in the lenses, only while it faces him. */}
+                                {screenLit && <motion.g initial={false} animate={{ opacity: still ? .64 : [.56, .76, .64, .56] }}
                                     transition={{ duration: 3.6, repeat: still ? 0 : Infinity, ease: 'easeInOut' }}>
                                     <g fill="#8edcff">
                                         <rect x="49" y="78" width="33" height="19" rx="2" fillOpacity=".25" />
@@ -2030,7 +2052,7 @@ export default function PipCompanion() {
                                         <path d="M50 94L65 79H72L54 97H50ZM110 94L125 79H132L114 97H110Z" fillOpacity=".65" />
                                     </g>
                                     <path d="M62 90H77M62 94H72M122 90H137M122 94H132" stroke="#cbf3ff" strokeWidth="1.5" strokeLinecap="round" />
-                                </motion.g>
+                                </motion.g>}
                                 <path d="M51 79H65M111 79H124" stroke="#fff" strokeOpacity=".5" strokeWidth="1.5" />
                             </g>
                         )}
