@@ -483,6 +483,15 @@
 .ink-trail-ground { opacity: .55; }
 .dark .ink-trail-ground { opacity: .4; }
 @media (prefers-reduced-motion: reduce) { .ink-trail-item { transform: none; } }
+/* Lucioles de la forêt (BambooTrail) : les mêmes que dans le hero (classes .ink-firefly-N), en points HTML.
+   Chaque luciole est mise à l'échelle du bambou (scale) et dérive autour de son point de départ. */
+.ink-trail-fireflies { position: absolute; inset: 0; }
+.ink-trail-swarm { position: absolute; inset: 0; }
+.ink-trail-fly { position: absolute; width: 0; height: 0; transform-origin: 0 0; }
+.ink-trail-fly .ink-firefly { position: absolute; left: -9px; top: -9px; width: 18px; height: 18px; border-radius: 50%; opacity: .7;
+  background: radial-gradient(circle closest-side, #ffe7a6 0, #ffe7a6 17%, rgb(255 215 122 / .55) 19%, rgb(255 179 71 / 0) 100%);
+  will-change: transform, opacity; }
+@media (max-width: 767px) { .ink-trail-fireflies { display: none; } }
 
 /* Le tigre de la tanière (TigerDen) : encre du thème, corps couleur papier ; yeux jaunes qui s'allument par moments. */
 .ink-tiger { color: var(--color-ink); }
