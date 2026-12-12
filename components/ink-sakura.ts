@@ -165,6 +165,8 @@ export function paintSakura() {
 
     const clusters: SakuraCluster[] = [];
     const spots: Point[] = [];
+    /** Cœurs des fleurs ouvertes seulement (le papillon s'y pose ; les boutons sont trop petits). */
+    const blooms: Point[] = [];
     /** Un rameau fin et droit, aux coudes nets, qui porte des fleurs serrées et des boutons. */
     const sprig = (along: number, side: number, angle: number, segments: [number, number][], flowers: [k: number, size: number, offset: number][], buds: [k: number, size: number, heading: number][]) => {
         const i = indexAt(branch, along);
@@ -179,6 +181,7 @@ export function paintSakura() {
             const centre: Point = [corner[0] + Math.cos(a) * size * 0.18, corner[1] + Math.sin(a) * size * 0.18];
             blossom(random, layers, centre, size, rad(between(random, -25, 25)), between(random, 0.7, 0.95));
             spots.push(centre);
+            blooms.push(centre);
         }
         for (const [k, size, heading] of buds) {
             const corner = shape.corners[Math.min(k, shape.corners.length - 1)];
@@ -206,5 +209,5 @@ export function paintSakura() {
         flecks.push(blot(random, [between(random, 60, 470), between(random, -18, 190)], between(random, 0.6, 1.8), between(random, 1, 1.8), random() * 3));
     }
 
-    return { wash, dense: dense.join(''), light: light.join(''), knots: knots.join(''), clusters, fallen, flecks, spots };
+    return { wash, dense: dense.join(''), light: light.join(''), knots: knots.join(''), clusters, fallen, flecks, spots, blooms };
 }

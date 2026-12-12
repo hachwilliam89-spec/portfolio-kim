@@ -296,12 +296,40 @@
 .dark .ink-plum-rims { fill: #e8909c; fill-opacity: .7; }
 .dark .ink-plum-stamens { fill: #f0ede8; fill-opacity: .7; }
 .dark .ink-plum-wash { fill: #8f8aa8; fill-opacity: .2; }
+/* Panda roux du prunier (RedPanda.tsx) : même cadre que .ink-plum (repère 360 × 640), placé en %.
+   Cadre d'une pose 495 × 423, bout de la patte avant en 74.5 % 63.8 % (scripts/panda-roux-planches.py) : le
+   cadre est décalé pour que ce point soit au coin du repère ; RedPanda.tsx le déplace (translate, rotate) le
+   long du tronc et de la branche. */
+.ink-plum-perch { position: absolute; z-index: 0; bottom: 0; right: 0; width: clamp(15rem, 26vw, 25rem); aspect-ratio: 360 / 640; pointer-events: none; }
+.ink-panda { position: absolute; left: -28.3%; top: -11.66%; width: 38%; aspect-ratio: 495 / 423; color: var(--color-ink);
+  transform-origin: 74.5% 63.8%; will-change: transform, opacity; }
+.ink-panda-pose, .ink-panda-layer { position: absolute; inset: 0; }
+.ink-panda-pose { transition: opacity 220ms ease-in-out; }
+.ink-panda-layer { background: currentColor; mask-size: 600% 100%; -webkit-mask-size: 600% 100%; mask-repeat: no-repeat; -webkit-mask-repeat: no-repeat; }
+.ink-panda-paper { background: var(--color-washi); }
+.dark .ink-panda { color: #e8e2d8; }
+
+/* Papillon de la branche de cerisier (SakuraButterfly.tsx) : placé et animé en JS, ailes = <svg> racines. */
+.ink-butterfly { position: absolute; left: 0; top: 0; z-index: 1; width: 4.75rem; aspect-ratio: 100 / 90; pointer-events: none;
+  color: #2b2725; transform-origin: var(--bf-foot); will-change: transform; }
+.ink-butterfly-part { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; transform-origin: var(--bf-hinge); will-change: transform; }
+.ink-butterfly-stop { stop-color: currentColor; }
+.ink-butterfly-rim { stroke: currentColor; stroke-opacity: .34; }
+.ink-butterfly-pool { stroke: currentColor; stroke-opacity: .16; }
+.ink-butterfly-ink { fill: currentColor; fill-opacity: .9; }
+.ink-butterfly-body { color: #1d1a18; }
+.dark .ink-butterfly { color: #e4ddd2; }
+.dark .ink-butterfly-body { color: #efe9df; }
+.dark .ink-butterfly-ink { fill-opacity: .8; }
 @media (max-width: 767px) {
   /* Mobile : juste un bout de branche dans le coin, en filigrane. */
   .ink-pine { width: 170px; top: -50px; right: -40px; opacity: .55; }
   .ink-plum { width: 180px; right: -24px; opacity: .6; }
+  /* Sur téléphone, le prunier n'est qu'un coin en filigrane sous la carte : le panda n'y a pas la place. */
+  .ink-plum-perch { display: none; }
   /* Mobile : seule l'extrémité fleurie, dans le coin supérieur droit. */
   .ink-sakura { width: 240px; right: -128px; top: -4.75rem; }
+  .ink-butterfly { width: 3rem; }
 }
 /* Mobile : pas de place libre au pied du hero (la liste des technos l'occupe), le sceau se retire. */
 @media (max-width: 767px) { .ink-seal { display: none; } }
