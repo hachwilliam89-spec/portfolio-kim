@@ -140,8 +140,11 @@ export function usePineBird(ref: RefObject<SVGSVGElement | null>, pads: Point[],
             return { flyer, show };
         };
         /** Ancre du corps dans le SVG imbriqué, avec le balancement réel du pin. */
+        // Repère pris sur un dessin à l'intérieur du <svg> imbriqué : Firefox ne compte pas le viewBox de ce <svg>
+        // dans son propre getScreenCTM (la grue en vol paraissait alors deux fois plus grande que posée).
+        const inside = perched.querySelector<SVGGraphicsElement>('rect') ?? perched;
         const perch = () => {
-            const matrix = perched.getScreenCTM();
+            const matrix = inside.getScreenCTM();
             if (matrix) {
                 const point = new DOMPoint(...CRANE.anchor).matrixTransform(matrix);
                 return { at: [point.x, point.y] as Point, size: Math.hypot(matrix.a, matrix.b),

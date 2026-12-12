@@ -9,7 +9,7 @@ import { FAR_BIRD, SKY_BIRDS, SKY_WING_FRAMES, type SkyBird } from './ink-birds'
 import { useSkyFlight, type SkyFlightKind } from './sky-flight';
 import SkyDragon from './SkyDragon';
 import { decorStill } from '@/lib/decor-motion';
-import { bakeFade, bakeMist } from './ink-bake';
+import { bakeCloud, bakeFade, bakeMist, CLOUD_BOX } from './ink-bake';
 import { setInkPointer } from './ink-pointer';
 
 /**
@@ -129,10 +129,10 @@ const RIGHT_VIEW: View = { viewBox: `${RIGHT_X} 0 ${RIGHT_WIDTH} 900`, fit: 'xMa
  * comme une image déjà peinte, au lieu de repeindre tout le calque et ses filtres d'encre à chaque image.
  * Sans depth, le plan ne bouge pas (définitions, feuilles qui tombent).
  */
-function Plane({ view, depth, children }: { view: View; depth?: number; children: ReactNode }) {
+function Plane({ view, depth, dilute, children }: { view: View; depth?: number; dilute?: 'near' | 'far'; children: ReactNode }) {
     return (
         <svg className={depth === undefined ? 'ink-plane' : 'ink-plane ink-depth'} viewBox={view.viewBox} preserveAspectRatio={view.fit}
-            fill="none" focusable="false" data-depth={depth} data-uw={view.uw} data-uh={view.uh}>
+            fill="none" focusable="false" data-depth={depth} data-uw={view.uw} data-uh={view.uh} data-dilute={dilute}>
             {children}
         </svg>
     );
@@ -152,24 +152,16 @@ function Kira({ className, color }: { className: string; color: string }) {
     );
 }
 
-/** Définition du nuage, dupliquée dans chaque calque (gauche, droite). */
+/** Définition du nuage, dupliquée dans chaque calque (gauche, droite) : une image cuite (ink-bake.ts) sert de masque
+ * à un rectangle couleur encre. Les nuages flottent : un filtre vivant était refloué à chaque image. */
+const CLOUD_IMAGE = bakeCloud();
 function CloudDefs({ id }: { id: string }) {
     return (
         <>
-            <linearGradient id={`${id}-wash`} x2="1" y2="0">
-                <stop stopColor="currentColor" stopOpacity="0" />
-                <stop offset=".3" stopColor="currentColor" stopOpacity=".2" />
-                <stop offset=".65" stopColor="currentColor" stopOpacity=".14" />
-                <stop offset="1" stopColor="currentColor" stopOpacity="0" />
-            </linearGradient>
-            <filter id={`${id}-soft`} x="-10%" y="-50%" width="120%" height="200%">
-                <feGaussianBlur stdDeviation="1.6" />
-            </filter>
-            <g id={id} fill={`url(#${id}-wash)`} filter={`url(#${id}-soft)`}>
-                <path d="M0 30Q60 8 150 20Q215 13 262 27Q205 33 125 32Q55 40 0 30Z" />
-                <path d="M45 47Q125 35 228 45Q150 52 45 47Z" />
-                <path d="M92 13Q142 1 205 9Q152 16 92 13Z" opacity=".8" />
-            </g>
+            <mask id={`${id}-mask`} maskUnits="userSpaceOnUse" style={{ maskType: 'alpha' }} {...CLOUD_BOX}>
+                <image href={CLOUD_IMAGE} {...CLOUD_BOX} preserveAspectRatio="none" />
+            </mask>
+            <rect id={id} {...CLOUD_BOX} fill="currentColor" mask={`url(#${id}-mask)`} />
         </>
     );
 }
@@ -278,8 +270,8 @@ function BambooLayer() {
                     </defs>
                 </Plane>
                 {/* Sous le bord du hero, chaque plan s'efface à sa hauteur dans la brume ; le premier plan descend le plus bas. */}
-                <Plane view={BAMBOO_VIEW} depth={DEPTH.bambooFar}><g mask="url(#ink-forest-fade-far)"><Grove art={BAMBOO.far} className="ink-grove-far" dilute="far" bend={0.25} /></g></Plane>
-                <Plane view={BAMBOO_VIEW} depth={DEPTH.bambooBack}><g mask="url(#ink-forest-fade-back)"><Grove art={BAMBOO.back} className="ink-grove-back" dilute="near" bend={0.45} /></g></Plane>
+                <Plane view={BAMBOO_VIEW} depth={DEPTH.bambooFar} dilute="far"><g mask="url(#ink-forest-fade-far)"><Grove art={BAMBOO.far} className="ink-grove-far" dilute="far" bend={0.25} /></g></Plane>
+                <Plane view={BAMBOO_VIEW} depth={DEPTH.bambooBack} dilute="near"><g mask="url(#ink-forest-fade-back)"><Grove art={BAMBOO.back} className="ink-grove-back" dilute="near" bend={0.45} /></g></Plane>
                 <Plane view={BAMBOO_VIEW} depth={DEPTH.bambooMid}>
                     <ForestMist id="ink-forest-mist-deep" mist={FOREST_MIST_IMAGES.deep} />
                     <g mask="url(#ink-forest-fade-mid)"><Grove art={BAMBOO.mid} className="ink-grove-mid" bend={0.7} /></g>
@@ -641,6 +633,23 @@ export default function InkLandscape() {
     useInkDepth(ref);
     // Le dessin arrive après l'hydratation : ses plans prennent tout de suite leur place de défilement.
     useEffect(() => { if (painted) window.dispatchEvent(new Event('scroll')); }, [painted]);
+    // Safari et Firefox : le flou de dilution des bosquets lointains passe du filtre SVG (recalculé par le
+    // processeur à chaque repeinte du plan) à un flou CSS sur le plan entier, fait par la carte graphique.
+    // Il faut l'échelle du plan (pixels par unité du dessin) pour garder le même flou : --ink-k.
+    useEffect(() => {
+        const landscape = ref.current;
+        if (!painted || !landscape || !document.documentElement.hasAttribute('data-ink-lite')) return;
+        const planes = [...landscape.querySelectorAll<SVGSVGElement>('svg[data-dilute]')];
+        const measure = () => {
+            for (const plane of planes) {
+                const matrix = plane.querySelector<SVGGraphicsElement>('g')?.getScreenCTM();
+                if (matrix) plane.style.setProperty('--ink-k', Math.hypot(matrix.a, matrix.b).toFixed(3));
+            }
+        };
+        measure();
+        window.addEventListener('resize', measure);
+        return () => window.removeEventListener('resize', measure);
+    }, [painted]);
     useInkWind(ref, painted);
     useSkyFlight(ref, painted);
     return (

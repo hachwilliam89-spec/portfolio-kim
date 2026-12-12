@@ -594,6 +594,13 @@
 /* Safari et Firefox : pas de halo en filtre (drop-shadow) sur les étoiles qui scintillent ; ces navigateurs le
    recalculaient sur tout le ciel à chaque image. */
 [data-ink-lite] .ink-stars { filter: none; }
+/* Safari et Firefox : bosquets lointains de l'accueil floutés par la carte graphique (flou CSS du plan, à la même
+   échelle, voir InkLandscape.tsx) au lieu du filtre SVG recalculé à chaque repeinte. */
+[data-ink-lite] svg[data-dilute] .ink-grove { filter: none; }
+@media (min-width: 768px) {
+  [data-ink-lite] svg[data-dilute="near"] { filter: blur(calc(1.6px * var(--ink-k, 1))); }
+  [data-ink-lite] svg[data-dilute="far"] { filter: blur(calc(2.6px * var(--ink-k, 1))); }
+}
 /* La forêt sous le hero suit la page sans parallaxe de défilement (BambooTrail) : plus de décalage à compenser. */
 [data-ink-lite] .ink-trail-shift { transform: none; }
 /* Safari et Firefox : pendant une rafale, le bosquet de l'accueil ne ploie plus tige par tige (chaque plan filtré
