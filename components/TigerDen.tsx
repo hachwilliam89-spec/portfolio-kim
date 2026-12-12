@@ -14,7 +14,9 @@ import { useEffect, useRef, useState } from 'react';
 const STRIP = '/tiger/tigre.webp';
 const FILL = '/tiger/tigre-fond.webp';
 const FRAME = [380, 230] as const;
-const POSES = 7;
+const POSES = 13;
+const STANDING_TURN = [7, 8, 9] as const;
+const RESTING_TURN = [10, 11, 12] as const;
 /** Pose du bond (pattes avant levées), ajoutée d'après la première planche de Kim. */
 const LEAP = 6;
 const GROUND = 214;
@@ -103,15 +105,25 @@ export default function TigerDen({ base, pokes }: { base: [number, number]; poke
         pose.current = 1;
         setStage('rest');
         draw(1, 1, 0, x, facing, 1);
-        later(9000, () => { pose.current = 0; setStage('asleep'); draw(0, 0, 0, x, facingRef.current, 1); });
+        const fallAsleep = () => {
+            if (stageRef.current !== 'rest') return;
+            if (busy.current) { later(250, fallAsleep); return; }
+            pose.current = 0;
+            setStage('asleep');
+            draw(0, 0, 0, x, facingRef.current, 1);
+        };
+        later(9000, fallAsleep);
     };
-    /** Demi-tour sur place (la silhouette s'amincit puis s'ouvre de l'autre côté), pose `p`. */
-    const turn = (x: number, from: 1 | -1, p: number, ms = 360) => play(ms, t => {
-        const eased = t * t * (3 - 2 * t);
-        // Jamais tout à fait plat (une échelle nulle rend la matrice non inversible).
-        const scale = from * Math.cos(Math.PI * eased);
-        draw(p, p, 0, x, Math.abs(scale) < 0.03 ? (eased < 0.5 ? 0.03 * from : -0.03 * from) : scale, 1);
-    });
+    /** Tête, épaules, puis pose de face. La seconde moitié reprend les trois-quarts à l'envers. */
+    const turn = (x: number, from: 1 | -1, p: number, ms = 520) => {
+        const [start, threeQuarters, front] = p === 5 ? STANDING_TURN : RESTING_TURN;
+        const sequence = [p, start, threeQuarters, front, threeQuarters, start, p];
+        return play(ms, t => {
+            const index = Math.min(Math.floor(t * sequence.length), sequence.length - 1);
+            const sprite = sequence[index];
+            draw(sprite, sprite, 0, x, index > 3 ? -from : from, 1);
+        });
+    };
     /** Un geste sur `ms` : `step(t)` reçoit t de 0 à 1. */
     const play = (ms: number, step: (t: number) => void) => new Promise<void>(resolve => {
         let start = 0;
@@ -204,8 +216,16 @@ export default function TigerDen({ base, pokes }: { base: [number, number]; poke
 
     // Le clic arrive du bouton posé sur la tanière, au-dessus des sections (BambooTrail).
     const wakeRef = useRef(wake);
-    wakeRef.current = wake;
+    useEffect(() => { wakeRef.current = wake; });
     useEffect(() => { if (pokes > 0) void wakeRef.current(); }, [pokes]);
+
+    const initialViewBox = `0 0 ${FRAME[0]} ${FRAME[1]}`;
+    const inkLayers = (
+        <>
+            <rect width={FRAME[0] * POSES} height={FRAME[1]} mask="url(#ink-tiger-fill)" className="ink-tiger-fill" />
+            <rect width={FRAME[0] * POSES} height={FRAME[1]} mask="url(#ink-tiger-ink)" fill="currentColor" />
+        </>
+    );
 
     return (
         <g ref={den} className="ink-tiger-den">
@@ -227,12 +247,8 @@ export default function TigerDen({ base, pokes }: { base: [number, number]; poke
                 <ellipse cx={base[0] + 9} cy={base[1] - 31} rx="3.4" ry="2" />
             </g>
             <g ref={group} className="ink-tiger" style={{ opacity: 0 }}>
-                {[poseA, poseB].map((ref, index) => (
-                    <svg key={index} ref={ref} width={WIDTH} height={HEIGHT} viewBox={`0 0 ${FRAME[0]} ${FRAME[1]}`} overflow="hidden">
-                        <rect width={FRAME[0] * POSES} height={FRAME[1]} mask="url(#ink-tiger-fill)" className="ink-tiger-fill" />
-                        <rect width={FRAME[0] * POSES} height={FRAME[1]} mask="url(#ink-tiger-ink)" fill="currentColor" />
-                    </svg>
-                ))}
+                <svg ref={poseA} width={WIDTH} height={HEIGHT} viewBox={initialViewBox} overflow="hidden">{inkLayers}</svg>
+                <svg ref={poseB} width={WIDTH} height={HEIGHT} viewBox={initialViewBox} overflow="hidden">{inkLayers}</svg>
             </g>
         </g>
     );
