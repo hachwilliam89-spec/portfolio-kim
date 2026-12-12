@@ -35,7 +35,7 @@ export default function Home() {
 
                 <BrushSeparator />
 
-                <div className="relative overflow-x-clip">
+                <div className="ink-branch-room relative overflow-x-clip">
                     {/* Une branche de pin entre par la droite au-dessus des projets et descend vers la première carte. */}
                     <PineBranch className="ink-branch ink-pine" />
                     <Projects />
@@ -43,7 +43,7 @@ export default function Home() {
 
                 <BrushSeparator />
 
-                <div className="relative overflow-x-clip">
+                <div className="ink-branch-room relative overflow-x-clip">
                     {/* Une branche de cerisier entre par la droite, au-dessus du titre ; la gauche reste au pied des bambous. */}
                     <SakuraBranch className="ink-branch ink-sakura ink-mirror" />
                     <About />

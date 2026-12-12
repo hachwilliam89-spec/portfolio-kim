@@ -262,6 +262,11 @@
 }
 /* Branches des sections : derrière le contenu, collées au bord de la page. */
 .ink-branch { position: absolute; z-index: 0; pointer-events: none; height: auto; color: var(--color-ink); }
+/* Safari (iPhone surtout) coupe aussi en hauteur un bloc en overflow-x: clip : le haut du pin et sa grue, qui
+   dépassent au-dessus de la section, disparaissaient (jusqu'au premier clic, qui en faisait un calque à part).
+   Le bloc commence donc 6rem plus haut (marge négative + rembourrage), et la branche est redescendue d'autant. */
+.ink-branch-room { margin-top: -6rem; padding-top: 6rem; }
+.ink-branch-room > .ink-branch { margin-top: 6rem; }
 .ink-pine { top: -4.625rem; right: -0.875rem; width: clamp(13.75rem, 30vw, 27.5rem); }
 /* Pin : tons relevés sur les références (lavis olive, vert sombre, encre). */
 .ink-pine-wash { fill: #747959; fill-opacity: .42; }
