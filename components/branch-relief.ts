@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, type RefObject } from 'react';
+import { decorStill } from '@/lib/decor-motion';
 
 /**
  * Relief des branches des sections, sur le principe du paysage de l'accueil : chaque branche est peinte en
@@ -15,7 +16,7 @@ export function useBranchRelief(ref: RefObject<SVGSVGElement | null>) {
     useEffect(() => {
         const svg = ref.current;
         if (!svg) return;
-        const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+        const motion = decorStill(); // mouvement réduit, ou téléphone (lib/decor-motion.ts)
         if (motion.matches) return;
         let visible = false;
         let frame = 0;

@@ -2,6 +2,7 @@
 
 import { useEffect, type RefObject } from 'react';
 import { LEAF_SPOTS } from './ink-bamboo';
+import { decorStill } from '@/lib/decor-motion';
 
 /**
  * Le vent dans la forêt de bambou.
@@ -32,7 +33,7 @@ export function useInkWind(ref: RefObject<HTMLDivElement | null>, painted: boole
         const litter = landscape?.querySelector<SVGGElement>('[data-ink-litter]');
         const svg = litter?.ownerSVGElement;
         if (!painted || !landscape || !hero || !litter || !svg) return;
-        const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+        const reduced = decorStill(); // mouvement réduit, ou téléphone (lib/decor-motion.ts)
         const timers = new Set<number>();
         const later = (run: () => void, delay: number) => {
             const id = window.setTimeout(() => {

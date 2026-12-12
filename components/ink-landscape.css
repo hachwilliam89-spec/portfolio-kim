@@ -108,12 +108,6 @@
 .ink-hero[data-running="false"] .ink-grove,
 .ink-hero[data-running="false"] .ink-spray,
 .ink-hero[data-running="false"] .ink-firefly { animation-play-state: paused; }
-/* Téléphone : pas de scintillement des étoiles le jour (elles sont invisibles), ni de frémissement des 22 éventails
-   pendant les rafales (le bosquet du hero n'y est qu'en filigrane) : chaque image redessinait tout le calque. */
-@media (max-width: 767px) {
-  html:not(.dark) .ink-star { animation: none; }
-  .ink-landscape[data-gust] .ink-spray { animation: none; }
-}
 /* Rafale (data-gust, posé par ink-wind.ts) : chaque plan ploie autour du pied des tiges, plus devant qu'au fond
    et un peu plus tôt ; les éventails frémissent ensuite de gauche à droite (--wave). */
 .ink-grove { transform-box: view-box; transform-origin: 150px 1000px; }
@@ -324,16 +318,6 @@
 @media (prefers-reduced-motion: no-preference) {
   .ink-sway { animation: ink-branch-sway 11s ease-in-out infinite; }
   .ink-pad { animation: ink-pad-quiver 4.6s ease-in-out infinite; animation-delay: calc(var(--wave, 0) * -.63s); }
-  /* Téléphone : le pin fait ~170 px de large ; ses 64 touffes qui frémissent chacune ne se voient pas
-     mais recalculent les styles à chaque image. La branche entière garde son balancement et ses coups de vent. */
-  /* Téléphone : le pin se balance d'un bloc. Animer le groupe intérieur forçait le téléphone à recalculer
-     ses 3 filtres d'encre (turbulence + flou) à chaque image, ~60 % du rendu de la page même sans rien toucher ;
-     tourner le <svg> entier (même pivot : 440,30 dans la viewBox 0 -40 440 280) se fait sur la carte graphique. */
-  @media (max-width: 767px) {
-    .ink-pad { animation: none; }
-    .ink-pine .ink-sway { animation: none; }
-    .ink-pine { animation: ink-branch-sway 11s ease-in-out infinite; transform-origin: 100% 25%; }
-  }
   .ink-branch[data-gust] .ink-gust { animation: ink-branch-gust 2.6s ease-in-out; }
   .ink-branch[data-gust] .ink-pad-shake { animation: ink-pad-gust .85s ease-in-out 3; animation-delay: calc(var(--wave, 0) * .05s); }
   .ink-branch[data-shiver] .ink-gust { animation: ink-branch-shiver 1.4s ease-out; }
@@ -497,3 +481,15 @@
 .ink-dragon { position: absolute; left: 0; top: 0; opacity: 0; pointer-events: none; color: var(--color-ink); will-change: transform, opacity; }
 .dark .ink-dragon { color: #d9d2c4; }
 @media (max-width: 767px), (prefers-reduced-motion: reduce) { .ink-dragon { display: none; } }
+
+/* Téléphone (moins de 768 px) : le décor reste immobile, seuls Pip et la grue du pin bougent (demande de Kim).
+   Sur téléphone, chaque mouvement du décor (bambous, branches peintes avec des filtres d'encre, étoiles,
+   parallaxe) obligeait à redessiner de grands calques et faisait saccader la page. Côté scripts, même règle
+   (vent, parallaxe, relief) : lib/decor-motion.ts. La grue garde son envol (pine-bird.ts, hors de ces règles). */
+@media (max-width: 767px) {
+  .ink-landscape, .ink-landscape *, .ink-trail, .ink-trail *, .ink-branch, .ink-branch * { animation: none !important; }
+  .ink-depth, .ink-trail-item { transform: none !important; }
+  .lantern-lit .lantern-light, .lantern-lit .lantern-tassel, .dark .internship-frame::before { animation: none; }
+  .motion-safe\:animate-ping, [class*="animate-[ping"] { animation: none !important; }
+}
+

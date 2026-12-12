@@ -8,6 +8,7 @@ import { MOON, SUN } from './ink-sky';
 import { FAR_BIRD, SKY_BIRDS, type SkyBird } from './ink-birds';
 import { useSkyFlight } from './sky-flight';
 import SkyDragon from './SkyDragon';
+import { decorStill } from '@/lib/decor-motion';
 
 /**
  * Le paysage est découpé en trois calques ancrés aux coins de la section :
@@ -454,7 +455,7 @@ function useInkDepth(ref: RefObject<HTMLDivElement | null>) {
         const hero = landscape?.closest<HTMLElement>('.ink-hero');
         if (!landscape || !hero) return;
         const root = document.documentElement;
-        const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+        const reduced = decorStill(); // mouvement réduit, ou téléphone (lib/decor-motion.ts)
         const target = { x: 0, y: 0 };
         const current = { x: 0, y: 0 };
         let box = landscape.getBoundingClientRect();
