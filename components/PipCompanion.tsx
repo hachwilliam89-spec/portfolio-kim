@@ -434,9 +434,14 @@ export default function PipCompanion() {
                 size: homeSize,
             };
         };
-        const homeVisible = (home: Spot | null) => home !== null
-            && home.y > 90 * u
-            && home.y < window.innerHeight - home.size * spriteRatio - 24 * u;
+        const homeVisible = (home: Spot | null, returning = false) => {
+            if (!home) return false;
+            const top = 90 * u;
+            const bottom = window.innerHeight - home.size * spriteRatio - 24 * u;
+            // Keep the current destination while scrolling through this margin.
+            const inset = returning ? clamp((bottom - top) / 5, 0, 36 * u) : 0;
+            return home.y > top + inset && home.y < bottom - inset;
+        };
         const edgeSpot = (): Spot => {
             // Narrow layouts have no empty column beside the cards. Pip peeks
             // in from the frame instead of covering their text and controls.
@@ -468,25 +473,25 @@ export default function PipCompanion() {
         let lastScrollY = window.scrollY;
         let lastScrollTime = performance.now();
         let scrollSpeed = 0;
-        let lastDownScroll = 0;
+        let gripIndex = 0;
         let cancelRouteAnimation: (() => void) | undefined;
+        const scrollMomentum = (time: number) => scrollSpeed * Math.exp(-Math.max(0, time - lastScrollTime) / 420);
         // A paw changes grip after travelling part of a body length. The
         // minimum hold keeps each grip readable when the page scrolls fast.
-        const beginGripCycle = (size: number, descending = false) => {
+        const beginGripCycle = (size: number) => {
             const count = frames.edge.length;
-            let index = 0;
             let distance = 0;
             let lastGripTime: number | undefined;
-            setFrame({ pose: 'edge', index });
-            return (travelled: number, time: number) => {
+            setFrame({ pose: 'edge', index: gripIndex });
+            return (travelled: number, time: number, descending = false) => {
                 if (reducedMotion) return;
                 lastGripTime ??= time;
                 distance += travelled;
                 if (distance < size * .2 || time - lastGripTime < 85) return;
                 distance = 0;
                 lastGripTime = time;
-                index = (index + (descending ? count - 1 : 1)) % count;
-                setFrame({ pose: 'edge', index });
+                gripIndex = (gripIndex + (descending ? count - 1 : 1)) % count;
+                setFrame({ pose: 'edge', index: gripIndex });
             };
         };
         // A single clock drives both the sprite and its position. Each turn
@@ -562,7 +567,7 @@ export default function PipCompanion() {
                     previousTime = time;
                     scrolledTurns = Math.max(scrolledTurns, clamp((window.scrollY - scrollStart) / scrollRange, 0, 1) * turns);
                     const ahead = Math.max(0, scrolledTurns - rolled);
-                    const momentum = scrollSpeed * Math.exp(-Math.max(0, time - lastDownScroll) / 420);
+                    const momentum = scrollMomentum(time);
                     const urgency = clamp(momentum / 1800 + ahead * .2, 0, 1);
                     const arrival = clamp((turns - rolled) / .7, 0, 1);
                     const wanted = 1.15 + (.3 + urgency * 1.05) * arrival;
@@ -623,60 +628,14 @@ export default function PipCompanion() {
                 animationFrame = requestAnimationFrame(tick);
             });
         };
-        // The title is still moving during smooth scroll: follow its measured
-        // height while climbing, then begin the horizontal roll on that line.
-        const climbHome = (route: number): Promise<Spot | null> => {
-            const edge = edgeSpot();
-            const start = currentSpot();
-            const updateGrip = beginGripCycle(edge.size);
+        // Both directions use the same path and keep the last grip on reversal.
+        const moveAlongEdge = (route: number, destinationFor: () => Spot | null): Promise<boolean> => {
+            let position = currentSpot();
+            const updateGrip = beginGripCycle(position.size);
             return new Promise(resolve => {
                 let animationFrame = 0;
                 let previousTime: number | undefined;
-                let x = start.x;
-                let y = start.y;
-                let speed = 0;
-                const finish = (home: Spot | null) => {
-                    cancelAnimationFrame(animationFrame);
-                    cancelRouteAnimation = undefined;
-                    resolve(home);
-                };
-                cancelRouteAnimation = () => finish(null);
-                const tick = (time: number) => {
-                    const home = homeSpot();
-                    if (route !== routeRef.current || !home) { finish(null); return; }
-                    const targetY = clamp(home.y, 96 * u, edge.y);
-                    const distance = Math.hypot(edge.x - x, targetY - y);
-                    if (reducedMotion || distance < 1) {
-                        controls.set({ x: edge.x, y: targetY });
-                        finish(home);
-                        return;
-                    }
-                    const dt = Math.min((time - (previousTime ?? time)) / 1000, .05);
-                    previousTime = time;
-                    speed = Math.min(190 * pace, speed + 650 * pace * dt, Math.sqrt(1300 * pace * distance));
-                    const fraction = Math.min(speed * dt / distance, 1);
-                    x += (edge.x - x) * fraction;
-                    const rise = (targetY - y) * fraction;
-                    y += rise;
-                    updateGrip(Math.abs(rise), time);
-                    controls.set({ x, y, width: edge.size, height: edge.size * spriteRatio });
-                    animationFrame = requestAnimationFrame(tick);
-                };
-                animationFrame = requestAnimationFrame(tick);
-            });
-        };
-        const skidPast = reducedMotion ? 0 : 7;
-        // Keep the descent lively too: a fixed ease-in used to make him pause
-        // at the edge just when the page was getting away from him.
-        const descendToCorner = (target: Spot, route: number): Promise<boolean> => {
-            const start = currentSpot();
-            if (reducedMotion) { place(target); return Promise.resolve(route === routeRef.current); }
-            const updateGrip = beginGripCycle(target.size, target.y > start.y);
-            return new Promise(resolve => {
-                let animationFrame = 0;
-                let previousTime: number | undefined;
-                let y = start.y;
-                let speed = 150 * pace;
+                let speed = 140 * pace;
                 const finish = (completed: boolean) => {
                     cancelAnimationFrame(animationFrame);
                     cancelRouteAnimation = undefined;
@@ -684,31 +643,44 @@ export default function PipCompanion() {
                 };
                 cancelRouteAnimation = () => finish(false);
                 const tick = (time: number) => {
-                    if (route !== routeRef.current) { finish(false); return; }
-                    const remaining = target.y - y;
-                    if (Math.abs(remaining) < 1) { place(target); finish(true); return; }
+                    const target = destinationFor();
+                    if (route !== routeRef.current || !target) { finish(false); return; }
+                    const dx = target.x - position.x;
+                    const dy = target.y - position.y;
+                    const distance = Math.hypot(dx, dy);
+                    if (reducedMotion || distance <= 1) { place(target); finish(true); return; }
                     const dt = Math.min((time - (previousTime ?? time)) / 1000, .05);
                     previousTime = time;
-                    const momentum = scrollSpeed * Math.exp(-Math.max(0, time - lastDownScroll) / 500);
-                    const wanted = (290 + clamp(momentum / 1600, 0, 1) * 130) * pace;
-                    speed = Math.min(wanted, speed + 1100 * pace * dt, Math.sqrt(1800 * pace * Math.abs(remaining)));
-                    const travelled = Math.min(Math.abs(remaining), speed * dt);
-                    y += Math.sign(remaining) * travelled;
-                    updateGrip(travelled, time);
-                    controls.set({ x: target.x, y });
+                    const descending = dy > 0;
+                    const momentum = scrollMomentum(time) * (descending ? 1 : -1);
+                    const wanted = ((descending ? 290 : 265) + clamp(momentum / 1500, 0, 1) * 150) * pace;
+                    speed = Math.min(wanted, speed + 1100 * pace * dt, Math.sqrt(1900 * pace * distance));
+                    const fraction = Math.min(speed * dt / distance, 1);
+                    position = { x: position.x + dx * fraction, y: position.y + dy * fraction, size: target.size };
+                    updateGrip(Math.abs(dy * fraction), time, descending);
+                    place(position);
                     animationFrame = requestAnimationFrame(tick);
                 };
                 animationFrame = requestAnimationFrame(tick);
             });
         };
+        const climbHome = async (route: number): Promise<Spot | null> => {
+            const edge = edgeSpot();
+            // The title moves during smooth scroll. Meet it on its current line.
+            const reached = await moveAlongEdge(route, () => {
+                const home = homeSpot();
+                return home && { ...edge, y: clamp(home.y, Math.min(96 * u, edge.y), edge.y) };
+            });
+            return reached ? homeSpot() : null;
+        };
+        const skidPast = reducedMotion ? 0 : 7;
         const brake = async (x: number) => {
             if (reducedMotion) return;
             setDust(count => count + 1);
             await controls.start({ x, transition: { duration: .24, ease: 'easeOut' } });
         };
 
-        const leaveHome = async () => {
-            const stashLaptop = phaseRef.current === 'home';
+        const beginTravel = (phase: 'leaving' | 'returning' | 'fleeing') => {
             cancelNight();
             clearScene();
             cancelHabit();
@@ -721,68 +693,74 @@ export default function PipCompanion() {
             actionRef.current = null;
             setAction(null);
             setOffset(0);
-            phaseRef.current = 'leaving';
+            setHurryLook(null);
+            phaseRef.current = phase;
             setAtCorner(false);
             setHurrying(true);
-            // At the visitor's scrolling pace he tumbles down a gentle slope to
-            // the side of the page, then lets himself down along the edge.
-            const start = currentSpot();
-            const edge = edgeSpot();
-            const edgeY = clamp(start.y, 96 * u, edge.y);
-            const slopeEnd = { ...edge, y: edgeY + (edge.y - edgeY) * .25 };
-            if (!await rollTo(slopeEnd, route, { stashLaptop, scrollPaced: true })) return;
-            if (route !== routeRef.current) return;
-            setHeading('down');
-            setMovingPose('edge');
-            if (!await descendToCorner(edge, route)) return;
-            if (route !== routeRef.current) return;
+            return route;
+        };
+        const restAtCorner = () => {
             phaseRef.current = 'corner';
             setHurrying(false);
             setMovingPose(null);
             setAtCorner(true);
+            place(edgeSpot());
+        };
+        const leaveHome = async () => {
+            const stashLaptop = phaseRef.current === 'home';
+            const route = beginTravel('leaving');
+            const start = currentSpot();
+            const edge = edgeSpot();
+            if (reducedMotion) { restAtCorner(); return; }
+            const edgeY = clamp(start.y, Math.min(96 * u, edge.y), edge.y);
+            const slopeEnd = { ...edge, y: edgeY + (edge.y - edgeY) * .15 };
+            if (stashLaptop) {
+                if (!await rollTo(slopeEnd, route, { stashLaptop: true, scrollPaced: true })) return;
+            } else if (Math.abs(start.x - edge.x) > edge.size * .15) {
+                if (!await dashTo({ ...edge, y: edgeY }, route, false)) return;
+            }
+            if (route !== routeRef.current) return;
+            setHeading('down');
+            setMovingPose('edge');
+            if (await moveAlongEdge(route, edgeSpot) && route === routeRef.current) restAtCorner();
         };
 
         const returnHome = async () => {
-            cancelNight();
-            clearScene();
-            cancelHabit();
-            const route = ++routeRef.current;
-            cancelRouteAnimation?.();
-            controls.stop();
-            if (returnTimer.current) clearTimeout(returnTimer.current);
-            if (finishTimer.current) clearTimeout(finishTimer.current);
-            if (actionTimer.current) clearTimeout(actionTimer.current);
-            actionRef.current = null;
-            setAction(null);
-            setOffset(0);
-            phaseRef.current = 'returning';
-            setAtCorner(false);
+            const previousPhase = phaseRef.current;
+            const route = beginTravel('returning');
             const home = homeSpot();
-            if (!home) {
-                setHurrying(false);
-                return;
-            }
-            setHurrying(true);
+            if (!home) { restAtCorner(); return; }
             if (!reducedMotion) {
-                // "Oh, the page is going back up!": a quick look toward the hero first.
-                setHurryLook(sideRef.current === 'left' ? 7 : 5);
-                setHeading('up');
-                setStartle(count => count + 1);
-                setMovingPose('hurry');
-                await new Promise(resolve => setTimeout(resolve, hurryDuration));
+                const start = currentSpot();
+                const edge = edgeSpot();
+                // During takeoff he may still be beside the title. Turn back directly.
+                const nearHome = previousPhase === 'leaving' && Math.abs(start.x - home.x) < Math.abs(start.x - edge.x);
+                if (previousPhase === 'corner') {
+                    setHurryLook(sideRef.current === 'left' ? 7 : 5);
+                    setHeading('up');
+                    setStartle(count => count + 1);
+                    setMovingPose('hurry');
+                    await new Promise(resolve => setTimeout(resolve, hurryDuration));
+                    if (route !== routeRef.current) return;
+                    setHurryLook(null);
+                }
+                if (!nearHome) {
+                    setHeading('up');
+                    setMovingPose('edge');
+                }
+                const latestHome = nearHome ? home : await climbHome(route);
                 if (route !== routeRef.current) return;
-                setHurryLook(null);
+                if (!latestHome) { restAtCorner(); return; }
+                if (!await rollTo(latestHome, route, { destinationFor: () => homeSpot() ?? latestHome })) return;
             }
-            setHeading('up');
-            setMovingPose('edge');
-            const latestHome = await climbHome(route);
-            if (!latestHome || route !== routeRef.current) return;
-            if (!await rollTo(latestHome, route, { destinationFor: () => homeSpot() ?? latestHome })) return;
             if (route !== routeRef.current) return;
+            const destination = homeSpot();
+            if (!destination) { restAtCorner(); return; }
+            if (!homeVisible(destination)) { void leaveHome(); return; }
+            place(destination);
             phaseRef.current = 'home';
             setHurrying(false);
             setMovingPose(null);
-            updatePosition();
             window.dispatchEvent(new Event('pip:home'));
         };
 
@@ -825,21 +803,7 @@ export default function PipCompanion() {
         });
         const fleeFromTiger = async () => {
             if (reducedMotion || phaseRef.current === 'home' || phaseRef.current === 'unplaced') return;
-            cancelNight();
-            clearScene();
-            cancelHabit();
-            const route = ++routeRef.current;
-            cancelRouteAnimation?.();
-            controls.stop();
-            if (returnTimer.current) clearTimeout(returnTimer.current);
-            if (finishTimer.current) clearTimeout(finishTimer.current);
-            if (actionTimer.current) clearTimeout(actionTimer.current);
-            actionRef.current = null;
-            setAction(null);
-            setOffset(0);
-            phaseRef.current = 'fleeing';
-            setAtCorner(false);
-            setHurrying(true);
+            const route = beginTravel('fleeing');
             setStartle(count => count + 1);
             setHeading('up');
             setMovingPose('scared');
@@ -848,7 +812,7 @@ export default function PipCompanion() {
             setMovingPose('edge');
             const edge = edgeSpot();
             const perch = { ...edge, y: Math.max(96 * u, window.innerHeight * .4) };
-            const arrived = await descendToCorner(perch, route) && await scrollUpWithPip(perch, route);
+            const arrived = await moveAlongEdge(route, () => perch) && await scrollUpWithPip(perch, route);
             if (route !== routeRef.current) return;
             if (!arrived) {
                 phaseRef.current = 'corner';
@@ -875,8 +839,9 @@ export default function PipCompanion() {
         const updatePosition = () => {
             if (phaseRef.current === 'fleeing') return;
             const home = homeSpot();
-            const onHero = homeVisible(home);
-            if (phaseRef.current === 'unplaced') {
+            const phase = phaseRef.current;
+            const onHero = homeVisible(home, phase === 'corner' || phase === 'leaving');
+            if (phase === 'unplaced') {
                 sideRef.current = home && home.x + home.size / 2 > window.innerWidth / 2 ? 'right' : 'left';
                 setFacingLeftEdge(sideRef.current === 'left');
                 phaseRef.current = onHero ? 'home' : 'corner';
@@ -909,13 +874,13 @@ export default function PipCompanion() {
             const time = performance.now();
             const delta = window.scrollY - lastScrollY;
             const dt = Math.max((time - lastScrollTime) / 1000, 1 / 120);
-            if (delta > 0) {
-                const previousSpeed = scrollSpeed * Math.exp(-(time - lastDownScroll) / 420);
-                scrollSpeed = previousSpeed * .4 + Math.min(delta / dt, 4000) * .6;
-                lastDownScroll = time;
+            if (delta !== 0) {
+                const previousSpeed = scrollMomentum(time);
+                scrollSpeed = Math.sign(previousSpeed) === Math.sign(delta) ? previousSpeed * .4 : 0;
+                scrollSpeed += clamp(delta / dt, -4000, 4000) * .6;
+                lastScrollTime = time;
+                lastScrollY = window.scrollY;
             }
-            lastScrollTime = time;
-            lastScrollY = window.scrollY;
             cancelNight();
             sceneDue = Date.now() + 22_000 + Math.random() * 8000;
             cancelAnimationFrame(scrollFrame);
