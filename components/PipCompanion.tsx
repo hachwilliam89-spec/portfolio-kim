@@ -61,19 +61,18 @@ const frames: Record<Pose, number[]> = {
     // Resting (kim, scripts/pip-kim.py, Kim's ink drawing): one pose held still, quick blinks,
     // a double blink, a sly glance left, a surprised look right; reads ~13 s before looping.
     idle: [
-        ...hold(0, 28), 1, 1, ...hold(0, 24), ...hold(2, 18), ...hold(0, 20),
+        ...hold(0, 26), 6, 7, 8, 1, ...hold(0, 24), ...hold(2, 18), ...hold(0, 20),
         1, 0, 0, 1, 1, ...hold(0, 26), ...hold(3, 18), ...hold(0, 12),
     ],
-    // Asleep on the closed laptop (kim-nuit, Kim's drawing): breathing, a bubble at the nose,
-    // then he mumbles in his dream.
+    // Respiration sur le portable fermé, puis Pip se tourne sur le côté et ronfle par intermittence.
     sleep: [
-        ...hold(2, 8), 3, 3, 3, 3, 3, ...hold(2, 6), 4, 2, 4, 2, 4, ...hold(2, 8), 3, 3, 3, 3, ...hold(2, 6), 4, 4, 2, 4, ...hold(2, 4),
+        ...hold(2, 6), 11, 12, 14, 15, 3, 3, ...hold(2, 5), 17,
+        19, 20, ...hold(21, 4), 22, 21, ...hold(22, 2), ...hold(21, 5), 20, 19, ...hold(2, 5),
     ],
-    // He keeps biting and chewing in turn, so the meal never freezes on one drawing: bite / chew while
-    // his tummy is small, then chew / bite eyes shut, then the last bites with a very round tummy.
+    // Pip croque, mâche des deux côtés et avale avant les dernières bouchées, le ventre plein.
     eat: [
-        ...Array.from({ length: 3 }, () => [...hold(0, 4), ...hold(1, 4)]).flat(),
-        ...Array.from({ length: 3 }, () => [...hold(1, 3), ...hold(2, 4)]).flat(),
+        0, 12, 13, 14, 15, 14, 15, 16, 17,
+        ...Array.from({ length: 3 }, () => [18, 19, 20, 21, 20, 21, 16, 17]).flat(),
         ...Array.from({ length: 4 }, () => [...hold(2, 3), ...hold(3, 5)]).flat(),
         ...hold(3, 10),
     ],
@@ -82,7 +81,7 @@ const frames: Record<Pose, number[]> = {
     'travel-roll': travelRollFrames,
     hurry: [0],
     // Paw half up, then high to say hello, two waggles, then back down instead of snapping to rest.
-    wave: [0, 4, 5, 4, 5, 5, 4, 5, 4, 0],
+    wave: [0, 9, 4, 5, 10, 5, 10, 11, 4, 0],
     // Every climbing sprite; beginGripCycle picks them in order (climbUp, climbDown).
     edge: edgeFrames,
     'run-left': [0, 1, 2, 3, 4, 5],
@@ -94,50 +93,50 @@ const frames: Record<Pose, number[]> = {
     'start-left': [0, 0, 1, 2],
     'start-right': [0, 0, 1, 2],
     // Braking: the front foot plants, the other comes back under him, his head comes up.
-    'stop-left': [3, 3, 3],
-    'stop-right': [3, 3, 3],
+    'stop-left': [3, 4, 5, 6, 6],
+    'stop-right': [3, 4, 5, 6, 6],
     // A look over each shoulder (kim-etire).
-    look: [4, 4, 4, 4, 4, 5, 5, 5, 5, 5, 4],
+    look: [4, 4, 6, 7, 8, 5, 5, 8, 7, 6, 4],
     // Licks a paw, rubs an ear (kim-etire).
-    groom: [2, 2, 3, 3, 2, 2, 3, 3, 2, 2, 3],
+    groom: [2, 9, 10, 11, 3, 11, 10, 11, 3, 11, 9],
     // Typing with the tongue out, fast, a paw lifted between two keys (kim-travail).
-    work: [0, 0, 2, 2, 0, 0, 1, 1, 2, 2, 0],
+    work: [0, 6, 7, 8, 2, 7, 6, 1, 8, 7, 0],
     // Heavy eyelids, still typing.
-    'work-tired': hold(3, 11),
+    'work-tired': [3, 3, 9, 9, 10, 10, 11, 11, 9, 3, 3],
     // Paw under the chin, eyes up, then he has it: paw up, bright eyes.
-    think: [...hold(4, 10), ...hold(5, 4)],
+    think: [4, 12, 13, ...hold(14, 7), 15, 16, 5, 17],
     // Laptop set aside, both arms up in a big contented stretch (kim-etire).
-    stretch: [...hold(0, 6), ...hold(1, 16), ...hold(0, 7)],
+    stretch: [0, ...hold(12, 5), ...hold(13, 8), ...hold(1, 8), ...hold(14, 6), 0],
     // Wide-eyed wonder at the moon (kim-bonus).
-    'moon-look': hold(1, 8),
+    'moon-look': [1, 6, 6, 7, 7, 7, 8, 8],
     // Laugh, catch his breath, then laugh again, with happy tears.
-    laugh: [3, 3, 4, 4, 7, 7, 3, 3, 4, 4, 7, 7, 5, 5, 5, 5],
+    laugh: [3, 11, 12, 4, 7, 13, 11, 12, 7, 13, 5, 5, 5, 5, 5, 5],
     // Ducks below the lid, then peeks to the side before sitting up.
-    hide: [...hold(1, 3), ...hold(6, 6), ...hold(1, 2), ...hold(2, 4), ...hold(1, 2)],
+    hide: [1, 14, 15, ...hold(6, 5), 15, 16, ...hold(2, 4), 16, 14, 1],
     // Fur on end, wide eyes, paws up: the tiger just roared (kim-expr3).
-    scared: hold(0, 3),
+    scared: [8, 0, 9, 10],
     // Closes the laptop and sets it down beside him, then picks it back up and opens it (kim-ordi).
     // Narrowed eyes, one brow up: he does not trust what Batman just said (kim-expr2).
-    suspicious: hold(5, 12),
-    stow: [0, 0, 1, 1],
-    unstow: [4, 4, 5, 5],
+    suspicious: [5, 6, 6, ...hold(7, 5), 8, 8, 5, 5],
+    stow: [0, 6, 7, 8],
+    unstow: [9, 10, 11, 5],
     // Woken up on the laptop, he sits straight back up, still heavy-eyed.
-    wake: [...hold(2, 4), ...hold(0, 21)],
+    wake: [...hold(2, 3), 18, 8, 9, 10, ...hold(0, 18)],
     // Falling asleep: eyelids grow heavy, a big yawn, heavy eyes again, then he lies down on the laptop.
-    doze: [...hold(0, 30), ...hold(1, 16), ...hold(0, 12), ...hold(2, 6)],
+    doze: [...hold(0, 22), ...hold(5, 8), ...hold(1, 16), ...hold(6, 8), ...hold(7, 5), ...hold(2, 5)],
     // Day mode while asleep: he sits back up at his laptop.
-    rise: [2, 2, 2, ...hold(0, 10)],
+    rise: [2, 18, 8, 9, 6, 5, ...hold(0, 7)],
     // After waking: a big yawn, paw in front of the mouth, then heavy eyes.
-    yawn: [...hold(0, 4), ...hold(1, 28), ...hold(0, 12)],
-    // Spiral eyes, stars around the head (kim-bonus, and the landing of the roll).
-    dizzy: hold(0, 8),
-    'roll-dizzy': hold(5, 8),
+    yawn: [0, 5, ...hold(10, 4), ...hold(1, 28), 10, 5, ...hold(0, 8)],
+    // L'étourdissement alterne les inclinaisons avant que Pip retrouve son équilibre.
+    dizzy: [...hold(5, 3), 6, 6, 7, 7, 6, 7, ...hold(8, 9)],
+    'roll-dizzy': [...hold(5, 3), 6, 6, 7, 7, 6, 7, ...hold(8, 9)],
     // After a meal: pats his round tummy, a little burp (kim-ventre).
-    digest: [...hold(4, 6), ...hold(5, 4), ...hold(4, 6), ...hold(5, 3), ...hold(4, 3)],
+    digest: [4, 6, 7, 8, 8, 7, 9, 9, 8, 7, 9, 10, 10, 5, 5, ...hold(11, 7)],
 };
 const frameDelays: Partial<Record<Pose, number>> = {
     'run-left': 90, 'run-right': 90, 'dash-left': 72, 'dash-right': 72, 'start-left': 75, 'start-right': 75,
-    'stop-left': 90, 'stop-right': 90, stow: 110, unstow: 110, laugh: 120, idle: 85, wave: 130, sleep: 520, look: 280, 'moon-look': 280,
+    'stop-left': 65, 'stop-right': 65, scared: 105, stow: 110, unstow: 110, laugh: 120, idle: 85, wave: 130, sleep: 520, look: 280, 'moon-look': 280,
     work: 180, 'work-tired': 200, groom: 220, wake: 90, yawn: 90, stretch: 100, doze: 90, roll: 54,
     dizzy: 90, 'roll-dizzy': 90, digest: 140, think: 200, rise: 110,
 };
@@ -166,7 +165,7 @@ const spriteDirectories: Partial<Record<Pose, string>> = {
     'run-left': 'kim-course', 'run-right': 'kim-course-miroir', edge: 'kim-escalade-miroir',
     'dash-left': 'kim-course-rapide', 'dash-right': 'kim-course-rapide-miroir',
     'start-left': 'kim-depart', 'start-right': 'kim-depart-miroir', 'stop-left': 'kim-depart', 'stop-right': 'kim-depart-miroir',
-    dizzy: 'kim-bonus', 'moon-look': 'kim-bonus', laugh: 'kim-expr3', suspicious: 'kim-expr2', hide: 'kim-expr3', scared: 'kim-expr3', hurry: 'kim-regards',
+    dizzy: 'kim-roulade-miroir', 'moon-look': 'kim-bonus', laugh: 'kim-expr3', suspicious: 'kim-expr2', hide: 'kim-expr3', scared: 'kim-expr3', hurry: 'kim-regards',
 };
 // Gaze directions (0 = right, clockwise on screen: 1 = down-right, 2 = down…) on Kim's sheets of looks:
 // kim-regards (right, up-right, up, up-left, left, down-left) and kim-expr2 (down, down-right).
@@ -176,20 +175,38 @@ const gazeSheet: ReadonlyArray<readonly [string, number]> = [
 ];
 // Poses with the laptop on his lap, and poses with it set down beside him: between the two
 // he closes it and puts it down, or picks it back up, instead of the laptop jumping.
-const lapPoses = new Set<Pose>(['idle', 'wave', 'work', 'work-tired', 'think', 'laugh', 'hide', 'scared', 'suspicious']);
-const asidePoses = new Set<Pose>(['eat', 'digest', 'stretch', 'look', 'groom', 'dizzy', 'moon-look']);
+const lapPoses = new Set<Pose>(['idle', 'wave', 'work', 'work-tired', 'think', 'laugh', 'hide', 'scared', 'suspicious', 'dizzy']);
+const asidePoses = new Set<Pose>(['eat', 'digest', 'stretch', 'look', 'groom', 'moon-look']);
 
 // Where his eyes are (left x, y, right x, y, in the 192 × 208 frame) on every sprite where he wears his
 // glasses: typing and thinking (kim-travail), closing and reopening the laptop (kim-ordi). The frames
 // change discretely, and so do the glasses: tweening them would make them slide across the face.
 type EyeAnchor = readonly [number, number, number, number];
 const eyeAnchors: Record<string, EyeAnchor> = {
+    'kim-travail/6': [66, 94, 112, 92],
+    'kim-travail/7': [65, 94, 112, 91],
+    'kim-travail/8': [65, 94, 113, 91],
+    'kim-travail/9': [65, 94, 113, 91],
+    'kim-travail/10': [70, 104, 116, 102],
+    'kim-travail/11': [68, 91, 113, 89],
+    'kim-travail/12': [77, 81, 122, 80],
+    'kim-travail/13': [77, 71, 120, 70],
+    'kim-travail/14': [74, 70, 116, 79],
+    'kim-travail/15': [66, 72, 110, 73],
+    'kim-travail/16': [76, 71, 120, 72],
+    'kim-travail/17': [68, 83, 111, 84],
     'kim-travail/0': [61, 86, 116.2, 83.5],
     'kim-travail/1': [61.7, 83.4, 116.3, 82.2],
     'kim-travail/2': [61, 82.3, 115.4, 81.3],
     'kim-travail/3': [62.8, 84.8, 117.3, 83.6],
     'kim-travail/4': [66, 67.6, 119.2, 72.5],
     'kim-travail/5': [70.9, 70, 124.3, 73.8],
+    'kim-ordi/6': [69, 94, 109, 94],
+    'kim-ordi/7': [67, 94, 107, 94],
+    'kim-ordi/8': [67, 102, 106, 99],
+    'kim-ordi/9': [65, 104, 105, 101],
+    'kim-ordi/10': [65, 86, 104, 86],
+    'kim-ordi/11': [66, 83, 107, 83],
     'kim-ordi/0': [63.8, 91.5, 112.9, 90],
     'kim-ordi/1': [63.7, 80, 113.9, 81],
     'kim-ordi/4': [59.4, 87.5, 106.8, 89.8],
@@ -198,7 +215,10 @@ const eyeAnchors: Record<string, EyeAnchor> = {
 // Sprites where the open screen faces him and lights his face: typing, closing the lid, the lid back up,
 // and hiding behind it (kim-expr3).
 const screenLitSprites = new Set(['kim-travail/0', 'kim-travail/1', 'kim-travail/2', 'kim-travail/3', 'kim-travail/4', 'kim-travail/5',
-    'kim-ordi/0', 'kim-ordi/5', 'kim-expr3/1', 'kim-expr3/2', 'kim-expr3/6']);
+    'kim-travail/6', 'kim-travail/7', 'kim-travail/8', 'kim-travail/9', 'kim-travail/10', 'kim-travail/11',
+    'kim-travail/12', 'kim-travail/13', 'kim-travail/14', 'kim-travail/15', 'kim-travail/16', 'kim-travail/17',
+    'kim-ordi/0', 'kim-ordi/5', 'kim-ordi/11', 'kim-expr3/1', 'kim-expr3/2', 'kim-expr3/6',
+    'kim-expr3/14', 'kim-expr3/15', 'kim-expr3/16']);
 
 function glassesTransform([leftX, leftY, rightX, rightY]: EyeAnchor) {
     const a = (rightX - leftX) / 60;
@@ -238,6 +258,7 @@ const bubbleDurations: Record<BubbleMessage, number> = { hello: 2300, sent: 3200
 const reactionSounds = {
     laugh: { fr: 'Hi hi !', en: 'Hee hee!' },
     scared: { fr: 'Aah !', en: 'Eek!' },
+    snore: { fr: 'Rrr…', en: 'Zzz…' },
 } as const;
 // The same browser is greeted again after half a day. Only this timestamp is
 // kept, in the visitor's own browser; nothing is sent anywhere.
@@ -390,15 +411,16 @@ export default function PipCompanion() {
     }, []);
 
     useEffect(() => {
-        // Decode every frame ahead of its first use, a few at a time while the browser is idle.
+        // Decode the common frames a few at a time. Rare gestures load when they begin.
         // En mode économie de données, chaque image arrive seulement quand Pip en a besoin.
         if (saveData()) return;
-        const sources = [
+        const commonPoses: Pose[] = ['idle', 'work', 'sleep', 'wave', 'eat', 'doze', 'travel-roll', 'edge',
+            'dash-left', 'dash-right', 'start-left', 'start-right', 'stop-left', 'stop-right'];
+        const sources = [...new Set([
             '/pip-ink/laptop.svg',
-            ...Object.entries(frames).flatMap(([pose, sequence]) =>
-                [...new Set(sequence)].map(index => spriteSource(pose as Pose, index))),
+            ...commonPoses.flatMap(pose => frames[pose].map(index => spriteSource(pose, index))),
             ...gazeSheet.map(([directory, index]) => spriteFile(directory, index)),
-        ];
+        ])];
         const images: HTMLImageElement[] = [];
         const canIdle = typeof window.requestIdleCallback === 'function';
         let next = 0;
@@ -1647,6 +1669,17 @@ export default function PipCompanion() {
     }, [dayWorkAllowed]);
 
     useEffect(() => {
+        if (reducedMotion || !visible || saveData()) return;
+        const sprites = [...new Set(frames[pose])].map(index => {
+            const image = new window.Image();
+            image.src = spriteSource(pose, index);
+            void image.decode().catch(() => {});
+            return image;
+        });
+        return () => { sprites.forEach(image => { image.src = ''; }); };
+    }, [pose, reducedMotion, visible]);
+
+    useEffect(() => {
         if (reducedMotion || !visible || pose === 'travel-roll' || pose === 'edge') return;
         const delay = delayFor(pose);
         const interval = window.setInterval(() => setFrame(previous => ({
@@ -1826,7 +1859,9 @@ export default function PipCompanion() {
     const glassesAnchor = shownSprite && (pose === 'work' || pose === 'work-tired' || pose === 'think' || pose === 'stow' || pose === 'unstow')
         ? eyeAnchors[shownSprite] : undefined;
     const screenLit = shownSprite !== null && screenLitSprites.has(shownSprite);
-    const reaction = !still && (pose === 'laugh' || pose === 'scared') ? reactionSounds[pose][lang] : null;
+    const reactionPose = pose === 'sleep' && currentFrame === 22 ? 'snore' : pose;
+    const reaction = !still && (reactionPose === 'laugh' || reactionPose === 'scared' || reactionPose === 'snore')
+        ? reactionSounds[reactionPose][lang] : null;
     const bubbleLines = bubble ? bubbleTexts[bubble.message][lang === 'fr' ? 'fr' : 'en'].split('\n') : [];
     const longestLine = Math.max(1, ...bubbleLines.map(line => line.length));
     const baseBubbleWidth = clamp(width * .09, 108, 128);
