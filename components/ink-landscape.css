@@ -53,6 +53,8 @@
    ni ses filtres d'encre (Safari et Firefox repeignaient tout le paysage à chaque image de défilement). */
 @media (min-width: 768px) and (prefers-reduced-motion: no-preference) {
   .ink-depth { will-change: transform; }
+  /* Accueil hors de l'écran : ses plans rendent leurs calques (mémoire, composition au défilement du bas de page). */
+  .ink-hero[data-running="false"] .ink-depth { will-change: auto; }
 }
 /* Fondu fixe au pied des montagnes : les crêtes descendent au défilement sans tracer de bord net en bas du hero. */
 .ink-foot { position: absolute; inset: 0;

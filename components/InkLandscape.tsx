@@ -516,7 +516,12 @@ function useInkDepth(ref: RefObject<HTMLDivElement | null>) {
                 const depth = Number(plane.dataset.depth);
                 const x = current.x * depth * -32 / Number(plane.dataset.uw) * 100;
                 const y = (current.y * 14 + scroll * 0.3) * depth * -1 / Number(plane.dataset.uh) * 100;
-                plane.style.transform = `translate(${x.toFixed(3)}%, ${y.toFixed(3)}%)`;
+                const transform = `translate(${x.toFixed(3)}%, ${y.toFixed(3)}%)`;
+                // Rien à réécrire quand le plan n'a pas bougé (accueil hors de l'écran) : pas de style à recalculer.
+                if (plane.dataset.at !== transform) {
+                    plane.dataset.at = transform;
+                    plane.style.transform = transform;
+                }
             }
         };
         const placeLantern = () => {
@@ -525,7 +530,8 @@ function useInkDepth(ref: RefObject<HTMLDivElement | null>) {
             const x = Math.min(Math.max((current.x + 1) / 2 * window.innerWidth - box.left, 0), box.width);
             const y = Math.min(Math.max((current.y + 1) / 2 * window.innerHeight - box.top, 0), box.height);
             const lantern = landscape.querySelector<HTMLElement>('.ink-lantern');
-            if (lantern) lantern.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
+            const transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
+            if (lantern && lantern.style.transform !== transform) lantern.style.transform = transform;
         };
         const settle = (time: number) => {
             const elapsed = previous ? Math.min(time - previous, 64) : 16;
@@ -564,6 +570,8 @@ function useInkDepth(ref: RefObject<HTMLDivElement | null>) {
         };
         const updateScroll = () => {
             scrollFrame = 0;
+            // Accueil loin au-dessus de l'écran : ses plans sont déjà à leur dernière place, rien à mesurer.
+            if (window.scrollY > hero.offsetTop + hero.offsetHeight * 2 && scroll >= hero.offsetHeight && !intro) return;
             box = landscape.getBoundingClientRect();
             const scrolled = reduced.matches ? 0 : clamp(-hero.getBoundingClientRect().top, 0, hero.offsetHeight);
             scroll = scrolled + intro * INTRO_SPREAD;
