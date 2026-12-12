@@ -297,13 +297,12 @@
 .dark .ink-plum-stamens { fill: #f0ede8; fill-opacity: .7; }
 .dark .ink-plum-wash { fill: #8f8aa8; fill-opacity: .2; }
 /* Panda roux du prunier (RedPanda.tsx) : même cadre que .ink-plum (repère 360 × 640), placé en %.
-   Cadre d'une pose 495 × 423, bout de la patte avant en 74.5 % 63.8 % (scripts/panda-roux-planches.py), posé
-   sur la branche en (297, 542) ; incliné comme la branche. --walk (1 → 0) : il arrive depuis le tronc. */
+   Cadre d'une pose 495 × 423, bout de la patte avant en 74.5 % 63.8 % (scripts/panda-roux-planches.py) : le
+   cadre est décalé pour que ce point soit au coin du repère ; RedPanda.tsx le déplace (translate, rotate) le
+   long du tronc et de la branche. */
 .ink-plum-perch { position: absolute; z-index: 0; bottom: 0; right: 0; width: clamp(15rem, 26vw, 25rem); aspect-ratio: 360 / 640; pointer-events: none; }
-.ink-panda { position: absolute; left: -8.4%; top: 47.3%; width: 122%; aspect-ratio: 495 / 423; color: var(--color-ink);
-  transform-origin: 74.5% 63.8%;
-  transform: translate(calc(var(--walk, 0) * -21%), calc(var(--walk, 0) * -5.9%)) rotate(8deg);
-  opacity: calc(1 - max(0, var(--walk, 0) - .75) * 4); }
+.ink-panda { position: absolute; left: -44.7%; top: -18.4%; width: 60%; aspect-ratio: 495 / 423; color: var(--color-ink);
+  transform-origin: 74.5% 63.8%; will-change: transform, opacity; }
 .ink-panda-pose, .ink-panda-layer { position: absolute; inset: 0; }
 .ink-panda-pose { transition: opacity 220ms ease-in-out; }
 .ink-panda-layer { background: currentColor; mask-size: 600% 100%; -webkit-mask-size: 600% 100%; mask-repeat: no-repeat; -webkit-mask-repeat: no-repeat; }
