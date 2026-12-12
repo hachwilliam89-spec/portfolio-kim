@@ -8,7 +8,7 @@ import {
     activityWeights, againLines, dumbledoreLine, dumbledoreShout, fireflyLine, foodLines, leafLine, moodAt,
     pick, pickWeighted, tellPip, themeLines, visitLines, type Activity, type Lang, type Line,
 } from './batman-lines';
-import { batmanFrameDelay, batmanFrames, batmanSprite, type BatmanPose } from './batman-sprites';
+import { batmanFrameDelay, batmanFrames, batmanPoses, batmanSprite, type BatmanPose } from './batman-sprites';
 import './batman-visitor.css';
 
 type Pose = BatmanPose;
@@ -63,7 +63,7 @@ export default function BatmanVisit({ theme, lang }: { theme: 'light' | 'dark'; 
     useEffect(() => { visitRef.current = visit; }, [visit]);
 
     useEffect(() => {
-        (['idle', 'walk', 'box', 'laptop', 'beer', 'cheese', 'laugh', 'nap'] as Pose[]).forEach(pose => {
+        batmanPoses.forEach(pose => {
             for (const index of new Set(frames[pose])) {
                 const image = new window.Image();
                 image.src = sprite(pose, index);
@@ -168,12 +168,14 @@ export default function BatmanVisit({ theme, lang }: { theme: 'light' | 'dark'; 
                 if (kind === 'dumbledore') {
                     update({ phase: 'visiting', pose: 'idle' });
                     if (!await laughFit(id, true)) return;
-                    update({ pose: 'idle' });
-                    if (!await wait(700, id)) return;
+                    // Clin d'œil complice avant de repartir.
+                    update({ pose: 'wink' });
+                    if (!await wait(900, id)) return;
                     return leave(id, walk);
                 }
                 if (kind === 'again') {
-                    update({ phase: 'visiting', pose: 'idle' });
+                    // Rappelé trop vite : il boude, bras croisés.
+                    update({ phase: 'visiting', pose: 'sulk' });
                     say(pick(againLines));
                     if (!await wait(3000, id)) return;
                     return leave(id, walk);
@@ -187,6 +189,8 @@ export default function BatmanVisit({ theme, lang }: { theme: 'light' | 'dark'; 
                 // Paresse : il s'arrête à mi-chemin, fait la sieste dans son carton et repart sans un mot.
                 if (lazy) {
                     if (!await wait(5200, id)) return;
+                    update({ pose: 'stretch' });
+                    if (!await wait(1000, id)) return;
                     return leave(id, walk);
                 }
                 const food = activity === 'beer' || activity === 'cheese';
@@ -242,6 +246,7 @@ export default function BatmanVisit({ theme, lang }: { theme: 'light' | 'dark'; 
             if (!visiting) return;
             const { duration } = (event as CustomEvent<{ duration: number }>).detail;
             const id = ++run;
+            update({ pose: 'startle' });
             setHop(count => count + 1);
             say(document.documentElement.classList.contains('dark') ? themeLines.toLight : themeLines.toDark);
             void wait(Math.min(900, duration * .7), id).then(ok => { if (ok) hide(); });

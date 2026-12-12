@@ -21,7 +21,10 @@
 .batman-sprite[data-batman-pose='cheese'],
 .batman-sprite[data-batman-pose='beer'],
 .batman-sprite[data-batman-pose='box'],
-.batman-sprite[data-batman-pose='nap'] {
+.batman-sprite[data-batman-pose='nap'],
+.batman-sprite[data-batman-pose='sulk'],
+.batman-sprite[data-batman-pose='wink'],
+.batman-sprite[data-batman-pose='stretch'] {
   animation: batman-breathe 2.4s ease-in-out infinite;
 }
 
