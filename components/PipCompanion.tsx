@@ -67,7 +67,7 @@ const frames: Record<Pose, number[]> = {
     // Respiration sur le portable fermé, puis Pip se tourne sur le côté et ronfle par intermittence.
     sleep: [
         ...hold(2, 6), 11, 12, 14, 15, 3, 3, ...hold(2, 5), 17,
-        19, 20, ...hold(21, 4), 22, 21, ...hold(22, 2), ...hold(21, 5), 20, 19, ...hold(2, 5),
+        19, 20, ...hold(21, 4), 22, 26, ...hold(21, 3), 27, 28, 27, ...hold(28, 2), 27, 20, 19, ...hold(2, 5),
     ],
     // Pip croque, mâche des deux côtés et avale avant les dernières bouchées, le ventre plein.
     eat: [
@@ -123,11 +123,11 @@ const frames: Record<Pose, number[]> = {
     // Woken up on the laptop, he sits straight back up, still heavy-eyed.
     wake: [...hold(2, 3), 18, 8, 9, 10, ...hold(0, 18)],
     // Falling asleep: eyelids grow heavy, a big yawn, heavy eyes again, then he lies down on the laptop.
-    doze: [...hold(0, 22), ...hold(5, 8), ...hold(1, 16), ...hold(6, 8), ...hold(7, 5), ...hold(2, 5)],
+    doze: [...hold(0, 22), ...hold(5, 8), ...hold(23, 3), 25, ...hold(24, 9), ...hold(25, 3), ...hold(6, 8), ...hold(7, 5), ...hold(2, 5)],
     // Day mode while asleep: he sits back up at his laptop.
     rise: [2, 18, 8, 9, 6, 5, ...hold(0, 7)],
     // After waking: a big yawn, paw in front of the mouth, then heavy eyes.
-    yawn: [0, 5, ...hold(10, 4), ...hold(1, 28), 10, 5, ...hold(0, 8)],
+    yawn: [0, 5, ...hold(23, 5), ...hold(25, 2), ...hold(24, 20), ...hold(25, 5), 23, 5, ...hold(0, 8)],
     // L'étourdissement alterne les inclinaisons avant que Pip retrouve son équilibre.
     dizzy: [...hold(5, 3), 6, 6, 7, 7, 6, 7, ...hold(8, 9)],
     'roll-dizzy': [...hold(5, 3), 6, 6, 7, 7, 6, 7, ...hold(8, 9)],
@@ -1859,7 +1859,7 @@ export default function PipCompanion() {
     const glassesAnchor = shownSprite && (pose === 'work' || pose === 'work-tired' || pose === 'think' || pose === 'stow' || pose === 'unstow')
         ? eyeAnchors[shownSprite] : undefined;
     const screenLit = shownSprite !== null && screenLitSprites.has(shownSprite);
-    const reactionPose = pose === 'sleep' && currentFrame === 22 ? 'snore' : pose;
+    const reactionPose = pose === 'sleep' && (currentFrame === 26 || currentFrame === 28) ? 'snore' : pose;
     const reaction = !still && (reactionPose === 'laugh' || reactionPose === 'scared' || reactionPose === 'snore')
         ? reactionSounds[reactionPose][lang] : null;
     const bubbleLines = bubble ? bubbleTexts[bubble.message][lang === 'fr' ? 'fr' : 'en'].split('\n') : [];
