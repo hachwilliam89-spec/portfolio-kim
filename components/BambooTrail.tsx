@@ -4,6 +4,9 @@ import { Fragment, useEffect, useRef, useState, type CSSProperties } from 'react
 import { seeded, stalk, type Point } from './ink-brush';
 import { fan, plane, type BambooPlane } from './ink-bamboo';
 import TigerDen, { tigerHitArea } from './TigerDen';
+import { ForestMist } from './InkLandscape';
+import { bakeMist, bakeWash } from './ink-bake';
+import { inkPointer, onInkPointer } from './ink-pointer';
 import { decorStill } from '@/lib/decor-motion';
 
 /**
@@ -32,7 +35,9 @@ type Scene = { tone: Tone; wisps: Wisp[] }[];
 /** Tache de brume : [x, y, rx, ry, encre]. */
 type Pool = [number, number, number, number, number];
 /** `origin` : haut de la forêt dans la page (px) ; `view` : hauteur de l'écran (px). */
-type Painted = { scale: number; left: number; height: number; origin: number; view: number; scene: Scene; den: Den; mist: Record<'deep' | 'veil', Pool[]>; ground: number; swarms: Swarm[] };
+type Painted = { scale: number; left: number; height: number; origin: number; view: number; scene: Scene; den: Den; mist: Record<'deep' | 'veil', Pool[]>; ground: number; swarms: Swarm[]; baked: Baked };
+/** Lavis cuits en images (ink-bake.ts) : brumes et tanière, calculés une fois par mise en page. */
+type Baked = { deep: ReturnType<typeof bakeMist>; veil: ReturnType<typeof bakeMist>; den: ReturnType<typeof bakeWash> };
 /** Lucioles de la nuit, comme dans le hero : départ (unités du bambou), rythme de dérive, trajet 1 à 3. */
 type Firefly = { x: number; y: number; d: number; delay: number; path: 1 | 2 | 3; right?: boolean };
 /** Un essaim glisse au défilement avec son bosquet (`depth`, centré sur `at`). */
@@ -261,14 +266,46 @@ export default function BambooTrail() {
             const next = [scale.toFixed(3), Math.round(box.left), height, origin, view, marks.projects, marks.about, marks.contact, marks.contactEnd, marks.floor].join('|');
             if (next === key) return;
             key = next;
-            setPainted({ scale, left: Math.round(box.left), height, origin, view, ...paint(marks) });
+            const art = paint(marks);
+            const baked: Baked = {
+                deep: bakeMist(art.mist.deep), veil: bakeMist(art.mist.veil),
+                den: bakeWash([{ d: art.den.wash, opacity: 0.32 }, { d: art.den.cave, opacity: 0.55 }]),
+            };
+            setPainted({ scale, left: Math.round(box.left), height, origin, view, ...art, baked });
         };
         const schedule = () => { if (!frame) frame = requestAnimationFrame(measure); };
+        // Défilement et curseur : chaque plan (et chaque essaim de lucioles) reçoit sa position en style.transform.
+        // Pas de variable CSS posée sur le calque : héritée par des milliers de tracés, elle faisait recalculer
+        // leur style à chaque image (Safari, Firefox).
+        const lite = document.documentElement.hasAttribute('data-ink-lite');
+        let cache: { key: string; planes: SVGSVGElement[]; swarms: HTMLElement[] } = { key: '', planes: [], swarms: [] };
         const scroll = () => {
             scrollFrame = 0;
-            host.style.setProperty('--trail-scroll', reduced.matches ? '0' : window.scrollY.toFixed(1));
+            if (cache.key !== host.dataset.key) {
+                cache = {
+                    key: host.dataset.key ?? '',
+                    planes: [...host.querySelectorAll<SVGSVGElement>('svg.ink-trail-plane')],
+                    swarms: [...host.querySelectorAll<HTMLElement>('.ink-trail-swarm')],
+                };
+            }
+            const still = reduced.matches;
+            // Safari et Firefox font défiler la page hors du fil principal : une parallaxe posée en JS y arrive
+            // une image en retard et la forêt saute quand on défile vite. Là-bas, elle suit la page (curseur gardé).
+            const y = still || lite ? 0 : window.scrollY;
+            const x = still ? 0 : inkPointer.x;
+            const k = Number(host.dataset.k) || 1;
+            for (const plane of cache.planes) {
+                const depth = Number(plane.dataset.depth);
+                plane.style.transform = `translate(${(x * depth * -32 * k).toFixed(2)}px, ${(y * 0.2 * depth * -k).toFixed(2)}px)`;
+            }
+            for (const swarm of cache.swarms) {
+                const depth = Number(swarm.dataset.depth);
+                const shift = still ? 0 : (y - Number(swarm.dataset.anchor)) * 0.2 * depth;
+                swarm.style.transform = `translate(${(x * depth * -32).toFixed(2)}px, ${(-shift).toFixed(2)}px)`;
+            }
         };
         const onScroll = () => { if (!scrollFrame) scrollFrame = requestAnimationFrame(scroll); };
+        const stopPointer = onInkPointer(onScroll);
         const observer = new ResizeObserver(schedule);
         observer.observe(host);
         const hero = document.querySelector('.ink-hero');
@@ -282,90 +319,98 @@ export default function BambooTrail() {
             cancelAnimationFrame(frame);
             cancelAnimationFrame(scrollFrame);
             window.removeEventListener('scroll', onScroll);
+            stopPointer();
         };
     }, []);
+    // Un nouveau dessin (mise en page) : ses plans prennent tout de suite leur place de défilement.
+    useEffect(() => { if (painted) window.dispatchEvent(new Event('scroll')); }, [painted]);
 
     if (!painted) return <div ref={ref} className="ink-trail" aria-hidden="true" />;
-    const { scale, left, height, origin, view, scene, den, mist, ground, swarms } = painted;
+    const { scale, left, height, origin, view, scene, den, ground, swarms, baked } = painted;
     // Défilement auquel un point du dessin passe au milieu de l'écran : c'est là que son plan est à sa place.
     const anchor = (y: number) => `${Math.round(origin + y * scale - view / 2)}`;
     const hit = tigerHitArea(den.base);
+    const frame: CSSProperties = { left, width: scale * 500 };
+    // Le cadre de chaque plan déborde en haut et en bas : les tiges y sont décalées (.ink-trail-shift) et le masque
+    // CSS du plan (.ink-trail-side) efface tout ce qui sort de son cadre.
+    const pad = Math.ceil(height * 0.2);
+    const planeProps = (depth: number) => ({
+        className: 'ink-trail-plane', viewBox: `0 ${-pad} 500 ${height + pad * 2}`, preserveAspectRatio: 'xMinYMin meet', fill: 'currentColor',
+        focusable: 'false' as const, 'data-depth': depth,
+        style: { ...frame, top: -pad * scale, height: (height + pad * 2) * scale, '--depth': depth } as CSSProperties,
+    });
+    const denBox = { x: baked.den.x, y: baked.den.y, width: baked.den.width, height: baked.den.height };
     return (
         <>
-        <div ref={ref} className="ink-trail" aria-hidden="true">
-            <svg viewBox={`0 0 500 ${height}`} preserveAspectRatio="xMinYMin meet" fill="currentColor" focusable="false"
-                style={{ left, width: scale * 500 }}>
-                <defs>
-                    <filter id="ink-trail-wash" x="-40%" y="-80%" width="180%" height="260%">
-                        <feTurbulence type="fractalNoise" baseFrequency=".02 .06" numOctaves="3" seed="21" result="noise" />
-                        <feDisplacementMap in="SourceGraphic" in2="noise" scale="34" result="moved" />
-                        <feGaussianBlur in="moved" stdDeviation="8" />
-                    </filter>
-                    {/* Les tiges pâlissent vers le centre de la page ; la tanière et le tigre gardent leur encre. */}
-                    <linearGradient id="ink-trail-side-g" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="500" y2="0">
-                        <stop offset="0" stopColor="#fff" />
-                        <stop offset=".52" stopColor="#fff" />
-                        <stop offset=".66" stopColor="#fff" stopOpacity=".45" />
-                        <stop offset=".82" stopColor="#fff" stopOpacity=".2" />
-                        <stop offset="1" stopColor="#fff" stopOpacity=".1" />
-                    </linearGradient>
-                    <mask id="ink-trail-side" maskUnits="userSpaceOnUse" x="-300" y="-10" width="1100" height={height + 20}>
-                        <rect x="-300" y="-10" width="1100" height={height + 20} fill="url(#ink-trail-side-g)" />
-                    </mask>
-                </defs>
-                {TONES.map(({ tone, className, depth, dilute }) => (
-                    <Fragment key={tone}>
-                    <g mask="url(#ink-trail-side)"><g className={className} filter={dilute ? `url(#ink-dilute-${dilute})` : undefined}>
-                        {scene.find(entry => entry.tone === tone)?.wisps.map((item, index) => {
-                            const id = `ink-wisp-${tone}-${index}`;
-                            const span = item.to - item.from;
-                            return (
-                                <g key={id} className="ink-trail-item" style={{ '--depth': depth, '--anchor': anchor((item.from + item.to) / 2) } as CSSProperties}>
-                                    <defs>
-                                        <linearGradient id={`${id}-g`} gradientUnits="userSpaceOnUse" x1="0" y1={item.from} x2="0" y2={item.to}>
-                                            <stop offset="0" stopColor="#fff" stopOpacity="0" />
-                                            <stop offset={item.soft[0]} stopColor="#fff" />
-                                            <stop offset={1 - item.soft[1]} stopColor="#fff" />
-                                            <stop offset="1" stopColor="#fff" stopOpacity="0" />
-                                        </linearGradient>
-                                        <mask id={id} maskUnits="userSpaceOnUse" x="-300" y={item.from - 300} width="1100" height={span + 600}>
-                                            <rect x="-300" y={item.from} width="1100" height={span} fill={`url(#${id}-g)`} />
-                                        </mask>
-                                    </defs>
-                                    <g mask={`url(#${id})`}><Grove art={item.art} /></g>
-                                </g>
-                            );
-                        })}
-                    </g></g>
-                    {/* Brume entre les plans : derrière les tiges moyennes, puis un voile devant elles. */}
+        <div ref={ref} className="ink-trail" aria-hidden="true" data-k={scale.toFixed(4)} data-key={`${scale}|${height}|${origin}|${view}`}>
+            {/* Un <svg> par plan (cadrage identique, empilés) : le défilement et le curseur déplacent chaque plan en bloc
+                (.ink-trail-plane, en px), sans repeindre ses tiges ni ses filtres d'encre. Dans un plan, chaque élément
+                garde son décalage propre, fixe (.ink-trail-shift) : la tige est à sa place quand elle passe au milieu
+                de l'écran. */}
+            {TONES.map(({ tone, className, depth, dilute }) => (
+                <Fragment key={tone}>
+                    {/* Les tiges pâlissent vers le centre de la page (masque CSS du plan, .ink-trail-side) ; la tanière
+                        et le tigre gardent leur encre. Le flou de dilution est posé tige par tige : sur tout le plan
+                        (la hauteur de la page), Safari et Firefox le recalculaient en entier à chaque morceau peint. */}
+                    <svg {...planeProps(depth)} className="ink-trail-plane ink-trail-side">
+                        <g><g className={className}>
+                            {scene.find(entry => entry.tone === tone)?.wisps.map((item, index) => {
+                                const id = `ink-wisp-${tone}-${index}`;
+                                const span = item.to - item.from;
+                                return (
+                                    <g key={id} className="ink-trail-shift" style={{ '--anchor': anchor((item.from + item.to) / 2) } as CSSProperties}>
+                                        <defs>
+                                            <linearGradient id={`${id}-g`} gradientUnits="userSpaceOnUse" x1="0" y1={item.from} x2="0" y2={item.to}>
+                                                <stop offset="0" stopColor="#fff" stopOpacity="0" />
+                                                <stop offset={item.soft[0]} stopColor="#fff" />
+                                                <stop offset={1 - item.soft[1]} stopColor="#fff" />
+                                                <stop offset="1" stopColor="#fff" stopOpacity="0" />
+                                            </linearGradient>
+                                            <mask id={id} maskUnits="userSpaceOnUse" x="-300" y={item.from - 300} width="1100" height={span + 600}>
+                                                <rect x="-300" y={item.from} width="1100" height={span} fill={`url(#${id}-g)`} />
+                                            </mask>
+                                        </defs>
+                                        <g mask={`url(#${id})`} filter={dilute ? `url(#ink-dilute-${dilute})` : undefined}><Grove art={item.art} /></g>
+                                    </g>
+                                );
+                            })}
+                        </g></g>
+                    </svg>
+                    {/* Brume entre les plans : derrière les tiges moyennes, puis un voile devant elles (lavis cuit, ink-bake.ts). */}
                     {(tone === 'back' || tone === 'mid') && (
-                        <g className="ink-forest-mist ink-trail-item" fill="currentColor" filter="url(#ink-forest-mist)"
-                            style={{ '--depth': tone === 'back' ? 0.3 : 0.42, '--anchor': anchor(ground) } as CSSProperties}>
-                            {mist[tone === 'back' ? 'deep' : 'veil'].map(([x, y, rx, ry, ink]) => <ellipse key={`${x}-${y}`} cx={x} cy={y} rx={rx} ry={ry} fillOpacity={ink} />)}
-                        </g>
+                        <svg {...planeProps(tone === 'back' ? 0.3 : 0.42)}>
+                            <g className="ink-trail-shift" style={{ '--anchor': anchor(ground) } as CSSProperties}>
+                                <ForestMist id={`ink-trail-mist-${tone}`} mist={tone === 'back' ? baked.deep : baked.veil} />
+                            </g>
+                        </svg>
                     )}
                     {tone === 'back' && <>{/* Le sol du dernier bosquet, posé sur la brume du fond : une tache de lavis, et la tanière dans la roche. */}
-                    <g className="ink-trail-ground ink-trail-item" style={{ '--depth': 0.3, '--anchor': anchor(ground) } as CSSProperties}>
-                        <g className="ink-den">
-                            <path d={den.wash} filter="url(#ink-trail-wash)" fillOpacity=".32" />
-                            <path d={den.cave} filter="url(#ink-trail-wash)" fillOpacity=".55" />
-                            <path d={den.hollow} fillOpacity=".92" />
-                            <path d={den.rock} fillOpacity=".85" />
-                        </g>
-                    </g>
-                    {/* Le tigre, devant sa tanière et derrière les tiges du bosquet. */}
-                    <g className="ink-trail-item ink-den" style={{ '--depth': 0.3, '--anchor': anchor(ground) } as CSSProperties}>
-                        <TigerDen base={den.base} pokes={pokes} />
-                    </g>
+                        <svg {...planeProps(0.3)}>
+                            <g className="ink-trail-ground ink-trail-shift" style={{ '--anchor': anchor(ground) } as CSSProperties}>
+                                <g className="ink-den">
+                                    <mask id="ink-trail-den-wash" maskUnits="userSpaceOnUse" style={{ maskType: 'alpha' }} {...denBox}>
+                                        <image href={baked.den.href} {...denBox} preserveAspectRatio="none" />
+                                    </mask>
+                                    <rect {...denBox} mask="url(#ink-trail-den-wash)" />
+                                    <path d={den.hollow} fillOpacity=".92" />
+                                    <path d={den.rock} fillOpacity=".85" />
+                                </g>
+                            </g>
+                        </svg>
+                        {/* Le tigre, devant sa tanière et derrière les tiges du bosquet. */}
+                        <svg {...planeProps(0.3)}>
+                            <g className="ink-trail-shift ink-den" style={{ '--anchor': anchor(ground) } as CSSProperties}>
+                                <TigerDen base={den.base} pokes={pokes} />
+                            </g>
+                        </svg>
                     </>}
-                    </Fragment>
-                ))}
-            </svg>
+                </Fragment>
+            ))}
             {/* Lucioles (la nuit seulement), hors du SVG : de simples points animés en transform/opacité, sans
                 repeindre les tiges et leurs filtres d'encre. Immobiles sur téléphone (seuls Pip et la grue bougent). */}
             <div className="ink-fireflies ink-trail-fireflies">
                 {swarms.map((swarm, group) => (
-                    <div key={group} className="ink-trail-item ink-trail-swarm" style={{ '--depth': swarm.depth, '--anchor': anchor(swarm.at) } as CSSProperties}>
+                    <div key={group} className="ink-trail-item ink-trail-swarm" data-depth={swarm.depth} data-anchor={anchor(swarm.at)}>
                         {swarm.flies.map((f, index) => (
                             <div key={index} className={f.x > (f.right ? 70 : 110) ? 'ink-trail-fly ink-trail-fly-inner' : 'ink-trail-fly'} style={{ ...(f.right ? { right: f.x * scale } : { left: left + f.x * scale }), top: f.y * scale, scale: scale.toFixed(3) }}>
                                 <span className={`ink-firefly ink-firefly-${f.path}`} style={{ '--d': `${f.d.toFixed(1)}s`, '--delay': `${f.delay.toFixed(1)}s` } as CSSProperties} />

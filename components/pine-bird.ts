@@ -101,6 +101,13 @@ export function usePineBird(ref: RefObject<SVGSVGElement | null>, pads: Point[],
             let index = 0;
             pads.forEach((pad, k) => { if (Math.hypot(pad[0] - at[0], pad[1] - at[1]) < Math.hypot(pads[index][0] - at[0], pads[index][1] - at[1])) index = k; });
             const reach = clamp((440 - at[0]) / 340, 0.3, 1);
+            // Safari et Firefox repeignent tout le pin (filtres compris) si un groupe intérieur bouge :
+            // là-bas, c'est le <svg> entier qui ploie (composé avec son balancement), sans secousse des coussins.
+            if (document.documentElement.hasAttribute('data-ink-lite')) {
+                svg.animate(springFrames(2.8 * reach, 1.5, 2.4, 2.2).map(({ rotate }) => ({ transform: `rotate(${rotate})` })), { duration: 2200, easing: 'linear' });
+                svg.dispatchEvent(new CustomEvent('ink:shed', { detail: { at: pads[index], count: 4 + Math.floor(Math.random() * 3) } }));
+                return;
+            }
             svg.querySelector<SVGGElement>('.ink-spring')?.animate(springFrames(2.8 * reach, 1.5, 2.4, 2.2), { duration: 2200, easing: 'linear' });
             svg.querySelectorAll<SVGGElement>('[data-pad]').forEach(pad => {
                 const other = pads[Number(pad.dataset.pad)];
@@ -206,7 +213,7 @@ export function usePineBird(ref: RefObject<SVGSVGElement | null>, pads: Point[],
         };
 
         const takeOff = () => {
-            const mountains = document.querySelector<SVGSVGElement>('.ink-layer-right');
+            const mountains = document.querySelector<SVGGElement>('[data-ink-mountain-frame]');
             const { at: [sx, sy], size: startSize } = perch();
             const matrix = mountains?.getScreenCTM();
             const endSize = matrix ? Math.max(0.05, matrix.a * SIZE_IN_SKY) : startSize * 0.35;
