@@ -573,6 +573,8 @@
 /* Safari et Firefox : pas de halo en filtre (drop-shadow) sur les étoiles qui scintillent ; ces navigateurs le
    recalculaient sur tout le ciel à chaque image. */
 [data-ink-lite] .ink-stars { filter: none; }
+/* La forêt sous le hero suit la page sans parallaxe de défilement (BambooTrail) : plus de décalage à compenser. */
+[data-ink-lite] .ink-trail-shift { transform: none; }
 /* Safari et Firefox : pendant une rafale, le bosquet de l'accueil ne ploie plus tige par tige (chaque plan filtré
    était repeint à chaque image) ; il garde son balancement d'ensemble et ses feuilles qui tombent. */
 [data-ink-lite] .ink-landscape[data-gust] .ink-grove, [data-ink-lite] .ink-landscape[data-gust] .ink-spray,

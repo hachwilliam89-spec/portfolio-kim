@@ -277,6 +277,7 @@ export default function BambooTrail() {
         // Défilement et curseur : chaque plan (et chaque essaim de lucioles) reçoit sa position en style.transform.
         // Pas de variable CSS posée sur le calque : héritée par des milliers de tracés, elle faisait recalculer
         // leur style à chaque image (Safari, Firefox).
+        const lite = document.documentElement.hasAttribute('data-ink-lite');
         let cache: { key: string; planes: SVGSVGElement[]; swarms: HTMLElement[] } = { key: '', planes: [], swarms: [] };
         const scroll = () => {
             scrollFrame = 0;
@@ -288,7 +289,9 @@ export default function BambooTrail() {
                 };
             }
             const still = reduced.matches;
-            const y = still ? 0 : window.scrollY;
+            // Safari et Firefox font défiler la page hors du fil principal : une parallaxe posée en JS y arrive
+            // une image en retard et la forêt saute quand on défile vite. Là-bas, elle suit la page (curseur gardé).
+            const y = still || lite ? 0 : window.scrollY;
             const x = still ? 0 : inkPointer.x;
             const k = Number(host.dataset.k) || 1;
             for (const plane of cache.planes) {
