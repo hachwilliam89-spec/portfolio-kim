@@ -987,7 +987,10 @@ export default function PipCompanion() {
         };
         const onActivity = () => {
             sceneDue = Date.now() + 22_000 + Math.random() * 8000;
-            if (phaseRef.current === 'scene') updatePosition();
+            // A click or a key ends a scene played at his spot (the moon), but not his trip down to the
+            // bamboo for a meal: clicking the sun, the moon or the dragon must not cut his snack short.
+            // Scrolling the hero away still sends him back.
+            if (phaseRef.current === 'scene' && !sceneHasTravel) updatePosition();
         };
         const onPointerMove = () => {
             // A cursor moving over the page postpones a scene, without chasing it.
