@@ -45,7 +45,7 @@ const DAY: { weight: number; steps: Step[] }[] = [
 const WALK_FRAMES = 6;
 const WALK_FRAME_MS = 150;
 /** Vitesse de marche, en unités du dessin du prunier (repère 360 × 640) par seconde. */
-const SPEED = 24;
+const SPEED = 16;
 
 /**
  * Les chemins, dans le repère du prunier (mêmes points que ink-plum.ts) : le dessus du tronc, et le dessus de
@@ -62,7 +62,7 @@ const limbWidth = (t: number) => 22 - 12 * t;
 /** Place au repos sur la branche de droite (x du bout de la patte avant). */
 const REST_X = 297;
 /** Longueur du corps (pour l'inclinaison, prise entre les pattes avant et arrière) et fondu aux bouts du chemin. */
-const BODY = 70;
+const BODY = 46;
 const EDGE = 45;
 
 type Route = { path: Path; width: (s: number) => number };

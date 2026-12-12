@@ -301,7 +301,7 @@
    cadre est décalé pour que ce point soit au coin du repère ; RedPanda.tsx le déplace (translate, rotate) le
    long du tronc et de la branche. */
 .ink-plum-perch { position: absolute; z-index: 0; bottom: 0; right: 0; width: clamp(15rem, 26vw, 25rem); aspect-ratio: 360 / 640; pointer-events: none; }
-.ink-panda { position: absolute; left: -44.7%; top: -18.4%; width: 60%; aspect-ratio: 495 / 423; color: var(--color-ink);
+.ink-panda { position: absolute; left: -28.3%; top: -11.66%; width: 38%; aspect-ratio: 495 / 423; color: var(--color-ink);
   transform-origin: 74.5% 63.8%; will-change: transform, opacity; }
 .ink-panda-pose, .ink-panda-layer { position: absolute; inset: 0; }
 .ink-panda-pose { transition: opacity 220ms ease-in-out; }
