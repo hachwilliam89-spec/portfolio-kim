@@ -32,7 +32,11 @@ type Scene = { tone: Tone; wisps: Wisp[] }[];
 /** Tache de brume : [x, y, rx, ry, encre]. */
 type Pool = [number, number, number, number, number];
 /** `origin` : haut de la forêt dans la page (px) ; `view` : hauteur de l'écran (px). */
-type Painted = { scale: number; left: number; height: number; origin: number; view: number; scene: Scene; den: Den; mist: Record<'deep' | 'veil', Pool[]>; ground: number };
+type Painted = { scale: number; left: number; height: number; origin: number; view: number; scene: Scene; den: Den; mist: Record<'deep' | 'veil', Pool[]>; ground: number; swarms: Swarm[] };
+/** Lucioles de la nuit, comme dans le hero : départ (unités du bambou), rythme de dérive, trajet 1 à 3. */
+type Firefly = { x: number; y: number; d: number; delay: number; path: 1 | 2 | 3 };
+/** Un essaim glisse au défilement avec son bosquet (`depth`, centré sur `at`). */
+type Swarm = { at: number; depth: number; flies: Firefly[] };
 /** Haut de chaque section, en unités du bambou, depuis le haut de la forêt. */
 type Marks = { projects: number; about: number; contact: number; contactEnd: number; floor: number };
 
@@ -61,7 +65,41 @@ function wisp(random: () => number, tone: Tone, x: number, top: number, reach: n
     return { art: plane(random, [stem], sprays, 0.26), from: top, to: top + reach, soft };
 }
 
-function paint(marks: Marks): { scene: Scene; den: Den; mist: Painted['mist']; ground: number } {
+/**
+ * Les lucioles du hero continuent dans toute la forêt : quelques-unes le long des cartes, un petit essaim dans le
+ * bosquet d'« À propos », une ou deux entre les deux, et beaucoup autour de Pip et de la tanière, en bas.
+ * Toujours dans la marge gauche (x < 230), à l'écart du texte. Tirage à part : les tiges ne changent pas.
+ */
+function fireflies(marks: Marks): Swarm[] {
+    const random = seeded(20261298);
+    const fly = (x: number, y: number): Firefly => ({
+        x, y, d: 16 + random() * 8, delay: -random() * 20, path: (1 + Math.floor(random() * 3)) as 1 | 2 | 3,
+    });
+    const swarms: Swarm[] = [];
+    // Le long des cartes : une luciole isolée de temps en temps, près des tiges pâles.
+    const cards: Firefly[] = [];
+    for (let y = marks.projects + 700; y < marks.about - 500; y += 560 + random() * 420) {
+        cards.push(fly(30 + random() * 170, y));
+    }
+    if (cards.length) swarms.push({ at: (marks.projects + marks.about) / 2, depth: 0.06, flies: cards });
+    // Le bosquet d'« À propos » : un petit essaim entre les tiges.
+    const about = marks.about - 380;
+    swarms.push({ at: about + 300, depth: 0.3, flies: [
+        fly(150, about + 40), fly(40, about + 260), fly(200, about + 420), fly(96, about + 600), fly(170, about + 820),
+    ] });
+    // Entre « À propos » et le contact : une ou deux, pour garder le fil.
+    if (marks.contact - marks.about > 1400) {
+        swarms.push({ at: marks.about + 1000, depth: 0.14, flies: [fly(60, marks.about + 900), fly(180, marks.about + 1250)] });
+    }
+    // En bas, autour de Pip et de la tanière : la forêt la plus dense, le plus de lucioles.
+    const ground = marks.floor;
+    swarms.push({ at: ground, depth: 0.3, flies: [
+        [40, -980], [190, -860], [110, -700], [260, -600], [30, -480], [160, -420], [300, -300], [80, -240], [220, -170], [130, -90],
+    ].map(([x, dy]) => fly(x, ground + dy)) });
+    return swarms;
+}
+
+function paint(marks: Marks): { scene: Scene; den: Den; mist: Painted['mist']; ground: number; swarms: Swarm[] } {
     const random = seeded(20261296);
     const scene: Scene = TONES.map(({ tone }) => ({ tone, wisps: [] }));
     const add = (tone: Tone, item: Wisp) => scene.find(entry => entry.tone === tone)?.wisps.push(item);
@@ -178,7 +216,7 @@ function paint(marks: Marks): { scene: Scene; den: Den; mist: Painted['mist']; g
         + `C${base[0] + spread * 0.5 * c} ${base[1] - rise * c} ${base[0] + spread * c} ${base[1] - rise * 0.8 * c} ${base[0] + spread * c} ${base[1] + 6}Z`;
     const cave = mouth(80, 104);
     const hollow = mouth(58, 82);
-    return { scene, den: { wash, rock, cave, hollow, base: [base[0], base[1]] }, mist, ground };
+    return { scene, den: { wash, rock, cave, hollow, base: [base[0], base[1]] }, mist, ground, swarms: fireflies(marks) };
 }
 
 export default function BambooTrail() {
@@ -248,7 +286,7 @@ export default function BambooTrail() {
     }, []);
 
     if (!painted) return <div ref={ref} className="ink-trail" aria-hidden="true" />;
-    const { scale, left, height, origin, view, scene, den, mist, ground } = painted;
+    const { scale, left, height, origin, view, scene, den, mist, ground, swarms } = painted;
     // Défilement auquel un point du dessin passe au milieu de l'écran : c'est là que son plan est à sa place.
     const anchor = (y: number) => `${Math.round(origin + y * scale - view / 2)}`;
     const hit = tigerHitArea(den.base);
@@ -323,6 +361,19 @@ export default function BambooTrail() {
                     </Fragment>
                 ))}
             </svg>
+            {/* Lucioles (la nuit seulement), hors du SVG : de simples points animés en transform/opacité, sans
+                repeindre les tiges et leurs filtres d'encre. Masquées sur téléphone (seuls Pip et la grue bougent). */}
+            <div className="ink-fireflies ink-trail-fireflies">
+                {swarms.map((swarm, group) => (
+                    <div key={group} className="ink-trail-item ink-trail-swarm" style={{ '--depth': swarm.depth, '--anchor': anchor(swarm.at) } as CSSProperties}>
+                        {swarm.flies.map((f, index) => (
+                            <div key={index} className="ink-trail-fly" style={{ left: left + f.x * scale, top: f.y * scale, scale: scale.toFixed(3) }}>
+                                <span className={`ink-firefly ink-firefly-${f.path}`} style={{ '--d': `${f.d.toFixed(1)}s`, '--delay': `${f.delay.toFixed(1)}s` } as CSSProperties} />
+                            </div>
+                        ))}
+                    </div>
+                ))}
+            </div>
         </div>
             {/* La forêt passe sous les sections : le clic sur la tanière passe par ce bouton invisible, posé au-dessus. */}
             <button type="button" className="ink-tiger-button" tabIndex={-1} aria-hidden="true" onClick={() => setPokes(count => count + 1)}
