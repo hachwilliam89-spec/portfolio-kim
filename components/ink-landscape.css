@@ -318,6 +318,9 @@
 @media (prefers-reduced-motion: no-preference) {
   .ink-sway { animation: ink-branch-sway 11s ease-in-out infinite; }
   .ink-pad { animation: ink-pad-quiver 4.6s ease-in-out infinite; animation-delay: calc(var(--wave, 0) * -.63s); }
+  /* Téléphone : le pin fait ~170 px de large ; ses 64 touffes qui frémissent chacune ne se voient pas
+     mais recalculent les styles à chaque image. La branche entière garde son balancement et ses coups de vent. */
+  @media (max-width: 767px) { .ink-pad { animation: none; } }
   .ink-branch[data-gust] .ink-gust { animation: ink-branch-gust 2.6s ease-in-out; }
   .ink-branch[data-gust] .ink-pad-shake { animation: ink-pad-gust .85s ease-in-out 3; animation-delay: calc(var(--wave, 0) * .05s); }
   .ink-branch[data-shiver] .ink-gust { animation: ink-branch-shiver 1.4s ease-out; }

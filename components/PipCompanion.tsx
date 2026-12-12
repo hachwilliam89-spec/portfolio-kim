@@ -4,6 +4,7 @@ import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { motion, useAnimationControls } from 'framer-motion';
 import { useTheme } from './ThemeProvider';
 import { languageEvent, useLanguage } from '@/lib/i18n';
+import { saveData, spriteRoot } from '@/lib/sprite-root';
 import './pip-relief.css';
 
 type Pose = 'idle' | 'sleep' | 'eat' | 'roll' | 'wave' | 'edge' | 'run-left' | 'run-right' | 'look' | 'groom' | 'work'
@@ -207,7 +208,7 @@ function glassesTransform([leftX, leftY, rightX, rightY]: EyeAnchor) {
 }
 
 function spriteFile(directory: string, frame: number) {
-    return `/pip-ink/${directory}/${String(frame).padStart(2, '0')}.webp`;
+    return `${spriteRoot()}/${directory}/${String(frame).padStart(2, '0')}.webp`;
 }
 
 function gazeFile(direction: number) {
@@ -390,6 +391,8 @@ export default function PipCompanion() {
 
     useEffect(() => {
         // Decode every frame ahead of its first use, a few at a time while the browser is idle.
+        // En mode économie de données, chaque image arrive seulement quand Pip en a besoin.
+        if (saveData()) return;
         const sources = [
             '/pip-ink/laptop.svg',
             ...Object.entries(frames).flatMap(([pose, sequence]) =>
