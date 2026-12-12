@@ -64,6 +64,11 @@ def shoot(size=220):
     f = cv2.GaussianBlur(f, (0, 0), 1.2)
     return f, np.clip(l*1.3, 0, 1)
 
+# Le capot porte désormais la tige de bambou croquée (scripts/pip_capot.py) : l'ancienne pousse ronde était illisible.
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from pip_capot import bamboo as shoot  # noqa: E402
+
+
 def paint_shoot(cell, lx=352, ly=612, h=50):
     """Pousse de bambou blanche au pinceau, au centre du capot (sans logo sur la planche)."""
     lx, ly = int(lx), int(ly)
