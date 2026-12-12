@@ -26,8 +26,7 @@ const OFF: Record<string, string> = {
     swayhero: '.ink-bamboo{animation:none!important}',
 };
 
-const SEQUENCE = ['', 'landscape', 'trail', 'branches', 'pip', 'stars', 'fireflies', 'clouds', 'birds,dragon', 'swayhero', 'lantern', 'anim',
-    'landscape,trail,branches,pip', ''];
+const SEQUENCE = ['', 'landscape', 'stars', 'fireflies', 'trail', 'branches', 'pip', '', 'landscape', 'landscape,trail,branches,pip'];
 
 export default function PerfProbe() {
     const [text, setText] = useState('');

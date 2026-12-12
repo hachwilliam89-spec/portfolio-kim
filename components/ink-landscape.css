@@ -116,6 +116,8 @@
 .ink-hero[data-running="false"] .ink-grove,
 .ink-hero[data-running="false"] .ink-spray,
 .ink-hero[data-running="false"] .ink-firefly { animation-play-state: paused; }
+/* Accueil hors de l'écran : plus rien ne tourne dans le paysage (étoiles, éclats, lucioles comprises). */
+.ink-hero[data-running="false"] .ink-landscape * { animation-play-state: paused !important; }
 /* Rafale (data-gust, posé par ink-wind.ts) : chaque plan ploie autour du pied des tiges, plus devant qu'au fond
    et un peu plus tôt ; les éventails frémissent ensuite de gauche à droite (--wave). */
 .ink-grove { transform-box: view-box; transform-origin: 150px 1000px; }
@@ -560,3 +562,6 @@
   [data-ink-lite] .ink-plum { transform-origin: 11% 100%; animation-duration: 13s; }
 }
 @keyframes ink-lite-sway { 0%, 100% { rotate: -.3deg; } 50% { rotate: .4deg; } }
+/* Safari et Firefox : pas de halo en filtre (drop-shadow) sur les étoiles qui scintillent ; ces navigateurs le
+   recalculaient sur tout le ciel à chaque image. */
+[data-ink-lite] .ink-stars { filter: none; }
