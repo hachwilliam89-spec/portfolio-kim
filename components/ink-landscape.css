@@ -491,7 +491,8 @@
 .ink-trail-fly .ink-firefly { position: absolute; left: -9px; top: -9px; width: 18px; height: 18px; border-radius: 50%; opacity: .7;
   background: radial-gradient(circle closest-side, #ffe7a6 0, #ffe7a6 17%, rgb(255 215 122 / .55) 19%, rgb(255 179 71 / 0) 100%);
   will-change: transform, opacity; }
-@media (max-width: 767px) { .ink-trail-fireflies { display: none; } }
+/* Téléphone : immobiles comme celles du hero, à pleine lueur, et seulement au ras des bords (le texte prend toute la largeur). */
+@media (max-width: 767px) { .dark .ink-trail-fly .ink-firefly { opacity: 1; } .ink-trail-fly-inner { display: none; } }
 
 /* Le tigre de la tanière (TigerDen) : encre du thème, corps couleur papier ; yeux jaunes qui s'allument par moments. */
 .ink-tiger { color: var(--color-ink); }

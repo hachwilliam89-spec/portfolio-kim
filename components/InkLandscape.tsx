@@ -92,6 +92,10 @@ const FIREFLIES: { x: number; y: number; d: number; delay: number; path: 1 | 2 |
     { x: 250, y: 660, d: 21, delay: -9, path: 2 },
     { x: 70, y: 760, d: 19, delay: -5, path: 3 },
     { x: 300, y: 430, d: 23, delay: -14, path: 1 },
+    { x: 190, y: 840, d: 20, delay: -7, path: 3 },
+    { x: 40, y: 610, d: 18, delay: -11, path: 2 },
+    { x: 170, y: 360, d: 22, delay: -2, path: 3 },
+    { x: 280, y: 760, d: 16, delay: -16, path: 2 },
 ];
 
 /** Nuages au lavis (traînées de pinceau) : à droite parmi les sommets, à gauche au-dessus des bambous. */
