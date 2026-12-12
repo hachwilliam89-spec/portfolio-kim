@@ -3,23 +3,28 @@
 import { useEffect, useRef } from 'react';
 import { decorStill } from '@/lib/decor-motion';
 import type { Point } from './ink-brush';
-import { curve, type Path } from './ink-plum';
+import { curve } from './ink-plum';
 
 /**
- * Le panda roux de Kim, sur la branche du prunier du contact, là où elle quitte le tronc. Ses poses viennent
- * des 4 planches générées par Kim (scripts/panda-roux-planches.py → public/panda-roux/<planche>.webp, 6 cases
- * par bande) : repos et regards, petits gestes, sommeil, marche.
+ * Le panda roux de Kim, chez lui sur le prunier du contact. Ses poses viennent des 4 planches générées par Kim
+ * (scripts/panda-roux-planches.py → public/panda-roux/<planche>.webp, 6 cases par bande) : repos et regards,
+ * petits gestes, sommeil, marche.
  *
  * Le trait est un masque recoloré en `currentColor` (il s'éclaircit la nuit) ; sous le trait, la silhouette
  * est peinte couleur papier pour cacher la branche. Deux calques de pose se relaient en fondu, comme la grue.
  *
- * Le jour, il se balade : il monte le long du tronc depuis le bas de la page, puis soit il prend la branche
- * de droite et s'y installe un moment (il regarde autour de lui, vers nous quand le curseur approche, vers les
- * fleurs ; renifle, fait sa toilette, bâille, s'étire, se secoue au clic) avant de filer par le bout de la
- * branche, soit il grimpe tout le tronc (avec une pause) et disparaît en haut. Puis il revient par le bas. Il
- * ne fait jamais demi-tour (pas de dessin retourné). La nuit, il rejoint sa place, s'assoit, se couche et
- * s'endort enroulé dans sa queue, qui se soulève avec sa respiration ; un clic lui fait dresser l'oreille. Immobile avec « réduire les animations » ; masqué sur téléphone, où le
- * prunier n'est qu'un coin en filigrane sous la carte (ink-landscape.css).
+ * Il vit sur son arbre, sans jamais en sortir : la branche de droite est son territoire, entre trois coins.
+ * - la fourche, contre le tronc, à l'abri : c'est là qu'il fait sa toilette, bâille, et qu'il dort la nuit ;
+ * - le milieu de la branche : il regarde autour de lui, remue la queue, s'étire, se secoue ;
+ * - le bout de la branche, près des fleurs : il les regarde, les renifle.
+ * Il va de l'un à l'autre en marchant le long de la branche. Pour repartir dans l'autre sens, il se tourne vers
+ * nous un instant puis repart : un vrai demi-tour, pas un dessin qui se retourne d'un coup. Le curseur qui
+ * approche : il nous regarde ; un clic : il se secoue. Un coup de vent dans le prunier : il s'assoit et attend
+ * que ça passe. La nuit, il rejoint la fourche, se couche et s'endort enroulé dans sa queue, qui se soulève
+ * avec sa respiration ; un clic lui fait dresser l'oreille. Au matin, il s'étire avant de reprendre sa journée.
+ *
+ * Immobile avec « réduire les animations » ; masqué sur téléphone, où le prunier n'est qu'un coin en
+ * filigrane sous la carte (ink-landscape.css).
  */
 type Sheet = 'repos' | 'gestes' | 'sommeil' | 'marche';
 type Pose = [Sheet, number];
@@ -30,68 +35,72 @@ const P = {
     drowsy: ['sommeil', 0], lie: ['sommeil', 1], doze: ['sommeil', 2], curl: ['sommeil', 3], breathe: ['sommeil', 4], ear: ['sommeil', 5],
 } satisfies Record<string, Pose>;
 type Step = [pose: Pose, ms: number];
+type Scene = { weight: number; steps: Step[] };
 
-/** Petites scènes du jour : une suite de poses (et leur durée), puis retour debout. */
-const DAY: { weight: number; steps: Step[] }[] = [
-    { weight: 3, steps: [[P.flowers, 2600]] },
-    { weight: 2, steps: [[P.sniff, 1400], [P.stand, 500], [P.sniff, 1200]] },
-    { weight: 2, steps: [[P.tail, 1800]] },
-    { weight: 2, steps: [[P.content, 2400]] },
-    { weight: 2, steps: [[P.sit, 1200], [P.lick, 1500], [P.sit, 400], [P.lick, 1200], [P.rub, 1500], [P.sit, 1400]] },
-    { weight: 2, steps: [[P.sit, 1000], [P.yawn, 1700], [P.sit, 1500]] },
-    { weight: 1, steps: [[P.stretch, 2200]] },
-    { weight: 1, steps: [[P.shake, 900]] },
-];
+/** Ce qu'il fait à chaque coin de la branche (x du milieu de son corps, repère du prunier 360 × 640). */
+const SPOTS: Record<'fork' | 'middle' | 'tip', { x: number; scenes: Scene[] }> = {
+    // Contre le tronc : il s'assoit, fait sa toilette, bâille, somnole un peu.
+    fork: { x: 198, scenes: [
+        { weight: 3, steps: [[P.sit, 1200], [P.lick, 1500], [P.sit, 400], [P.lick, 1200], [P.rub, 1500], [P.sit, 1600]] },
+        { weight: 2, steps: [[P.sit, 1000], [P.yawn, 1700], [P.sit, 2200]] },
+        { weight: 1, steps: [[P.sit, 1400], [P.content, 2600], [P.sit, 900]] },
+    ] },
+    // Au milieu : il regarde autour de lui, remue la queue, s'étire, se secoue.
+    middle: { x: 258, scenes: [
+        { weight: 2, steps: [[P.content, 2400]] },
+        { weight: 2, steps: [[P.tail, 1800]] },
+        { weight: 1, steps: [[P.stretch, 2200]] },
+        { weight: 1, steps: [[P.shake, 900]] },
+        { weight: 1, steps: [[P.sniff, 1400], [P.stand, 500], [P.sniff, 1200]] },
+    ] },
+    // Au bout, près des fleurs : il les regarde, les renifle.
+    tip: { x: 306, scenes: [
+        { weight: 3, steps: [[P.flowers, 2800], [P.stand, 600], [P.flowers, 1800]] },
+        { weight: 2, steps: [[P.sniff, 1600], [P.flowers, 2200]] },
+    ] },
+};
+type Spot = keyof typeof SPOTS;
+
 const WALK_FRAMES = 6;
 const WALK_FRAME_MS = 150;
-/** Vitesse de marche, en unités du dessin du prunier (repère 360 × 640) par seconde. */
-const SPEED = 16;
-
+/** Vitesse de marche, en unités du dessin du prunier par seconde. */
+const SPEED = 15;
+/** Demi-tour : il se tourne vers nous ce temps-là (ms). */
+const TURN_MS = 750;
 /**
- * Les chemins, dans le repère du prunier (mêmes points que ink-plum.ts) : le dessus du tronc, et le dessus de
- * la branche de droite à partir de la fourche. Ils commencent et finissent hors du dessin.
+ * Du bout de la patte avant au milieu du corps, en unités du prunier : au demi-tour, le panda pivote sur
+ * lui-même (le repère du dessin passe d'un côté du corps à l'autre).
  */
-const TRUNK: Point[] = [[14, 760], [30, 700], [52, 640], [88, 586], [128, 546], [150, 512], [168, 470], [200, 430], [236, 402],
-    [256, 360], [268, 316], [292, 278], [326, 246], [372, 222], [430, 196]];
-const FORK = 5;
-const LIMB: Point[] = [[196, 520], [238, 540], [280, 538], [320, 560], [372, 566], [430, 578]];
-/** Les pattes se posent sur le dessus de la branche : décalage vers le haut, selon l'épaisseur peinte (sur le
- * tronc, très pentu, le panda le serre de près : on ne prend qu'une partie de sa largeur). */
-const trunkWidth = (t: number) => (66 - 34 * t) * 0.4;
-const limbWidth = (t: number) => 22 - 12 * t;
-/** Place au repos sur la branche de droite (x du bout de la patte avant). */
-const REST_X = 297;
-/** Longueur du corps (pour l'inclinaison, prise entre les pattes avant et arrière) et fondu aux bouts du chemin. */
-const BODY = 46;
-const EDGE = 45;
+const HALF_BODY = 17;
+/** Écart entre pattes avant et arrière, pour incliner le panda comme la branche sous lui. */
+const BODY = 34;
 
-type Route = { path: Path; width: (s: number) => number };
-function route(points: Point[], width: (s: number) => number, limbFrom = -1): Route {
-    const path = curve(points, 2);
-    return { path, width: limbFrom < 0 ? s => width(s / path.length) : s => s < limbFrom ? trunkWidth(s / 700) : limbWidth((s - limbFrom) / 230) };
-}
-const ROUTES = {
-    trunk: route(TRUNK, trunkWidth),
-    limb: (() => { const trunk = curve(TRUNK.slice(0, FORK + 1), 2); return route([...TRUNK.slice(0, FORK + 1), ...LIMB], trunkWidth, trunk.length); })(),
-};
-/** Le dessus de la branche à l'abscisse curviligne s : point, et la normale vers le haut à gauche. */
-function feetAt({ path, width }: Route, s: number): Point {
-    const at = Math.max(0, Math.min(path.length, s));
-    let i = path.s.findIndex(v => v >= at);
+/** Le dessus de la branche de droite, depuis la fourche (mêmes points que ink-plum.ts). */
+const LIMB = curve([[150, 510], [196, 520], [238, 540], [280, 538], [320, 560], [372, 566]], 2);
+const limbWidth = (t: number) => 22 - 12 * t;
+/** Le dessus de la branche à l'abscisse curviligne s. */
+function feetAt(s: number): Point {
+    const at = Math.max(0, Math.min(LIMB.length, s));
+    let i = LIMB.s.findIndex(v => v >= at);
     if (i < 1) i = 1;
-    const [a, b] = [path.pts[i - 1], path.pts[i]];
-    const k = (at - path.s[i - 1]) / ((path.s[i] - path.s[i - 1]) || 1);
-    const x = a[0] + (b[0] - a[0]) * k, y = a[1] + (b[1] - a[1]) * k;
+    const [a, b] = [LIMB.pts[i - 1], LIMB.pts[i]];
+    const k = (at - LIMB.s[i - 1]) / ((LIMB.s[i] - LIMB.s[i - 1]) || 1);
     const len = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
     const tx = (b[0] - a[0]) / len, ty = (b[1] - a[1]) / len;
-    const lift = width(at) / 2 * 0.86;
-    return [x + ty * lift, y - tx * lift];
+    const lift = limbWidth(at / LIMB.length) / 2 * 0.86;
+    return [a[0] + (b[0] - a[0]) * k + ty * lift, a[1] + (b[1] - a[1]) * k - tx * lift];
 }
-const REST_S = (() => { const r = ROUTES.limb; let s = 0; while (s < r.path.length && feetAt(r, s)[0] < REST_X) s += 1; return s; })();
+const sAtX = (x: number) => { let s = 0; while (s < LIMB.length && feetAt(s)[0] < x) s += 0.5; return s; };
+const SPOT_S = Object.fromEntries(Object.entries(SPOTS).map(([name, spot]) => [name, sAtX(spot.x)])) as Record<Spot, number>;
+
 /** Fondu entre deux poses (ms) ; la respiration du sommeil passe d'une pose à l'autre bien plus lentement. */
 const FADE = 220;
 
 const between = (low: number, high: number) => low + Math.random() * (high - low);
+const pickScene = (scenes: Scene[]) => {
+    let pick = Math.random() * scenes.reduce((sum, s) => sum + s.weight, 0);
+    return scenes.find(s => (pick -= s.weight) < 0) ?? scenes[0];
+};
 const url = (sheet: Sheet, fill: boolean) => `url(/panda-roux/${sheet}${fill ? '-fond' : ''}.webp)`;
 
 export function RedPanda() {
@@ -102,6 +111,7 @@ export function RedPanda() {
         if (!root) return;
         const panda = root.querySelector<HTMLElement>('.ink-panda')!;
         const layers = [...root.querySelectorAll<HTMLElement>('.ink-panda-pose')];
+        const plum = root.parentElement?.querySelector<SVGSVGElement>('.ink-plum') ?? null;
         const motion = decorStill();
         const night = () => document.documentElement.classList.contains('dark');
 
@@ -130,43 +140,30 @@ export function RedPanda() {
             front = next;
         };
 
+        // Où il est : le milieu de son corps (abscisse le long de la branche) et le sens où il regarde (1 = droite).
+        let body = SPOT_S.middle;
+        let facing: 1 | -1 = 1;
+        let spot: Spot | null = 'middle';
+        const place = () => {
+            // Le repère du dessin est le bout de la patte avant : devant le milieu du corps, dans le sens où il regarde.
+            const toe = body + facing * HALF_BODY;
+            const heel = toe - facing * BODY;
+            const [x, y] = feetAt(toe);
+            const [lx, ly] = feetAt(Math.min(toe, heel));
+            const [rx, ry] = feetAt(Math.max(toe, heel));
+            const angle = Math.atan2(ry - ly, rx - lx) * 180 / Math.PI;
+            const unit = root.clientWidth / 360;
+            panda.style.transform = `translate3d(${(x * unit).toFixed(1)}px, ${(y * unit).toFixed(1)}px, 0) rotate(${angle.toFixed(1)}deg) scaleX(${facing})`;
+        };
+
         let timer = 0;
         let frame = 0;
         let visible = false;
         let started = false;
         let hovering = false;
-        let mode: 'walk' | 'rest' | 'away' | 'night' = 'away';
+        let mode: 'walk' | 'rest' | 'night' = 'rest';
         const later = (fn: () => void, ms: number) => { window.clearTimeout(timer); timer = window.setTimeout(fn, ms); };
-
-        /** Place le panda : le bout de sa patte avant sur le point (repère du prunier), incliné comme la branche. */
-        const placeAt = (r: Route, s: number) => {
-            const [x, y] = feetAt(r, s);
-            const [bx, by] = feetAt(r, s - BODY);
-            const angle = Math.atan2(y - by, x - bx) * 180 / Math.PI;
-            const unit = root.clientWidth / 360;
-            const fade = Math.min(1, Math.max(0, s / EDGE), Math.max(0, (r.path.length - s) / EDGE));
-            panda.style.transform = `translate3d(${(x * unit).toFixed(1)}px, ${(y * unit).toFixed(1)}px, 0) rotate(${angle.toFixed(1)}deg)`;
-            panda.style.opacity = fade.toFixed(2);
-        };
-        let place: [Route, number] = [ROUTES.limb, REST_S];
-        const settle = () => placeAt(...place);
-
-        // Au repos sur la branche : debout, puis une petite scène au hasard de temps en temps ; il repart au bout d'un moment.
-        let leaveAt = 0;
-        const idle = () => {
-            mode = 'rest';
-            show(hovering ? P.viewer : P.stand);
-            if (performance.now() > leaveAt && !hovering) { later(() => walk(ROUTES.limb, REST_S, ROUTES.limb.path.length, away), between(1500, 3000)); return; }
-            later(scene, between(3500, 8000));
-        };
-        const scene = () => {
-            if (!visible || document.hidden) { later(scene, 2000); return; }
-            if (hovering) { idle(); return; }
-            const total = DAY.reduce((sum, s) => sum + s.weight, 0);
-            let pick = Math.random() * total;
-            const chosen = DAY.find(s => (pick -= s.weight) < 0) ?? DAY[0];
-            play(chosen.steps, idle);
-        };
+        const stop = () => { window.clearTimeout(timer); cancelAnimationFrame(frame); };
         const play = (steps: Step[], done: () => void, at = 0) => {
             if (at >= steps.length) { done(); return; }
             const [pose, ms] = steps[at];
@@ -174,61 +171,61 @@ export function RedPanda() {
             later(() => play(steps, done, at + 1), ms);
         };
 
-        /** Marche le long d'un chemin, de from à to (toujours vers l'avant), puis done. Une pause possible en chemin. */
-        const walk = (r: Route, from: number, to: number, done: () => void, pauseAt = -1) => {
+        /** À un coin : une à trois scènes de ce coin, puis il part vers un autre. */
+        let scenesLeft = 0;
+        const settleAt = (name: Spot) => {
+            spot = name;
+            scenesLeft = 1 + Math.floor(Math.random() * 3);
+            idle();
+        };
+        const idle = () => {
+            mode = 'rest';
+            show(hovering ? P.viewer : P.stand);
+            later(next, between(2500, 6000));
+        };
+        const next = () => {
+            if (!visible || document.hidden || hovering) { later(next, 2000); return; }
+            if (scenesLeft-- > 0 && spot) { play(pickScene(SPOTS[spot].scenes).steps, idle); return; }
+            const others = (Object.keys(SPOTS) as Spot[]).filter(name => name !== spot);
+            const target = others[Math.floor(Math.random() * others.length)];
+            walkTo(SPOT_S[target], () => settleAt(target));
+        };
+        const nearest = () => (Object.keys(SPOT_S) as Spot[]).reduce((a, b) => Math.abs(SPOT_S[a] - body) < Math.abs(SPOT_S[b] - body) ? a : b);
+
+        /** Marche le long de la branche jusqu'à to ; s'il faut aller dans l'autre sens, il se tourne d'abord. */
+        let walkFrame = 0;
+        const walkTo = (to: number, done: () => void) => {
+            stop();
+            spot = null;
             mode = 'walk';
-            window.clearTimeout(timer);
-            cancelAnimationFrame(frame);
-            let s = from, last = performance.now(), nextStep = 0, paused = false;
+            const direction: 1 | -1 = to >= body ? 1 : -1;
+            if (direction !== facing) {
+                // Demi-tour : il se tourne vers nous, puis repart de l'autre côté.
+                show(P.viewer);
+                later(() => { facing = direction; place(); show(['marche', walkFrame], 160); later(() => walkTo(to, done), 160); }, TURN_MS);
+                return;
+            }
+            let last = performance.now(), nextStep = 0;
             const tick = (now: number) => {
                 const dt = Math.min(0.05, (now - last) / 1000);
                 last = now;
-                if (!paused) {
-                    s = Math.min(to, s + SPEED * dt);
-                    if (now > nextStep) { walkFrame = (walkFrame + 1) % WALK_FRAMES; show(['marche', walkFrame], 0); nextStep = now + WALK_FRAME_MS; }
-                }
-                place = [r, s];
-                placeAt(r, s);
-                if (!paused && pauseAt > 0 && s >= pauseAt) {
-                    // Une pause sur le tronc : il regarde autour de lui, renifle, puis reprend.
-                    paused = true;
-                    pauseAt = -1;
-                    play([[P.stand, 900], [Math.random() < 0.5 ? P.viewer : P.sniff, 1800], [P.stand, 600]], () => { paused = false; last = performance.now(); });
-                }
-                if (s >= to) { done(); return; }
+                body += direction * SPEED * dt;
+                if ((direction > 0 && body >= to) || (direction < 0 && body <= to)) body = to;
+                if (now > nextStep) { walkFrame = (walkFrame + 1) % WALK_FRAMES; show(['marche', walkFrame], 0); nextStep = now + WALK_FRAME_MS; }
+                place();
+                if (body === to) { done(); return; }
                 frame = requestAnimationFrame(tick);
             };
             frame = requestAnimationFrame(tick);
         };
-        let walkFrame = 0;
 
-        /** Parti : il revient par le bas du tronc un peu plus tard, par un des deux chemins. */
-        const away = () => {
-            mode = 'away';
-            panda.style.opacity = '0';
-            later(stroll, between(4000, 9000));
-        };
-        const stroll = () => {
-            if (!visible || document.hidden) { later(stroll, 2500); return; }
-            if (night()) { goToSleep(); return; }
-            if (Math.random() < 0.6) {
-                walk(ROUTES.limb, 0, REST_S, () => { leaveAt = performance.now() + between(25000, 45000); idle(); });
-            } else {
-                const length = ROUTES.trunk.path.length;
-                walk(ROUTES.trunk, 0, length, away, length * between(0.45, 0.6));
-            }
-        };
-
-        // Nuit : il rejoint sa place, s'assoit, se couche, ferme les yeux et s'enroule ; il respire, l'oreille frémit parfois.
-        const goToSleep = () => {
-            const [r, s] = place;
-            if (mode === 'rest' || (r === ROUTES.limb && Math.abs(s - REST_S) < 1)) fallAsleep();
-            else walk(ROUTES.limb, r === ROUTES.limb && s < REST_S ? s : 0, REST_S, fallAsleep);
-        };
+        // Nuit : il rejoint la fourche, s'assoit, se couche, ferme les yeux et s'enroule ; il respire, l'oreille frémit parfois.
         const fallAsleep = () => {
             mode = 'night';
+            spot = 'fork';
             play([[P.drowsy, 2200], [P.lie, 2400], [P.doze, 2200], [P.curl, 1600]], breathe);
         };
+        const goToSleep = () => { if (spot === 'fork') fallAsleep(); else walkTo(SPOT_S.fork, fallAsleep); };
         const breathe = () => {
             const twitch = Math.random() < 0.12;
             show(twitch ? P.ear : current?.[1] === P.curl[1] ? P.breathe : P.curl, twitch ? 120 : 1600);
@@ -236,20 +233,20 @@ export function RedPanda() {
         };
 
         const begin = () => {
-            window.clearTimeout(timer);
-            cancelAnimationFrame(frame);
-            if (motion.matches) { place = [ROUTES.limb, REST_S]; settle(); show(night() ? P.curl : P.stand, 0); return; }
+            stop();
+            if (motion.matches) { show(night() ? P.curl : P.stand, 0); return; }
             if (night()) goToSleep();
-            else if (!started) stroll();
-            else if (mode === 'night') { leaveAt = performance.now() + between(15000, 30000); idle(); }
+            // Au réveil, il s'étire avant de reprendre sa journée.
+            else if (mode === 'night') play([[P.lie, 1200], [P.drowsy, 1400], [P.stretch, 2000]], () => settleAt('fork'));
+            else settleAt(spot ?? nearest());
             started = true;
         };
 
         // Le curseur près du panda : il nous regarde. Un clic sur lui : il se secoue (jour) ou dresse l'oreille (nuit).
         const near = (x: number, y: number) => {
-            if (mode !== 'rest' && mode !== 'night') return false;
+            if (mode === 'walk') return false;
             const box = panda.getBoundingClientRect();
-            return x > box.left + box.width * 0.15 && x < box.right - box.width * 0.1 && y > box.top + box.height * 0.1 && y < box.bottom - box.height * 0.2;
+            return x > box.left + box.width * 0.1 && x < box.right - box.width * 0.1 && y > box.top + box.height * 0.1 && y < box.bottom - box.height * 0.2;
         };
         const onMove = (event: PointerEvent) => {
             if (event.pointerType === 'touch' || motion.matches) return;
@@ -262,6 +259,19 @@ export function RedPanda() {
             if (mode === 'night') { show(P.ear, 120); later(breathe, 900); }
             else play([[P.shake, 900], [P.viewer, 1600]], idle);
         };
+        // Un fort coup de vent dans le prunier (branch-wind.ts) : il s'assoit et attend que ça passe. Pas à chaque
+        // rafale (il y en a souvent) : une fois de temps en temps, et jamais en pleine scène.
+        let calmUntil = 0;
+        const wind = plum ? new MutationObserver(() => {
+            if (!plum.hasAttribute('data-gust') || mode === 'night' || !started || motion.matches) return;
+            const now = performance.now();
+            if (now < calmUntil || Math.random() > 0.3 || (mode === 'rest' && current !== P.stand && current !== P.viewer)) return;
+            calmUntil = now + 40000;
+            stop();
+            const resume = spot ?? nearest();
+            play([[P.sit, 2800], [P.stand, 500]], () => (spot ? settleAt(resume) : walkTo(SPOT_S[resume], () => settleAt(resume))));
+        }) : null;
+        if (plum && wind) wind.observe(plum, { attributes: true, attributeFilter: ['data-gust'] });
 
         // Jour ↔ nuit : il se réveille, ou va se coucher.
         const theme = new MutationObserver(() => { if (started) begin(); });
@@ -279,20 +289,23 @@ export function RedPanda() {
             });
         }, { rootMargin: '60% 0px' });
         preload.observe(root);
-        const onResize = () => settle();
+        const onResize = () => place();
         motion.addEventListener('change', begin);
         window.addEventListener('pointermove', onMove, { passive: true });
         window.addEventListener('click', onClick);
         window.addEventListener('resize', onResize, { passive: true });
-        // Avant d'être vu : endormi à sa place la nuit, ou pas encore là le jour (il arrive par le bas du tronc).
-        settle();
-        show(night() ? P.curl : P.stand, 0);
-        if (night() || motion.matches) { started = !motion.matches && night(); if (started) { mode = 'night'; breathe(); } }
-        else panda.style.opacity = '0';
+
+        // Avant d'être vu : endormi à la fourche la nuit, debout au milieu de la branche le jour.
+        if (night()) {
+            body = SPOT_S.fork; facing = -1; spot = 'fork';
+            show(P.curl, 0);
+            if (!motion.matches) { mode = 'night'; started = true; breathe(); }
+        } else show(P.stand, 0);
+        place();
         return () => {
-            window.clearTimeout(timer);
-            cancelAnimationFrame(frame);
+            stop();
             theme.disconnect();
+            wind?.disconnect();
             observer.disconnect();
             preload.disconnect();
             motion.removeEventListener('change', begin);
