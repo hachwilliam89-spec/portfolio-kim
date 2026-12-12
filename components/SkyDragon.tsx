@@ -2,36 +2,25 @@
 
 import { useEffect, useRef } from 'react';
 
+import { body, type DragonBody } from './dragon-mesh';
 import DRAGON from './dragon-spine';
 
 /**
- * Le dragon de Kim : un easter egg du ciel de l'accueil. Un clic sur le soleil (ou la lune) le réveille : il sort
- * de derrière les montagnes de droite, roulé en S, se déploie devant l'astre, puis s'allonge et file en ondulant
- * en haut du ciel avant de se perdre dans les nuages à gauche.
- * Les poses viennent des deux planches de Kim (scripts/dragon-vol.py) : 4 poses de déploiement, du S compact au vol
- * allongé, puis 6 poses de vol en boucle où une onde parcourt le corps de la tête vers la queue. Le museau est au
- * même point dans toutes les poses : la tête mène, le corps suit. Entre deux poses allongées, les deux dessins
- * sont pliés sur une ligne du dos intermédiaire avant d'être mêlés (pas de fondu flou) : l'onde coule en continu.
+ * Le dragon de Kim : un easter egg du ciel de l'accueil. Un clic sur le soleil (ou la lune) le réveille : il monte
+ * sous l'astre, roulé en S, s'y déploie, puis s'allonge et file en ondulant en haut du ciel avant de se perdre
+ * dans les nuages à gauche.
+ * Les mouvements viennent des planches de Kim (scripts/dragon-vol.py) : 8 poses de déploiement, du S compact
+ * au vol allongé, puis 12 poses de vol en boucle où une onde parcourt le corps de la tête vers la queue. De chaque
+ * pose on garde la colonne vertébrale ; un seul dessin, la pose allongée, est plié en continu le long d'une colonne
+ * qui passe d'une pose à l'autre sans à-coup (components/dragon-mesh.ts, WebGL). Aucun fondu : le corps garde sa
+ * longueur, la tête reste rigide et mène, la queue suit.
  * Le dessin regarde à gauche et ne se retourne jamais (règle de Kim pour les dessins 2D) : il ne va que vers la
  * gauche. Pip le suit des yeux (ink:bird-flight). Masqué sur téléphone avec le reste du ciel ; rien en mouvement réduit.
  */
 
 const STRIP = '/yokai/dragon-vol.webp';
-const [FW, FH] = DRAGON.frame;
-const [AX, AY] = DRAGON.anchor;
 const LENGTH = DRAGON.length;
-const DEPLOY_POSES = DRAGON.deploy;
-const LOOP_POSES = DRAGON.loop;
-const SPINES = DRAGON.spines as readonly (readonly number[] | null)[];
 const DURATION = 12500;
-/** Le déploiement (S compact → vol allongé), le raccord vers la boucle, puis une onde complète du corps. */
-const DEPLOY = 2600;
-const BRIDGE = 450;
-const PERIOD = 1700;
-/** Marge au-dessus et au-dessous de la case : la queue peut dépasser un peu pendant un pli. */
-const MARGIN = 24;
-/** Largeur d'une tranche du dessin, en pixels de la bande. */
-const SLICE = 3;
 /** Le point du corps qui suit la trajectoire (et autour duquel il s'incline) : un peu derrière la tête. */
 const PIVOT = 0.3;
 
@@ -51,27 +40,6 @@ const travel = (t: number) => {
     const k = 1 / (2 * RAMP - RAMP * RAMP);
     return t < RAMP ? k * t * t : k * (RAMP * RAMP + 2 * RAMP * (t - RAMP));
 };
-/** Hauteur de la ligne du dos d'une pose allongée, à la colonne x de la case. */
-const spineAt = (pose: number, x: number) => {
-    const line = SPINES[pose]!;
-    const at = clamp((x - AX) / LENGTH, 0, 1) * (line.length - 1);
-    const index = Math.min(line.length - 2, Math.floor(at));
-    return line[index] + (line[index + 1] - line[index]) * (at - index);
-};
-
-/** Les deux poses à mêler à cet instant, et de combien. */
-function posesAt(elapsed: number): [number, number, number] {
-    if (elapsed < DEPLOY) {
-        const f = (elapsed / DEPLOY) * (DEPLOY_POSES - 1);
-        const from = Math.min(DEPLOY_POSES - 2, Math.floor(f));
-        // Chaque pose tient, puis cède vite la place à la suivante : un fondu court, sans double image qui traîne.
-        return [from, from + 1, smooth(clamp((f - from - 0.55) / 0.45, 0, 1))];
-    }
-    if (elapsed < DEPLOY + BRIDGE) return [DEPLOY_POSES - 1, DEPLOY_POSES, smooth((elapsed - DEPLOY) / BRIDGE)];
-    const f = (((elapsed - DEPLOY - BRIDGE) / PERIOD) * LOOP_POSES) % LOOP_POSES;
-    const from = Math.floor(f);
-    return [DEPLOY_POSES + from, DEPLOY_POSES + ((from + 1) % LOOP_POSES), f - from];
-}
 
 async function loadStrip() {
     const image = new Image();
@@ -87,13 +55,15 @@ export default function SkyDragon() {
         const canvas = ref.current;
         const landscape = canvas?.closest<HTMLElement>('.ink-landscape');
         const hero = canvas?.closest<HTMLElement>('.ink-hero');
-        const context = canvas?.getContext('2d');
-        if (!canvas || !landscape || !hero || !context) return;
+        // Sans WebGL, pas de dragon : l'astre reste un simple astre.
+        const gl = canvas?.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: true });
+        if (!canvas || !landscape || !hero || !gl) return;
         const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
         let frame = 0;
         let flying = false;
         let hovering = false;
         let strip: Promise<HTMLImageElement> | null = null;
+        let dragon: DragonBody | null = null;
 
         /** Le disque de l'astre visible (soleil le jour, lune la nuit), en coordonnées écran. */
         const disc = () => {
@@ -121,9 +91,15 @@ export default function SkyDragon() {
                 strip = null;
                 return;
             }
-            // L'échelle de la bande : la planche peut être servie plus petite que ce que décrit dragon-spine.ts.
-            const unit = art.naturalWidth / (FW * (DEPLOY_POSES + LOOP_POSES));
-            const ink = getComputedStyle(canvas).color;
+            dragon ??= body(gl, art, DURATION);
+            if (!dragon) {
+                flying = false;
+                return;
+            }
+            const draw = dragon.draw;
+            const room = dragon.frame;
+            const [r, g, b0] = (getComputedStyle(canvas).color.match(/[\d.]+/g) ?? ['0', '0', '0']).map(Number);
+            const ink: [number, number, number] = [r / 255, g / 255, b0 / 255];
 
             const box = landscape.getBoundingClientRect();
             const W = box.width;
@@ -132,51 +108,28 @@ export default function SkyDragon() {
             // Longueur du dragon allongé à l'écran.
             const length = clamp(W * 0.24, 220, 400);
             const k = length / LENGTH;
-            const width = FW * k;
-            const height = (FH + MARGIN * 2) * k;
+            const width = room.width * k;
+            const height = room.height * k;
             const ratio = Math.min(2, window.devicePixelRatio || 1);
             canvas.width = Math.round(width * ratio);
             canvas.height = Math.round(height * ratio);
             canvas.style.width = `${width.toFixed(0)}px`;
             canvas.style.height = `${height.toFixed(0)}px`;
-            const pivot: Point = [(AX + LENGTH * PIVOT) * k, (AY + MARGIN) * k];
+            const pivot: Point = [(room.snout[0] + LENGTH * PIVOT) * k, room.snout[1] * k];
             canvas.style.transformOrigin = `${pivot[0].toFixed(1)}px ${pivot[1].toFixed(1)}px`;
-            context.setTransform(ratio, 0, 0, ratio, 0, 0);
+            const FH = DRAGON.frame[1];
 
             // Une seule courbe douce : il monte de derrière les montagnes sous l'astre, s'y déploie bien en vue (jamais
             // coupé par le bord droit), puis file en haut du ciel et part à gauche.
-            const room = W - length * 0.45;
-            const a: Point = [Math.min(sun[0] + length * 0.05, room), sun[1] + H * 0.17];
-            const b: Point = [Math.min(sun[0] - length * 0.3, room - length * 0.35), sun[1] + H * 0.02];
+            const edge = W - length * 0.45;
+            const a: Point = [Math.min(sun[0] + length * 0.05, edge), sun[1] + H * 0.17];
+            const b: Point = [Math.min(sun[0] - length * 0.3, edge - length * 0.35), sun[1] + H * 0.02];
             const c: Point = [W * 0.5, Math.max(FH * k, sun[1] - FH * k * 0.9)];
             const d: Point = [-length * 0.9, Math.max(FH * k * 0.8, sun[1] - FH * k * 1.1)];
             let began = -1;
             let tilt = 0;
             let last = bezier(a, b, c, d, 0);
 
-            // Les poses sont mêlées à la résolution de la bande, puis teintées et réduites d'un coup.
-            const bent = document.createElement('canvas');
-            bent.width = FW;
-            bent.height = FH + MARGIN * 2;
-            const bend = bent.getContext('2d')!;
-            const draw = (pose: number, alpha: number, other: number) => {
-                if (alpha <= 0.002) return;
-                bend.globalAlpha = alpha;
-                const source = pose * FW * unit;
-                // Deux poses allongées : chacune est pliée sur la ligne du dos intermédiaire (la tête reste rigide).
-                if (!SPINES[pose] || !SPINES[other]) {
-                    bend.drawImage(art, source, 0, FW * unit, FH * unit, 0, MARGIN, FW, FH);
-                    return;
-                }
-                const t = pose === other ? 0 : alpha;
-                for (let sx = 0; sx < FW; sx += SLICE) {
-                    const here = spineAt(pose, sx);
-                    const target = here + (spineAt(other, sx) - here) * (1 - t);
-                    const rigid = smooth(clamp((sx - AX) / (LENGTH * 0.18), 0, 1));
-                    const sw = Math.min(SLICE, FW - sx);
-                    bend.drawImage(art, source + sx * unit, 0, sw * unit, FH * unit, sx, MARGIN + (target - here) * rigid, sw, FH);
-                }
-            };
             const step = (now: number) => {
                 if (began < 0) began = now;
                 const elapsed = now - began;
@@ -188,23 +141,9 @@ export default function SkyDragon() {
                 // La tête se lève un peu quand il monte : un corps si long ne pivote presque pas d'un bloc. Il ne se retourne jamais.
                 if (Math.abs(dx) + Math.abs(dy) > 0.1) tilt += (clamp(Math.atan2(-dy, -dx) * 180 / Math.PI * 0.4, -6, 9) - tilt) * 0.04;
 
-                // Les deux poses s'additionnent (« lighter ») : là où elles se recouvrent, l'encre ne double pas.
-                const [from, to, mix] = posesAt(elapsed);
-                bend.globalCompositeOperation = 'source-over';
-                bend.globalAlpha = 1;
-                bend.clearRect(0, 0, bent.width, bent.height);
-                bend.globalCompositeOperation = 'lighter';
-                draw(from, 1 - mix, to);
-                draw(to, mix, from);
-                // Encre du thème : le dessin sert de masque, la couleur vient de la feuille de style.
-                bend.globalCompositeOperation = 'source-in';
-                bend.globalAlpha = 1;
-                bend.fillStyle = ink;
-                bend.fillRect(0, 0, bent.width, bent.height);
-                context.clearRect(0, 0, width, height);
-                context.drawImage(bent, 0, 0, width, height);
+                draw(elapsed, ink);
 
-                const fade = smooth(clamp(t / 0.08, 0, 1)) * (1 - smooth(clamp((t - 0.88) / 0.12, 0, 1)));
+                const fade = smooth(clamp(t / 0.04, 0, 1)) * (1 - smooth(clamp((t - 0.88) / 0.12, 0, 1)));
                 canvas.style.opacity = fade.toFixed(3);
                 canvas.style.transform = `translate(${(x - pivot[0]).toFixed(1)}px, ${(y - pivot[1]).toFixed(1)}px) rotate(${tilt.toFixed(2)}deg)`;
                 if (t >= 1) {
