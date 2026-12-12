@@ -47,5 +47,6 @@ export const CRANE = {
     /** 0 posée, 1 ailes qui s'ouvrent, 2 envol, 3 ailes basses, 4 ailes hautes, 5 à mi-course. */
     poses: 6,
     /** Sur le pin (repère 440 × 280) : coin haut gauche et échelle de la grue posée sur la branche. */
-    perch: { x: 202, y: -26, scale: 0.4 },
+    // Pattes posées au même endroit de la branche (262, 91) ; un peu plus grande à la demande de Kim.
+    perch: { x: 191.5, y: -46.4, scale: 0.47 },
 };
