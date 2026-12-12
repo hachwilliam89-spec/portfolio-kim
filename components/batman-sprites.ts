@@ -36,5 +36,6 @@ export const batmanFrameDelay: Record<BatmanPose, number> = {
 
 export const batmanPoses = Object.keys(batmanFrames) as BatmanPose[];
 
-export const batmanSprite = (pose: BatmanPose, frame: number) =>
-    `/pip-ink/batman-encre/${pose}/${String(frame).padStart(2, '0')}.webp`;
+/** `phone` : copie demi-taille de public/pip-ink/m (voir lib/sprite-root.ts). */
+export const batmanSprite = (pose: BatmanPose, frame: number, phone = false) =>
+    `/pip-ink${phone ? '/m' : ''}/batman-encre/${pose}/${String(frame).padStart(2, '0')}.webp`;
