@@ -1,8 +1,10 @@
+import type { SkyFlightKind } from './sky-flight';
+
 /**
  * Les oiseaux à l'encre de Kim (scripts/oiseaux-kim.py) : détourés en noir sur fond transparent, ils servent
  * de masque et prennent la couleur de l'encre du thème (noire le jour, claire la nuit).
  *
- * - SKY_BIRDS : les trois du ciel de l'accueil (le proche plane, le moyen a les ailes hautes, le lointain pique),
+ * - SKY_BIRDS : les trois du ciel de l'accueil, chacun dans sa propre boucle,
  *   et FAR_BIRD, un quatrième tout petit au-dessus d'une crête.
  * - CRANE : la grue de Kim posée sur le pin, en bande de six poses de même cadre (scripts/grue-kim.py).
  */
@@ -21,18 +23,11 @@ const bird = (kind: keyof typeof SOURCES, [cx, cy]: [number, number], width: num
     return { src, wingAtlas: `/birds/ciel-battements-${kind}.webp`, x: cx - width / 2, y: cy - height / 2, width, height, rotate, opacity };
 };
 
-/**
- * Le ciel (repère du calque du ciel, astre en 1180, 230, rayon ~95 avec son halo). Sur ordinateur : le plus grand
- * plane à droite du texte, au-dessus des montagnes ; les deux petits à droite de l'astre, à des hauteurs
- * différentes, avec au moins ~40 unités de ciel libre entre leurs ailes et le halo, parallaxe comprise
- * (les oiseaux et l'astre glissent l'un par rapport à l'autre d'environ ±17 px).
- * Sur tablette, le ciel se loge en petit dans le coin haut droit : les trois se resserrent sous l'astre et à sa
- * droite, loin du nom.
- */
-export const SKY_BIRDS: { wide: SkyBird; narrow: SkyBird }[] = [
-    { wide: bird('plane', [1075, 440], 82, -4, 0.85), narrow: bird('plane', [1150, 445], 74, -4, 0.85) },
-    { wide: bird('hautes', [1340, 338], 42, 6, 0.6), narrow: bird('hautes', [1350, 372], 40, 6, 0.6) },
-    { wide: bird('pique', [1322, 138], 26, -10, 0.45), narrow: bird('pique', [1375, 205], 26, -10, 0.45) },
+/** Les trois couloirs du ciel restent entre l'astre et les crêtes, à droite du titre. */
+export const SKY_BIRDS: { path: SkyFlightKind; wide: SkyBird; narrow: SkyBird }[] = [
+    { path: 'near', wide: bird('plane', [1100, 420], 82, -4, 0.85), narrow: bird('plane', [1142, 430], 74, -4, 0.85) },
+    { path: 'middle', wide: bird('hautes', [1320, 366], 42, 6, 0.6), narrow: bird('hautes', [1334, 373], 40, 6, 0.6) },
+    { path: 'upper', wide: bird('pique', [1367, 267], 26, -10, 0.45), narrow: bird('pique', [1362, 268], 26, -10, 0.45) },
 ];
 
 /** Le quatrième, très loin : juste au-dessus de la crête de droite (repère du calque des montagnes). */

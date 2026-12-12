@@ -314,9 +314,9 @@ function InkBird({ bird, id, className }: { bird: SkyBird; id: string; className
 }
 
 /** Un oiseau qui vole (sky-flight.ts) : son centre de repos sert de pivot. */
-function Flight({ bird, kind, seed, children }: { bird: SkyBird; kind: SkyFlightKind; seed: number; children: ReactNode }) {
+function Flight({ bird, kind, children }: { bird: SkyBird; kind: SkyFlightKind; children: ReactNode }) {
     return (
-        <g data-sky-flight={kind} data-seed={seed} data-cx={bird.x + bird.width / 2} data-cy={bird.y + bird.height / 2}>
+        <g data-sky-flight={kind} data-cx={bird.x + bird.width / 2} data-cy={bird.y + bird.height / 2}>
             {children}
         </g>
     );
@@ -358,10 +358,10 @@ function SkyLayer() {
                 <g className="ink-birds" fill="currentColor">
                     {SKY_BIRDS.map((bird, index) => (
                         <Fragment key={bird.wide.src}>
-                            <Flight bird={bird.wide} kind={index === 0 ? 'near' : 'drift'} seed={index * 0.47}>
+                            <Flight bird={bird.wide} kind={bird.path}>
                                 <InkBird bird={bird.wide} id={`ink-sky-bird-${index}`} className="ink-bird-wide" />
                             </Flight>
-                            <Flight bird={bird.narrow} kind={index === 0 ? 'near' : 'drift'} seed={index * 0.47}>
+                            <Flight bird={bird.narrow} kind={bird.path}>
                                 <InkBird bird={bird.narrow} id={`ink-sky-bird-n${index}`} className="ink-bird-narrow" />
                             </Flight>
                         </Fragment>
@@ -427,7 +427,7 @@ function MountainLayer() {
                 </g>
                 {/* Un oiseau au loin, juste au-dessus de la crête de droite. */}
                 <Plane depth={DEPTH.midRidge}>
-                    <g className="ink-birds-far" fill="currentColor"><Flight bird={FAR_BIRD} kind="far" seed={1.3}><InkBird bird={FAR_BIRD} id="ink-far-bird" /></Flight></g>
+                    <g className="ink-birds-far" fill="currentColor"><Flight bird={FAR_BIRD} kind="far"><InkBird bird={FAR_BIRD} id="ink-far-bird" /></Flight></g>
                 </Plane>
                 <Plane depth={DEPTH.ground}>
                     <path d="M713 841Q1000 805 1280 865M880 877Q1120 851 1435 885" stroke="currentColor" strokeOpacity=".13" strokeLinecap="round" />
