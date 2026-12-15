@@ -2,16 +2,21 @@
 
 import Link from 'next/link';
 import BrushRule from '@/components/BrushRule';
-import TanukiPassage from '@/components/TanukiPassage';
+import TanukiPassage, { TANUKI_HOME, TANUKI_SUMMIT } from '@/components/TanukiPassage';
+import TanukiHud from '@/components/TanukiHud';
+import { useTanukiGame } from '@/components/useTanukiGame';
 import { useLanguage, fr, en } from '@/lib/i18n';
 
 /**
  * Page 404 : un passage mystique. Un escalier de pierre monte dans la brume jusqu'à un torii vermillon,
  * des montagnes sans fin derrière ; le tanuki farceur, assis sur les marches, est celui qui a égaré la page.
+ * On peut jouer à cache-cache avec lui (useTanukiGame) : il se métamorphose en objet du passage.
  */
 export default function NotFound() {
     const { lang } = useLanguage();
     const t = (lang === 'fr' ? fr : en).notFound;
+    const game = useTanukiGame(TANUKI_HOME, TANUKI_SUMMIT);
+    const playing = game.phase !== 'idle';
     return (
         <main className="relative isolate flex min-h-svh overflow-hidden px-6 pt-24 pb-10 lg:items-center lg:px-[6vw]">
             <svg width="0" height="0" className="absolute" aria-hidden="true" focusable="false">
@@ -23,20 +28,23 @@ export default function NotFound() {
                     <feComposite in="edge" in2="dry" operator="in" />
                 </filter>
             </svg>
-            <TanukiPassage />
-            <div className="relative z-10 max-w-md">
+            <TanukiPassage game={game} names={t.game.names} />
+            {/* self-start : sur téléphone, la colonne ne s’étire pas jusqu’en bas (elle couvrait le tanuki et les objets). */}
+            <div className="relative z-10 max-w-md self-start lg:self-center">
                 <div className="ink-404-veil" aria-hidden="true" />
                 <p className="ink-404-title font-display text-[5.5rem] leading-none font-bold text-ink md:text-[10rem]" aria-hidden="true">404</p>
                 <h1 className="mt-2 font-display md:mt-4 text-2xl font-bold text-ink md:text-3xl">{t.title}</h1>
                 <BrushRule className="mt-3" />
-                <p className="mt-4 text-ink/75 md:mt-5">{t.text}</p>
-                <p className="mt-1 text-ink/60 text-sm italic">{t.trick}</p>
-                <Link href="/" className="mt-4 inline-flex min-h-11 md:mt-8 items-center gap-2 text-sm font-semibold text-vermillon transition-colors hover:text-vermillon-dark dark:text-[#e98c70] dark:hover:text-[#f2a58e]">
-                    <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" />
-                    </svg>
-                    {t.back}
-                </Link>
+                {/* Sur téléphone, pendant la partie, la phrase laisse sa place au jeu. */}
+                <p className={`mt-4 text-ink/75 md:mt-5 ${playing ? 'max-lg:hidden' : ''}`}>{t.text}</p>
+                <TanukiHud game={game} words={t.game} trick={t.trick} lang={lang} back={(
+                    <Link href="/" className="ink-404-back inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-vermillon transition-colors hover:text-vermillon-dark dark:text-[#e98c70] dark:hover:text-[#f2a58e]">
+                        <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+                        </svg>
+                        {t.back}
+                    </Link>
+                )} />
             </div>
         </main>
     );

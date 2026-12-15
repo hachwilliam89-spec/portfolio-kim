@@ -1,0 +1,69 @@
+'use client';
+
+import { DURATION, GOAL } from './tanuki-game';
+import type { TanukiGame } from './useTanukiGame';
+import type { ReactNode } from 'react';
+import type { Translations } from '@/lib/i18n/fr';
+
+/**
+ * Tableau du cache-cache, sous le texte de la 404 : prises en points d'encre (vermillon une fois attrapé),
+ * sablier en trait de pinceau qui raccourcit, l'indice de la manche ; à la fin, un cachet vermillon.
+ */
+type Words = Translations['notFound']['game'];
+
+const seconds = (ms: number, words: Words, lang: string) =>
+    `${(ms / 1000).toLocaleString(lang, { minimumFractionDigits: 1, maximumFractionDigits: 1 })} ${words.seconds}`;
+
+export default function TanukiHud({ game, words, trick, lang, back }: { game: TanukiGame; words: Words; trick: string; lang: string; back: ReactNode }) {
+    const { phase } = game;
+    const playing = phase === 'leaf' || phase === 'hunt' || phase === 'caught';
+    const done = phase === 'won' || phase === 'lost';
+
+    if (phase === 'idle') {
+        return (
+            <div className="mt-1">
+                <p className="text-ink/60 text-sm italic">{trick} <span className="max-sm:hidden">{words.invite}</span></p>
+                <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 md:mt-5">
+                    <button type="button" onClick={game.start} className="ink-game-button">{words.play}</button>
+                    {back}
+                </div>
+            </div>
+        );
+    }
+
+    const share = Math.max(0, Math.min(1, game.left / DURATION));
+    return (
+        <div className="ink-game-hud mt-3" data-phase={phase}>
+            <div className="flex items-center gap-4">
+                <ol className="flex gap-1.5" aria-label={`${words.caught} ${game.caught}/${GOAL}`}>
+                    {Array.from({ length: GOAL }, (_, index) => (
+                        <li key={index} className="ink-game-dot" data-on={index < game.caught || undefined} />
+                    ))}
+                </ol>
+                {playing && (
+                    <div className="ink-game-sand" aria-hidden="true" data-low={game.left < 10_000 || undefined}>
+                        <span style={{ transform: `scaleX(${share.toFixed(3)})` }} />
+                    </div>
+                )}
+            </div>
+            <p className="mt-2 min-h-[2.5rem] text-sm text-ink/70" aria-live="polite">
+                {phase === 'caught' ? <strong className="text-vermillon dark:text-[#e98c70]">{words.caughtOne}</strong> : playing ? words.hints[game.tell] : null}
+                {phase === 'won' && (
+                    <span className="flex items-center gap-3">
+                        <span className="ink-game-seal" aria-hidden="true">{words.found}</span>
+                        <span>
+                            {words.won}<br />
+                            <span className="text-ink/55">{words.wonIn} {seconds(game.time, words, lang)}
+                                {game.best > 0 && game.best < game.time ? ` · ${words.record} ${seconds(game.best, words, lang)}` : ''}</span>
+                        </span>
+                    </span>
+                )}
+                {phase === 'lost' && <span>{words.lost} <span className="text-ink/55">{game.caught}/{GOAL} {words.lostScore}</span></span>}
+            </p>
+            <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-2 md:mt-3">
+                {done && <button type="button" onClick={game.start} className="ink-game-button">{words.replay}</button>}
+                {back}
+            </div>
+        </div>
+    );
+}

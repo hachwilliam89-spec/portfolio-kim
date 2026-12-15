@@ -1,15 +1,18 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useRef, type CSSProperties } from 'react';
+import { momijiLeaf, tailShape, transformLeaf } from './ink-hideouts';
 import { MOON, SUN } from './ink-sky';
+import type { Placed, Tell } from './tanuki-game';
+import type { Place, Puff as PuffAt, TanukiGame } from './useTanukiGame';
 import { MISTS, MOMIJI, PASSAGE, PETALS, RIDGES, STAIR_BANKS, STAIR_RISERS, STAIR_SIDES, STAIR_TREADS, STAIR_TUFTS, STEPS, TORII, TORII_TOP } from './ink-torii';
 import './not-found.css';
 
 /**
  * Le passage de la page 404 (géométrie dans ink-torii.ts) et son gardien, le tanuki de Kim (planche d'expressions
  * générée par Kim, détourée par scripts/tanuki-expressions.py). Le tanuki est le farceur du folklore : c'est lui qui
- * a égaré la page. Assis sur une marche, il respire ; au clic, il disparaît dans une bouffée d'encre et réapparaît
- * plus haut sur l'escalier avec une autre grimace, jusqu'au torii, puis revient en bas.
+ * a égaré la page. Assis sur une marche, il respire ; au clic commence le cache-cache (useTanukiGame) : il pose une
+ * feuille sur sa tête et se change en un des objets du passage (ink-hideouts.ts), qu'il faut retrouver.
  * Pip le suit des yeux (événement ink:bird-flight, le même que pour l'oiseau du pin).
  * Deux cadrages du même dessin : large (le passage à droite, le texte à gauche) et étroit (téléphone).
  */
@@ -20,17 +23,13 @@ const STRIP = '/yokai/tanuki-expressions.webp';
 const FRAME = [340, 360] as const;
 const FACES = 6;
 
-/** Où il peut s'asseoir : une marche, et de quel côté. Le dernier est sous le torii. */
-const SPOTS = [
-    { step: 1, side: -0.58 },
-    { step: 5, side: -0.5 },
-    { step: 9, side: 0.45 },
-    { step: 14, side: -0.2 },
-].map(({ step, side }) => {
+/** Sa place au repos (une marche en bas), et celle de la fin de partie (sous le torii). */
+const sitting = (step: number, side: number): Place => {
     const at = STEPS[step];
-    const height = 172 * (0.14 + 0.86 * at.depth);
-    return { x: at.x + side * at.half, y: at.y + 3, height, width: height * FRAME[0] / FRAME[1] };
-});
+    return { x: at.x + side * at.half, y: at.y + 3, height: 172 * (0.14 + 0.86 * at.depth) };
+};
+export const TANUKI_HOME = sitting(1, -0.58);
+export const TANUKI_SUMMIT = sitting(9, -0.35);
 
 const VIEWS = {
     wide: '0 0 1440 900',
@@ -39,20 +38,31 @@ const VIEWS = {
 
 type View = keyof typeof VIEWS;
 
-function Tanuki({ view, spot, face, vanishing, onTrick }: { view: View; spot: number; face: number; vanishing: boolean; onTrick: () => void }) {
-    const place = SPOTS[spot];
+function Tanuki({ view, game, label: playLabel }: { view: View; game: TanukiGame; label: string }) {
+    const { place, face, vanishing, phase } = game;
+    const hidden = phase === 'hunt';
+    const width = place.height * FRAME[0] / FRAME[1];
+    const leaf = transformLeaf(7, [0, 0]);
+    const label = phase === 'idle' || phase === 'won' || phase === 'lost' ? playLabel : 'Tanuki';
     return (
-        <g className="ink-tanuki" data-tanuki={view} data-vanishing={vanishing || undefined}
-            transform={`translate(${(place.x - place.width / 2).toFixed(1)} ${(place.y - place.height).toFixed(1)})`}>
-            <svg width={place.width} height={place.height} viewBox={`0 0 ${FRAME[0]} ${FRAME[1]}`} overflow="hidden"
-                role="button" tabIndex={0} aria-label="Tanuki" className="ink-tanuki-button" onClick={onTrick}
-                onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); onTrick(); } }}>
+        <g className="ink-tanuki" data-tanuki={hidden ? undefined : view} data-vanishing={vanishing || hidden || undefined}
+            transform={`translate(${(place.x - width / 2).toFixed(1)} ${(place.y - place.height).toFixed(1)})`}>
+            <svg width={width} height={place.height} viewBox={`0 0 ${FRAME[0]} ${FRAME[1]}`} overflow="visible"
+                role="button" tabIndex={hidden ? -1 : 0} aria-label={label} className="ink-tanuki-button" onClick={game.start}
+                onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); game.start(); } }}>
                 {/* Zone de clic : tout le cadre, même là où il n'y a que du papier. */}
                 <rect width={FRAME[0]} height={FRAME[1]} fill="transparent" />
                 <g className="ink-tanuki-body">
                     <svg width={FRAME[0]} height={FRAME[1]} viewBox={`${face * FRAME[0]} 0 ${FRAME[0]} ${FRAME[1]}`}>
                         <image href={STRIP} width={FRAME[0] * FACES} height={FRAME[1]} />
                     </svg>
+                    {/* La feuille de la métamorphose, posée sur le chapeau de paille juste avant le tour. */}
+                    <g transform="translate(168 26) scale(4.2)">
+                        <g className="ink-tanuki-leaf" data-on={phase === 'leaf' || undefined}>
+                            <path d={leaf.shape} className="ink-leaf" />
+                            <path d={leaf.vein} className="ink-leaf-vein" />
+                        </g>
+                    </g>
                 </g>
             </svg>
         </g>
@@ -60,11 +70,9 @@ function Tanuki({ view, spot, face, vanishing, onTrick }: { view: View; spot: nu
 }
 
 /** Bouffée d'encre : quelques taches qui s'ouvrent et se diluent, là où le tanuki était (ou arrive). */
-function Puff({ spot, run, view }: { spot: number; run: number; view: View }) {
-    const place = SPOTS[spot];
-    const size = place.height / 172;
+function Puff({ puff, view }: { puff: PuffAt; view: View }) {
     return (
-        <g key={run} className="ink-puff" transform={`translate(${place.x.toFixed(1)} ${(place.y - place.height * 0.45).toFixed(1)}) scale(${size.toFixed(3)})`}
+        <g className="ink-puff" transform={`translate(${puff.x.toFixed(1)} ${puff.y.toFixed(1)}) scale(${puff.size.toFixed(3)})`}
             filter={`url(#ink-404-bleed-${view})`}>
             {[[-28, 10, 34], [22, -6, 40], [0, -38, 30], [-40, -30, 22], [40, 28, 24], [4, 34, 28]].map(([x, y, r], index) => (
                 <circle key={index} cx={x} cy={y} r={r} style={{ '--i': index } as CSSProperties} />
@@ -73,9 +81,56 @@ function Puff({ spot, run, view }: { spot: number; run: number; view: View }) {
     );
 }
 
-function Scene({ view, spot, face, vanishing, puffs, onTrick }: {
-    view: View; spot: number; face: number; vanishing: boolean; puffs: { spot: number; run: number }[]; onTrick: () => void;
-}) {
+/** Au téléphone, le décor est réduit : les objets y sont un peu plus gros pour rester lisibles au doigt. */
+export const NARROW_ZOOM = 1.3;
+
+export type Names = Record<Placed['kind'] | 'tanuki', string>;
+
+/** Un objet du passage : peut-être le tanuki métamorphosé. Ce qui le trahit dépend de la manche (tell). */
+function Hideout({ item, tell, index, shaking, onPick, name, zoom }: { item: Placed; tell: Tell; index: number; shaking: boolean; onPick: (item: Placed) => void; name: string; zoom: number }) {
+    const { hideout, tanuki, seed } = item;
+    const scale = item.scale * zoom;
+    const tail = tanuki && (tell === 'tail' || tell === 'tip') ? tailShape(seed, hideout.tail, tell === 'tail' ? 1 : 0.35) : null;
+    const flip = seed % 2 ? -1 : 1;
+    const leaf = tanuki && tell === 'leaf' ? transformLeaf(seed, hideout.top) : null;
+    const pad = Math.max(8, 26 / scale - hideout.half);
+    return (
+        <g className="ink-hide" transform={`translate(${item.x.toFixed(1)} ${item.y.toFixed(1)}) scale(${scale.toFixed(3)})`}
+            role="button" tabIndex={0} aria-label={name} onClick={() => onPick(item)}
+            onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); onPick(item); } }}>
+            <g className="ink-hide-body" data-shaking={shaking || undefined} data-breathing={tanuki && tell === 'tip' ? true : undefined}
+                style={{ '--i': index, '--blink': `${(seed % 1700) / 1000}s` } as CSSProperties}>
+                {/* Ombre lavée au pied : l'objet est posé sur la pierre, pas collé dessus. */}
+                <ellipse cx="0" cy="-1" rx={hideout.half * 1.05} ry="4" className="ink-hide-ground" />
+                {tail && (
+                    <g transform={`scale(${flip} 1) translate(${(-tail.shift).toFixed(1)} 0)`}>
+                        <path d={tail.body} className="ink-tail ink-hide-outline" />
+                        <path d={tail.rings} className="ink-tail-ring ink-hide-outline" />
+                    </g>
+                )}
+                {hideout.parts.map((part, key) => (
+                    <path key={key} d={part.d} className={`ink-hide-${part.tone}${part.outline ? ' ink-hide-outline' : ''}`} />
+                ))}
+                {leaf && <g><path d={leaf.shape} className="ink-leaf" /><path d={leaf.vein} className="ink-leaf-vein" /></g>}
+                {item.momiji && <path d={momijiLeaf(seed, [hideout.top[0] + (seed % 7) - 3, hideout.top[1] + 3])} className="ink-hide-momiji" />}
+                {tanuki && tell === 'blink' && (
+                    <g className="ink-hide-eyes" transform={`translate(${hideout.eyes[0]} ${hideout.eyes[1]})`}>
+                        {[-1, 1].map(side => (
+                            <g key={side} transform={`translate(${side * hideout.eyeGap} 0)`}>
+                                <ellipse rx="2.3" ry="2.9" className="ink-eye" />
+                                <circle cx=".7" cy="-1" r=".8" className="ink-eye-glint" />
+                            </g>
+                        ))}
+                    </g>
+                )}
+            </g>
+            {/* Zone de clic généreuse (au doigt, les objets lointains sont petits). */}
+            <rect x={-hideout.half - pad} y={-hideout.height - pad} width={2 * (hideout.half + pad)} height={hideout.height + pad + 6} fill="transparent" />
+        </g>
+    );
+}
+
+function Scene({ view, game, names }: { view: View; game: TanukiGame; names: Names }) {
     return (
         <svg className={`ink-404-scene ink-404-${view}`} viewBox={VIEWS[view]} preserveAspectRatio={view === 'wide' ? 'xMidYMax slice' : 'xMidYMax meet'}
             fill="none" focusable="false" aria-hidden={false}>
@@ -211,19 +266,18 @@ function Scene({ view, spot, face, vanishing, puffs, onTrick }: {
                 ))}
             </g>
 
-            {puffs.map(puff => <Puff key={puff.run} spot={puff.spot} run={puff.run} view={view} />)}
-            <Tanuki view={view} spot={spot} face={face} vanishing={vanishing} onTrick={onTrick} />
+            <g className="ink-hideouts" data-phase={game.phase}>
+                {game.objects.map((item, index) => (
+                    <Hideout key={item.id} item={item} tell={game.tell} index={index} shaking={game.shaking.includes(item.id)} onPick={game.pick} name={names[item.kind]} zoom={view === 'narrow' ? NARROW_ZOOM : 1} />
+                ))}
+            </g>
+            {game.puffs.map(puff => <Puff key={puff.run} puff={puff} view={view} />)}
+            <Tanuki view={view} game={game} label={names.tanuki} />
         </svg>
     );
 }
 
-export default function TanukiPassage() {
-    const [spot, setSpot] = useState(0);
-    const [face, setFace] = useState(0);
-    const [vanishing, setVanishing] = useState(false);
-    const [puffs, setPuffs] = useState<{ spot: number; run: number }[]>([]);
-    const busy = useRef(false);
-    const run = useRef(0);
+export default function TanukiPassage({ game, names }: { game: TanukiGame; names: Names }) {
     const root = useRef<HTMLDivElement>(null);
 
     // Relief : les crêtes glissent un peu avec la souris, les lointaines moins que les proches.
@@ -253,33 +307,10 @@ export default function TanukiPassage() {
         };
     }, []);
 
-    const trick = useCallback(() => {
-        if (busy.current) return;
-        busy.current = true;
-        const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        const from = spot;
-        const to = (spot + 1) % SPOTS.length;
-        setVanishing(true);
-        setPuffs(list => [...list.slice(-3), { spot: from, run: ++run.current }]);
-        window.setTimeout(() => {
-            setSpot(to);
-            // À chaque téléportation, une autre grimace.
-            setFace(current => (current + 1 + Math.floor(Math.random() * (FACES - 1))) % FACES);
-            setPuffs(list => [...list.slice(-3), { spot: to, run: ++run.current }]);
-            window.setTimeout(() => {
-                setVanishing(false);
-                busy.current = false;
-                // Pip sursaute et le cherche des yeux à sa nouvelle place.
-                const tanuki = [...document.querySelectorAll('[data-tanuki]')].find(node => node.getBoundingClientRect().width > 0);
-                if (tanuki) window.dispatchEvent(new CustomEvent('ink:bird-flight', { detail: { bird: tanuki, duration: 1600 } }));
-            }, reduced ? 0 : 260);
-        }, reduced ? 0 : 520);
-    }, [spot]);
-
     return (
         <div ref={root} className="ink-404-passage" aria-hidden="false">
             {(['wide', 'narrow'] as const).map(view => (
-                <Scene key={view} view={view} spot={spot} face={face} vanishing={vanishing} puffs={puffs} onTrick={trick} />
+                <Scene key={view} view={view} game={game} names={names} />
             ))}
         </div>
     );

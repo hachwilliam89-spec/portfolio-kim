@@ -43,7 +43,7 @@
 @keyframes ink-puff {
   0% { opacity: .55; transform: scale(.2); }
   40% { opacity: .32; }
-  100% { opacity: 0; transform: scale(1.7); }
+  100% { opacity: .001; transform: scale(1.7); }
 }
 
 /* « 404 » : le trait du pinceau mange un peu les bords des chiffres. */
@@ -94,3 +94,111 @@
 .dark .ink-momiji-light { fill: #b44a30; fill-opacity: .6; }
 .dark .ink-momiji-mid { fill: #a8301a; }
 .dark .ink-momiji-dark { fill: #e0745a; fill-opacity: .55; }
+
+/* ——— Cache-cache du tanuki (useTanukiGame, ink-hideouts.ts) ——— */
+
+/* La feuille de la métamorphose : elle se pose sur le chapeau juste avant le tour. */
+.ink-leaf { fill: #6f9a3c; fill-opacity: .92; }
+.ink-leaf-vein { fill: #3e5a1e; fill-opacity: .6; }
+.ink-tanuki-leaf { opacity: 0; transform-box: fill-box; transform-origin: 50% 100%; transition: opacity .25s ease, transform .35s cubic-bezier(.3, 1.6, .5, 1); }
+.ink-tanuki-leaf[data-on] { opacity: 1; }
+@media (prefers-reduced-motion: no-preference) {
+  .ink-tanuki-leaf:not([data-on]) { transform: translateY(-12px) scale(.4); }
+}
+.ink-tanuki[data-vanishing] .ink-tanuki-button { pointer-events: none; }
+
+/* Les objets : encre et lavis du thème, sans filtre (on peut les animer sans tout recalculer). */
+.ink-hide { pointer-events: auto; cursor: pointer; outline: none; color: var(--color-ink); }
+.ink-hide-outline { stroke: currentColor; stroke-opacity: .78; stroke-width: 1.3px; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.ink-hide-stone { fill: #e2dccf; }
+.ink-hide-stone-shade { fill: currentColor; fill-opacity: .2; }
+.ink-hide-ground { fill: currentColor; fill-opacity: .14; }
+.dark .ink-hide-ground { fill-opacity: .1; }
+.ink-hide-iron { fill: #2a2622; }
+.ink-hide-iron-light { fill: #6a625a; fill-opacity: .55; }
+.ink-hide-ink { fill: currentColor; fill-opacity: .85; }
+.ink-hide-dry { fill: currentColor; fill-opacity: .4; }
+.ink-hide-vermillion { fill: #c73e1d; fill-opacity: .92; }
+.ink-hide-glow { fill: #f1e2bf; }
+.ink-hide-moss { fill: #5f7a3a; fill-opacity: .75; }
+.ink-hide-momiji { fill: #c73e1d; fill-opacity: .9; }
+.dark .ink-hide-stone { fill: #3a3631; }
+.dark .ink-hide-outline { stroke-opacity: .5; }
+.dark .ink-hide-iron { fill: #15120f; }
+.dark .ink-hide-iron.ink-hide-outline { stroke-opacity: .45; }
+.dark .ink-hide-iron-light { fill: #5a524a; fill-opacity: .5; }
+.dark .ink-hide-glow { fill: #e9a64a; }
+.dark .ink-hide-moss { fill: #7d9a55; fill-opacity: .55; }
+.dark .ink-hide-vermillion, .dark .ink-hide-momiji { fill: #a8351a; }
+.ink-hide:focus-visible .ink-hide-body { filter: drop-shadow(0 0 4px rgb(199 62 29 / .7)); }
+
+/* La queue rayée du farceur, aux couleurs de son pelage. */
+.ink-tail { fill: #9a6a3c; }
+.ink-tail-ring { fill: #2a1f18; fill-opacity: .9; }
+.dark .ink-tail { fill: #7a4f2a; }
+
+/* Ses yeux, quand il oublie qu'il est une lanterne. */
+.ink-eye { fill: #1a1410; }
+.ink-eye-glint { fill: #faf9f6; }
+.ink-hide-eyes { opacity: .9; }
+
+.ink-hide-body { transform-box: fill-box; transform-origin: 50% 100%; }
+@media (prefers-reduced-motion: no-preference) {
+  .ink-hide-body { animation: ink-hide-in .5s cubic-bezier(.2, .8, .3, 1.2) calc(var(--i) * 70ms) both; }
+  .ink-hide-eyes { opacity: 0; animation: ink-hide-blink 2.6s steps(1) var(--blink) infinite; }
+  .ink-hide-body[data-breathing] { animation: ink-hide-in .5s cubic-bezier(.2, .8, .3, 1.2) calc(var(--i) * 70ms) both, ink-hide-breathe 2.4s ease-in-out .6s infinite; }
+  .ink-hide-body[data-shaking] { animation: ink-hide-shake .45s ease-in-out; }
+}
+@keyframes ink-hide-in {
+  0% { opacity: 0; transform: scale(.7, .4); }
+  100% { opacity: 1; transform: scale(1); }
+}
+@keyframes ink-hide-blink {
+  0%, 62% { opacity: 0; }
+  64%, 76% { opacity: .95; }
+  78%, 100% { opacity: 0; }
+}
+@keyframes ink-hide-breathe {
+  0%, 100% { transform: scale(1, 1); }
+  50% { transform: scale(1.03, 1.05); }
+}
+@keyframes ink-hide-shake {
+  0%, 100% { transform: rotate(0); }
+  20% { transform: rotate(-6deg); }
+  45% { transform: rotate(5deg); }
+  70% { transform: rotate(-3deg); }
+}
+
+/* Tableau de jeu sous le texte. */
+.ink-game-button {
+  display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0 1rem; border-radius: 999px;
+  font-size: .875rem; font-weight: 600; color: var(--color-ink);
+  border: 1.5px solid color-mix(in srgb, var(--color-ink) 70%, transparent);
+  transition: background-color .2s ease, color .2s ease, border-color .2s ease;
+}
+@media (max-width: 639px) { .ink-game-button { padding: 0 .8rem; font-size: .8125rem; } }
+.ink-game-button:hover { background: var(--color-ink); color: var(--color-washi); }
+.ink-game-button:focus-visible { outline: 2px solid #c73e1d; outline-offset: 2px; }
+.ink-game-dot { width: .7rem; height: .7rem; border-radius: 46% 54% 50% 50% / 55% 45% 55% 45%; border: 1.5px solid color-mix(in srgb, var(--color-ink) 55%, transparent); transition: background-color .3s ease, transform .3s ease, border-color .3s ease; }
+.ink-game-dot[data-on] { background: #c73e1d; border-color: #c73e1d; transform: scale(1.15); }
+.dark .ink-game-dot[data-on] { background: #d4583a; border-color: #d4583a; }
+.ink-game-sand { position: relative; flex: 1; max-width: 9rem; height: .4rem; border-radius: 999px; background: color-mix(in srgb, var(--color-ink) 12%, transparent); overflow: hidden; }
+.ink-game-sand span { position: absolute; inset: 0; transform-origin: left; background: color-mix(in srgb, var(--color-ink) 75%, transparent); border-radius: inherit; transition: transform .1s linear; }
+.ink-game-sand[data-low] span { background: #c73e1d; }
+.ink-game-seal {
+  flex: none; display: grid; place-items: center; width: 3.6rem; height: 3.6rem; border-radius: .45rem; rotate: -8deg;
+  background: #c73e1d; color: #faf2e8; font-family: var(--font-display, serif); font-weight: 700; font-size: .8rem; line-height: 1; text-align: center;
+  box-shadow: inset 0 0 0 3px #c73e1d, inset 0 0 0 4.5px #faf2e8;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ink-game-seal { animation: ink-game-stamp .45s cubic-bezier(.3, 1.5, .5, 1) both; }
+}
+@keyframes ink-game-stamp {
+  0% { opacity: 0; transform: scale(1.8); }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+/* Sur téléphone, le lien de retour passe devant le soleil vermillon : un halo de papier le garde lisible. */
+@media (max-width: 1023px) {
+  .ink-404-back { text-shadow: 0 0 4px var(--color-washi), 0 0 8px var(--color-washi), 0 0 12px var(--color-washi); }
+}
