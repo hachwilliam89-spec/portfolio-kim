@@ -134,9 +134,11 @@ function Hideout({ item, tell, index, shaking, onPick, name, zoom }: { item: Pla
 function RestingDragon({ view }: { view: View }) {
     const ink = `ink-404-dragon-ink-${view}`;
     const wash = `ink-404-dragon-wash-${view}`;
+    // Depuis le passage, le dragon est tout près : son corps s’étend sur plusieurs crêtes.
+    const position = view === 'wide' ? 'translate(552 208) scale(.95)' : 'translate(742 224) scale(.76)';
 
     return (
-        <g transform="translate(756 279) scale(.43)" aria-hidden="true">
+        <g transform={position} aria-hidden="true">
             <defs>
                 {/* La première pose de la planche de Kim : le dragon reste lové dans les crêtes. */}
                 <mask id={ink} maskUnits="userSpaceOnUse" x="0" y="0" width="460" height="360" style={{ maskType: 'alpha' }}>
