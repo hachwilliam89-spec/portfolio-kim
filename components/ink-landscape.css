@@ -657,21 +657,21 @@
   position: fixed; inset: 0; z-index: 100; overflow: hidden; pointer-events: none;
   isolation: isolate;
 }
-/* Sur le clic, le papier se déchire en biais et dévoile l'encre avant la traversée. */
+/* Le lavis avance au pinceau, puis l'encre ferme le champ avant le changement de page. */
 .ink-secret-dive::before {
   content: ''; position: absolute; inset: 0;
-  background: radial-gradient(ellipse at var(--secret-x) var(--secret-y), #794331 0%, #321a1b 34%, #100c0b 72%);
-  animation: ink-secret-wash var(--secret-ms) cubic-bezier(.39, .03, .4, 1) both;
+  background: radial-gradient(ellipse at var(--secret-x) var(--secret-y), #5f3225 0%, #271819 37%, #100c0b 76%);
+  animation: ink-secret-wash var(--secret-ms) ease-in both;
 }
-.ink-secret-zoom, .ink-secret-burst, .ink-secret-cut {
+.ink-secret-zoom, .ink-secret-burst, .ink-secret-brush {
   display: block; position: absolute; left: var(--secret-x); top: var(--secret-y);
 }
-.ink-secret-cut {
-  width: 23rem; height: 40rem;
-  background: radial-gradient(ellipse, #fff5ce 3%, #efbe7d 19%, #a34a34 58%, transparent 76%);
-  clip-path: polygon(53% 0, 60% 19%, 49% 35%, 61% 57%, 48% 71%, 53% 100%, 38% 73%, 46% 56%, 39% 36%, 49% 19%);
-  animation: ink-secret-cut var(--secret-ms) ease-in-out both;
+.ink-secret-brush {
+  width: 110vmax; overflow: visible;
+  animation: ink-secret-brush var(--secret-ms) cubic-bezier(.39, .03, .4, 1) both;
 }
+.ink-secret-pigment { fill: #4a281f; opacity: .85; }
+.ink-secret-bristles { fill: #dfab71; }
 .ink-secret-zoom {
   width: 34px;
   animation: ink-secret-approach var(--secret-ms) cubic-bezier(.48, .1, .9, .7) both;
@@ -681,38 +681,15 @@
   animation: ink-secret-rush var(--secret-ms) cubic-bezier(.2, .5, .62, 1) both;
 }
 @keyframes ink-secret-wash {
-  0%, 12% {
-    opacity: .2;
-    clip-path: polygon(
-      var(--secret-x) calc(var(--secret-y) - 13px), calc(var(--secret-x) + 1px) calc(var(--secret-y) - 9px),
-      var(--secret-x) calc(var(--secret-y) - 5px), calc(var(--secret-x) + 2px) var(--secret-y),
-      calc(var(--secret-x) + 1px) calc(var(--secret-y) + 5px), calc(var(--secret-x) + 2px) calc(var(--secret-y) + 8px),
-      var(--secret-x) calc(var(--secret-y) + 15px), calc(var(--secret-x) - 1px) calc(var(--secret-y) + 9px),
-      var(--secret-x) calc(var(--secret-y) + 5px), calc(var(--secret-x) - 2px) var(--secret-y),
-      calc(var(--secret-x) - 1px) calc(var(--secret-y) - 6px), calc(var(--secret-x) - 1px) calc(var(--secret-y) - 9px)
-    );
-  }
-  46% {
-    opacity: .96;
-    clip-path: polygon(
-      calc(var(--secret-x) + 2vw) calc(var(--secret-y) - 58vh), calc(var(--secret-x) + 10vw) calc(var(--secret-y) - 33vh),
-      calc(var(--secret-x) + 11vw) calc(var(--secret-y) - 24vh), calc(var(--secret-x) + 26vw) calc(var(--secret-y) - 7vh),
-      calc(var(--secret-x) + 16vw) calc(var(--secret-y) + 7vh), calc(var(--secret-x) + 13vw) calc(var(--secret-y) + 23vh),
-      calc(var(--secret-x) - 1vw) calc(var(--secret-y) + 61vh), calc(var(--secret-x) - 8vw) calc(var(--secret-y) + 40vh),
-      calc(var(--secret-x) - 10vw) calc(var(--secret-y) + 27vh), calc(var(--secret-x) - 27vw) calc(var(--secret-y) + 12vh),
-      calc(var(--secret-x) - 18vw) calc(var(--secret-y) - 7vh), calc(var(--secret-x) - 13vw) calc(var(--secret-y) - 26vh)
-    );
-  }
-  100% {
-    opacity: 1;
-    clip-path: polygon(52% -150%, 130% -90%, 150% -42%, 180% 42%, 160% 93%, 122% 145%, 49% 250%, -12% 165%, -45% 127%, -85% 50%, -40% -7%, -14% -70%);
-  }
+  0%, 19% { opacity: 0; }
+  52% { opacity: .47; }
+  100% { opacity: 1; }
 }
-@keyframes ink-secret-cut {
-  0% { opacity: 0; transform: translate(-50%, -50%) rotate(9deg) scale(.05, .025); }
-  18% { opacity: .9; transform: translate(-50%, -50%) rotate(9deg) scale(.18, .16); }
-  57% { opacity: .83; transform: translate(-50%, -50%) rotate(5deg) scale(2.4, 1.6); }
-  100% { opacity: 0; transform: translate(-50%, -50%) rotate(-1deg) scale(10, 4); }
+@keyframes ink-secret-brush {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(.018); }
+  20% { opacity: .92; transform: translate(-51%, -51%) scale(.16); }
+  58% { opacity: .94; transform: translate(-72%, -64%) scale(1.05); }
+  100% { opacity: .06; transform: translate(-85%, -72%) scale(2.15); }
 }
 @keyframes ink-secret-approach {
   0% { opacity: 0; transform: translate(-50%, -50%) scale(1); }

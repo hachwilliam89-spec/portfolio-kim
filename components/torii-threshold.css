@@ -48,7 +48,7 @@
   100% { opacity: 0; visibility: hidden; }
 }
 
-.ink-threshold-current { fill: none; stroke: #ffd393; stroke-width: .8; stroke-linecap: round; }
+.ink-threshold-current { fill: #ffd393; }
 .ink-threshold-shards { fill: #f0ad6f; }
 .ink-404-threshold-echo { display: none; pointer-events: none; }
 .ink-threshold-echo-burst { display: block; width: 100%; height: 100%; }

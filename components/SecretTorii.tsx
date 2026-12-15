@@ -6,7 +6,7 @@ import { decorStill } from '@/lib/decor-motion';
 import { en, fr, useLanguage } from '@/lib/i18n';
 import { dryStroke, seeded, type Point } from './ink-brush';
 import { TORII, TORII_TOP } from './ink-torii';
-import ToriiThreshold, { ToriiBurst } from './ToriiThreshold';
+import ToriiThreshold, { ToriiBurst, ToriiWash } from './ToriiThreshold';
 
 const DESTINATION = '/passage-du-tanuki?jeu=1';
 const DIVE_MS = 700;
@@ -211,7 +211,7 @@ export default function SecretTorii() {
                     '--secret-x': dive[0] + 'px', '--secret-y': dive[1] + 'px', '--secret-ms': DIVE_MS + 'ms',
                 } as CSSProperties}>
                     <ToriiBurst className="ink-secret-burst" />
-                    <span className="ink-secret-cut" />
+                    <ToriiWash />
                     <svg className="ink-secret-zoom" viewBox="845 265 310 280" focusable="false">
                         <Paint id="ink-secret-paper-zoom" />
                     </svg>
