@@ -21,6 +21,7 @@ export const en: Translations = {
         cvUsSub: 'International format',
     },
     hero: {
+        secretPassage: 'A secret passage',
         badge: 'Full Stack Developer in Training',
         subtitle: 'Studying for a <highlight>Professional Bachelor\'s in Computer Science</highlight> at UHA 4.0, Mulhouse',
         internship: 'Final-year internship at <highlight>ENSISA</highlight>\u00a0· Mulhouse\u00a0· January 2027',

@@ -19,6 +19,7 @@ export const fr = {
         cvUsSub: 'Format international',
     },
     hero: {
+        secretPassage: 'Un passage secret',
         badge: 'Développeur full-stack en formation',
         subtitle: "Étudiant en <highlight>Licence Pro Métiers de l'informatique</highlight> à l'UHA 4.0",
         internship: 'Stage de fin d’études à l’<highlight>ENSISA</highlight>\u00a0· Mulhouse\u00a0· janvier 2027',

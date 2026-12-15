@@ -148,6 +148,7 @@ const kasagi = beam(T.x - T.span - 70, T.x + T.span + 70, T.foot - T.height - 30
 const plaque = polygon([[T.x - 9, T.foot - T.height + 9], [T.x + 9, T.foot - T.height + 9], [T.x + 9, nukiY - 1], [T.x - 9, nukiY - 1]]);
 const strut = polygon([[T.x - 5, T.foot - T.height + 6], [T.x + 5, T.foot - T.height + 6], [T.x + 5, nukiY], [T.x - 5, nukiY]]);
 export const TORII = {
+    foot: [T.x, T.foot] as Point,
     body: [pillar(T.x - T.span), pillar(T.x + T.span), shimaki.d, nuki.d, strut].join(''),
     streaks: pillarStreaks(T.x - T.span) + pillarStreaks(T.x + T.span)
         + dryStroke(random, [T.x - T.span - 40, nukiY + 4], [T.x + T.span + 40, nukiY + 5], 7, 1.5).dense

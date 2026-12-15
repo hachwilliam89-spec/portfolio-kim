@@ -8,6 +8,7 @@ import { MOON, SUN } from './ink-sky';
 import { FAR_BIRD, SKY_BIRDS, SKY_WING_FRAMES, type SkyBird } from './ink-birds';
 import { useSkyFlight, type SkyFlightKind } from './sky-flight';
 import SkyDragon from './SkyDragon';
+import SecretTorii from './SecretTorii';
 import { decorStill } from '@/lib/decor-motion';
 import { bakeCloud, bakeFade, bakeMist, CLOUD_BOX } from './ink-bake';
 import { setInkPointer } from './ink-pointer';
@@ -443,6 +444,7 @@ function MountainLayer() {
                                     <path className="ink-touch" d={ridge.art.touches} />
                                 </g>
                                 {ridge.art.lost.map(([cx, cy, rx, ry]) => <ellipse key={`${cx}-${cy}`} cx={cx} cy={cy} rx={rx} ry={ry} fill="url(#ink-haze)" />)}
+                                {index === RIDGES.length - 1 && <SecretTorii />}
                             </Plane>
                         </Fragment>
                     ))}

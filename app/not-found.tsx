@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { useEffect, useRef } from 'react';
 import BrushRule from '@/components/BrushRule';
 import TanukiPassage, { TANUKI_HOME, TANUKI_SUMMIT } from '@/components/TanukiPassage';
 import TanukiHud from '@/components/TanukiHud';
@@ -16,6 +17,18 @@ export default function NotFound() {
     const { lang } = useLanguage();
     const t = (lang === 'fr' ? fr : en).notFound;
     const game = useTanukiGame(TANUKI_HOME, TANUKI_SUMMIT);
+    const { start } = game;
+    const startedFromPassage = useRef(false);
+
+    useEffect(() => {
+        if (startedFromPassage.current || new URLSearchParams(window.location.search).get('jeu') !== '1') return;
+        const arrival = window.setTimeout(() => {
+            startedFromPassage.current = true;
+            start();
+        }, 400);
+        return () => window.clearTimeout(arrival);
+    }, [start]);
+
     const playing = game.phase !== 'idle';
     return (
         <main className="relative isolate flex min-h-svh overflow-hidden px-6 pt-24 pb-10 lg:items-center lg:px-[6vw]">
