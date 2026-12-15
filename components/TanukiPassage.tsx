@@ -131,6 +131,31 @@ function Hideout({ item, tell, index, shaking, onPick, name, zoom }: { item: Pla
     );
 }
 
+function RestingDragon({ view }: { view: View }) {
+    const ink = `ink-404-dragon-ink-${view}`;
+    const wash = `ink-404-dragon-wash-${view}`;
+
+    return (
+        <g transform="translate(756 279) scale(.43)" aria-hidden="true">
+            <defs>
+                {/* La première pose de la planche de Kim : le dragon reste lové dans les crêtes. */}
+                <mask id={ink} maskUnits="userSpaceOnUse" x="0" y="0" width="460" height="360" style={{ maskType: 'alpha' }}>
+                    <image href="/yokai/dragon.webp" width="2760" height="360" />
+                </mask>
+                {/* Le bas du dessin se perd dans le lavis, même lorsque le papier est sombre. */}
+                <linearGradient id={wash} x1="0" y1="0" x2="0" y2="1">
+                    <stop stopColor="currentColor" />
+                    <stop offset=".57" stopColor="currentColor" stopOpacity=".88" />
+                    <stop offset="1" stopColor="currentColor" stopOpacity=".18" />
+                </linearGradient>
+            </defs>
+            <g className="ink-404-dragon">
+                <rect width="460" height="360" fill={`url(#${wash})`} mask={`url(#${ink})`} />
+            </g>
+        </g>
+    );
+}
+
 function Scene({ view, game, names }: { view: View; game: TanukiGame; names: Names }) {
     return (
         <svg className={`ink-404-scene ink-404-${view}`} viewBox={VIEWS[view]} preserveAspectRatio={view === 'wide' ? 'xMidYMax slice' : 'xMidYMax meet'}
@@ -201,6 +226,8 @@ function Scene({ view, game, names }: { view: View; game: TanukiGame; names: Nam
                     </g>
                 </g>
             ))}
+
+            <RestingDragon view={view} />
 
             {/* Brume entre les crêtes et au pied du torii (le jour seulement : la nuit, elle faisait des auréoles). */}
             <g className="ink-404-mist">

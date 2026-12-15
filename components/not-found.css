@@ -25,6 +25,17 @@ main:has(.ink-404-passage) ~ .ink-footer .ink-footer-seal { display: none; }
 /* La nuit, pas de brume en lavis (elle faisait des auréoles sur le papier sombre) : les crêtes pâlissent seules. */
 .dark .ink-404-mist { display: none; }
 
+/* Le dragon sommeille à flanc de montagne, entre les crêtes et la brume. */
+.ink-404-dragon { color: #332d25; opacity: .73; }
+.dark .ink-404-dragon { color: #d3bfa4; opacity: .58; }
+@media (min-width: 768px) and (prefers-reduced-motion: no-preference) {
+  .ink-404-dragon { transform-box: fill-box; transform-origin: 60% 83%; animation: ink-404-dragon-breathe 7s ease-in-out infinite; }
+}
+@keyframes ink-404-dragon-breathe {
+  0%, 100% { transform: translateY(0) scaleY(1); }
+  50% { transform: translateY(-4px) scaleY(1.025); }
+}
+
 /* Le tanuki : il respire ; il change de grimace pendant qu'il a disparu. */
 .ink-tanuki-button { pointer-events: auto; cursor: pointer; outline: none; }
 .ink-tanuki-button:focus-visible .ink-tanuki-body { filter: drop-shadow(0 0 6px rgb(199 62 29 / .55)); }
