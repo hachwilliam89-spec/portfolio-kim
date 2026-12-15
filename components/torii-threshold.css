@@ -1,0 +1,49 @@
+/* Le même seuil déchiré dans l'estampe, à l'aller et à l'arrivée. Aucun filtre animé. */
+.ink-threshold {
+  --threshold-light: #ffcf84;
+  --threshold-core: #fff3cc;
+  --threshold-ink: #bd4d2d;
+  pointer-events: none;
+}
+.dark .ink-threshold { --threshold-light: #f9bd77; --threshold-core: #ffecd2; }
+.ink-threshold-open { transform-box: fill-box; transform-origin: center; transform: scaleX(.24); opacity: .73; }
+.ink-threshold-wash { fill: var(--threshold-ink); opacity: .32; }
+.ink-threshold-seam { fill: var(--threshold-core); stroke: var(--threshold-ink); stroke-width: 1.2; }
+.ink-threshold-edge { fill: none; stroke: var(--threshold-light); stroke-width: 2; stroke-linecap: round; }
+.ink-threshold-floor { fill: var(--threshold-light); opacity: .76; }
+.ink-threshold-flecks { fill: var(--threshold-light); opacity: 0; }
+.ink-404-torii .ink-threshold-open { opacity: .64; }
+.ink-secret-mobile-paint .ink-threshold-open { opacity: .9; transform: scaleX(.35); }
+
+@media (min-width: 768px) and (prefers-reduced-motion: no-preference) {
+  .ink-threshold-open, .ink-threshold-flecks { transition: transform .38s cubic-bezier(.2, .8, .2, 1), opacity .27s ease; }
+  .ink-hero:has(.ink-secret-link:is(:hover, :focus-visible)) .ink-threshold-open,
+  .ink-hero:has(.ink-secret-puff) .ink-threshold-open { transform: scaleX(1); opacity: 1; }
+  .ink-hero:has(.ink-secret-link:is(:hover, :focus-visible)) .ink-threshold-flecks,
+  .ink-hero:has(.ink-secret-puff) .ink-threshold-flecks { opacity: .85; }
+  .ink-secret-zoom .ink-threshold-open { transform: scaleX(1.3); opacity: 1; }
+  .ink-secret-zoom .ink-threshold-flecks { opacity: 1; }
+  [data-threshold-arrival] .ink-404-torii .ink-threshold-open {
+    animation: ink-threshold-close 1.08s cubic-bezier(.2, .7, .25, 1) both;
+  }
+  [data-threshold-arrival] .ink-404-torii .ink-threshold-flecks { animation: ink-threshold-scatter 1.1s ease-out both; }
+  .ink-threshold-arrival {
+    position: fixed; inset: 0; z-index: 100; pointer-events: none;
+    background: radial-gradient(ellipse at 70% 40%, #4d251e, #160f10 64%, #100c0b);
+    animation: ink-threshold-reveal .68s ease-out both;
+  }
+}
+@keyframes ink-threshold-close {
+  0% { opacity: 1; transform: scaleX(2.7); }
+  31% { opacity: 1; transform: scaleX(1.85); }
+  100% { opacity: .64; transform: scaleX(.24); }
+}
+@keyframes ink-threshold-scatter {
+  0% { opacity: 1; transform: translateY(-4px); }
+  100% { opacity: 0; transform: translateY(28px); }
+}
+@keyframes ink-threshold-reveal {
+  0% { opacity: 1; }
+  13% { opacity: .86; }
+  100% { opacity: 0; visibility: hidden; }
+}

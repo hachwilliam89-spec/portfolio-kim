@@ -1,5 +1,6 @@
 'use client';
 
+import ToriiThreshold from './ToriiThreshold';
 import { useEffect, useRef, type CSSProperties } from 'react';
 import { momijiLeaf, tailShape, transformLeaf } from './ink-hideouts';
 import { MOON, SUN } from './ink-sky';
@@ -210,6 +211,7 @@ function Scene({ view, game, names }: { view: View; game: TanukiGame; names: Nam
 
             {/* Le torii, en lavis vermillon, le toit à l'encre. */}
             <g className="ink-404-torii">
+                <g transform={`translate(${TORII.foot.join(' ')})`}><ToriiThreshold /></g>
                 <path d={TORII.feet} fill="currentColor" fillOpacity=".14" />
                 <g filter={`url(#ink-404-wash-${view})`}>
                     <path d={TORII.body} className="ink-404-vermillon" />

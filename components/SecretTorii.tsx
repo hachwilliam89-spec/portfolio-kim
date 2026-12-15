@@ -6,6 +6,7 @@ import { decorStill } from '@/lib/decor-motion';
 import { en, fr, useLanguage } from '@/lib/i18n';
 import { dryStroke, seeded, type Point } from './ink-brush';
 import { TORII, TORII_TOP } from './ink-torii';
+import ToriiThreshold from './ToriiThreshold';
 
 const DESTINATION = '/passage-du-tanuki?jeu=1';
 const DIVE_MS = 700;
@@ -45,6 +46,7 @@ function Paint({ id }: { id: string }) {
                     <feDisplacementMap in="SourceGraphic" in2="papier" scale="4" />
                 </filter>
             </defs>
+            <g transform={`translate(${TORII.foot.join(' ')})`}><ToriiThreshold /></g>
             <g filter={`url(#${id})`}>
                 <path className="ink-secret-vermilion" d={TORII.body} />
                 <path fill="#672319" opacity=".4" d={TORII.streaks} />

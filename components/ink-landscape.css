@@ -656,7 +656,7 @@
 .ink-secret-dive { position: fixed; inset: 0; z-index: 100; overflow: hidden; pointer-events: none; }
 .ink-secret-dive::before {
   content: ''; position: absolute; inset: 0;
-  background: radial-gradient(circle at var(--secret-x) var(--secret-y), #79422e, #231612 39%, #100c0b 78%);
+  background: radial-gradient(ellipse at var(--secret-x) var(--secret-y), #ffe0ad 0%, #d67854 15%, #50251e 39%, #100c0b 75%);
   animation: ink-secret-wash var(--secret-ms) cubic-bezier(.5, .05, .75, .7) both;
 }
 .ink-secret-zoom {
@@ -665,9 +665,18 @@
   animation: ink-secret-approach var(--secret-ms) cubic-bezier(.55, .1, .95, .65) both;
 }
 @keyframes ink-secret-wash {
-  0% { clip-path: circle(0 at var(--secret-x) var(--secret-y)); opacity: 0; }
-  35% { opacity: .88; }
-  100% { clip-path: circle(145vmax at var(--secret-x) var(--secret-y)); opacity: 1; }
+  0% {
+    opacity: .4;
+    clip-path: polygon(var(--secret-x) calc(var(--secret-y) - 13px), calc(var(--secret-x) + 1px) var(--secret-y), var(--secret-x) calc(var(--secret-y) + 15px), calc(var(--secret-x) - 1px) var(--secret-y));
+  }
+  36% {
+    opacity: 1;
+    clip-path: polygon(calc(var(--secret-x) + 6px) calc(var(--secret-y) - 33vh), calc(var(--secret-x) + 12vw) calc(var(--secret-y) - 3vh), calc(var(--secret-x) - 4px) calc(var(--secret-y) + 34vh), calc(var(--secret-x) - 8vw) calc(var(--secret-y) + 4vh));
+  }
+  100% {
+    opacity: 1;
+    clip-path: polygon(50% -150%, 180% 50%, 50% 250%, -80% 50%);
+  }
 }
 @keyframes ink-secret-approach {
   0% { transform: translate(-50%, -50%) scale(1); }

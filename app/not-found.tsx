@@ -1,7 +1,9 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { decorStill } from '@/lib/decor-motion';
 import BrushRule from '@/components/BrushRule';
 import TanukiPassage, { TANUKI_HOME, TANUKI_SUMMIT } from '@/components/TanukiPassage';
 import TanukiHud from '@/components/TanukiHud';
@@ -19,6 +21,18 @@ export default function NotFound() {
     const game = useTanukiGame(TANUKI_HOME, TANUKI_SUMMIT);
     const { start } = game;
     const startedFromPassage = useRef(false);
+    const [arriving, setArriving] = useState(false);
+
+    useEffect(() => {
+        if (decorStill().matches || new URLSearchParams(location.search).get('jeu') !== '1') return;
+        const frame = requestAnimationFrame(() => setArriving(true));
+        const end = window.setTimeout(() => setArriving(false), 1150);
+        return () => {
+            cancelAnimationFrame(frame);
+            window.clearTimeout(end);
+        };
+    }, []);
+
 
     useEffect(() => {
         if (startedFromPassage.current || new URLSearchParams(window.location.search).get('jeu') !== '1') return;
@@ -31,7 +45,7 @@ export default function NotFound() {
 
     const playing = game.phase !== 'idle';
     return (
-        <main className="relative isolate flex min-h-svh overflow-hidden px-6 pt-24 pb-10 lg:items-center lg:px-[6vw]">
+        <main data-threshold-arrival={arriving || undefined} className="relative isolate flex min-h-svh overflow-hidden px-6 pt-24 pb-10 lg:items-center lg:px-[6vw]">
             <svg width="0" height="0" className="absolute" aria-hidden="true" focusable="false">
                 <filter id="ink-404-brush" x="-5%" y="-10%" width="110%" height="120%">
                     <feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="3" result="grain" />
@@ -42,6 +56,7 @@ export default function NotFound() {
                 </filter>
             </svg>
             <TanukiPassage game={game} names={t.game.names} />
+            {arriving && createPortal(<div className="ink-threshold-arrival" aria-hidden="true" />, document.body)}
             {/* self-start : sur téléphone, la colonne ne s’étire pas jusqu’en bas (elle couvrait le tanuki et les objets). */}
             <div className="relative z-10 max-w-md self-start lg:self-center">
                 <div className="ink-404-veil" aria-hidden="true" />
