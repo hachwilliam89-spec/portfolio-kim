@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import BrushRule from '@/components/BrushRule';
+import { ArrowLeft } from 'lucide-react';
 import TanukiPassage, { TANUKI_HOME, TANUKI_SUMMIT } from '@/components/TanukiPassage';
 import TanukiHud from '@/components/TanukiHud';
 import { useTanukiGame } from '@/components/useTanukiGame';
@@ -18,7 +18,7 @@ export default function NotFound() {
     const game = useTanukiGame(TANUKI_HOME, TANUKI_SUMMIT);
     const playing = game.phase !== 'idle';
     return (
-        <main className="relative isolate flex min-h-svh overflow-hidden px-6 pt-24 pb-10 lg:items-center lg:px-[6vw]">
+        <section className="ink-404-page" data-phase={game.phase} aria-labelledby="tanuki-page-title">
             <svg width="0" height="0" className="absolute" aria-hidden="true" focusable="false">
                 <filter id="ink-404-brush" x="-5%" y="-10%" width="110%" height="120%">
                     <feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="3" result="grain" />
@@ -28,24 +28,24 @@ export default function NotFound() {
                     <feComposite in="edge" in2="dry" operator="in" />
                 </filter>
             </svg>
-            <TanukiPassage game={game} names={t.game.names} />
-            {/* self-start : sur téléphone, la colonne ne s’étire pas jusqu’en bas (elle couvrait le tanuki et les objets). */}
-            <div className="relative z-10 max-w-md self-start lg:self-center">
-                <div className="ink-404-veil" aria-hidden="true" />
-                <p className="ink-404-title font-display text-[5.5rem] leading-none font-bold text-ink md:text-[10rem]" aria-hidden="true">404</p>
-                <h1 className="mt-2 font-display md:mt-4 text-2xl font-bold text-ink md:text-3xl">{t.title}</h1>
-                <BrushRule className="mt-3" />
-                {/* Sur téléphone, pendant la partie, la phrase laisse sa place au jeu. */}
-                <p className={`mt-4 text-ink/75 md:mt-5 ${playing ? 'max-lg:hidden' : ''}`}>{t.text}</p>
-                <TanukiHud game={game} words={t.game} trick={t.trick} lang={lang} back={(
-                    <Link href="/" className="ink-404-back inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-vermillon transition-colors hover:text-vermillon-dark dark:text-[#e98c70] dark:hover:text-[#f2a58e]">
-                        <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" />
-                        </svg>
+            <TanukiPassage game={game} names={t.game.names} clues={t.game.clues} />
+            <div className="ink-404-panel">
+                <header className="ink-404-heading">
+                    {playing ? (
+                        <p className="ink-404-code">404</p>
+                    ) : (
+                        <p className="ink-404-error"><span aria-hidden="true">404</span><span>{t.title}</span></p>
+                    )}
+                    <h1 id="tanuki-page-title">{t.game.title}</h1>
+                    {!playing && <p className="ink-404-intro">{t.trick}</p>}
+                </header>
+                <TanukiHud game={game} words={t.game} lang={lang} back={(
+                    <Link href="/" className="ink-404-back">
+                        <ArrowLeft size={16} aria-hidden="true" />
                         {t.back}
                     </Link>
                 )} />
             </div>
-        </main>
+        </section>
     );
 }

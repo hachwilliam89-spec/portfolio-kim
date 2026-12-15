@@ -9,22 +9,25 @@ import { PASSAGE, STEPS, TORII_TOP } from './ink-torii';
 
 export const GOAL = 8;
 export const DURATION = 45_000;
+export const HINTS = 2;
+export type Mode = 'timed' | 'relaxed';
 /** Un mauvais objet coûte quelques secondes. */
 export const PENALTY = 3_000;
 
-/** Ce qui trahit le tanuki, du plus visible au plus discret. */
-export type Tell = 'tail' | 'leaf' | 'blink' | 'tip';
+/** Le tanuki cumule deux signes que ses leurres imitent séparément. */
+export type Tell = 'tail' | 'leaf' | 'blink' | 'breath';
+type Pair = readonly [Tell, Tell];
+const SIGNALS: Tell[] = ['tail', 'leaf', 'blink', 'breath'];
 
-/** Manche n (0 à 7) : nombre d'objets et indice. */
-export const ROUNDS: { count: number; tell: Tell }[] = [
-    { count: 3, tell: 'tail' },
-    { count: 3, tell: 'tail' },
-    { count: 4, tell: 'leaf' },
-    { count: 4, tell: 'leaf' },
-    { count: 5, tell: 'blink' },
-    { count: 5, tell: 'blink' },
-    { count: 6, tell: 'tip' },
-    { count: 6, tell: 'tip' },
+export const ROUNDS: { count: number; pair: Pair }[] = [
+    { count: 3, pair: ['tail', 'blink'] },
+    { count: 4, pair: ['leaf', 'tail'] },
+    { count: 4, pair: ['leaf', 'blink'] },
+    { count: 5, pair: ['blink', 'breath'] },
+    { count: 5, pair: ['tail', 'breath'] },
+    { count: 6, pair: ['leaf', 'breath'] },
+    { count: 6, pair: ['tail', 'blink'] },
+    { count: 6, pair: ['blink', 'breath'] },
 ];
 
 export type Placed = {
@@ -37,8 +40,7 @@ export type Placed = {
     scale: number;
     /** C'est lui. */
     tanuki: boolean;
-    /** Feuille de momiji tombée dessus (leurre des manches « feuille »). */
-    momiji: boolean;
+    signals: readonly Tell[];
     /** Graine de ses petits détails (feuille, queue, clignement décalé). */
     seed: number;
 };
@@ -51,45 +53,68 @@ const CANDIDATES = STEPS.slice(1, 12).flatMap((step, index) => {
 }).filter(spot => Math.abs(spot.x - PASSAGE.x) < CROP && spot.y > TORII_TOP + 220);
 
 const overlaps = (a: Placed, b: { x: number; y: number; half: number; height: number }) => {
-    const ax = a.hideout.half * a.scale * 1.3;
-    const ah = a.hideout.height * a.scale * 1.3;
+    const ax = Math.max(a.hideout.half * a.scale * 1.3 + 8, 26);
+    const ah = a.hideout.height * a.scale * 1.3 + 8;
     return Math.abs(a.x - b.x) < (ax + b.half) * 1.05 && a.y - ah < b.y + 6 && b.y - b.height < a.y + 6;
 };
 
-export function makeRound(round: number, random: () => number = Math.random): Placed[] {
-    const { count, tell } = ROUNDS[Math.min(round, ROUNDS.length - 1)];
-    const placed: Placed[] = [];
-    const pool = [...CANDIDATES].sort(() => random() - 0.5);
-    // Assez de formes différentes pour qu'on regarde vraiment chaque objet.
-    const kinds = Array.from({ length: count }, (_, index) => KINDS[(index + Math.floor(random() * KINDS.length)) % KINDS.length]);
-    const tanukiAt = Math.floor(random() * count);
-    for (const spot of pool) {
-        if (placed.length === count) break;
-        const kind = kinds[placed.length];
-        const variant = random() < 0.5 ? 0 : 1;
-        const hideout = HIDEOUTS[kind][variant];
-        // Les objets bas (bouilloire, rocher) un peu plus gros, sinon ils se perdent au loin.
-        const scale = spot.scale * (hideout.height < 60 ? 1.25 : 1);
-        // Écartement calculé à la taille du téléphone (objets agrandis), valable aussi sur ordinateur.
-        const box = { x: spot.x, y: spot.y, half: hideout.half * scale * 1.3, height: hideout.height * scale * 1.3 };
-        if (placed.some(other => overlaps(other, box))) continue;
-        const index = placed.length;
-        placed.push({
-            id: round * 10 + index, kind, variant, hideout, x: spot.x, y: spot.y, scale,
-            tanuki: index === tanukiAt,
-            momiji: tell === 'leaf' && index !== tanukiAt && random() < 0.7,
-            seed: Math.floor(random() * 1e6),
-        });
+function shuffled<T>(items: readonly T[], random: () => number) {
+    const order = [...items];
+    for (let index = order.length - 1; index > 0; index--) {
+        const next = Math.floor(random() * (index + 1));
+        [order[index], order[next]] = [order[next], order[index]];
     }
-    // Pas assez de place (très rare) : le tanuki reste au moins parmi ceux posés.
-    if (!placed.some(item => item.tanuki)) placed[placed.length - 1].tanuki = true;
-    // Du fond vers l'avant : les plus proches passent devant.
+    return order;
+}
+
+export function makeRound(round: number, random: () => number = Math.random, previous?: Placed): Placed[] {
+    const { count, pair } = ROUNDS[Math.min(round, ROUNDS.length - 1)];
+    // Au dernier tour, il imite une série d'objets de la même famille.
+    const finale = round === GOAL - 1;
+    let placed: Placed[] = [];
+    // Réessaie si une grande statue empêche les derniers objets de rentrer dans le cadre.
+    for (let attempt = 0; attempt < 32 && placed.length < count; attempt++) {
+        const next: Placed[] = [];
+        const kinds = [...shuffled(KINDS, random), ...shuffled(KINDS, random)];
+        for (const spot of shuffled(CANDIDATES, random)) {
+            const index = next.length;
+            if (index === count) break;
+            const kind = finale ? 'rock' : kinds[index];
+            const variant = random() < 0.5 ? 0 : 1;
+            const hideout = HIDEOUTS[kind][variant];
+            const scale = spot.scale * (hideout.height < 60 ? 1.25 : 1);
+            // Inclut la marge de touche sur mobile, au-delà de la silhouette peinte.
+            const half = Math.max(hideout.half * scale * 1.3 + 8, 26);
+            const height = hideout.height * scale * 1.3 + 8;
+            if (next.some(other => overlaps(other, { x: spot.x, y: spot.y, half, height }))) continue;
+            next.push({ id: round * 10 + index, kind, variant, hideout, ...spot, scale, tanuki: false,
+                signals: [], seed: Math.floor(random() * 1e6) });
+        }
+        if (next.length > placed.length) placed = next;
+    }
+    if (!placed.length) return placed;
+
+    // Ne se cache pas deux manches de suite au même endroit ni sous exactement la même forme.
+    const moved = previous ? placed.filter(item => Math.hypot(item.x - previous.x, item.y - previous.y) > 40) : placed;
+    const distant = moved.length ? moved : placed;
+    const distinct = previous ? distant.filter(item => item.kind !== previous.kind) : distant;
+    const pool = distinct.length ? distinct : distant;
+    const target = pool[Math.floor(random() * pool.length)];
+    target.tanuki = true;
+    target.signals = pair;
+    const distractions = SIGNALS.filter(signal => !pair.includes(signal));
+    shuffled(placed.filter(item => item !== target), random).forEach((item, index) => {
+        const matching = pair[index % 2];
+        item.signals = round >= 3 && (index < 2 || round >= 6)
+            ? shuffled([matching, distractions[index % 2]], random)
+            : [matching];
+    });
     return placed.sort((a, b) => a.y - b.y);
 }
 
-export const tellOf = (round: number) => ROUNDS[Math.min(round, ROUNDS.length - 1)].tell;
+export const tellsOf = (round: number) => ROUNDS[Math.min(round, ROUNDS.length - 1)].pair;
 
-const BEST = 'tanuki-cache-cache-best';
+const BEST = 'tanuki-cache-cache-best-v2';
 /** Meilleur temps (ms) pour les 8 prises, gardé dans ce navigateur. */
 export const readBest = () => {
     try { return Number(localStorage.getItem(BEST)) || 0; } catch { return 0; }

@@ -1,7 +1,7 @@
 'use client';
 
-import { useEffect, useRef, type CSSProperties } from 'react';
-import { momijiLeaf, tailShape, transformLeaf } from './ink-hideouts';
+import { memo, useEffect, useRef, type CSSProperties } from 'react';
+import { tailShape, transformLeaf } from './ink-hideouts';
 import { MOON, SUN } from './ink-sky';
 import type { Placed, Tell } from './tanuki-game';
 import type { Place, Puff as PuffAt, TanukiGame } from './useTanukiGame';
@@ -43,13 +43,14 @@ function Tanuki({ view, game, label: playLabel }: { view: View; game: TanukiGame
     const hidden = phase === 'hunt';
     const width = place.height * FRAME[0] / FRAME[1];
     const leaf = transformLeaf(7, [0, 0]);
-    const label = phase === 'idle' || phase === 'won' || phase === 'lost' ? playLabel : 'Tanuki';
+    const canPlay = phase === 'idle' || phase === 'won' || phase === 'lost';
     return (
         <g className="ink-tanuki" data-tanuki={hidden ? undefined : view} data-vanishing={vanishing || hidden || undefined}
             transform={`translate(${(place.x - width / 2).toFixed(1)} ${(place.y - place.height).toFixed(1)})`}>
             <svg width={width} height={place.height} viewBox={`0 0 ${FRAME[0]} ${FRAME[1]}`} overflow="visible"
-                role="button" tabIndex={hidden ? -1 : 0} aria-label={label} className="ink-tanuki-button" onClick={game.start}
-                onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); game.start(); } }}>
+                role={canPlay ? 'button' : undefined} tabIndex={canPlay ? 0 : undefined} aria-label={canPlay ? playLabel : undefined}
+                className="ink-tanuki-button" onClick={canPlay ? () => game.start() : undefined}
+                onKeyDown={event => { if (canPlay && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); game.start(); } }}>
                 {/* Zone de clic : tout le cadre, même là où il n'y a que du papier. */}
                 <rect width={FRAME[0]} height={FRAME[1]} fill="transparent" />
                 <g className="ink-tanuki-body">
@@ -85,25 +86,31 @@ function Puff({ puff, view }: { puff: PuffAt; view: View }) {
 export const NARROW_ZOOM = 1.3;
 
 export type Names = Record<Placed['kind'] | 'tanuki', string>;
+type Clues = Record<Tell, string>;
 
-/** Un objet du passage : peut-être le tanuki métamorphosé. Ce qui le trahit dépend de la manche (tell). */
-function Hideout({ item, tell, index, shaking, onPick, name, zoom }: { item: Placed; tell: Tell; index: number; shaking: boolean; onPick: (item: Placed) => void; name: string; zoom: number }) {
-    const { hideout, tanuki, seed } = item;
+/** Les signes apparaissent par furtifs éclats. Les leurres donnent aussi des signes à observer. */
+function Hideout({ item, index, shaking, hinted, onPick, name, clues, zoom }: {
+    item: Placed; index: number; shaking: boolean; hinted: boolean;
+    onPick: (item: Placed) => void; name: string; clues: Clues; zoom: number;
+}) {
+    const { hideout, seed, signals } = item;
     const scale = item.scale * zoom;
-    const tail = tanuki && (tell === 'tail' || tell === 'tip') ? tailShape(seed, hideout.tail, tell === 'tail' ? 1 : 0.35) : null;
+    const tail = signals.includes('tail') ? tailShape(seed, hideout.tail, 0.57) : null;
     const flip = seed % 2 ? -1 : 1;
-    const leaf = tanuki && tell === 'leaf' ? transformLeaf(seed, hideout.top) : null;
+    const leaf = signals.includes('leaf') ? transformLeaf(seed, hideout.top) : null;
     const pad = Math.max(8, 26 / scale - hideout.half);
+    const delay = (seed % 450) / 1000;
+    const signalStyle = (signal: Tell) => ({ animationDelay: (delay + Math.max(0, signals.indexOf(signal)) * 1.15) + 's' });
     return (
         <g className="ink-hide" transform={`translate(${item.x.toFixed(1)} ${item.y.toFixed(1)}) scale(${scale.toFixed(3)})`}
-            role="button" tabIndex={0} aria-label={name} onClick={() => onPick(item)}
+            role="button" tabIndex={0} aria-label={[name, ...signals.map(signal => clues[signal])].join(' · ')} data-hinted={hinted || undefined}
+            onClick={() => onPick(item)}
             onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); onPick(item); } }}>
-            <g className="ink-hide-body" data-shaking={shaking || undefined} data-breathing={tanuki && tell === 'tip' ? true : undefined}
-                style={{ '--i': index, '--blink': `${(seed % 1700) / 1000}s` } as CSSProperties}>
-                {/* Ombre lavée au pied : l'objet est posé sur la pierre, pas collé dessus. */}
+            <g className="ink-hide-body" data-shaking={shaking || undefined} style={{ '--i': index } as CSSProperties}>
                 <ellipse cx="0" cy="-1" rx={hideout.half * 1.05} ry="4" className="ink-hide-ground" />
                 {tail && (
-                    <g transform={`scale(${flip} 1) translate(${(-tail.shift).toFixed(1)} 0)`}>
+                    <g className="ink-hide-signal" style={signalStyle('tail')}
+                        transform={`scale(${flip} 1) translate(${(-tail.shift).toFixed(1)} 0)`}>
                         <path d={tail.body} className="ink-tail ink-hide-outline" />
                         <path d={tail.rings} className="ink-tail-ring ink-hide-outline" />
                     </g>
@@ -111,10 +118,11 @@ function Hideout({ item, tell, index, shaking, onPick, name, zoom }: { item: Pla
                 {hideout.parts.map((part, key) => (
                     <path key={key} d={part.d} className={`ink-hide-${part.tone}${part.outline ? ' ink-hide-outline' : ''}`} />
                 ))}
-                {leaf && <g><path d={leaf.shape} className="ink-leaf" /><path d={leaf.vein} className="ink-leaf-vein" /></g>}
-                {item.momiji && <path d={momijiLeaf(seed, [hideout.top[0] + (seed % 7) - 3, hideout.top[1] + 3])} className="ink-hide-momiji" />}
-                {tanuki && tell === 'blink' && (
-                    <g className="ink-hide-eyes" transform={`translate(${hideout.eyes[0]} ${hideout.eyes[1]})`}>
+                {leaf && <g className="ink-hide-signal" style={signalStyle('leaf')}>
+                    <path d={leaf.shape} className="ink-leaf" /><path d={leaf.vein} className="ink-leaf-vein" />
+                </g>}
+                {signals.includes('blink') && (
+                    <g className="ink-hide-signal ink-hide-eyes" style={signalStyle('blink')} transform={`translate(${hideout.eyes[0]} ${hideout.eyes[1]})`}>
                         {[-1, 1].map(side => (
                             <g key={side} transform={`translate(${side * hideout.eyeGap} 0)`}>
                                 <ellipse rx="2.3" ry="2.9" className="ink-eye" />
@@ -123,18 +131,32 @@ function Hideout({ item, tell, index, shaking, onPick, name, zoom }: { item: Pla
                         ))}
                     </g>
                 )}
+                {signals.includes('breath') && (
+                    <g className="ink-hide-signal ink-hide-breath" style={signalStyle('breath')}>
+                        <path d={`M${-hideout.half - 4} -3 Q-7 4 2 -1 M4 0 Q16 5 ${hideout.half + 5} -4`} />
+                    </g>
+                )}
             </g>
-            {/* Zone de clic généreuse (au doigt, les objets lointains sont petits). */}
+            <rect className="ink-hide-marker" x={-hideout.half - pad} y={-hideout.height - pad}
+                width={2 * (hideout.half + pad)} height={hideout.height + pad + 6} rx="8" aria-hidden="true" />
             <rect x={-hideout.half - pad} y={-hideout.height - pad} width={2 * (hideout.half + pad)} height={hideout.height + pad + 6} fill="transparent" />
         </g>
     );
 }
 
-function Scene({ view, game, names }: { view: View; game: TanukiGame; names: Names }) {
+function Scene({ view, game, names, clues }: { view: View; game: TanukiGame; names: Names; clues: Clues }) {
+    const moonX = TORII.sky[0] + (view === 'wide' ? 181 : 152);
+    const moonY = TORII.sky[1] + 18;
+    const moonScale = view === 'wide' ? 0.94 : 0.82;
     return (
         <svg className={`ink-404-scene ink-404-${view}`} viewBox={VIEWS[view]} preserveAspectRatio={view === 'wide' ? 'xMidYMax slice' : 'xMidYMax meet'}
             fill="none" focusable="false" aria-hidden={false}>
             <defs>
+                <radialGradient id={`ink-404-moon-halo-${view}`}>
+                    <stop stopColor="#f5c990" stopOpacity=".14" />
+                    <stop offset=".55" stopColor="#dc9d6f" stopOpacity=".07" />
+                    <stop offset="1" stopColor="#dc9d6f" stopOpacity="0" />
+                </radialGradient>
                 <linearGradient id={`ink-404-ridge-${view}`} x2="0" y2="1">
                     <stop stopColor="currentColor" stopOpacity=".2" />
                     <stop offset=".22" stopColor="currentColor" stopOpacity=".07" />
@@ -187,7 +209,8 @@ function Scene({ view, game, names }: { view: View; game: TanukiGame; names: Nam
                     {SUN.grain.map((group, index) => <path key={index} d={group} fillOpacity={[0.3, 0.2, 0.1][index]} />)}
                 </g>
             </g>
-            <g className="ink-404-moon" transform={`translate(${TORII.sky[0] + 30} ${TORII.sky[1] - 10}) scale(1.1) translate(-1180 -230)`}>
+            <circle className="ink-404-moon" cx={moonX} cy={moonY} r="126" fill={`url(#ink-404-moon-halo-${view})`} />
+            <g className="ink-404-moon" transform={`translate(${moonX} ${moonY}) scale(${moonScale}) translate(-1180 -230)`}>
                 <path d={MOON} fill="#f0e5cb" />
             </g>
 
@@ -268,7 +291,8 @@ function Scene({ view, game, names }: { view: View; game: TanukiGame; names: Nam
 
             <g className="ink-hideouts" data-phase={game.phase}>
                 {game.objects.map((item, index) => (
-                    <Hideout key={item.id} item={item} tell={game.tell} index={index} shaking={game.shaking.includes(item.id)} onPick={game.pick} name={names[item.kind]} zoom={view === 'narrow' ? NARROW_ZOOM : 1} />
+                    <Hideout key={item.id} item={item} index={index} shaking={game.shaking.includes(item.id)} hinted={game.hintedId === item.id}
+                        onPick={game.pick} name={names[item.kind]} clues={clues} zoom={view === 'narrow' ? NARROW_ZOOM : 1} />
                 ))}
             </g>
             {game.puffs.map(puff => <Puff key={puff.run} puff={puff} view={view} />)}
@@ -277,7 +301,7 @@ function Scene({ view, game, names }: { view: View; game: TanukiGame; names: Nam
     );
 }
 
-export default function TanukiPassage({ game, names }: { game: TanukiGame; names: Names }) {
+function TanukiPassage({ game, names, clues }: { game: TanukiGame; names: Names; clues: Clues }) {
     const root = useRef<HTMLDivElement>(null);
 
     // Relief : les crêtes glissent un peu avec la souris, les lointaines moins que les proches.
@@ -310,8 +334,15 @@ export default function TanukiPassage({ game, names }: { game: TanukiGame; names
     return (
         <div ref={root} className="ink-404-passage" aria-hidden="false">
             {(['wide', 'narrow'] as const).map(view => (
-                <Scene key={view} view={view} game={game} names={names} />
+                <Scene key={view} view={view} game={game} names={names} clues={clues} />
             ))}
         </div>
     );
 }
+
+// Le compteur du HUD s'actualise dix fois par seconde. Le décor ne se redessine
+// que quand l'un des éléments qui y apparaît change.
+const sceneState = ['phase', 'objects', 'place', 'face', 'vanishing', 'puffs', 'shaking', 'hintedId', 'start', 'pick'] as const;
+export default memo(TanukiPassage, (previous, next) =>
+    previous.names === next.names && previous.clues === next.clues
+    && sceneState.every(key => previous.game[key] === next.game[key]));
