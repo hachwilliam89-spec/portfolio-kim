@@ -26,13 +26,12 @@ export default function NotFound() {
     useEffect(() => {
         if (decorStill().matches || new URLSearchParams(location.search).get('jeu') !== '1') return;
         const frame = requestAnimationFrame(() => setArriving(true));
-        const end = window.setTimeout(() => setArriving(false), 1150);
+        const end = window.setTimeout(() => setArriving(false), 1420);
         return () => {
             cancelAnimationFrame(frame);
             window.clearTimeout(end);
         };
     }, []);
-
 
     useEffect(() => {
         if (startedFromPassage.current || new URLSearchParams(window.location.search).get('jeu') !== '1') return;

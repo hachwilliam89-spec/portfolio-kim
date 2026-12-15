@@ -1,6 +1,6 @@
 'use client';
 
-import ToriiThreshold from './ToriiThreshold';
+import ToriiThreshold, { ToriiBurst } from './ToriiThreshold';
 import { useEffect, useRef, type CSSProperties } from 'react';
 import { momijiLeaf, tailShape, transformLeaf } from './ink-hideouts';
 import { MOON, SUN } from './ink-sky';
@@ -239,6 +239,23 @@ function Scene({ view, game, names }: { view: View; game: TanukiGame; names: Nam
                 {STAIR_TREADS.map((tread, index) => <path key={index} d={tread.d} fillOpacity={(0.4 + 0.45 * tread.depth).toFixed(2)} />)}
                 {STAIR_SIDES.map(side => <path key={side.slice(0, 20)} d={side} fillOpacity=".55" />)}
                 <path d={STAIR_TUFTS} fillOpacity=".6" />
+            </g>
+
+            <g className="ink-404-threshold-echo" transform={`translate(${TORII.foot.join(' ')})`} aria-hidden="true">
+                <svg x="-138" y="-146" width="276" height="276" overflow="visible">
+                    <ToriiBurst className="ink-threshold-echo-burst" />
+                </svg>
+                {/* Deux traces traversent le seuil avant de se fondre dans les marches. */}
+                <g className="ink-threshold-tracks">
+                    {[[-13, 26], [13, 52], [-11, 80]].map(([x, y]) => (
+                        <g key={y} transform={`translate(${x} ${y}) rotate(${x < 0 ? -16 : 14})`}>
+                            <ellipse cy="2.7" rx="4.3" ry="3.1" />
+                            <ellipse cx="-4" cy="-2.6" rx="1.55" ry="1.9" />
+                            <ellipse cy="-4" rx="1.55" ry="1.9" />
+                            <ellipse cx="4" cy="-2.6" rx="1.55" ry="1.9" />
+                        </g>
+                    ))}
+                </g>
             </g>
 
             {/* Érables momiji le long des marches, peints comme le pin et le prunier. */}

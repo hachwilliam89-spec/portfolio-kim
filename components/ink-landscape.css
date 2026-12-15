@@ -653,33 +653,75 @@
   100% { opacity: 0; transform: translate(var(--dx), var(--dy)) rotate(var(--spin)); }
 }
 
-.ink-secret-dive { position: fixed; inset: 0; z-index: 100; overflow: hidden; pointer-events: none; }
+.ink-secret-dive {
+  position: fixed; inset: 0; z-index: 100; overflow: hidden; pointer-events: none;
+  isolation: isolate;
+}
+/* Sur le clic, le papier se déchire en biais et dévoile l'encre avant la traversée. */
 .ink-secret-dive::before {
   content: ''; position: absolute; inset: 0;
-  background: radial-gradient(ellipse at var(--secret-x) var(--secret-y), #ffe0ad 0%, #d67854 15%, #50251e 39%, #100c0b 75%);
-  animation: ink-secret-wash var(--secret-ms) cubic-bezier(.5, .05, .75, .7) both;
+  background: radial-gradient(ellipse at var(--secret-x) var(--secret-y), #794331 0%, #321a1b 34%, #100c0b 72%);
+  animation: ink-secret-wash var(--secret-ms) cubic-bezier(.39, .03, .4, 1) both;
+}
+.ink-secret-zoom, .ink-secret-burst, .ink-secret-cut {
+  display: block; position: absolute; left: var(--secret-x); top: var(--secret-y);
+}
+.ink-secret-cut {
+  width: 23rem; height: 40rem;
+  background: radial-gradient(ellipse, #fff5ce 3%, #efbe7d 19%, #a34a34 58%, transparent 76%);
+  clip-path: polygon(53% 0, 60% 19%, 49% 35%, 61% 57%, 48% 71%, 53% 100%, 38% 73%, 46% 56%, 39% 36%, 49% 19%);
+  animation: ink-secret-cut var(--secret-ms) ease-in-out both;
 }
 .ink-secret-zoom {
-  display: block; position: absolute; left: var(--secret-x); top: var(--secret-y);
-  width: 34px; transform-origin: center;
-  animation: ink-secret-approach var(--secret-ms) cubic-bezier(.55, .1, .95, .65) both;
+  width: 34px;
+  animation: ink-secret-approach var(--secret-ms) cubic-bezier(.48, .1, .9, .7) both;
+}
+.ink-secret-burst {
+  width: 20rem;
+  animation: ink-secret-rush var(--secret-ms) cubic-bezier(.2, .5, .62, 1) both;
 }
 @keyframes ink-secret-wash {
-  0% {
-    opacity: .4;
-    clip-path: polygon(var(--secret-x) calc(var(--secret-y) - 13px), calc(var(--secret-x) + 1px) var(--secret-y), var(--secret-x) calc(var(--secret-y) + 15px), calc(var(--secret-x) - 1px) var(--secret-y));
+  0%, 12% {
+    opacity: .2;
+    clip-path: polygon(
+      var(--secret-x) calc(var(--secret-y) - 13px), calc(var(--secret-x) + 1px) calc(var(--secret-y) - 9px),
+      var(--secret-x) calc(var(--secret-y) - 5px), calc(var(--secret-x) + 2px) var(--secret-y),
+      calc(var(--secret-x) + 1px) calc(var(--secret-y) + 5px), calc(var(--secret-x) + 2px) calc(var(--secret-y) + 8px),
+      var(--secret-x) calc(var(--secret-y) + 15px), calc(var(--secret-x) - 1px) calc(var(--secret-y) + 9px),
+      var(--secret-x) calc(var(--secret-y) + 5px), calc(var(--secret-x) - 2px) var(--secret-y),
+      calc(var(--secret-x) - 1px) calc(var(--secret-y) - 6px), calc(var(--secret-x) - 1px) calc(var(--secret-y) - 9px)
+    );
   }
-  36% {
-    opacity: 1;
-    clip-path: polygon(calc(var(--secret-x) + 6px) calc(var(--secret-y) - 33vh), calc(var(--secret-x) + 12vw) calc(var(--secret-y) - 3vh), calc(var(--secret-x) - 4px) calc(var(--secret-y) + 34vh), calc(var(--secret-x) - 8vw) calc(var(--secret-y) + 4vh));
+  46% {
+    opacity: .96;
+    clip-path: polygon(
+      calc(var(--secret-x) + 2vw) calc(var(--secret-y) - 58vh), calc(var(--secret-x) + 10vw) calc(var(--secret-y) - 33vh),
+      calc(var(--secret-x) + 11vw) calc(var(--secret-y) - 24vh), calc(var(--secret-x) + 26vw) calc(var(--secret-y) - 7vh),
+      calc(var(--secret-x) + 16vw) calc(var(--secret-y) + 7vh), calc(var(--secret-x) + 13vw) calc(var(--secret-y) + 23vh),
+      calc(var(--secret-x) - 1vw) calc(var(--secret-y) + 61vh), calc(var(--secret-x) - 8vw) calc(var(--secret-y) + 40vh),
+      calc(var(--secret-x) - 10vw) calc(var(--secret-y) + 27vh), calc(var(--secret-x) - 27vw) calc(var(--secret-y) + 12vh),
+      calc(var(--secret-x) - 18vw) calc(var(--secret-y) - 7vh), calc(var(--secret-x) - 13vw) calc(var(--secret-y) - 26vh)
+    );
   }
   100% {
     opacity: 1;
-    clip-path: polygon(50% -150%, 180% 50%, 50% 250%, -80% 50%);
+    clip-path: polygon(52% -150%, 130% -90%, 150% -42%, 180% 42%, 160% 93%, 122% 145%, 49% 250%, -12% 165%, -45% 127%, -85% 50%, -40% -7%, -14% -70%);
   }
 }
+@keyframes ink-secret-cut {
+  0% { opacity: 0; transform: translate(-50%, -50%) rotate(9deg) scale(.05, .025); }
+  18% { opacity: .9; transform: translate(-50%, -50%) rotate(9deg) scale(.18, .16); }
+  57% { opacity: .83; transform: translate(-50%, -50%) rotate(5deg) scale(2.4, 1.6); }
+  100% { opacity: 0; transform: translate(-50%, -50%) rotate(-1deg) scale(10, 4); }
+}
 @keyframes ink-secret-approach {
-  0% { transform: translate(-50%, -50%) scale(1); }
-  60% { opacity: 1; }
-  100% { transform: translate(-50%, -50%) scale(34); opacity: 0; }
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(1); }
+  11% { opacity: .8; transform: translate(-50%, -50%) scale(1.13); }
+  56% { opacity: .94; transform: translate(-50%, -50%) scale(13); }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(40); }
+}
+@keyframes ink-secret-rush {
+  0% { opacity: 0; transform: translate(-50%, -50%) rotate(-12deg) scale(.07); }
+  23% { opacity: .85; transform: translate(-50%, -50%) rotate(-2deg) scale(.38); }
+  87%, 100% { opacity: 0; transform: translate(-50%, -50%) rotate(17deg) scale(6.4); }
 }

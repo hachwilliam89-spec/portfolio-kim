@@ -29,3 +29,34 @@ export default function ToriiThreshold() {
         </g>
     );
 }
+
+// Les éclats se plient vers le seuil, puis partent dans la direction du trait.
+const shards = (() => {
+    const random = seeded(1746513);
+    return Array.from({ length: 28 }, (_, index) => {
+        const angle = index * (360 / 28) + (random() - .5) * 9;
+        const radius = 30 + random() * 28;
+        const length = 11 + random() * 26;
+        const width = .35 + random() * 1.15;
+        return { angle, radius, length, width, index };
+    });
+})();
+
+export function ToriiBurst({ className }: { className: string }) {
+    return (
+        <svg className={className} viewBox="-110 -110 220 220" aria-hidden="true" focusable="false">
+            <g className="ink-threshold-current">
+                <path d="M-70-34C-55-64-13-83 26-75 63-67 81-40 83-17M70 45C52 72 8 85-24 75-54 66-77 45-83 13" />
+                <path d="M-73 16C-84-33-46-76-10-79M80-12C85 37 45 76 9 80" />
+                <path d="M-55-24C-41-55 0-66 37-52M48 30C27 56-3 65-42 45" />
+            </g>
+            <g className="ink-threshold-shards">
+                {shards.map(({ angle, radius, length, width, index }) => (
+                    <path key={index} transform={`rotate(${angle}) translate(${radius} 0)`}
+                        d={`M0 0L${length * .7} ${-width}L${length} 0L${length * .6} ${width * .75}Z`}
+                        opacity={index % 3 ? .85 : .42} />
+                ))}
+            </g>
+        </svg>
+    );
+}
