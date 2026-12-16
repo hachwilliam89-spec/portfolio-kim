@@ -6,11 +6,10 @@ import { decorStill } from '@/lib/decor-motion';
 import { en, fr, useLanguage } from '@/lib/i18n';
 import { dryStroke, seeded, type Point } from './ink-brush';
 import { TORII, TORII_TOP } from './ink-torii';
-import { TANUKI_RETURN_KEY } from './TanukiReturn';
-import ToriiThreshold, { ToriiBurst, ToriiWash } from './ToriiThreshold';
+import PipToriiCrossing, { PIP_CROSSING_MS, notePipCrossing, pipCrossingPath, pipCrossingStill, type CrossingPath } from './TanukiReturn';
+import ToriiThreshold from './ToriiThreshold';
 
 const DESTINATION = '/passage-du-tanuki?jeu=1';
-const DIVE_MS = 700;
 // Sur le versant de la dernière crête, entre le col (1345, 736) et la montée à droite.
 const FOOT: Point = [1351, 746];
 const SCALE = 0.116;
@@ -65,27 +64,8 @@ export default function SecretTorii() {
     const link = useRef<HTMLAnchorElement>(null);
     const diveTimer = useRef<number | undefined>(undefined);
     const [puff, setPuff] = useState(0);
-    const [dive, setDive] = useState<Point | null>(null);
+    const [dive, setDive] = useState<CrossingPath | null>(null);
     const [host, setHost] = useState<HTMLElement | null>(null);
-
-    useEffect(() => {
-        const page = document.documentElement;
-        let timer = 0;
-        const frame = requestAnimationFrame(() => {
-            try {
-                const crossedAt = Number(sessionStorage.getItem(TANUKI_RETURN_KEY));
-                sessionStorage.removeItem(TANUKI_RETURN_KEY);
-                if (!crossedAt || Date.now() - crossedAt > 12_000 || decorStill().matches) return;
-            } catch { return; }
-            page.setAttribute('data-pip-returned', '');
-            timer = window.setTimeout(() => page.removeAttribute('data-pip-returned'), 1050);
-        });
-        return () => {
-            cancelAnimationFrame(frame);
-            window.clearTimeout(timer);
-            page.removeAttribute('data-pip-returned');
-        };
-    }, []);
 
     useEffect(() => {
         const node = marker.current;
@@ -168,12 +148,15 @@ export default function SecretTorii() {
     }, []);
 
     const enter = (event: MouseEvent<HTMLAnchorElement>) => {
-        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || decorStill().matches) return;
+        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || pipCrossingStill()) return;
         event.preventDefault();
         if (diveTimer.current !== undefined) return;
         const { left, top, width, height } = event.currentTarget.getBoundingClientRect();
-        setDive([left + width / 2, top + height / 2]);
-        diveTimer.current = window.setTimeout(() => window.location.assign(DESTINATION), DIVE_MS);
+        setDive(pipCrossingPath(left + width / 2, top + height / 2));
+        diveTimer.current = window.setTimeout(() => {
+            notePipCrossing('/passage-du-tanuki');
+            window.location.assign(DESTINATION);
+        }, PIP_CROSSING_MS);
     };
 
     return (
@@ -226,18 +209,11 @@ export default function SecretTorii() {
                 </a>,
                 host,
             )}
-            {dive && createPortal(
-                <div className="ink-secret-dive" aria-hidden="true" style={{
-                    '--secret-x': dive[0] + 'px', '--secret-y': dive[1] + 'px', '--secret-ms': DIVE_MS + 'ms',
-                } as CSSProperties}>
-                    <ToriiBurst className="ink-secret-burst" />
-                    <ToriiWash />
-                    <svg className="ink-secret-zoom" viewBox="845 265 310 280" focusable="false">
-                        <Paint id="ink-secret-paper-zoom" />
-                    </svg>
-                </div>,
-                document.body,
-            )}
+            {dive && <PipToriiCrossing path={dive} zoom={
+                <svg className="ink-secret-zoom" viewBox="845 265 310 280" focusable="false">
+                    <Paint id="ink-secret-paper-zoom" />
+                </svg>
+            } /> }
         </>
     );
 }

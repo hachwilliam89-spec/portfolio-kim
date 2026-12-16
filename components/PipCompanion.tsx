@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { motion, useAnimationControls } from 'framer-motion';
 import { useTheme } from './ThemeProvider';
+import { PIP_ARRIVAL_MS, takePipCrossing } from './TanukiReturn';
 import { languageEvent, useLanguage } from '@/lib/i18n';
 import { saveData, spriteRoot } from '@/lib/sprite-root';
 import './pip-relief.css';
@@ -355,6 +356,23 @@ export default function PipCompanion() {
     const returnTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
     const finishTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
     const buttonRef = useRef<HTMLButtonElement>(null);
+    const readyForCrossing = now !== null && placement !== null && visible;
+    useEffect(() => {
+        if (!readyForCrossing) return;
+        let timer = 0;
+        const page = document.documentElement;
+        const frame = requestAnimationFrame(() => {
+            if (!buttonRef.current || !takePipCrossing()) return;
+            page.setAttribute('data-pip-returned', '');
+            timer = window.setTimeout(() => page.removeAttribute('data-pip-returned'), PIP_ARRIVAL_MS);
+        });
+        return () => {
+            cancelAnimationFrame(frame);
+            window.clearTimeout(timer);
+            if (timer) page.removeAttribute('data-pip-returned');
+        };
+    }, [readyForCrossing]);
+
     const phaseRef = useRef<Phase>('unplaced');
     const sideRef = useRef<'left' | 'right'>('left');
     const routeRef = useRef(0);

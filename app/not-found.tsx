@@ -7,7 +7,7 @@ import { decorStill } from '@/lib/decor-motion';
 import BrushRule from '@/components/BrushRule';
 import TanukiPassage, { TANUKI_HOME, TANUKI_SUMMIT } from '@/components/TanukiPassage';
 import TanukiHud from '@/components/TanukiHud';
-import TanukiReturn, { TANUKI_RETURN_KEY, TANUKI_RETURN_MS, tanukiReturnPath, type ReturnPath } from '@/components/TanukiReturn';
+import PipToriiCrossing, { PIP_CROSSING_MS, notePipCrossing, pipCrossingStill, tanukiReturnPath, type CrossingPath } from '@/components/TanukiReturn';
 import { useTanukiGame } from '@/components/useTanukiGame';
 import { useLanguage, fr, en } from '@/lib/i18n';
 
@@ -23,7 +23,7 @@ export default function NotFound() {
     const { start } = game;
     const startedFromPassage = useRef(false);
     const [arriving, setArriving] = useState(false);
-    const [returnPath, setReturnPath] = useState<ReturnPath | null>(null);
+    const [returnPath, setReturnPath] = useState<CrossingPath | null>(null);
     const returnTimer = useRef<number | undefined>(undefined);
 
     useEffect(() => {
@@ -40,18 +40,16 @@ export default function NotFound() {
     }, []);
 
     const returnHome = (event: MouseEvent<HTMLAnchorElement>) => {
-        if (game.phase !== 'won' || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || decorStill().matches) return;
+        if (game.phase !== 'won' || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || pipCrossingStill()) return;
         const path = tanukiReturnPath();
         if (!path) return;
         event.preventDefault();
         if (returnTimer.current !== undefined) return;
         setReturnPath(path);
         returnTimer.current = window.setTimeout(() => {
-            try {
-                sessionStorage.setItem(TANUKI_RETURN_KEY, String(Date.now()));
-            } catch { /* La traversée reste possible si le stockage est bloqué. */ }
+            notePipCrossing('/');
             window.location.assign('/');
-        }, TANUKI_RETURN_MS);
+        }, PIP_CROSSING_MS);
     };
 
     useEffect(() => {
@@ -86,7 +84,7 @@ export default function NotFound() {
                 </filter>
             </svg>
             <TanukiPassage game={game} names={t.game.names} />
-            {returnPath && <TanukiReturn path={returnPath} />}
+            {returnPath && <PipToriiCrossing path={returnPath} />}
             {arriving && createPortal(<div className="ink-threshold-arrival" aria-hidden="true" />, document.body)}
             {/* self-start : sur téléphone, la colonne ne s’étire pas jusqu’en bas (elle couvrait le tanuki et les objets). */}
             <div className="relative z-10 max-w-md self-start lg:self-center">
