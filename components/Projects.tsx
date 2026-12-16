@@ -1,5 +1,7 @@
 'use client';
 
+import BrushFill from './BrushFill';
+
 import { Fragment, useEffect, useRef, useState, type MouseEvent, type PointerEvent } from 'react';
 import Image from 'next/image';
 import { projects, currentProjects, projectPath } from '@/lib/projects';
@@ -227,12 +229,9 @@ export default function Projects() {
                             key={f.value}
                             onClick={() => setActiveFilter(f.value)}
                             aria-pressed={activeFilter === f.value}
-                            className={`px-4 py-1.5 rounded-full text-sm font-semibold border transition-all duration-200 ${
-                                activeFilter === f.value
-                                    ? 'bg-vermillon text-white border-vermillon shadow-md'
-                                    : 'bg-white dark:bg-washi-dark text-ink border-gold/40 hover:border-vermillon hover:text-vermillon dark:hover:text-[#e98c70]'
-                            }`}
+                            className="project-filter relative isolate px-4 text-sm font-semibold"
                         >
+                            {activeFilter === f.value && <BrushFill />}
                             {f.value === 'all' ? t.projects.filterAll : f.value === 'OpenAI' && lang === 'en' ? 'AI' : f.label}
                         </button>
                     ))}
@@ -276,7 +275,7 @@ export default function Projects() {
                         >
                             {/* Le cadre visible tourne en 3D ; l'article garde l'apparition au défilement (framer-motion).
                                 Sous-grilles : image, badge, titre, texte, technos et liens s'alignent d'une carte à l'autre. */}
-                            <div className="tilt-card-inner relative row-span-6 grid grid-rows-subgrid gap-y-0 rounded-lg border-2 border-gold/40 bg-white dark:bg-washi-dark group-hover:border-vermillon">
+                            <div className="tilt-card-inner relative row-span-6 grid grid-rows-subgrid gap-y-0 paper-panel group-hover:border-vermillon">
                                 <a
                                     href={projectPath(project)}
                                     onClick={event => openProject(event, project)}
@@ -298,7 +297,7 @@ export default function Projects() {
 
                                 <div className="tilt-card-body row-span-5 grid grid-rows-subgrid gap-y-0 px-6 pt-6 pb-6">
                                     {project.status === 'development' && (
-                                        <span className="tilt-pop tilt-pop-badge row-start-1 self-start justify-self-start mb-3 rounded-full border border-gold/40 bg-gold/10 px-3 py-1 text-xs font-semibold text-ink">
+                                        <span className="tilt-pop tilt-pop-badge row-start-1 self-start justify-self-start mb-3 inline-flex items-center gap-2 text-xs font-semibold text-ink/75">
                                             {t.projects.inDevelopment}
                                         </span>
                                     )}
@@ -314,7 +313,7 @@ export default function Projects() {
                                             return (
                                                 <span
                                                     key={tech}
-                                                    className="text-xs bg-gold/15 text-ink border border-gold/30 px-3 py-1.5 rounded-full font-medium flex items-center gap-1.5"
+                                                    className="paper-tag text-xs font-medium flex items-center gap-1.5"
                                                 >
                                                     {Icon && <Icon className="text-sm" aria-hidden="true" />}
                                                     {tech}
@@ -322,7 +321,7 @@ export default function Projects() {
                                             );
                                         })}
                                         {project.tech.length > visibleTech && (
-                                            <span className="text-xs bg-gold/30 text-ink px-3 py-1.5 rounded-full font-semibold">
+                                            <span className="paper-tag text-xs font-semibold">
                                                 +{project.tech.length - visibleTech}
                                             </span>
                                         )}
@@ -369,10 +368,13 @@ export default function Projects() {
                                         <a
                                             href={projectPath(project)}
                                             onClick={event => openProject(event, project)}
-                                            className="mt-auto text-sm font-semibold text-vermillon dark:text-[#e98c70] underline underline-offset-4 hover:text-vermillon-dark dark:hover:text-[#f3b39f]"
+                                            className="paper-project-link mt-auto inline-flex items-center gap-2 text-sm font-semibold text-vermillon dark:text-[#e98c70] hover:text-vermillon-dark dark:hover:text-[#f3b39f]"
                                             aria-label={`${t.projects.details} : ${project.title}`}
                                         >
                                             {t.projects.details}
+                                            <svg aria-hidden="true" viewBox="0 0 32 12" className="w-7" fill="currentColor">
+                                                <path d="M0 6L27 5L21 0Q28 3 32 6Q26 8 21 12L27 7L5 7ZM2 8L17 7L12 8Z" />
+                                            </svg>
                                         </a>
                                     </div>
                                 </div>

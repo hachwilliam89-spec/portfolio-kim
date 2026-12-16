@@ -4,6 +4,8 @@
 .ink-threshold-halo { opacity: var(--glow); transform: scaleX(calc(.28 + var(--opening) * .75)); }
 .ink-threshold-horizon { opacity: calc(1 - var(--seam) * .83); }
 .ink-threshold-seam { fill: #fff6cf; opacity: var(--seam); }
+.ink-threshold-seal { fill: #b3611d; }
+.dark .ink-threshold-seal { fill: #ffd375; }
 .ink-threshold-floor { fill: #ffdd90; }
 .ink-threshold-flecks { fill: #ffda84; opacity: var(--dust); }
 .ink-secret-ridge-paint .ink-threshold, .ink-secret-mobile-paint .ink-threshold { --opening: .26; --glow: .75; }

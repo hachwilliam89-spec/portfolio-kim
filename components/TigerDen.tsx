@@ -272,16 +272,24 @@ export default function TigerDen({ base, ref }: { base: [number, number]; ref: R
                 <mask id="ink-tiger-fill" maskUnits="userSpaceOnUse" x="0" y="0" width={FRAME[0] * POSES} height={FRAME[1]} style={{ maskType: 'alpha' }}>
                     <image href={FILL} width={FRAME[0] * POSES} height={FRAME[1]} />
                 </mask>
-                <filter id="ink-tiger-glow" x="-200%" y="-200%" width="500%" height="500%">
-                    <feGaussianBlur stdDeviation="2.2" result="halo" />
-                    <feMerge><feMergeNode in="halo" /><feMergeNode in="SourceGraphic" /></feMerge>
-                </filter>
+                <radialGradient id="ink-tiger-glow">
+                    <stop stopColor="#ffb332" stopOpacity=".62" />
+                    <stop offset="1" stopColor="#e57815" stopOpacity="0" />
+                </radialGradient>
             </defs>
             <rect ref={entrance} {...tigerHitArea(base)} fill="none" />
-            {/* Deux yeux au fond de l'entrée, tant que le tigre est dedans. */}
-            <g className="ink-tiger-eyes" data-hidden={stage !== 'hidden' || undefined} filter="url(#ink-tiger-glow)">
-                <ellipse cx={base[0] - 9} cy={base[1] - 30} rx="3.4" ry="2" />
-                <ellipse cx={base[0] + 9} cy={base[1] - 31} rx="3.4" ry="2" />
+            {/* Yeux en amande : la lumière reste dans le creux de la roche. */}
+            <g transform={`translate(${base[0]} ${base[1] - 33}) rotate(-4)`}>
+                <g className="ink-tiger-eyes" data-hidden={stage !== 'hidden' || undefined}>
+                    {[-1, 1].map(side => (
+                        <g key={side} transform={`scale(${side} 1)`}>
+                            <ellipse cx="10" rx="14" ry="9" fill="url(#ink-tiger-glow)" />
+                            <path d="M4 1Q8 -2 16 -2Q12 4 4 1" fill="#ffce59" />
+                            <path d="M9 -1Q10 4 11 -1.5Z" fill="#2a180c" />
+                            <circle cx="11.7" cy="-.6" r=".78" fill="#fff9cd" />
+                        </g>
+                    ))}
+                </g>
             </g>
             <g ref={group} className="ink-tiger" data-stage={inView ? stage : undefined} style={{ opacity: 0 }}>
                 <svg ref={poseA} width={WIDTH} height={HEIGHT} viewBox={initialViewBox} overflow="hidden">{inkLayers}</svg>

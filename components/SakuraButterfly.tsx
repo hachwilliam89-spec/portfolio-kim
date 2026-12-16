@@ -26,14 +26,18 @@ const HINGE: Point = [46, 62];
 const between = (low: number, high: number) => low + Math.random() * (high - low);
 const clamp = (value: number, low: number, high: number) => Math.min(high, Math.max(low, value));
 
-type Wing = { d: string; tone: 'far' | 'near'; spots?: string };
+type Wing = { d: string; tone: 'far' | 'near'; veins: string; spots?: string };
 
 /** Ailes dans l'ordre de peinture : celles du fond d'abord, plus pâles, puis celles de devant. */
-const FAR_HIND: Wing = { tone: 'far', d: 'M50 62C56 54 68 50 76 54C80 58 72 64 60 66C55 66 51 64 50 62Z' };
-const FAR_FORE: Wing = { tone: 'far', d: 'M40 60C30 46 28 22 38 8C44 1 54 3 56 12C58 26 52 44 46 58C44 61 42 62 40 60Z',
+const FAR_HIND: Wing = { tone: 'far', veins: 'M53 62Q64 56 74 55M57 61L72 61', d: 'M50 62C56 54 68 50 76 54C80 58 72 64 60 66C55 66 51 64 50 62Z' };
+const FAR_FORE: Wing = { tone: 'far',
+    veins: 'M43 58Q35 32 43 7M40 30L34 16M40 37Q50 29 55 15M48 30L54 26', d: 'M40 60C30 46 28 22 38 8C44 1 54 3 56 12C58 26 52 44 46 58C44 61 42 62 40 60Z',
     spots: 'M41 9c1.8-1.6 4.2-1.4 4.8.2-1 1.2-3.2 1.5-4.8-.2Z' };
-const NEAR_HIND: Wing = { tone: 'near', d: 'M54 64C62 58 80 54 92 62C100 70 94 84 82 85C70 86 60 76 55 68C54 66 54 65 54 64Z' };
-const NEAR_FORE: Wing = { tone: 'near', d: 'M42 61C40 40 50 14 64 5C74-1 90 8 90 22C90 36 76 48 64 57C60 60 56 63 52 64C47 65 43 64 42 61Z',
+const NEAR_HIND: Wing = { tone: 'near',
+    veins: 'M56 64Q72 62 94 69M56 65Q76 73 83 84M71 69L90 81M72 64Q78 62 83 58',
+    spots: 'M84 76Q87 72 90 75Q88 79 84 76M78 77Q80 75 82 78Q80 80 78 77', d: 'M54 64C62 58 80 54 92 62C100 70 94 84 82 85C70 86 60 76 55 68C54 66 54 65 54 64Z' };
+const NEAR_FORE: Wing = { tone: 'near',
+    veins: 'M46 61Q48 28 66 6M52 39Q68 39 83 13M55 38Q60 28 61 24L75 6M62 35Q73 35 88 25M48 55Q71 48 85 35M61 49L72 37M54 26L54 15', d: 'M42 61C40 40 50 14 64 5C74-1 90 8 90 22C90 36 76 48 64 57C60 60 56 63 52 64C47 65 43 64 42 61Z',
     spots: 'M66 8.5c2.6-2.3 6-1.9 6.6.5-1.4 1.8-4.7 2.1-6.6-.5ZM77.5 11.5c1.6-1.4 3.8-1.2 4.2.3-.9 1.1-3 1.3-4.2-.3Z' };
 
 function WingSvg({ wing, id, className }: { wing: Wing; id: string; className: string }) {
@@ -44,7 +48,8 @@ function WingSvg({ wing, id, className }: { wing: Wing; id: string; className: s
                 <radialGradient id={`${id}-wash`} cx={HINGE[0]} cy={HINGE[1]} r="56" gradientUnits="userSpaceOnUse">
                     <stop offset="0" className="ink-butterfly-stop" stopOpacity=".04" />
                     <stop offset=".5" className="ink-butterfly-stop" stopOpacity=".12" />
-                    <stop offset="1" className="ink-butterfly-stop" stopOpacity={wing.tone === 'near' ? '.42' : '.3'} />
+                    <stop offset=".81" className="ink-butterfly-blush" stopOpacity={wing.tone === 'near' ? '.45' : '.23'} />
+                    <stop offset="1" className="ink-butterfly-stop" stopOpacity={wing.tone === 'near' ? '.66' : '.39'} />
                 </radialGradient>
                 <filter id={`${id}-wet`} x="-15%" y="-15%" width="130%" height="130%">
                     <feTurbulence type="fractalNoise" baseFrequency=".09" numOctaves="2" seed={wing.tone === 'near' ? 3 : 9} result="noise" />
@@ -66,7 +71,10 @@ function WingSvg({ wing, id, className }: { wing: Wing; id: string; className: s
                 <path d={wing.d} fill="none" className="ink-butterfly-rim" strokeWidth={wing.tone === 'near' ? 1.1 : .8}
                     strokeDasharray="30 8 16 12 44 6" strokeLinecap="round" />
             </g>
-            {wing.spots && <path d={wing.spots} className="ink-butterfly-ink" filter={`url(#${id}-dry)`} />}
+            {/* Nervures et petites ocelles laissées en réserve dans le lavis. */}
+            <path d={wing.veins} stroke="currentColor" fill="none" strokeLinecap="round" strokeWidth=".78"
+                opacity={wing.tone === 'near' ? .5 : .31} clipPath={`url(#${id}-clip)`} />
+            {wing.spots && <path d={wing.spots} className="ink-butterfly-spots" filter={`url(#${id}-dry)`} />}
         </svg>
     );
 }

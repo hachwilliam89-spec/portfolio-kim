@@ -274,7 +274,7 @@ function Scene({ view, game, names, exit }: PassageProps & { view: View }) {
             {/* Le torii, en lavis vermillon, le toit à l'encre. */}
             <g className="ink-404-torii">
                 <g transform={`translate(${TORII.foot.join(' ')})`}>
-                    <ToriiThreshold id={`threshold-${view}`} />
+                    <ToriiThreshold shrine id={`threshold-${view}`} />
                     {exit && <Link className="ink-threshold-exit" href="/" aria-label={exit.label} onClick={exit.onClick}>
                         <rect x="-62" y="-159" width="124" height="159" fill="transparent" />
                     </Link>}

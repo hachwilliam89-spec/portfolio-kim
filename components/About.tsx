@@ -66,7 +66,7 @@ function Timeline({ label, steps }: { label: string; steps: readonly { date: str
             </svg>
             <ol aria-label={label} className="relative space-y-4">
                 {steps.map((step, index) => (
-                    <li key={step.date} className="relative pl-8">
+                    <li key={step.date} className="paper-step relative pl-8">
                         <svg aria-hidden="true" viewBox="0 0 14 14"
                             className={`absolute left-0 top-[0.1875rem] w-[1.125rem] h-[1.125rem] ${index === steps.length - 1 ? 'text-vermillon dark:text-[#e98c70]' : 'text-ink'}`}>
                             <path d={blots[index % blots.length]} fill="currentColor" opacity={index === steps.length - 1 ? .95 : .85} />
@@ -136,7 +136,7 @@ export default function About() {
                     whileInView={{ opacity: 1, y: 0 }}
                     viewport={{ once: true }}
                     transition={{ duration: 0.6 }}
-                    className="relative bg-white dark:bg-washi-dark border-2 border-gold/40 rounded-lg p-6 sm:p-8"
+                    className="relative paper-panel p-6 sm:p-8"
                 >
                     <h3 className="font-display text-2xl font-bold text-vermillon dark:text-[#e98c70] mb-5">{t.about.background}</h3>
                     <div className="pb-14 text-[0.9375rem] text-ink leading-7">
@@ -152,13 +152,13 @@ export default function About() {
                     whileInView={{ opacity: 1, y: 0 }}
                     viewport={{ once: true }}
                     transition={{ duration: 0.6 }}
-                    className="bg-white dark:bg-washi-dark border-2 border-gold/40 rounded-lg p-6 sm:p-8"
+                    className="paper-panel p-6 sm:p-8"
                 >
                     <h3 className="font-display text-2xl font-bold text-vermillon dark:text-[#e98c70] mb-5">{t.about.skills}</h3>
                     <div className="space-y-5">
                         {skillKeys.map((skillGroup) => (
                             <div key={skillGroup.key}>
-                                <p className="text-xs uppercase tracking-wider text-ink/90 mb-2 font-bold">
+                                <p className="paper-category text-xs uppercase tracking-wider text-ink/80 mb-2 font-bold">
                                     {t.about.categories[skillGroup.key]}
                                 </p>
                                 <div className="flex flex-wrap gap-2">
@@ -167,7 +167,7 @@ export default function About() {
                                         return (
                                             <span
                                                 key={skill}
-                                                className="text-xs bg-gold/15 text-ink border border-gold/30 px-3 py-1.5 rounded-full font-medium flex items-center gap-1.5"
+                                                className="paper-tag text-xs font-medium flex items-center gap-1.5"
                                             >
                                                 {Icon && <Icon className="text-sm" aria-hidden="true" />}
                                                 {lang === 'en' ? ({ 'API REST': 'REST API', 'Architecture hexagonale': 'Hexagonal architecture' }[skill] ?? skill) : skill}
