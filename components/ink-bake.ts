@@ -14,11 +14,25 @@
 export type Box = { x: number; y: number; width: number; height: number };
 export type Blob = [number, number, number, number, number];
 
-const svgUri = (box: Box, body: string) => {
+export const svgUri = (box: Box, body: string) => {
     const markup = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${box.x} ${box.y} ${box.width} ${box.height}" `
         + `width="${box.width}" height="${box.height}">${body}</svg>`;
     return `data:image/svg+xml,${encodeURIComponent(markup)}`;
 };
+
+/** Nuage du hero : le flou est calculé dans une image commune à toutes ses copies. */
+export function bakeCloud(): Box & { href: string } {
+    const box = { x: -27, y: -24, width: 316, height: 100 };
+    const body = '<linearGradient id="wash" x2="1" y2="0">'
+        + '<stop stop-color="#fff" stop-opacity="0"/><stop offset=".3" stop-color="#fff" stop-opacity=".2"/>'
+        + '<stop offset=".65" stop-color="#fff" stop-opacity=".14"/><stop offset="1" stop-color="#fff" stop-opacity="0"/>'
+        + '</linearGradient><filter id="soft" x="-10%" y="-50%" width="120%" height="200%">'
+        + '<feGaussianBlur stdDeviation="1.6"/></filter><g fill="url(#wash)" filter="url(#soft)">'
+        + '<path d="M0 30Q60 8 150 20Q215 13 262 27Q205 33 125 32Q55 40 0 30Z"/>'
+        + '<path d="M45 47Q125 35 228 45Q150 52 45 47Z"/>'
+        + '<path d="M92 13Q142 1 205 9Q152 16 92 13Z" opacity=".8"/></g>';
+    return { ...box, href: svgUri(box, body) };
+}
 
 /** Zone d'un filtre SVG (x, y, width, height en fractions de la boîte du dessin), comme filterUnits par défaut. */
 const region = (shape: Box, [fx, fy, fw, fh]: [number, number, number, number]): Box => ({
@@ -89,18 +103,4 @@ export function bakeWash(paths: { d: string; opacity: number }[]): Box & { href:
         + '<feGaussianBlur in="moved" stdDeviation="8"/></filter>'
         + paths.map(path => `<path d="${path.d}" fill="#fff" fill-opacity="${path.opacity}" filter="url(#w)"/>`).join('');
     return { ...box, href: svgUri(box, body) };
-}
-
-/** Nuage du ciel (ancien filtre « soft », flou de 1,6) : trois traînées en dégradé, cuites une fois pour toutes. */
-export const CLOUD_BOX: Box = { x: -30, y: -30, width: 322, height: 115 };
-export function bakeCloud(): string {
-    const body = '<linearGradient id="w" x2="1" y2="0"><stop stop-color="#fff" stop-opacity="0"/>'
-        + '<stop offset=".3" stop-color="#fff" stop-opacity=".2"/><stop offset=".65" stop-color="#fff" stop-opacity=".14"/>'
-        + '<stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>'
-        + '<filter id="s" x="-10%" y="-50%" width="120%" height="200%"><feGaussianBlur stdDeviation="1.6"/></filter>'
-        + '<g fill="url(#w)" filter="url(#s)">'
-        + '<path d="M0 30Q60 8 150 20Q215 13 262 27Q205 33 125 32Q55 40 0 30Z"/>'
-        + '<path d="M45 47Q125 35 228 45Q150 52 45 47Z"/>'
-        + '<path d="M92 13Q142 1 205 9Q152 16 92 13Z" opacity=".8"/></g>';
-    return svgUri(CLOUD_BOX, body);
 }

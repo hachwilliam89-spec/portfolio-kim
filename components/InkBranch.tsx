@@ -1,6 +1,7 @@
 'use client';
 
 import { useMemo, useRef, useSyncExternalStore, type CSSProperties } from 'react';
+import { useBakedInk } from './use-baked-ink';
 import { useBranchRelief } from './branch-relief';
 import { useBranchWind } from './branch-wind';
 import { CRANE } from './ink-birds';
@@ -56,6 +57,7 @@ function PinePainting({ className }: { className?: string }) {
     const ref = useRef<SVGSVGElement>(null);
     useBranchWind(ref, 'pine', spots, PINE_VIEW);
     useBranchRelief(ref);
+    useBakedInk(ref);
     usePineBird(ref, spots, PINE_VIEW);
     const pad = (at: Point, index: number) => ({ transformOrigin: `${at[0]}px ${at[1]}px`, '--wave': index % 7 } as CSSProperties);
     return (
@@ -82,8 +84,8 @@ function PinePainting({ className }: { className?: string }) {
                 <g className="ink-spring" style={{ transformOrigin: '440px 30px' }}>
                 <g className="ink-gust" style={{ transformOrigin: '440px 30px' }}>
                     <g className="ink-relief" style={{ '--depth': -1 } as CSSProperties}>
-                        <g filter="url(#pine-wash)"><path d={pine.wash} className="ink-pine-wash" /></g>
-                        <g filter="url(#pine-cushion)" className="ink-pine-cushion">{pine.pads.map((p, i) => <path key={i} d={p.wash} />)}</g>
+                        <g data-bake-ink="" filter="url(#pine-wash)"><path d={pine.wash} className="ink-pine-wash" /></g>
+                        <g data-bake-ink="" filter="url(#pine-cushion)" className="ink-pine-cushion">{pine.pads.map((p, i) => <path key={i} d={p.wash} />)}</g>
                     </g>
                     <g className="ink-relief" style={{ '--depth': .8 } as CSSProperties}>
                     {pine.pads.map((p, i) => (
@@ -92,7 +94,7 @@ function PinePainting({ className }: { className?: string }) {
                         </g></g>
                     ))}
                     </g>
-                    <g filter="url(#pine-rough)">
+                    <g data-bake-ink="" filter="url(#pine-rough)">
                         <path d={pine.dense} />
                         <path d={pine.light} opacity=".5" />
                         <path d={pine.twigs} opacity=".9" />
@@ -108,6 +110,10 @@ function PinePainting({ className }: { className?: string }) {
                     {/* La grue de Kim, posée sur la branche, devant les aiguilles : au clic, elle s'envole (pine-bird.ts). */}
                     <svg className="ink-crane" x={CRANE.perch.x} y={CRANE.perch.y} width={CRANE.frame[0] * CRANE.perch.scale}
                         height={CRANE.frame[1] * CRANE.perch.scale} viewBox={`0 0 ${CRANE.frame[0]} ${CRANE.frame[1]}`} overflow="hidden">
+                        <rect data-crane-anchor="" x={CRANE.anchor[0] - .5} y={CRANE.anchor[1] - .5}
+                            width="1" height="1" visibility="hidden" />
+                        <rect data-crane-scale="" x={CRANE.anchor[0] + CRANE.scaleRuler - .5} y={CRANE.anchor[1] - .5}
+                            width="1" height="1" visibility="hidden" />
                         <mask id="pine-crane-fill" maskUnits="userSpaceOnUse" x="0" y="0" width={CRANE.frame[0]} height={CRANE.frame[1]} style={{ maskType: 'alpha' }}>
                             <image href={CRANE.fill} width={CRANE.frame[0] * CRANE.poses} height={CRANE.frame[1]} />
                         </mask>
@@ -136,6 +142,7 @@ function PlumPainting({ className }: { className?: string }) {
     const ref = useRef<SVGSVGElement>(null);
     useBranchWind(ref, 'plum', plum.spots, PLUM_VIEW);
     useBranchRelief(ref);
+    useBakedInk(ref);
     return (<>
         <svg ref={ref} viewBox={PLUM_VIEW.join(' ')} className={className} aria-hidden="true" focusable="false" fill="currentColor">
             <defs>
@@ -162,10 +169,10 @@ function PlumPainting({ className }: { className?: string }) {
             </defs>
             <g className="ink-sway" style={{ transformOrigin: '40px 640px' }}><g className="ink-gust" style={{ transformOrigin: '40px 640px' }}>
             <g className="ink-relief" style={{ '--depth': -1 } as CSSProperties}>
-                <g filter="url(#plum-wash)"><path d={plum.wash} className="ink-plum-wash" /></g>
-                <g filter="url(#plum-mottle)"><path d={plum.mottle} className="ink-plum-wash" /></g>
+                <g data-bake-ink="" filter="url(#plum-wash)"><path d={plum.wash} className="ink-plum-wash" /></g>
+                <g data-bake-ink="" filter="url(#plum-mottle)"><path d={plum.mottle} className="ink-plum-wash" /></g>
             </g>
-            <g filter="url(#plum-rough)">
+            <g data-bake-ink="" filter="url(#plum-rough)">
                 <path d={plum.dense} />
                 <path d={plum.light} opacity=".5" />
                 <path d={plum.specks} opacity=".85" />
@@ -178,7 +185,7 @@ function PlumPainting({ className }: { className?: string }) {
                 <g key={i} className="ink-sprig" style={sprigStyle(sprig.origin, i)}><g className="ink-sprig-shake" style={sprigStyle(sprig.origin, i)}>
                     <path d={sprig.twigs} opacity=".85" />
                     <path d={sprig.petals} className="ink-plum-petals" />
-                    <g filter="url(#plum-blush)"><path d={sprig.blush} className="ink-plum-blush" /></g>
+                    <g data-bake-ink="" filter="url(#plum-blush)"><path d={sprig.blush} className="ink-plum-blush" /></g>
                     <path d={sprig.rims} className="ink-plum-rims" />
                     <path d={sprig.buds} className="ink-plum-buds" />
                     <path d={sprig.stamens} className="ink-plum-stamens" />
@@ -202,6 +209,7 @@ function SakuraPainting({ className }: { className?: string }) {
     const ref = useRef<SVGSVGElement>(null);
     useBranchWind(ref, 'sakura', sakura.spots, SAKURA_VIEW);
     useBranchRelief(ref);
+    useBakedInk(ref);
     const cluster = (at: Point, index: number) => ({
         transformOrigin: `${at[0]}px ${at[1]}px`, '--wave': (index * 5) % 11, '--x': (at[0] / SAKURA_VIEW[2]).toFixed(2),
         // Les fleurs pendent au bout de longs pédoncules : elles se balancent plus que les rameaux du prunier.
@@ -232,8 +240,8 @@ function SakuraPainting({ className }: { className?: string }) {
                 </filter>
             </defs>
             <g className="ink-sway" style={{ transformOrigin: '0px 22px' }}><g className="ink-gust" style={{ transformOrigin: '0px 22px' }}>
-                <g className="ink-relief" style={{ '--depth': -1 } as CSSProperties}><g filter="url(#sakura-wash)"><path d={sakura.wash} className="ink-sakura-wash" /></g></g>
-                <g filter="url(#sakura-rough)">
+                <g className="ink-relief" style={{ '--depth': -1 } as CSSProperties}><g data-bake-ink="" filter="url(#sakura-wash)"><path d={sakura.wash} className="ink-sakura-wash" /></g></g>
+                <g data-bake-ink="" filter="url(#sakura-rough)">
                     <path d={sakura.dense} />
                     <path d={sakura.light} opacity=".5" />
                     <path d={sakura.knots} />
@@ -242,11 +250,11 @@ function SakuraPainting({ className }: { className?: string }) {
             {sakura.clusters.map((c, i) => (
                 <g key={i} className="ink-sprig" style={cluster(c.origin, i)}><g className="ink-sprig-shake" style={cluster(c.origin, i)}>
                     <path d={c.twigs} opacity=".9" />
-                    <g filter="url(#sakura-wet)">
+                    <g data-bake-ink="" filter="url(#sakura-wet)">
                         <path d={c.pale} className="ink-sakura-pale" />
                         <path d={c.overlap} className="ink-sakura-pale" />
                     </g>
-                    <g filter="url(#sakura-pool)">
+                    <g data-bake-ink="" filter="url(#sakura-pool)">
                         <path d={c.mid} className="ink-sakura-mid" />
                         <path d={c.core} className="ink-sakura-core" />
                     </g>

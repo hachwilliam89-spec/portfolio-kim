@@ -5,6 +5,7 @@ import { seeded, stalk, type Point } from './ink-brush';
 import { fan, plane, type BambooPlane } from './ink-bamboo';
 import TigerDen, { tigerHitArea } from './TigerDen';
 import { ForestMist } from './InkLandscape';
+import { useBakedInk } from './use-baked-ink';
 import { bakeMist, bakeWash } from './ink-bake';
 import { inkPointer, onInkPointer } from './ink-pointer';
 import { decorStill } from '@/lib/decor-motion';
@@ -228,6 +229,7 @@ export default function BambooTrail() {
     const ref = useRef<HTMLDivElement>(null);
     const [painted, setPainted] = useState<Painted | null>(null);
     const [pokes, setPokes] = useState(0);
+    useBakedInk(ref, painted);
 
     useEffect(() => {
         const host = ref.current;
@@ -372,7 +374,11 @@ export default function BambooTrail() {
                                                 <rect x="-300" y={item.from} width="1100" height={span} fill={`url(#${id}-g)`} />
                                             </mask>
                                         </defs>
-                                        <g mask={`url(#${id})`} filter={dilute ? `url(#ink-dilute-${dilute})` : undefined}><Grove art={item.art} /></g>
+                                        <g mask={`url(#${id})`}>
+                                            <g data-bake-ink={dilute ? '' : undefined} filter={dilute ? `url(#ink-dilute-${dilute})` : undefined}>
+                                                <Grove art={item.art} />
+                                            </g>
+                                        </g>
                                     </g>
                                 );
                             })}

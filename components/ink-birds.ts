@@ -40,6 +40,7 @@ export const CRANE = {
     /** Une pose : 360 × 320, le corps en (180, 165). */
     frame: [360, 320] as const,
     anchor: [180, 165] as const,
+    scaleRuler: 100,
     /** 0 posée, 1 ailes qui s'ouvrent, 2 envol, 3 ailes basses, 4 ailes hautes, 5 à mi-course. */
     poses: 6,
     /** Sur le pin (repère 440 × 280) : coin haut gauche et échelle de la grue posée sur la branche. */
