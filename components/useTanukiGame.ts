@@ -37,6 +37,17 @@ export type TanukiGame = {
 const ms = (value: number) => window.matchMedia('(prefers-reduced-motion: reduce)').matches ? Math.min(value, 120) : value;
 const wait = (ms: number) => new Promise<void>(resolve => window.setTimeout(resolve, ms));
 
+// Première planche : expressions 0 à 5. Deuxième : surprise, cachette, clin d'œil,
+// fou rire, cabriole et révérence. Les pauses longues laissent respirer le dessin.
+const antics: Record<Phase, [number, number][]> = {
+    idle: [[0, 1700], [5, 420], [7, 620], [8, 820], [0, 2100], [4, 420], [9, 650]],
+    leaf: [[8, 230], [7, 370], [8, 620]],
+    hunt: [],
+    caught: [[6, 290], [3, 150], [4, 130], [9, 500]],
+    won: [[10, 620], [8, 400], [11, 940], [0, 2400], [8, 850]],
+    lost: [[5, 420], [1, 620], [9, 740], [4, 560], [8, 1800]],
+};
+
 /** home : sa place au repos (une marche), et celle de la fin (sous le torii). */
 export function useTanukiGame(home: Place, summit: Place): TanukiGame {
     const [phase, setPhase] = useState<Phase>('idle');
@@ -46,7 +57,18 @@ export function useTanukiGame(home: Place, summit: Place): TanukiGame {
     const shown = useRef<Placed[]>([]);
     const setObjects = useCallback((list: Placed[]) => { shown.current = list; setShown(list); }, []);
     const [place, setPlace] = useState(home);
-    const [face, setFace] = useState(0);
+    const [pose, setPose] = useState({ phase, index: 0 });
+    const sequence = antics[phase];
+    const index = pose.phase === phase ? pose.index : 0;
+    const face = phase === 'caught' && caught % 2 === 0
+        ? [6, 7, 8, 1][index] : sequence[index]?.[0] ?? 0;
+    useEffect(() => {
+        if (!sequence.length || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        const next = (index + 1) % sequence.length;
+        if (!next && (phase === 'leaf' || phase === 'caught')) return;
+        const timer = window.setTimeout(() => setPose({ phase, index: next }), sequence[index][1]);
+        return () => window.clearTimeout(timer);
+    }, [phase, sequence, index]);
     const [vanishing, setVanishing] = useState(false);
     const [puffs, setPuffs] = useState<Puff[]>([]);
     const [left, setLeft] = useState(DURATION);
@@ -70,7 +92,6 @@ export function useTanukiGame(home: Place, summit: Place): TanukiGame {
         // Une fois diluée dans le papier, la bouffée quitte la page (son filtre ne coûte plus rien).
         window.setTimeout(() => alive.current && setPuffs(list => list.filter(item => item.run !== id)), 1400);
     }, []);
-    const grimace = () => setFace(current => (current + 1 + Math.floor(Math.random() * 5)) % 6);
     /** Pip sursaute et le cherche des yeux (même événement que l'oiseau du pin). */
     const lookAt = () => {
         const tanuki = [...document.querySelectorAll('[data-tanuki]')].find(node => node.getBoundingClientRect().width > 0);
@@ -120,7 +141,6 @@ export function useTanukiGame(home: Place, summit: Place): TanukiGame {
                 setPlace(at);
             }
             setObjects([]);
-            setFace(5);
             setVanishing(false);
             setPhase('lost');
             window.setTimeout(lookAt, 300);
@@ -131,6 +151,7 @@ export function useTanukiGame(home: Place, summit: Place): TanukiGame {
 
     const pick = useCallback(async (item: Placed) => {
         if (phase !== 'hunt' || busy.current) return;
+        if (deadline.current <= performance.now() || shaking.includes(item.id)) return;
         if (!item.tanuki) {
             // Une vraie lanterne : toc ! Elle tremble et le sablier perd quelques secondes.
             deadline.current -= PENALTY;
@@ -145,7 +166,6 @@ export function useTanukiGame(home: Place, summit: Place): TanukiGame {
         puff(at);
         setObjects([]);
         setPlace(at);
-        grimace();
         setVanishing(false);
         const count = caught + 1;
         setCaught(count);
@@ -167,12 +187,11 @@ export function useTanukiGame(home: Place, summit: Place): TanukiGame {
         if (!alive.current) return;
         setPlace(summit);
         puff(summit);
-        setFace(2);
         setVanishing(false);
         setPhase('won');
         window.setTimeout(lookAt, 200);
         busy.current = false;
-    }, [phase, caught, round, hide, puff, summit, setObjects]);
+    }, [phase, caught, round, hide, puff, summit, setObjects, shaking]);
 
     return { phase, round, caught, tell: tellOf(round), objects, place, face, vanishing, puffs, left, time, best, shaking, start, pick };
 }

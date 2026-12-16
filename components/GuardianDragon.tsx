@@ -9,8 +9,9 @@ const SKY_TOP = 84;
 const SKY_WIDTH = 1440;
 const SKY_HEIGHT = 450;
 const DURATION = 12_500;
-const SETTLE_MS = 4900;
-const NEST = { x: 1090, y: 361, scale: .58 };
+const SETTLE_MS = 6400;
+// La tête veille dans la trouée entre le titre et l'érable. Le corps passe derrière le toit.
+const NEST = { x: 621, y: 348, scale: 1.22, bank: -.13 };
 const smooth = (t: number) => {
     const n = Math.min(1, Math.max(0, t));
     return n * n * (3 - 2 * n);
@@ -73,20 +74,23 @@ export default function GuardianDragon() {
             const land = smooth((ms - DURATION) / SETTLE_MS);
             const stir = smooth(ms / 610) * (1 - smooth((ms - 840) / 1600));
             const dive = smooth((t - .08) / .20);
-            const climb = smooth((t - .285) / .235);
-            const depth = smooth((t - .09) / .34) * (1 - smooth((t - .49) / .48));
-            // Il glisse sous la poutre, fonce sur le spectateur puis vire au-dessus des cimes.
-            // La queue sort entièrement à gauche avant que le museau revienne par la droite.
-            const x = returning ? NEST.x + 450 * (1 - land) : NEST.x - 1850 * t ** 1.65;
-            const y = returning ? NEST.y - 78 * (1 - land)
-                : NEST.y - 19 * stir + 54 * dive + (highPass - NEST.y - 54) * climb;
-            const scale = returning ? .43 + .15 * land : NEST.scale + 1.02 * depth;
+            const climb = smooth((t - .285) / .215);
+            const approach = smooth((t - .10) / .29);
+            const recede = smooth((t - .46) / .52);
+            // Il garde la tête dans la trouée pendant que le corps se déploie.
+            // La remontée précède l'accélération pour dégager le texte de la partie.
+            const x = returning ? NEST.x + (1540 - NEST.x) * (1 - land) : NEST.x - 1590 * t ** 3.1;
+            const y = returning ? NEST.y - 60 * (1 - land)
+                : NEST.y - 19 * stir + 37 * dive + (highPass - NEST.y - 37) * climb;
+            const scale = returning ? .54 + (NEST.scale - .54) * land
+                : NEST.scale + (1.84 - NEST.scale) * approach - 1.16 * recede;
             const pose = returning ? 3900 - 2600 * land : ms * .94;
             // Une fois lové, il reprend exactement la pose de repos, jusqu'au bout des moustaches.
             const breeze = returning ? (ms - DURATION) * (1 - land) : ms;
-            const awake = returning ? 1 - smooth((land - .8) / .2) : smooth((ms - 120) / 270);
-            const alpha = returning ? .46 + .26 * land : .72 + .28 * depth;
-            const bank = returning ? 0 : .16 * Math.sin(Math.PI * climb) - .08 * Math.sin(Math.PI * dive);
+            const awake = returning ? 1 - .58 * smooth((land - .8) / .2) : .42 + .58 * smooth((ms - 120) / 270);
+            const alpha = returning ? .52 + .38 * land : .90 + .10 * approach - .32 * recede;
+            const bank = returning ? NEST.bank * land
+                : NEST.bank * (1 - approach) + .11 * Math.sin(Math.PI * climb);
             body.draw(pose, night ? NIGHT_INK : DAY_INK, 1, 0, stir);
 
             paint.clearRect(0, 0, SKY_WIDTH, SKY_HEIGHT);

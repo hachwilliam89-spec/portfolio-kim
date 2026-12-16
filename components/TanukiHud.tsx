@@ -1,6 +1,6 @@
 'use client';
 
-import { DURATION, GOAL } from './tanuki-game';
+import { DURATION, GOAL, PENALTY } from './tanuki-game';
 import type { TanukiGame } from './useTanukiGame';
 import type { ReactNode } from 'react';
 import type { Translations } from '@/lib/i18n/fr';
@@ -37,7 +37,13 @@ export default function TanukiHud({ game, words, trick, lang, back, locked }: { 
             <div className="flex items-center gap-4">
                 <ol className="flex gap-1.5" aria-label={`${words.caught} ${game.caught}/${GOAL}`}>
                     {Array.from({ length: GOAL }, (_, index) => (
-                        <li key={index} className="ink-game-dot" data-on={index < game.caught || undefined} />
+                        <li key={index} className="ink-game-dot" data-on={index < game.caught || undefined}>
+                            <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                                <path d="M3 15Q3 12 7 9Q10 6 13 9Q17 12 17 15C17 20 13 18 10 18S3 20 3 15Z" />
+                                <ellipse cx="3" cy="8" rx="2" ry="2.7" /><ellipse cx="7.5" cy="4" rx="2" ry="2.8" />
+                                <ellipse cx="12.5" cy="4" rx="2" ry="2.8" /><ellipse cx="17" cy="8" rx="2" ry="2.7" />
+                            </svg>
+                        </li>
                     ))}
                 </ol>
                 {playing && (
@@ -46,6 +52,14 @@ export default function TanukiHud({ game, words, trick, lang, back, locked }: { 
                     </div>
                 )}
             </div>
+            {phase === 'hunt' && game.shaking.length > 0 && (
+                <span className="ink-game-miss" role="status">
+                    <svg width="32" height="34" viewBox="1020 0 340 360" overflow="hidden" aria-hidden="true">
+                        <image href="/yokai/tanuki-farces.webp" width="2040" height="360" />
+                    </svg>
+                    −{PENALTY / 1000} {words.seconds}
+                </span>
+            )}
             <p className="mt-2 min-h-[2.5rem] text-sm text-ink/70" aria-live="polite">
                 {phase === 'caught' ? <strong className="text-vermillon dark:text-[#e98c70]">{words.caughtOne}</strong> : playing ? words.hints[game.tell] : null}
                 {phase === 'won' && (

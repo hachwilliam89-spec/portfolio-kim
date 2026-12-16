@@ -62,6 +62,15 @@ main:has(.ink-404-passage) ~ .ink-footer .ink-footer-seal { display: none; }
 }
 
 /* Bouffée d'encre : les taches s'ouvrent et se diluent dans le papier. */
+.ink-trick { opacity: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .ink-trick { animation: ink-trick .72s cubic-bezier(.16,.68,.26,1); }
+}
+@keyframes ink-trick {
+  from { transform: rotate(-100deg) scale(.3); opacity: 0; }
+  24% { opacity: 1; }
+  to { transform: rotate(86deg) scale(1.38); opacity: 0; }
+}
 .ink-puff circle { fill: currentColor; opacity: 0; transform-box: fill-box; transform-origin: center; }
 @media (prefers-reduced-motion: no-preference) {
   .ink-puff circle { animation: ink-puff 1s cubic-bezier(.2, .7, .3, 1) calc(var(--i) * 40ms) both; }
@@ -124,8 +133,30 @@ main:has(.ink-404-passage) ~ .ink-footer .ink-footer-seal { display: none; }
 /* ——— Cache-cache du tanuki (useTanukiGame, ink-hideouts.ts) ——— */
 
 /* La feuille de la métamorphose : elle se pose sur le chapeau juste avant le tour. */
-.ink-leaf { fill: #6f9a3c; fill-opacity: .92; }
-.ink-leaf-vein { fill: #3e5a1e; fill-opacity: .6; }
+.ink-leaf { fill: #85ae40; stroke: #34491c; stroke-width: .8; }
+.ink-leaf-vein { fill: #294117; }
+/* Les pattes restent ancrées sur la marche, le chapeau donne le rythme. */
+.ink-tanuki-gesture { transform-box: view-box; transform-origin: 170px 352px; }
+.ink-tanuki-surprise { fill: #c73e1d; }
+.dark .ink-tanuki-surprise { fill: #ffce80; }
+@media (prefers-reduced-motion: no-preference) {
+  .ink-tanuki[data-face="6"] .ink-tanuki-gesture { animation: ink-hop .29s ease-out; }
+  .ink-tanuki[data-face="7"] .ink-tanuki-gesture { animation: ink-duck .2s ease-out both; }
+  .ink-tanuki[data-face="8"] .ink-tanuki-gesture { animation: ink-peek .28s ease-out; }
+  .ink-tanuki[data-face="9"] .ink-tanuki-gesture { animation: ink-chuckle .19s ease-in-out 3; }
+  .ink-tanuki[data-face="10"] .ink-tanuki-gesture { animation: ink-hop .56s ease-in-out; }
+  .ink-tanuki[data-face="11"] .ink-tanuki-gesture { animation: ink-duck .42s ease-in-out 2 alternate; }
+  .ink-hide-tail { transform-box: fill-box; transform-origin: left bottom; animation: ink-tail-flick 2s ease-in-out infinite; }
+}
+@keyframes ink-hop {
+  12%, 82% { transform: scale(1.05, .91); }
+  46% { transform: translateY(-38px) rotate(-5deg); }
+}
+@keyframes ink-duck { to { transform: scale(1.03, .93) rotate(2deg); } }
+@keyframes ink-peek { from { transform: scale(1.03, .93); } 55% { transform: rotate(-4deg) scale(.98, 1.04); } }
+@keyframes ink-chuckle { 50% { transform: rotate(2deg) scale(1.025, .955); } }
+@keyframes ink-tail-flick { 55%, 85% { transform: rotate(0); } 65% { transform: rotate(-13deg); } 76% { transform: rotate(6deg); } }
+
 .ink-tanuki-leaf { opacity: 0; transform-box: fill-box; transform-origin: 50% 100%; transition: opacity .25s ease, transform .35s cubic-bezier(.3, 1.6, .5, 1); }
 .ink-tanuki-leaf[data-on] { opacity: 1; }
 @media (prefers-reduced-motion: no-preference) {
@@ -146,6 +177,11 @@ main:has(.ink-404-passage) ~ .ink-footer .ink-footer-seal { display: none; }
 .ink-hide-dry { fill: currentColor; fill-opacity: .4; }
 .ink-hide-vermillion { fill: #c73e1d; fill-opacity: .92; }
 .ink-hide-glow { fill: #f1e2bf; }
+.ink-hide-bronze { fill: #b47a3c; }
+.dark .ink-hide-bronze { fill: #edbd78; }
+.ink-hide-paper { fill: #fff3d4; fill-opacity: .76; }
+.ink-hide-patina { fill: #21150e; fill-opacity: .34; }
+.dark .ink-hide-patina { fill: #090605; fill-opacity: .5; }
 .ink-hide-moss { fill: #5f7a3a; fill-opacity: .75; }
 .ink-hide-momiji { fill: #c73e1d; fill-opacity: .9; }
 .dark .ink-hide-stone { fill: #3a3631; }
@@ -159,9 +195,9 @@ main:has(.ink-404-passage) ~ .ink-footer .ink-footer-seal { display: none; }
 .ink-hide:focus-visible .ink-hide-body { filter: drop-shadow(0 0 4px rgb(199 62 29 / .7)); }
 
 /* La queue rayée du farceur, aux couleurs de son pelage. */
-.ink-tail { fill: #9a6a3c; }
+.ink-tail { fill: #c78d50; }
 .ink-tail-ring { fill: #2a1f18; fill-opacity: .9; }
-.dark .ink-tail { fill: #7a4f2a; }
+.dark .ink-tail { fill: #c88d52; }
 
 /* Ses yeux, quand il oublie qu'il est une lanterne. */
 .ink-eye { fill: #1a1410; }
@@ -171,7 +207,7 @@ main:has(.ink-404-passage) ~ .ink-footer .ink-footer-seal { display: none; }
 .ink-hide-body { transform-box: fill-box; transform-origin: 50% 100%; }
 @media (prefers-reduced-motion: no-preference) {
   .ink-hide-body { animation: ink-hide-in .5s cubic-bezier(.2, .8, .3, 1.2) calc(var(--i) * 70ms) both; }
-  .ink-hide-eyes { opacity: 0; animation: ink-hide-blink 2.6s steps(1) var(--blink) infinite; }
+  .ink-hide-eyes { opacity: 0; animation: ink-hide-blink 2.6s ease-out var(--blink) infinite; }
   .ink-hide-body[data-breathing] { animation: ink-hide-in .5s cubic-bezier(.2, .8, .3, 1.2) calc(var(--i) * 70ms) both, ink-hide-breathe 2.4s ease-in-out .6s infinite; }
   .ink-hide-body[data-shaking] { animation: ink-hide-shake .45s ease-in-out; }
 }
@@ -180,9 +216,9 @@ main:has(.ink-404-passage) ~ .ink-footer .ink-footer-seal { display: none; }
   100% { opacity: 1; transform: scale(1); }
 }
 @keyframes ink-hide-blink {
-  0%, 62% { opacity: 0; }
-  64%, 76% { opacity: .95; }
-  78%, 100% { opacity: 0; }
+  0%, 46%, 85%, 100% { opacity: 0; }
+  50%, 64%, 71%, 81% { opacity: 1; }
+  68% { opacity: .08; }
 }
 @keyframes ink-hide-breathe {
   0%, 100% { transform: scale(1, 1); }
@@ -205,9 +241,18 @@ main:has(.ink-404-passage) ~ .ink-footer .ink-footer-seal { display: none; }
 @media (max-width: 639px) { .ink-game-button { padding: 0 .8rem; font-size: .8125rem; } }
 .ink-game-button:hover { background: var(--color-ink); color: var(--color-washi); }
 .ink-game-button:focus-visible { outline: 2px solid #c73e1d; outline-offset: 2px; }
-.ink-game-dot { width: .7rem; height: .7rem; border-radius: 46% 54% 50% 50% / 55% 45% 55% 45%; border: 1.5px solid color-mix(in srgb, var(--color-ink) 55%, transparent); transition: background-color .3s ease, transform .3s ease, border-color .3s ease; }
-.ink-game-dot[data-on] { background: #c73e1d; border-color: #c73e1d; transform: scale(1.15); }
-.dark .ink-game-dot[data-on] { background: #d4583a; border-color: #d4583a; }
+.ink-game-hud { position: relative; }
+.ink-game-dot { width: clamp(13px, 3.6vw, 16px); color: color-mix(in srgb, var(--color-ink) 35%, transparent); transform: rotate(-12deg); }
+.ink-game-dot:nth-child(even) { transform: translateY(-2px) rotate(12deg); }
+.ink-game-dot[data-on], .ink-game-miss { color: #b53719; }
+.dark .ink-game-dot[data-on], .dark .ink-game-miss { color: #f48964; }
+.ink-game-miss { position: absolute; top: -36px; right: 0; display: inline-flex; align-items: center; gap: .25rem; font-weight: 700; pointer-events: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .ink-game-dot[data-on] svg { animation: ink-paw .32s ease-out; }
+  .ink-game-miss { animation: ink-miss .5s ease-out both; }
+}
+@keyframes ink-paw { from { transform: scale(1.7); opacity: 0; } 55% { transform: scale(.85); } }
+@keyframes ink-miss { from { transform: translateY(8px); } 75% { opacity: 1; } to { transform: translateY(-7px); opacity: 0; } }
 .ink-game-sand { position: relative; flex: 1; max-width: 9rem; height: .4rem; border-radius: 999px; background: color-mix(in srgb, var(--color-ink) 12%, transparent); overflow: hidden; }
 .ink-game-sand span { position: absolute; inset: 0; transform-origin: left; background: color-mix(in srgb, var(--color-ink) 75%, transparent); border-radius: inherit; transition: transform .1s linear; }
 .ink-game-sand[data-low] span { background: #c73e1d; }

@@ -21,7 +21,7 @@ import './not-found.css';
 
 /** Planche d'expressions de Kim, en couleur : clin d'œil, langue tirée, éclat de rire, joues gonflées,
  *  patte devant la bouche, air narquois (scripts/tanuki-expressions.py). */
-const STRIP = '/yokai/tanuki-expressions.webp';
+const STRIPS = ['/yokai/tanuki-expressions.webp', '/yokai/tanuki-farces.webp'];
 const FRAME = [340, 360] as const;
 const FACES = 6;
 
@@ -47,22 +47,31 @@ function Tanuki({ view, game, label: playLabel }: { view: View; game: TanukiGame
     const leaf = transformLeaf(7, [0, 0]);
     const label = phase === 'idle' || phase === 'won' || phase === 'lost' ? playLabel : 'Tanuki';
     return (
-        <g className="ink-tanuki" data-tanuki={hidden ? undefined : view} data-vanishing={vanishing || hidden || undefined}
+        <g className="ink-tanuki" data-action={phase} data-face={face} data-tanuki={hidden ? undefined : view} data-vanishing={vanishing || hidden || undefined}
             transform={`translate(${(place.x - width / 2).toFixed(1)} ${(place.y - place.height).toFixed(1)})`}>
             <svg width={width} height={place.height} viewBox={`0 0 ${FRAME[0]} ${FRAME[1]}`} overflow="visible"
-                role="button" tabIndex={hidden ? -1 : 0} aria-label={label} className="ink-tanuki-button" onClick={game.start}
+                role="button" tabIndex={vanishing || hidden ? -1 : 0} aria-hidden={vanishing || hidden} aria-label={label} className="ink-tanuki-button" onClick={game.start}
                 onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); game.start(); } }}>
                 {/* Zone de clic : tout le cadre, même là où il n'y a que du papier. */}
                 <rect width={FRAME[0]} height={FRAME[1]} fill="transparent" />
                 <g className="ink-tanuki-body">
-                    <svg width={FRAME[0]} height={FRAME[1]} viewBox={`${face * FRAME[0]} 0 ${FRAME[0]} ${FRAME[1]}`}>
-                        <image href={STRIP} width={FRAME[0] * FACES} height={FRAME[1]} />
-                    </svg>
+                    <ellipse cx="170" cy="351" rx="117" ry="9" className="ink-hide-ground" />
+                    <g className="ink-tanuki-gesture">
+                        <svg width={FRAME[0]} height={FRAME[1]} overflow="hidden"
+                            viewBox={`${face % FACES * FRAME[0]} 0 ${FRAME[0]} ${FRAME[1]}`}>
+                            {STRIPS.map((src, row) => (
+                                <image key={src} href={src} width={FRAME[0] * FACES} height={FRAME[1]}
+                                    opacity={Math.floor(face / FACES) === row ? 1 : 0} />
+                            ))}
+                        </svg>
+                        {face === 6 && <path className="ink-tanuki-surprise" d="M66 70L8 49L16 34ZM83 52L46 1L62 -5ZM106 34L93 -20L110 -18Z" />}
+                        {face === 9 && <path className="ink-tanuki-surprise" d="M36 119Q4 119 -1 84Q10 110 36 119M28 140Q-6 146 -14 116Q3 137 28 140Z" />}
+                    </g>
                     {/* La feuille de la métamorphose, posée sur le chapeau de paille juste avant le tour. */}
-                    <g transform="translate(168 26) scale(4.2)">
+                    <g transform={`translate(168 ${face === 7 ? 66 : 26}) scale(3.4) ${leaf.transform}`}>
                         <g className="ink-tanuki-leaf" data-on={phase === 'leaf' || undefined}>
                             <path d={leaf.shape} className="ink-leaf" />
-                            <path d={leaf.vein} className="ink-leaf-vein" />
+                            <path d={leaf.vein} className="ink-leaf-vein" /><path d={leaf.light} className="ink-hide-paper" />
                         </g>
                     </g>
                 </g>
@@ -74,11 +83,22 @@ function Tanuki({ view, game, label: playLabel }: { view: View; game: TanukiGame
 /** Bouffée d'encre : quelques taches qui s'ouvrent et se diluent, là où le tanuki était (ou arrive). */
 function Puff({ puff, view }: { puff: PuffAt; view: View }) {
     return (
-        <g className="ink-puff" transform={`translate(${puff.x.toFixed(1)} ${puff.y.toFixed(1)}) scale(${puff.size.toFixed(3)})`}
-            filter={`url(#ink-404-bleed-${view})`}>
-            {[[-28, 10, 34], [22, -6, 40], [0, -38, 30], [-40, -30, 22], [40, 28, 24], [4, 34, 28]].map(([x, y, r], index) => (
-                <circle key={index} cx={x} cy={y} r={r} style={{ '--i': index } as CSSProperties} />
-            ))}
+        <g transform={`translate(${puff.x.toFixed(1)} ${puff.y.toFixed(1)}) scale(${puff.size.toFixed(3)})`} pointerEvents="none">
+            <g className="ink-puff" filter={`url(#ink-404-bleed-${view})`}>
+                {[[-28, 10, 34], [22, -6, 40], [0, -38, 30], [-40, -30, 22], [40, 28, 24], [4, 34, 28]].map(([x, y, r], index) => (
+                    <circle key={index} cx={x} cy={y} r={r} style={{ '--i': index } as CSSProperties} />
+                ))}
+            </g>
+            {/* Le cercle et les feuilles tournent hors du calque filtré. */}
+            <g className="ink-trick">
+                <path className="ink-hide-bronze" d="M-72 3C-67 -73 29 -93 65 -29C20 -85 -51 -60 -72 3M72 4C51 95 -50 77 -67 28C-35 74 42 73 72 4M-55 -42Q-14 -90 36 -60Q-13 -84 -55 -42" />
+                {[0, 72, 144, 216, 288].map(angle => (
+                    <g key={angle} transform={`rotate(${angle})`}>
+                        <path d={momijiLeaf(angle + puff.run, [0, -70], 10)} className="ink-hide-momiji" />
+                        <path d="M12 -68L32 -65L18 -66ZM25 -69L40 -62L30 -65Z" className="ink-hide-bronze" />
+                    </g>
+                ))}
+            </g>
         </g>
     );
 }
@@ -105,22 +125,27 @@ function Hideout({ item, tell, index, shaking, onPick, name, zoom }: { item: Pla
                 {/* Ombre lavée au pied : l'objet est posé sur la pierre, pas collé dessus. */}
                 <ellipse cx="0" cy="-1" rx={hideout.half * 1.05} ry="4" className="ink-hide-ground" />
                 {tail && (
-                    <g transform={`scale(${flip} 1) translate(${(-tail.shift).toFixed(1)} 0)`}>
-                        <path d={tail.body} className="ink-tail ink-hide-outline" />
-                        <path d={tail.rings} className="ink-tail-ring ink-hide-outline" />
+                    <g transform={`scale(${flip} 1) ${tail.transform}`}>
+                        <g className="ink-hide-tail">
+                            <path d={tail.body} className="ink-tail ink-hide-outline" />
+                            <path d={tail.rings} className="ink-tail-ring" />
+                            <path d={tail.light} className="ink-hide-paper" />
+                        </g>
                     </g>
                 )}
                 {hideout.parts.map((part, key) => (
                     <path key={key} d={part.d} className={`ink-hide-${part.tone}${part.outline ? ' ink-hide-outline' : ''}`} />
                 ))}
-                {leaf && <g><path d={leaf.shape} className="ink-leaf" /><path d={leaf.vein} className="ink-leaf-vein" /></g>}
+                {leaf && <g transform={leaf.transform}><path d={leaf.shape} className="ink-leaf" /><path d={leaf.vein} className="ink-leaf-vein" /><path d={leaf.light} className="ink-hide-paper" /></g>}
                 {item.momiji && <path d={momijiLeaf(seed, [hideout.top[0] + (seed % 7) - 3, hideout.top[1] + 3])} className="ink-hide-momiji" />}
                 {tanuki && tell === 'blink' && (
                     <g className="ink-hide-eyes" transform={`translate(${hideout.eyes[0]} ${hideout.eyes[1]})`}>
                         {[-1, 1].map(side => (
                             <g key={side} transform={`translate(${side * hideout.eyeGap} 0)`}>
-                                <ellipse rx="2.3" ry="2.9" className="ink-eye" />
-                                <circle cx=".7" cy="-1" r=".8" className="ink-eye-glint" />
+                                <path d="M-4 0Q-1 -6 4 -1Q2 5 -4 0" className="ink-eye-glint" />
+                                <ellipse rx="2.35" ry="2.7" className="ink-eye" />
+                                <circle cx=".8" cy="-1" r=".95" className="ink-eye-glint" />
+                                <path d="M-4 -2Q-2 -6 4 -3Q0 -4 -4 -2" className="ink-eye" />
                             </g>
                         ))}
                     </g>
@@ -136,7 +161,7 @@ function RestingDragon({ view }: { view: View }) {
     const ink = `ink-404-dragon-ink-${view}`;
     const wash = `ink-404-dragon-wash-${view}`;
     // Depuis le passage, le dragon est tout près : son corps s’étend sur plusieurs crêtes.
-    const position = view === 'wide' ? 'translate(1072 258) scale(.70)' : 'translate(742 224) scale(.76)';
+    const position = view === 'wide' ? 'translate(595 182) scale(1.22)' : 'translate(742 224) scale(.76)';
 
     return (
         <g transform={position} aria-hidden="true">
