@@ -124,6 +124,7 @@ export const en: Translations = {
             found: 'Found!',
             caughtOne: 'Got it!',
             won: 'It gives the page back, a good sport.',
+            returnWithPip: 'Cross back with Pip',
             wonIn: 'Caught eight times in',
             record: 'best',
             lost: 'The trickster wins.',

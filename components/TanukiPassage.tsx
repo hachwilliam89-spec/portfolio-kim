@@ -1,5 +1,6 @@
 'use client';
 
+import GuardianDragon from './GuardianDragon';
 import ToriiThreshold, { ToriiBurst } from './ToriiThreshold';
 import { useEffect, useRef, type CSSProperties } from 'react';
 import { momijiLeaf, tailShape, transformLeaf } from './ink-hideouts';
@@ -159,9 +160,10 @@ function RestingDragon({ view }: { view: View }) {
 }
 
 function Scene({ view, game, names }: { view: View; game: TanukiGame; names: Names }) {
-    return (
-        <svg className={`ink-404-scene ink-404-${view}`} viewBox={VIEWS[view]} preserveAspectRatio={view === 'wide' ? 'xMidYMax slice' : 'xMidYMax meet'}
-            fill="none" focusable="false" aria-hidden={false}>
+    const framing = { viewBox: VIEWS[view], preserveAspectRatio: view === 'wide' ? 'xMidYMax slice' : 'xMidYMax meet' };
+    const sceneClass = `ink-404-scene ink-404-${view}`;
+    return <>
+        <svg className={`${sceneClass} ink-404-sky`} {...framing} fill="none" focusable="false" aria-hidden="true">
             <defs>
                 <linearGradient id={`ink-404-ridge-${view}`} x2="0" y2="1">
                     <stop stopColor="currentColor" stopOpacity=".2" />
@@ -230,6 +232,9 @@ function Scene({ view, game, names }: { view: View; game: TanukiGame; names: Nam
             ))}
 
             <RestingDragon view={view} />
+        </svg>
+        {view === 'wide' && <GuardianDragon />}
+        <svg className={sceneClass} {...framing} fill="none" focusable="false" aria-hidden={false}>
 
             {/* Brume entre les crêtes et au pied du torii (le jour seulement : la nuit, elle faisait des auréoles). */}
             <g className="ink-404-mist">
@@ -240,7 +245,10 @@ function Scene({ view, game, names }: { view: View; game: TanukiGame; names: Nam
 
             {/* Le torii, en lavis vermillon, le toit à l'encre. */}
             <g className="ink-404-torii">
-                <g transform={`translate(${TORII.foot.join(' ')})`}><ToriiThreshold /></g>
+                <g transform={`translate(${TORII.foot.join(' ')})`}>
+                    <ToriiThreshold />
+                    <rect data-tanuki-exit x="-1" y="-90" width="2" height="2" visibility="hidden" />
+                </g>
                 <path d={TORII.feet} fill="currentColor" fillOpacity=".14" />
                 <g filter={`url(#ink-404-wash-${view})`}>
                     <path d={TORII.body} className="ink-404-vermillon" />
@@ -322,7 +330,7 @@ function Scene({ view, game, names }: { view: View; game: TanukiGame; names: Nam
             {game.puffs.map(puff => <Puff key={puff.run} puff={puff} view={view} />)}
             <Tanuki view={view} game={game} label={names.tanuki} />
         </svg>
-    );
+    </>;
 }
 
 export default function TanukiPassage({ game, names }: { game: TanukiGame; names: Names }) {

@@ -6,6 +6,7 @@ import { decorStill } from '@/lib/decor-motion';
 import { en, fr, useLanguage } from '@/lib/i18n';
 import { dryStroke, seeded, type Point } from './ink-brush';
 import { TORII, TORII_TOP } from './ink-torii';
+import { TANUKI_RETURN_KEY } from './TanukiReturn';
 import ToriiThreshold, { ToriiBurst, ToriiWash } from './ToriiThreshold';
 
 const DESTINATION = '/passage-du-tanuki?jeu=1';
@@ -66,6 +67,25 @@ export default function SecretTorii() {
     const [puff, setPuff] = useState(0);
     const [dive, setDive] = useState<Point | null>(null);
     const [host, setHost] = useState<HTMLElement | null>(null);
+
+    useEffect(() => {
+        const page = document.documentElement;
+        let timer = 0;
+        const frame = requestAnimationFrame(() => {
+            try {
+                const crossedAt = Number(sessionStorage.getItem(TANUKI_RETURN_KEY));
+                sessionStorage.removeItem(TANUKI_RETURN_KEY);
+                if (!crossedAt || Date.now() - crossedAt > 12_000 || decorStill().matches) return;
+            } catch { return; }
+            page.setAttribute('data-pip-returned', '');
+            timer = window.setTimeout(() => page.removeAttribute('data-pip-returned'), 1050);
+        });
+        return () => {
+            cancelAnimationFrame(frame);
+            window.clearTimeout(timer);
+            page.removeAttribute('data-pip-returned');
+        };
+    }, []);
 
     useEffect(() => {
         const node = marker.current;

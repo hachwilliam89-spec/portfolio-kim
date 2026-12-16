@@ -122,6 +122,7 @@ export const fr = {
             found: 'Trouvé !',
             caughtOne: 'Le voilà !',
             won: 'Il te rend la page, beau joueur.',
+            returnWithPip: 'Repasser le torii avec Pip',
             wonIn: 'Huit fois attrapé en',
             record: 'record',
             lost: 'Le farceur a gagné.',
