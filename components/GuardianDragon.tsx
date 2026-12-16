@@ -2,20 +2,19 @@
 
 import { useEffect, useRef } from 'react';
 import { body, type DragonBody } from './dragon-mesh';
-import DRAGON from './dragon-spine';
+import { crest, face, wind } from './guardian-ink';
 
 const FLIGHT_QUERY = '(min-width: 1024px) and (prefers-reduced-motion: no-preference)';
 const SKY_TOP = 84;
 const SKY_WIDTH = 1440;
-const SKY_HEIGHT = 405;
-const DURATION = 13_500;
-const SETTLE_MS = 1750;
+const SKY_HEIGHT = 450;
+const DURATION = 12_500;
+const SETTLE_MS = 4900;
 const NEST = { x: 1090, y: 361, scale: .58 };
 const smooth = (t: number) => {
     const n = Math.min(1, Math.max(0, t));
     return n * n * (3 - 2 * n);
 };
-const SCALE = 680 / DRAGON.length;
 const DAY_INK: [number, number, number] = [0.20, 0.17, 0.14];
 const NIGHT_INK: [number, number, number] = [0.83, 0.75, 0.64];
 
@@ -33,6 +32,8 @@ export default function GuardianDragon() {
         const context = canvas.getContext('2d');
         if (!context) return;
         const paint = context;
+        const leaves = wind(paint);
+        let highPass = 205;
         const surface = document.createElement('canvas');
 
         const motion = window.matchMedia(FLIGHT_QUERY);
@@ -59,21 +60,54 @@ export default function GuardianDragon() {
             const matrix = view.getScreenCTM();
             if (!matrix) return;
             const box = scene.getBoundingClientRect();
+            // En écran large, le haut du paysage est coupé par le cadrage et la navigation.
+            highPass = Math.max(209, Math.min(304, (box.top + 76 - matrix.f) / matrix.d + 120));
             canvas.style.transform = `matrix(${matrix.a},0,0,${matrix.d},${matrix.e - box.left},${matrix.f - box.top + SKY_TOP * matrix.d})`;
         }
 
-        function drawAt(body: DragonBody, pose: number, x: number, y: number, scale: number, opacity: number, stir = 0) {
+        function drawAt(body: DragonBody, ms: number) {
+            const night = document.documentElement.classList.contains('dark');
             const { snout } = body.frame;
-            const ink = canvas.closest('.dark') ? NIGHT_INK : DAY_INK;
-            body.draw(pose, ink, 1, 0, stir);
+            const returning = ms >= DURATION;
+            const t = Math.min(1, ms / DURATION);
+            const land = smooth((ms - DURATION) / SETTLE_MS);
+            const stir = smooth(ms / 610) * (1 - smooth((ms - 840) / 1600));
+            const dive = smooth((t - .08) / .20);
+            const climb = smooth((t - .285) / .235);
+            const depth = smooth((t - .09) / .34) * (1 - smooth((t - .49) / .48));
+            // Il glisse sous la poutre, fonce sur le spectateur puis vire au-dessus des cimes.
+            // La queue sort entièrement à gauche avant que le museau revienne par la droite.
+            const x = returning ? NEST.x + 450 * (1 - land) : NEST.x - 1850 * t ** 1.65;
+            const y = returning ? NEST.y - 78 * (1 - land)
+                : NEST.y - 19 * stir + 54 * dive + (highPass - NEST.y - 54) * climb;
+            const scale = returning ? .43 + .15 * land : NEST.scale + 1.02 * depth;
+            const pose = returning ? 3900 - 2600 * land : ms * .94;
+            // Une fois lové, il reprend exactement la pose de repos, jusqu'au bout des moustaches.
+            const breeze = returning ? (ms - DURATION) * (1 - land) : ms;
+            const awake = returning ? 1 - smooth((land - .8) / .2) : smooth((ms - 120) / 270);
+            const alpha = returning ? .46 + .26 * land : .72 + .28 * depth;
+            const bank = returning ? 0 : .16 * Math.sin(Math.PI * climb) - .08 * Math.sin(Math.PI * dive);
+            body.draw(pose, night ? NIGHT_INK : DAY_INK, 1, 0, stir);
+
             paint.clearRect(0, 0, SKY_WIDTH, SKY_HEIGHT);
-            paint.globalAlpha = opacity;
-            paint.drawImage(surface, x - snout[0] * scale, y - SKY_TOP - snout[1] * scale,
-                surface.width * scale, surface.height * scale);
+            paint.save();
+            paint.translate(0, -SKY_TOP);
+            paint.save();
+            paint.translate(x, y);
+            paint.rotate(bank);
+            paint.scale(scale, scale);
+            paint.globalAlpha = alpha;
+            paint.fillStyle = night ? '#d4bfa3' : '#332b24';
+            crest(paint, body.spine, breeze);
+            paint.drawImage(surface, -snout[0], -snout[1]);
+            face(paint, body.spine, breeze, awake, night);
+            paint.restore();
+            leaves(ms, night);
+            paint.restore();
         }
 
         function schedule(delay: number) {
-            if (motion.matches && !document.hidden) timer = window.setTimeout(fly, delay);
+            if (motion.matches) timer = window.setTimeout(fly, delay);
         }
 
         function rest() {
@@ -99,35 +133,26 @@ export default function GuardianDragon() {
             align();
             // La même silhouette au repos et au départ. Le cou mène le déroulé avant que le corps traverse.
             if (!scene.hasAttribute('data-dragon-ready')) {
-                drawAt(guardian, 0, NEST.x, NEST.y, NEST.scale, .72);
+                drawAt(guardian, 0);
                 scene.setAttribute('data-dragon-ready', '');
                 schedule(1450);
                 return;
             }
             scene.setAttribute('data-dragon-flight', '');
-            const started = performance.now();
+            let previous = performance.now();
+            let elapsed = 0;
             let lastPaint = -Infinity;
             function step(now: number) {
-                const elapsed = now - started;
+                // Une suspension d'onglet ne doit pas téléporter le gardien.
+                elapsed += Math.max(0, Math.min(80, now - previous));
+                previous = now;
                 if (now - lastPaint >= 1000 / 30 - 2) {
                     lastPaint = now;
-                    if (elapsed < DURATION) {
-                        const t = elapsed / DURATION;
-                        const x = NEST.x - 1590 * t ** 1.28;
-                        // Il passe à mi-hauteur derrière le torii, puis s'élève avant d'atteindre le texte.
-                        const y = NEST.y + 13 * Math.sin(Math.PI * smooth(t / .49)) - 129 * smooth((t - .19) / .48);
-                        const scale = NEST.scale + (SCALE - NEST.scale) * smooth(t / .31);
-                        const opacity = (.72 + .28 * smooth(t / .22)) * (1 - smooth((t - .84) / .16));
-                        const stir = smooth(elapsed / 600) * (1 - smooth((elapsed - 820) / 1500));
-                        drawAt(guardian, elapsed * .86, x, y, scale, opacity, stir);
-                    } else {
-                        const settle = (elapsed - DURATION) / SETTLE_MS;
-                        drawAt(guardian, 0, NEST.x, NEST.y, NEST.scale, .72 * smooth(settle));
-                        if (settle >= 1) {
-                            scene.removeAttribute('data-dragon-flight');
-                            schedule(16_000);
-                            return;
-                        }
+                    drawAt(guardian, elapsed);
+                    if (elapsed >= DURATION + SETTLE_MS) {
+                        scene.removeAttribute('data-dragon-flight');
+                        schedule(16_000);
+                        return;
                     }
                 }
                 frame = requestAnimationFrame(step);
@@ -137,12 +162,12 @@ export default function GuardianDragon() {
 
         function reset() {
             rest();
-            schedule(720);
+            schedule(0);
         }
 
         const theme = new MutationObserver(() => {
             if (dragon && scene.hasAttribute('data-dragon-ready') && !scene.hasAttribute('data-dragon-flight')) {
-                drawAt(dragon, 0, NEST.x, NEST.y, NEST.scale, .72);
+                drawAt(dragon, 0);
             }
         });
         theme.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
@@ -150,13 +175,11 @@ export default function GuardianDragon() {
         resize.observe(view);
         reset();
         motion.addEventListener('change', reset);
-        document.addEventListener('visibilitychange', reset);
         return () => {
             rest();
             resize.disconnect();
             theme.disconnect();
             motion.removeEventListener('change', reset);
-            document.removeEventListener('visibilitychange', reset);
         };
     }, []);
 

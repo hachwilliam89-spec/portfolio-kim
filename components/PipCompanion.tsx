@@ -536,9 +536,18 @@ export default function PipCompanion() {
             const content = Math.min(window.innerWidth, 1152 * u);
             const margin = (window.innerWidth - content) / 2;
             const y = window.innerHeight - cornerSize * spriteRatio - 20 * u;
+            // Sur la 404, laisser toutes les marches libres, même sur téléphone.
+            const title = document.querySelector('.ink-404-title');
+            if (title && width < 1024) {
+                const box = title.getBoundingClientRect();
+                // Le texte de la manche change de largeur. Pip reste au même endroit.
+                const right = Math.min(window.innerWidth - box.left, box.left + 448);
+                return { x: right - cornerSize, y: box.bottom - cornerSize * spriteRatio, size: cornerSize };
+            }
             if (margin >= cornerSize + 12 * u) {
                 return { x: sideRef.current === 'left' ? margin - cornerSize - 6 * u : window.innerWidth - margin + 6 * u, y, size: cornerSize };
             }
+            if (title) return { x: 16 * u, y, size: cornerSize };
             const gutter = margin + 16 * u;
             const visiblePart = clamp(gutter + 12 * u, 42, cornerSize);
             return {
@@ -1002,6 +1011,7 @@ export default function PipCompanion() {
             const onHero = homeVisible(home);
             if (phaseRef.current === 'unplaced') {
                 sideRef.current = home && home.x + home.size / 2 > window.innerWidth / 2 ? 'right' : 'left';
+                if (!home && width < 1024 && document.querySelector('.ink-404-title')) sideRef.current = 'right';
                 setFacingLeftEdge(sideRef.current === 'left');
                 phaseRef.current = onHero ? 'home' : 'corner';
                 setAtCorner(!onHero);
@@ -1280,7 +1290,8 @@ export default function PipCompanion() {
     const restingPose: Pose = theme === 'dark' ? 'sleep'
         : takingBite || (mealtime && !awake) ? 'eat'
             : !awake ? 'sleep' : daytimeWorking ? 'work' : 'idle';
-    const basePose = movingPose ?? action ?? restingPose;
+    // Au clair de lune il se rassoit avant de somnoler, même au retour du passage.
+    const basePose: Pose = crossingSurprise ? 'portal-look' : movingPose ?? action ?? restingPose;
     // Whatever Pip was doing (resting, working, a night routine, the moon), he
     // nods off before the sleep loop instead of popping into it. Being carried
     // along the page is ignored, so a Pip who was already asleep stays asleep.
@@ -1310,7 +1321,7 @@ export default function PipCompanion() {
             : lapPoses.has(previousLivePose) && asidePoses.has(livePose) ? 'stow'
                 : asidePoses.has(previousLivePose) && lapPoses.has(livePose) ? 'unstow' : null);
     }
-    const pose: Pose = crossingSurprise ? 'portal-look' : laptopTrip ?? livePose;
+    const pose: Pose = laptopTrip ?? livePose;
 
     useEffect(() => {
         if (!laptopTrip) return;

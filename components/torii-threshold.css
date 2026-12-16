@@ -139,57 +139,75 @@ body:has(.ink-tanuki-return) [data-pip-pose] { visibility: hidden; }
 .ink-tanuki-return-pip {
   position: absolute;
   left: calc(var(--pip-x) - var(--pip-size) / 2);
-  top: calc(var(--pip-y) - var(--pip-size) / 2);
+  top: calc(var(--pip-y) - var(--pip-size) * 104 / 192);
   width: var(--pip-size);
   aspect-ratio: 192 / 208;
   animation: ink-pip-cross var(--secret-ms) both;
 }
-.ink-tanuki-return-pip span { position: absolute; inset: 0; background: center / contain no-repeat; }
-.ink-pip-cross-emote { animation: ink-pip-emote var(--secret-ms) steps(1, end) both; }
-.ink-pip-cross-run { position: absolute; inset: 0; animation: ink-pip-run-reveal var(--secret-ms) steps(1, end) both; }
-.ink-pip-cross-run span { opacity: 0; animation: ink-pip-stride 320ms steps(1, end) infinite; }
-@keyframes ink-pip-emote { 0% { opacity: 1; } 18%, 100% { opacity: 0; } }
-@keyframes ink-pip-run-reveal { 0%, 53% { opacity: 0; } 18% { opacity: 1; } }
-.ink-pip-cross-pull { position: absolute; inset: 0; }
-.ink-pip-cross-pull[data-left] { transform: scaleX(-1); }
-.ink-pip-cross-pull span { opacity: 0; animation: var(--secret-ms) steps(1, end) both; }
-.ink-pip-cross-pull span:nth-child(1) { animation-name: ink-pip-pull-first; }
-.ink-pip-cross-pull span:nth-child(2) { animation-name: ink-pip-pull-second; }
-.ink-pip-cross-pull span:nth-child(3) { animation-name: ink-pip-pull-last; }
-@keyframes ink-pip-pull-first { 0%, 66% { opacity: 0; } 53% { opacity: 1; } }
-@keyframes ink-pip-pull-second { 0%, 77% { opacity: 0; } 66% { opacity: 1; } }
-@keyframes ink-pip-pull-last { 0% { opacity: 0; } 77%, 100% { opacity: 1; } }
+.ink-tanuki-return-pip span { position: absolute; inset: 0; background: center / contain no-repeat; opacity: 0; animation: var(--secret-ms) steps(1, end) both; }
+/* Le vent arrache Pip à sa place. Ses pattes quittent le sol avant la première accélération. */
+.ink-pip-cross-wake-up, .ink-pip-cross-pull { position: absolute; inset: 0; transform: scaleX(var(--pip-side)); }
+.ink-pip-cross-wake-up span:first-child { animation-name: ink-pip-stir; }
+.ink-pip-cross-wake-up span:last-child { animation-name: ink-pip-wake; }
+.ink-pip-cross-pull span:nth-child(1) { animation-name: ink-pip-surprise; }
+.ink-pip-cross-pull[data-asleep] span:nth-child(1) { animation-name: ink-pip-awake; }
+.ink-pip-cross-pull span:nth-child(2) { animation-name: ink-pip-pull-first; }
+.ink-pip-cross-pull span:nth-child(3) { animation-name: ink-pip-pull-second; }
+.ink-pip-cross-pull span:nth-child(4) { animation-name: ink-pip-pull-last; }
+@keyframes ink-pip-stir { 0% { opacity: 1; } 5%, 100% { opacity: 0; } }
+@keyframes ink-pip-wake { 0%, 10% { opacity: 0; } 5% { opacity: 1; } }
+@keyframes ink-pip-awake { 0%, 23% { opacity: 0; } 10% { opacity: 1; } }
+@keyframes ink-pip-surprise { 0% { opacity: 1; } 23%, 100% { opacity: 0; } }
+@keyframes ink-pip-pull-first { 0%, 47% { opacity: 0; } 23% { opacity: 1; } }
+@keyframes ink-pip-pull-second { 0%, 71% { opacity: 0; } 47% { opacity: 1; } }
+@keyframes ink-pip-pull-last { 0% { opacity: 0; } 71%, 100% { opacity: 1; } }
 .ink-pip-cross-wake {
   position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible;
   stroke: #c77542; stroke-linecap: round; stroke-width: 2.4;
   animation: ink-pip-cross-wake var(--secret-ms) ease-out both;
 }
-@keyframes ink-pip-cross-wake {
-  0%, 50%, 100% { opacity: 0; }
-  64% { opacity: .8; transform: translateX(-8%); }
-  83% { opacity: .25; transform: translateX(-22%); }
+.dark .ink-pip-cross-wake { stroke: #ffe2a4; }
+.dark .ink-tanuki-return::before {
+  background: radial-gradient(ellipse at var(--secret-x) var(--secret-y), #6f3624, #211c24 38%, #09090e 76%);
 }
-@keyframes ink-pip-stride { 0% { opacity: 1; } 25%, 100% { opacity: 0; } }
+.dark .ink-secret-pigment { fill: #181521; }
+.dark .ink-secret-bristles { fill: #eab879; }
+.dark .ink-threshold-arrival { background: radial-gradient(ellipse at 70% 40%, #6f3624, #211c24 38%, #09090e 76%); }
+@keyframes ink-pip-cross-wake {
+  0%, 23%, 90% { opacity: 0; }
+  46% { opacity: .9; transform: translateX(-8%); }
+  76% { opacity: .55; transform: translateX(-26%); }
+}
 @keyframes ink-pip-cross {
-  0%, 18% { transform: translate(0, 0) scale(1.05); }
-  8% { transform: translate(-2px, -12px) rotate(-8deg) scale(1.14, 1.08); }
-  14% { transform: translate(1px, 0) rotate(3deg) scale(1.16, .95); }
-  53% { opacity: 1; transform: translate(calc(var(--pip-dx) * .68), calc(var(--pip-dy) * .40)) scale(.98); }
-  68% { opacity: 1; transform: translate(calc(var(--pip-dx) * .90), calc(var(--pip-dy) * .72)) rotate(-12deg) scale(.82); }
-  87% { opacity: 1; transform: translate(calc(var(--pip-dx) * .98), calc(var(--pip-dy) * .94)) rotate(-22deg) scale(.48); }
-  92%, 100% { opacity: 0; transform: translate(var(--pip-dx), var(--pip-dy)) rotate(-33deg) scale(.11); }
+  0%, 9% { transform: translate(0, 0) scale(var(--pip-start)); }
+  16% { transform: translate(0, -13px) rotate(calc(-7deg * var(--pip-side))) scale(1.12); }
+  22% { transform: translate(0, 0) scale(1.12, .95); animation-timing-function: ease-in; }
+  45% {
+    transform: translate(calc(var(--pip-dx) * .28), calc(var(--pip-dy) * .23 - 5vh)) rotate(calc(9deg * var(--pip-side))) scale(1.16);
+    animation-timing-function: linear;
+  }
+  68% {
+    transform: translate(calc(var(--pip-dx) * .78), calc(var(--pip-dy) * .67 - 5vh)) rotate(calc(-14deg * var(--pip-side))) scale(.98);
+    animation-timing-function: ease-out;
+  }
+  84% { opacity: 1; transform: translate(calc(var(--pip-dx) * .97), calc(var(--pip-dy) * .94)) rotate(calc(-32deg * var(--pip-side))) scale(.55); }
+  92%, 100% { opacity: 0; transform: translate(var(--pip-dx), var(--pip-dy)) rotate(calc(-54deg * var(--pip-side))) scale(.11); }
 }
 
 @media (prefers-reduced-motion: no-preference) {
   [data-pip-returned] [data-pip-pose] { animation: ink-pip-returns 1.48s cubic-bezier(.17, .67, .37, 1) both; }
+  [data-pip-returned] body:has(.ink-404-passage) [data-pip-pose] { --arrival-x: 12vw; }
   [data-pip-returned] .ink-hero::after {
     content: ''; position: fixed; inset: 0; z-index: 98; pointer-events: none;
     background: radial-gradient(ellipse at 9% 76%, #684034, #170e10 65%);
     animation: ink-threshold-reveal .38s ease-out both;
   }
 }
+@media (max-width: 1023px) {
+  [data-pip-returned] body:has(.ink-404-passage) [data-pip-pose] { --arrival-x: -12vw; --arrival-y: 13vh; }
+}
 @keyframes ink-pip-returns {
-  0%, 18% { opacity: 0; translate: -5vw -9vh; rotate: -22deg; scale: .35; }
+  0%, 18% { opacity: 0; translate: var(--arrival-x, -5vw) var(--arrival-y, -9vh); rotate: -22deg; scale: .35; }
   34% { opacity: 1; }
   61% { translate: 0 0; rotate: 8deg; scale: 1.22 .86; }
   80% { translate: 0 0; rotate: -3deg; scale: .97 1.05; }

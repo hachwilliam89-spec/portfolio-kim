@@ -184,6 +184,12 @@ float noise(vec2 p) {
     return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), u.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x), u.y);
 }
 void main() {
+    // En plein vol, le trait est sec partout : une seule lecture de la texture.
+    if (u_reveal == 1.0 && u_vanish == 0.0) {
+        float a = texture2D(u_art, v_uv).a;
+        gl_FragColor = vec4(u_ink * a, a);
+        return;
+    }
     vec2 px = v_uv * u_size;
     float grain = noise(px / 38.0) * 0.6 + noise(px / 13.0) * 0.3 + noise(px / 5.0) * 0.1;
     // Le front : du museau (à gauche) vers la queue, déchiré par le bruit.
@@ -212,6 +218,8 @@ export type DragonBody = {
      * (rien) à 1 (trait net), vanish de 0 (là) à 1 (dissous).
      */
     draw: (elapsed: number, ink: [number, number, number], reveal: number, vanish: number, stir?: number) => void;
+    /** Repères de la dernière pose, dans le dessin avant cadrage, du museau au bout de la queue. */
+    spine: Float32Array;
     /** Le cadre du maillage, à donner à la taille du canvas. */
     frame: ReturnType<typeof extents>;
 };
@@ -336,5 +344,5 @@ export function body(gl: WebGLRenderingContext, art: HTMLImageElement): DragonBo
         gl.uniform1f(vanishLocation, vanish);
         gl.drawElements(gl.TRIANGLES, indices.length, gl.UNSIGNED_SHORT, 0);
     };
-    return { draw, frame };
+    return { draw, frame, spine: points.subarray(2 * BEFORE, 2 * (BEFORE + SEGMENTS + 1)) };
 }
