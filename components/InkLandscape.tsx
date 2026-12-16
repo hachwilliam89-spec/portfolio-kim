@@ -9,7 +9,8 @@ import { FAR_BIRD, SKY_BIRDS, SKY_WING_FRAMES, type SkyBird } from './ink-birds'
 import { useSkyFlight, type SkyFlightKind } from './sky-flight';
 import SkyDragon from './SkyDragon';
 import { decorStill } from '@/lib/decor-motion';
-import { bakeCloud, bakeFade, bakeMist, CLOUD_BOX } from './ink-bake';
+import { useBakedInk } from './use-baked-ink';
+import { bakeCloud, bakeFade, bakeMist } from './ink-bake';
 import { setInkPointer } from './ink-pointer';
 
 /**
@@ -152,17 +153,17 @@ function Kira({ className, color }: { className: string; color: string }) {
     );
 }
 
-/** Définition du nuage, dupliquée dans chaque calque (gauche, droite) : une image cuite (ink-bake.ts) sert de masque
- * à un rectangle couleur encre. Les nuages flottent : un filtre vivant était refloué à chaque image. */
-const CLOUD_IMAGE = bakeCloud();
+const { href: CLOUD_IMAGE, ...CLOUD_BOX } = bakeCloud();
+
+/** Une image alpha commune aux deux côtés, teintée avec l'encre du thème. */
 function CloudDefs({ id }: { id: string }) {
     return (
-        <>
+        <g id={id} fill="currentColor">
             <mask id={`${id}-mask`} maskUnits="userSpaceOnUse" style={{ maskType: 'alpha' }} {...CLOUD_BOX}>
-                <image href={CLOUD_IMAGE} {...CLOUD_BOX} preserveAspectRatio="none" />
+                <image href={CLOUD_IMAGE} {...CLOUD_BOX} />
             </mask>
-            <rect id={id} {...CLOUD_BOX} fill="currentColor" mask={`url(#${id}-mask)`} />
-        </>
+            <rect {...CLOUD_BOX} mask={`url(#${id}-mask)`} />
+        </g>
     );
 }
 
@@ -201,7 +202,7 @@ function Stars({ side }: { side: 'left' | 'right' }) {
  */
 function Grove({ art, className, dilute, bend }: { art: BambooPlane; className: string; dilute?: 'near' | 'far'; bend: number }) {
     return (
-        <g className={`ink-grove ${className}`} fill="currentColor" filter={dilute ? `url(#ink-dilute-${dilute})` : undefined}
+        <g className={`ink-grove ${className}`} fill="currentColor" data-bake-ink={dilute ? '' : undefined} filter={dilute ? `url(#ink-dilute-${dilute})` : undefined}
             style={{ '--bend': bend } as CSSProperties}>
             <path d={art.dense} />
             <path d={art.light} fillOpacity=".5" />
@@ -631,6 +632,7 @@ export default function InkLandscape() {
     const ref = useRef<HTMLDivElement>(null);
     const painted = useSyncExternalStore(subscribeNothing, () => true, () => false);
     useInkDepth(ref);
+    useBakedInk(ref, painted);
     // Le dessin arrive après l'hydratation : ses plans prennent tout de suite leur place de défilement.
     useEffect(() => { if (painted) window.dispatchEvent(new Event('scroll')); }, [painted]);
     // Safari et Firefox : le flou de dilution des bosquets lointains passe du filtre SVG (recalculé par le

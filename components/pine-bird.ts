@@ -72,7 +72,9 @@ export function usePineBird(ref: RefObject<SVGSVGElement | null>, pads: Point[],
         const svg = ref.current;
         const host = svg?.parentElement;
         const perched = svg?.querySelector<SVGSVGElement>('.ink-crane');
-        if (!svg || !host || !perched) return;
+        const anchor = perched?.querySelector<SVGRectElement>('[data-crane-anchor]');
+        const ruler = perched?.querySelector<SVGRectElement>('[data-crane-scale]');
+        if (!svg || !host || !perched || !anchor || !ruler) return;
         const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
         let bird: HTMLElement | null = null;
         let frame = 0;
@@ -139,20 +141,14 @@ export function usePineBird(ref: RefObject<SVGSVGElement | null>, pads: Point[],
             };
             return { flyer, show };
         };
-        /** Ancre du corps dans le SVG imbriqué, avec le balancement réel du pin. */
-        // Repère pris sur un dessin à l'intérieur du <svg> imbriqué : Firefox ne compte pas le viewBox de ce <svg>
-        // dans son propre getScreenCTM (la grue en vol paraissait alors deux fois plus grande que posée).
-        const inside = perched.querySelector<SVGGraphicsElement>('rect') ?? perched;
+        // Les deux repères donnent l'échelle et l'angle réellement peints, y compris le balancement CSS du pin.
         const perch = () => {
-            const matrix = inside.getScreenCTM();
-            if (matrix) {
-                const point = new DOMPoint(...CRANE.anchor).matrixTransform(matrix);
-                return { at: [point.x, point.y] as Point, size: Math.hypot(matrix.a, matrix.b),
-                    angle: Math.atan2(matrix.b, matrix.a) * 180 / Math.PI };
-            }
-            const box = perched.getBoundingClientRect();
-            const size = box.width / FRAME_W;
-            return { at: [box.left + CRANE.anchor[0] * size, box.top + CRANE.anchor[1] * size] as Point, size, angle: 0 };
+            const a = anchor.getBoundingClientRect();
+            const b = ruler.getBoundingClientRect();
+            const at: Point = [a.left + a.width / 2, a.top + a.height / 2];
+            const dx = b.left + b.width / 2 - at[0];
+            const dy = b.top + b.height / 2 - at[1];
+            return { at, size: Math.hypot(dx, dy) / CRANE.scaleRuler, angle: Math.atan2(dy, dx) * 180 / Math.PI };
         };
         const feet: Point = [CRANE.perch.x + 150 * CRANE.perch.scale, CRANE.perch.y + 292 * CRANE.perch.scale];
 
@@ -219,7 +215,8 @@ export function usePineBird(ref: RefObject<SVGSVGElement | null>, pads: Point[],
             const mountains = document.querySelector<SVGGElement>('[data-ink-mountain-frame]');
             const { at: [sx, sy], size: startSize } = perch();
             const matrix = mountains?.getScreenCTM();
-            const endSize = matrix ? Math.max(0.05, matrix.a * SIZE_IN_SKY) : startSize * 0.35;
+            if (startSize <= 0) return;
+            const endSize = matrix ? clamp(Math.abs(matrix.a) * SIZE_IN_SKY, Math.min(0.05, startSize), startSize) : startSize * 0.35;
             // La branche est pâlie la nuit et sur mobile : la grue part avec la même pâleur, puis s'affirme en vol.
             const dim = Number.parseFloat(getComputedStyle(svg).opacity) || 1;
 
