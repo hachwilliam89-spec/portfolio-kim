@@ -77,6 +77,7 @@ export default function PipToriiCrossing({ path, zoom }: { path: CrossingPath; z
             '--pip-start': path.size / size, '--pip-side': left ? -1 : 1, '--pip-x': `${fromX}px`, '--pip-y': `${fromY}px`, '--pip-size': `${size}px`,
             '--pip-dx': `${x - fromX}px`, '--pip-dy': `${y - fromY}px`,
         } as CSSProperties}>
+            <ToriiBurst className="ink-secret-intake" />
             <ToriiBurst className="ink-secret-burst" />
             <ToriiWash />
             {zoom}

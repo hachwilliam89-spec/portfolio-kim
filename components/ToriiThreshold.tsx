@@ -12,18 +12,48 @@ const flecks = (() => {
     });
 })();
 
-export default function ToriiThreshold() {
+// Les deux bords du papier se séparent, le paysage au fond garde ses proportions.
+const lip = 'M0 -165C-6 -144 -36 -134 -39 -109L-37 -115Q-56 -90 -50 -54L-53 -62Q-53 -24 -34 -4L-44 0H44L34 -4Q54 -26 49 -68L53 -53C50 -103 32 -117 26 -125L31 -117Q20 -139 0 -165Z';
+const slivers = 'M-42 -35Q-57 -89 -28 -126Q-53 -94 -42 -35M-38 -118Q-17 -151 -5 -151L-31 -128M51 -72Q44 -116 20 -133L37 -112ZM40 -9L55 -53Q54 -24 40 -9ZM-37 -12L-55 -41L-47 -20Z';
+
+export default function ToriiThreshold({ id }: { id: string }) {
     return (
         <g className="ink-threshold" aria-hidden="true">
-            <g className="ink-threshold-open">
-                <path className="ink-threshold-wash" d="M1-189C-33-167-37-117-25-91S-45-23-23-6Q1 8 25-7C44-32 26-61 37-99S23-169 1-189Z" />
-                <path className="ink-threshold-seam" d="M2-184L-4-156 4-135-7-104 1-77-7-53 4-29-2-2 9-27 4-53 9-77 0-104 12-135 1-157Z" />
-                <path className="ink-threshold-edge" d="M-5-176Q-22-145-14-115T-18-62Q-28-30-10-10M8-175Q26-141 16-116T19-61Q27-34 11-11" />
-                <path className="ink-threshold-floor" d="M-63-7Q-32-3 0-11Q31-3 63-7Q34 5 0 0Q-34 5-63-7Z" />
+            <defs>
+                <linearGradient id={id + '-sky'} x2="0" y2="1">
+                    <stop stopColor="#111629" /><stop offset=".38" stopColor="#4c5369" />
+                    <stop offset=".65" stopColor="#da7950" /><stop offset=".86" stopColor="#ffdc99" />
+                </linearGradient>
+                <radialGradient id={id + '-aura'}>
+                    <stop stopColor="#fff5c3" /><stop offset=".32" stopColor="#ffb24c" stopOpacity=".64" />
+                    <stop offset="1" stopColor="#da5420" stopOpacity="0" />
+                </radialGradient>
+                <clipPath id={id + '-cut'}><path className="ink-threshold-open" d={lip} /></clipPath>
+            </defs>
+            <ellipse className="ink-threshold-halo" cy="-69" rx="86" ry="115" fill={`url(#${id}-aura)`} />
+            <g className="ink-threshold-horizon" clipPath={`url(#${id}-cut)`}>
+                <rect x="-60" y="-170" width="120" height="174" fill={`url(#${id}-sky)`} />
+                <circle cy="-85" r="44" fill={`url(#${id}-aura)`} />
+                <circle cy="-85" r="15" fill="#fff5cf" />
+                <path fill="#fff3cd" d="M-46 -94L-8 -93L-38 -91ZM6 -79L45 -82L39 -79ZM-24 -69L17 -71L12 -69ZM-9 -126L-7 -123L-10 -122ZM12 -112L14 -110L11 -109Z" />
+                <path fill="#874131" opacity=".58" d="M-56 -52L-32 -86L-26 -80L-23 -82L-5 -54L20 -74L25 -71L55 -91V-31H-56Z" />
+                <path fill="#502d36" d="M-53 -80L-36 -64L-30 -66L-7 -44L18 -55L21 -52L54 -76V-31H-53Z" />
+                <path fill="#ffe1a0" d="M-52 -48L16 -42L-35 -43ZM-36 -39L54 -46V-36L0 -29Z" />
+                <path fill="#211e2c" d="M-55 -57L-19 -34L-7 -32L1 -24L18 -35L32 -38L54 -62V4H-55Z" />
+                <path fill="#ffc671" d="M-8 -37Q23 -34 0 -27T2 -18Q22 -14 10 -9L-4 0H-19Q13 -12 0 -15T-3 -28Q14 -34 -8 -37Z" />
+            </g>
+            <g className="ink-threshold-open ink-threshold-rim">
+                <path d={lip} fill="none" stroke="#fff1bc" strokeWidth="2.4" />
+                <path d={slivers} fill="#e5a041" />
+            </g>
+            <path className="ink-threshold-seam" d="M0 -163Q-4 -126 1 -89L4 -84L1 -79Q-6 -36 0 -2Q-2 -51 3 -78L7 -84L3 -90Z" />
+            <g className="ink-threshold-floor">
+                <ellipse cy="-2" rx="87" ry="15" fill={`url(#${id}-aura)`} />
+                <path d="M-67 -2L-2 -6L58 -3L13 -1L35 2L-34 1L-14 -1ZM-31 6L23 4L12 7Z" />
             </g>
             <g className="ink-threshold-flecks">
                 {flecks.map(({ index, x, y, size }) => (
-                    <circle key={index} cx={x} cy={y} r={size} style={{ opacity: index % 2 ? .56 : .82 }} />
+                    <path key={index} transform={`translate(${x} ${y}) scale(${size})`} d="M0 -2L.5 -.4L1.7 0L.4 .3L0 2L-.4 .3L-1.6 0L-.4 -.4Z" />
                 ))}
             </g>
         </g>

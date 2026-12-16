@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
 import Image from 'next/image';
 import BatmanSpeechBubble from './BatmanSpeechBubble';
@@ -16,6 +16,8 @@ type Pose = BatmanPose;
 type Phase = 'away' | 'entering' | 'visiting' | 'leaving';
 type Visit = { phase: Phase; pose: Pose; line: Line | null; loud: boolean; lazy: boolean; walk: number };
 
+// La taille des sprites reste fixe après hydratation, comme dans sprite-root.
+const subscribeOnce = () => () => {};
 const frames = batmanFrames;
 const frameDelay = batmanFrameDelay;
 const sprite = batmanSprite;
@@ -64,10 +66,9 @@ export default function BatmanVisit({ theme, lang }: { theme: 'light' | 'dark'; 
     useEffect(() => { visitRef.current = visit; }, [visit]);
 
     // Sur téléphone, sprites demi-taille ; choisis après l'hydratation (le serveur rend la grande taille).
-    const [phone, setPhone] = useState(false);
+    const phone = useSyncExternalStore(subscribeOnce, phoneSprites, () => false);
     useEffect(() => {
         const small = phoneSprites();
-        setPhone(small);
         if (saveData()) return;
         batmanPoses.forEach(pose => {
             for (const index of new Set(frames[pose])) {

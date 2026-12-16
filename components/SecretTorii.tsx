@@ -46,7 +46,7 @@ function Paint({ id }: { id: string }) {
                     <feDisplacementMap in="SourceGraphic" in2="papier" scale="4" />
                 </filter>
             </defs>
-            <g transform={`translate(${TORII.foot.join(' ')})`}><ToriiThreshold /></g>
+            <g transform={`translate(${TORII.foot.join(' ')})`}><ToriiThreshold id={id} /></g>
             <g filter={`url(#${id})`}>
                 <path className="ink-secret-vermilion" d={TORII.body} />
                 <path fill="#672319" opacity=".4" d={TORII.streaks} />
@@ -210,7 +210,7 @@ export default function SecretTorii() {
                 host,
             )}
             {dive && <PipToriiCrossing path={dive} zoom={
-                <svg className="ink-secret-zoom" viewBox="845 265 310 280" focusable="false">
+                <svg className="ink-secret-zoom" viewBox="845 264 310 380" focusable="false">
                     <Paint id="ink-secret-paper-zoom" />
                 </svg>
             } /> }

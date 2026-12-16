@@ -6,7 +6,7 @@ import type { SkyFlightKind } from './sky-flight';
  *
  * - SKY_BIRDS : les trois du ciel de l'accueil, chacun dans sa propre boucle,
  *   et FAR_BIRD, un quatrième tout petit au-dessus d'une crête.
- * - CRANE : la grue de Kim posée sur le pin, en bande de six poses de même cadre (scripts/grue-kim.py).
+ * - CRANE : la grue de Kim posée sur le pin, en bande de douze poses de même cadre.
  */
 export const SKY_WING_FRAMES = 6;
 export type SkyBird = { src: string; wingAtlas: string; x: number; y: number; width: number; height: number; rotate: number; opacity: number };
@@ -34,14 +34,15 @@ export const SKY_BIRDS: { path: SkyFlightKind; wide: SkyBird; narrow: SkyBird }[
 export const FAR_BIRD = bird('plane', [1300, 484], 17, -2, 0.3);
 
 export const CRANE = {
-    src: '/birds/grue.webp',
+    src: '/birds/grue-v2.webp',
     /** Silhouette pleine de chaque pose, peinte couleur papier sous le trait. */
-    fill: '/birds/grue-fond.webp',
+    fill: '/birds/grue-fond-v2.webp',
     /** Une pose : 360 × 320, le corps en (180, 165). */
     frame: [360, 320] as const,
     anchor: [180, 165] as const,
-    /** 0 posée, 1 ailes qui s'ouvrent, 2 envol, 3 ailes basses, 4 ailes hautes, 5 à mi-course. */
-    poses: 6,
+    /** 0 posée, 1 ailes qui s'ouvrent, 2 envol, 3 ailes basses, 4 ailes hautes, 5 à mi-course.
+     * 6 accroupie, 7 impulsion, 8 à 10 battement articulé, 11 freinage pattes en avant. */
+    poses: 12,
     /** Sur le pin (repère 440 × 280) : coin haut gauche et échelle de la grue posée sur la branche. */
     // Pattes posées au même endroit de la branche (262, 91) ; un peu plus grande à la demande de Kim.
     perch: { x: 191.5, y: -46.4, scale: 0.47 },

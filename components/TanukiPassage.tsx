@@ -2,7 +2,8 @@
 
 import GuardianDragon from './GuardianDragon';
 import ToriiThreshold, { ToriiBurst } from './ToriiThreshold';
-import { useEffect, useRef, type CSSProperties } from 'react';
+import Link from 'next/link';
+import { useEffect, useRef, type MouseEventHandler, type CSSProperties } from 'react';
 import { momijiLeaf, tailShape, transformLeaf } from './ink-hideouts';
 import { MOON, SUN } from './ink-sky';
 import type { Placed, Tell } from './tanuki-game';
@@ -21,7 +22,7 @@ import './not-found.css';
 
 /** Planche d'expressions de Kim, en couleur : clin d'œil, langue tirée, éclat de rire, joues gonflées,
  *  patte devant la bouche, air narquois (scripts/tanuki-expressions.py). */
-const STRIPS = ['/yokai/tanuki-expressions.webp', '/yokai/tanuki-farces.webp'];
+const STRIPS = ['/yokai/tanuki-expressions.webp', '/yokai/tanuki-farces.webp', '/yokai/tanuki-malices.webp'];
 const FRAME = [340, 360] as const;
 const FACES = 6;
 
@@ -68,7 +69,7 @@ function Tanuki({ view, game, label: playLabel }: { view: View; game: TanukiGame
                         {face === 9 && <path className="ink-tanuki-surprise" d="M36 119Q4 119 -1 84Q10 110 36 119M28 140Q-6 146 -14 116Q3 137 28 140Z" />}
                     </g>
                     {/* La feuille de la métamorphose, posée sur le chapeau de paille juste avant le tour. */}
-                    <g transform={`translate(168 ${face === 7 ? 66 : 26}) scale(3.4) ${leaf.transform}`}>
+                    <g transform={`translate(168 ${face === 7 || face === 13 ? 66 : 26}) scale(3.4) ${leaf.transform}`}>
                         <g className="ink-tanuki-leaf" data-on={phase === 'leaf' || undefined}>
                             <path d={leaf.shape} className="ink-leaf" />
                             <path d={leaf.vein} className="ink-leaf-vein" /><path d={leaf.light} className="ink-hide-paper" />
@@ -184,7 +185,9 @@ function RestingDragon({ view }: { view: View }) {
     );
 }
 
-function Scene({ view, game, names }: { view: View; game: TanukiGame; names: Names }) {
+type PassageProps = { game: TanukiGame; names: Names; exit?: { label: string; onClick: MouseEventHandler<HTMLAnchorElement> } };
+
+function Scene({ view, game, names, exit }: PassageProps & { view: View }) {
     const framing = { viewBox: VIEWS[view], preserveAspectRatio: view === 'wide' ? 'xMidYMax slice' : 'xMidYMax meet' };
     const sceneClass = `ink-404-scene ink-404-${view}`;
     return <>
@@ -271,7 +274,10 @@ function Scene({ view, game, names }: { view: View; game: TanukiGame; names: Nam
             {/* Le torii, en lavis vermillon, le toit à l'encre. */}
             <g className="ink-404-torii">
                 <g transform={`translate(${TORII.foot.join(' ')})`}>
-                    <ToriiThreshold />
+                    <ToriiThreshold id={`threshold-${view}`} />
+                    {exit && <Link className="ink-threshold-exit" href="/" aria-label={exit.label} onClick={exit.onClick}>
+                        <rect x="-62" y="-159" width="124" height="159" fill="transparent" />
+                    </Link>}
                     <rect data-tanuki-exit x="-1" y="-90" width="2" height="2" visibility="hidden" />
                 </g>
                 <path d={TORII.feet} fill="currentColor" fillOpacity=".14" />
@@ -358,7 +364,7 @@ function Scene({ view, game, names }: { view: View; game: TanukiGame; names: Nam
     </>;
 }
 
-export default function TanukiPassage({ game, names }: { game: TanukiGame; names: Names }) {
+export default function TanukiPassage({ game, names, exit }: PassageProps) {
     const root = useRef<HTMLDivElement>(null);
 
     // Relief : les crêtes glissent un peu avec la souris, les lointaines moins que les proches.
@@ -391,7 +397,7 @@ export default function TanukiPassage({ game, names }: { game: TanukiGame; names
     return (
         <div ref={root} className="ink-404-passage" aria-hidden="false">
             {(['wide', 'narrow'] as const).map(view => (
-                <Scene key={view} view={view} game={game} names={names} />
+                <Scene key={view} view={view} game={game} names={names} exit={exit} />
             ))}
         </div>
     );

@@ -1,6 +1,7 @@
 'use client';
 
 import { Fragment, useEffect, useRef, useState, type CSSProperties } from 'react';
+import { onBreeze } from './scene-wind';
 import { seeded, stalk, type Point } from './ink-brush';
 import { fan, plane, type BambooPlane } from './ink-bamboo';
 import TigerDen, { tigerHitArea } from './TigerDen';
@@ -308,6 +309,20 @@ export default function BambooTrail() {
         };
         const onScroll = () => { if (!scrollFrame) scrollFrame = requestAnimationFrame(scroll); };
         const stopPointer = onInkPointer(onScroll);
+        // Le déplacement s'ajoute à la parallaxe sur les racines SVG, sans refaire les lavis.
+        let sways: Animation[] = [];
+        const stopBreeze = onBreeze(() => {
+            if (lite || reduced.matches) return;
+            sways = cache.planes.flatMap(plane => {
+                if (!plane.classList.contains('ink-trail-side')) return [];
+                const box = plane.getBoundingClientRect();
+                if (box.bottom < 0 || box.top > window.innerHeight) return [];
+                const depth = Number(plane.dataset.depth);
+                return plane.animate([0, 3, -1.2, .5, 0].map(x => ({
+                    translate: `${x * (.45 + depth)}px 0`, easing: 'ease-in-out',
+                })), { duration: 2700, delay: 90 + depth * 150 });
+            });
+        });
         const observer = new ResizeObserver(schedule);
         observer.observe(host);
         const hero = document.querySelector('.ink-hero');
@@ -321,6 +336,8 @@ export default function BambooTrail() {
             cancelAnimationFrame(frame);
             cancelAnimationFrame(scrollFrame);
             window.removeEventListener('scroll', onScroll);
+            stopBreeze();
+            sways.forEach(sway => sway.cancel());
             stopPointer();
         };
     }, []);

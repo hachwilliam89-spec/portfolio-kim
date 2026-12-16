@@ -152,17 +152,20 @@
 .chapter-rule { height: 1px; background: linear-gradient(90deg, #b8956a88, #b8956a10); }
 .chapter-featured .chapter-rule { background: linear-gradient(90deg, #c73e1d66, #b8956a22); }
 /* Lanterne : éteinte par défaut, s'allume au survol ou quand on est dans la catégorie */
-.lantern { transition: filter .6s ease; }
+.lantern { transform-origin: 50% 0; transition: filter .6s ease; }
 .lantern-light { opacity: 0; transition: opacity .6s ease; }
 .lantern-core { transition: fill .6s ease; }
 .lantern-tassel { transform-box: fill-box; transform-origin: 50% 0; }
 .chapter-rule { transition: opacity .6s ease; opacity: .6; }
 .lantern-lit .lantern { filter: drop-shadow(0 0 10px rgba(255, 176, 80, .55)) drop-shadow(0 0 22px rgba(255, 140, 50, .25)); }
-.lantern-lit .lantern-light { opacity: .9; animation: lantern-flicker 2.6s ease-in-out infinite; }
+.lantern-lit .lantern-light { opacity: .9; animation: lantern-flicker 4.7s ease-in-out infinite; }
 .lantern-lit .lantern-core { fill: #fff6d8; }
 .lantern-lit .lantern-tassel { animation: lantern-sway 3.2s ease-in-out infinite alternate; }
 .lantern-lit .chapter-rule { opacity: 1; }
-@keyframes lantern-flicker { 0%, 100% { opacity: .9; } 30% { opacity: .75; } 55% { opacity: .95; } 80% { opacity: .82; } }
+@keyframes lantern-flicker {
+  0%, 100% { opacity: .9; } 16%, 64% { opacity: .76; } 21%, 55%, 83% { opacity: .96; }
+  26% { opacity: .83; } 37%, 71% { opacity: .89; } 76% { opacity: .73; }
+}
 @keyframes lantern-sway { from { transform: rotate(-4deg); } to { transform: rotate(4deg); } }
 @media (prefers-reduced-motion: reduce) {
   .lantern-lit .lantern-light, .lantern-lit .lantern-tassel { animation: none; }
@@ -472,7 +475,7 @@
 /* La grue de Kim en vol : une bande de six poses sert de masque (la couleur est celle de l'encre du thème) ;
    deux calques, pour passer d'une pose à l'autre en fondu. */
 .ink-flyer-part { position: absolute; inset: 0; background: currentColor;
-  -webkit-mask: var(--src) var(--pose, 0%) 0 / 600% 100% no-repeat; mask: var(--src) var(--pose, 0%) 0 / 600% 100% no-repeat; }
+  -webkit-mask: var(--src) var(--pose, 0%) 0 / 1200% 100% no-repeat; mask: var(--src) var(--pose, 0%) 0 / 1200% 100% no-repeat; }
 /* Au contact, la grue du pin remplace directement le calque de vol. */
 .ink-flyer-pose { position: absolute; inset: 0; }
 .ink-flyer-fill { background: var(--color-washi); }
@@ -543,6 +546,13 @@
 
 /* Le tigre de la tanière (TigerDen) : encre du thème, corps couleur papier ; yeux jaunes qui s'allument par moments. */
 .ink-tiger { color: var(--color-ink); }
+@media (min-width: 768px) and (prefers-reduced-motion: no-preference) {
+  .ink-tiger:is([data-stage="rest"], [data-stage="asleep"]) > svg {
+    transform-box: fill-box; transform-origin: 50% 93%; animation: ink-tiger-breathe 3.8s ease-in-out infinite;
+  }
+  .ink-tiger[data-stage="asleep"] > svg { animation-duration: 5.2s; }
+  @keyframes ink-tiger-breathe { 42% { transform: scaleY(1.034); } }
+}
 .ink-tiger-fill { fill: var(--color-washi); }
 .ink-tiger-eyes { fill: #f2c14e; opacity: 0; }
 .ink-tiger-eyes[data-hidden] { display: none; }

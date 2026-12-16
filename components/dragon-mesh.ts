@@ -217,7 +217,7 @@ export type DragonBody = {
      * Dessine le corps à cet instant (ms depuis le clic), à l'encre donnée (r, g, b de 0 à 1) ; reveal va de 0
      * (rien) à 1 (trait net), vanish de 0 (là) à 1 (dissous).
      */
-    draw: (elapsed: number, ink: [number, number, number], reveal: number, vanish: number, stir?: number) => void;
+    draw: (elapsed: number, ink: [number, number, number], reveal: number, vanish: number, stir?: number, grip?: number) => void;
     /** Repères de la dernière pose, dans le dessin avant cadrage, du museau au bout de la queue. */
     spine: Float32Array;
     /** Le cadre du maillage, à donner à la taille du canvas. */
@@ -251,6 +251,16 @@ export function body(gl: WebGLRenderingContext, art: HTMLImageElement): DragonBo
     for (let v = 0; v < vertices.length; v += 2) {
         uv[v] = vertices[v] / FW;
         uv[v + 1] = vertices[v + 1] / FH;
+    }
+    // Repères dans le dessin à plat. Les doigts se replient vers le ventre,
+    // les épaules restent solidaires de la colonne, même dans une boucle.
+    const claws: { v: number; joint: number; weight: number }[] = [];
+    for (let v = 0; v < vertices.length; v += 2) {
+        const x = vertices[v];
+        if (!((x > 190 && x < 272) || (x > 508 && x < 596))) continue;
+        const joint = Math.floor(v / 2 / (ROWS + 1));
+        const distance = vertices[v + 1] - points[2 * joint + 1];
+        if (distance > 14) claws.push({ v, joint, weight: Math.min(1, (distance - 14) / 30) });
     }
     const indices = new Uint16Array((COLUMNS - 1) * ROWS * 6);
     let n = 0;
@@ -304,7 +314,7 @@ export function body(gl: WebGLRenderingContext, art: HTMLImageElement): DragonBo
     const angles = new Float32Array(SEGMENTS);
     const head = Math.round(HEAD * SEGMENTS);
 
-    const draw = (elapsed: number, ink: [number, number, number], reveal: number, vanish: number, stir = 0) => {
+    const draw = (elapsed: number, ink: [number, number, number], reveal: number, vanish: number, stir = 0, grip = 0) => {
         if (elapsed >= flight) {
             wave((elapsed - flight) / PERIOD, angles);
         } else {
@@ -334,6 +344,14 @@ export function body(gl: WebGLRenderingContext, art: HTMLImageElement): DragonBo
         for (let i = 0; i < head; i++) angles[i] = SOURCE[i] + turn;
 
         stretch(angles, points, vertices);
+        if (grip) {
+            for (const { v, joint, weight } of claws) {
+                const angle = angles[joint - BEFORE];
+                const curl = grip * weight;
+                vertices[v] += curl * (5 * Math.cos(angle) + 7 * Math.sin(angle));
+                vertices[v + 1] += curl * (5 * Math.sin(angle) - 7 * Math.cos(angle));
+            }
+        }
         gl.bindBuffer(gl.ARRAY_BUFFER, positions);
         gl.bufferSubData(gl.ARRAY_BUFFER, 0, vertices);
         gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);

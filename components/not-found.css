@@ -148,6 +148,10 @@ main:has(.ink-404-passage) ~ .ink-footer .ink-footer-seal { display: none; }
 .ink-tanuki-surprise { fill: #c73e1d; }
 .dark .ink-tanuki-surprise { fill: #ffce80; }
 @media (prefers-reduced-motion: no-preference) {
+  .ink-tanuki:is([data-face="12"], [data-face="13"]) .ink-tanuki-gesture { animation: ink-hat-tip .24s ease-out; }
+  .ink-tanuki[data-face="15"] .ink-tanuki-gesture { animation: ink-chuckle .18s ease-in-out 2; }
+  .ink-tanuki[data-face="17"] .ink-tanuki-gesture { animation: ink-peek .32s ease-out 2 alternate; }
+  @keyframes ink-hat-tip { 45% { transform: rotate(-3deg) scaleY(.95); } 78% { transform: rotate(1deg) scaleY(1.02); } }
   .ink-tanuki[data-face="6"] .ink-tanuki-gesture { animation: ink-hop .29s ease-out; }
   .ink-tanuki[data-face="7"] .ink-tanuki-gesture { animation: ink-duck .2s ease-out both; }
   .ink-tanuki[data-face="8"] .ink-tanuki-gesture { animation: ink-peek .28s ease-out; }

@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, type RefObject } from 'react';
+import { onBreeze } from './scene-wind';
 import { LEAF_SPOTS } from './ink-bamboo';
 import { decorStill } from '@/lib/decor-motion';
 
@@ -109,14 +110,14 @@ export function useInkWind(ref: RefObject<HTMLDivElement | null>, painted: boole
                 const count = 1 + Math.floor(Math.random() * 3);
                 for (let index = 0; index < count; index++) {
                     later(() => {
+                        if (still()) return;
                         const spot = LEAF_SPOTS[Math.floor(Math.random() * LEAF_SPOTS.length)];
                         drop(spot.at[0], spot.at[1], spot.plane, 1);
                     }, 350 + index * 500 + Math.random() * 300);
                 }
             }
-            later(gust, between(7000, 14000));
         };
-        later(gust, 3200);
+        const stopBreeze = onBreeze(gust);
 
         // Passage du curseur : l'éventail frôlé frissonne, et lâche parfois une feuille.
         let frame = 0;
@@ -169,6 +170,7 @@ export function useInkWind(ref: RefObject<HTMLDivElement | null>, painted: boole
         window.addEventListener('ink:rustle', onRustle);
 
         return () => {
+            stopBreeze();
             timers.forEach(id => window.clearTimeout(id));
             cancelAnimationFrame(frame);
             window.removeEventListener('pointermove', onPointerMove);
