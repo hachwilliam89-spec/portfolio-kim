@@ -40,12 +40,12 @@ main:has(.ink-404-passage) ~ .ink-footer .ink-footer-seal { display: none; }
 .ink-404-dragon-flight {
   position: absolute; top: 0; left: 0; display: block; opacity: .84;
   visibility: hidden; pointer-events: none; transform-origin: 0 0;
-  mask-image: linear-gradient(transparent, black 12%, black 70%, transparent);
+  mask-image: linear-gradient(transparent, black 12%, black 79%, transparent);
 }
 @media (min-width: 1024px) and (prefers-reduced-motion: no-preference) {
   .ink-404-wide .ink-404-dragon { transition: opacity 1s ease-in-out; }
-  [data-dragon-flight] .ink-404-wide .ink-404-dragon { opacity: 0; }
-  [data-dragon-flight] .ink-404-dragon-flight { visibility: visible; }
+  [data-dragon-ready] .ink-404-wide .ink-404-dragon { opacity: 0; }
+  [data-dragon-ready] .ink-404-dragon-flight { visibility: visible; }
 }
 
 /* Le tanuki : il respire ; il change de grimace pendant qu'il a disparu. */

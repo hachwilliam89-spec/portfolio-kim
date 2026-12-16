@@ -136,7 +136,7 @@ function RestingDragon({ view }: { view: View }) {
     const ink = `ink-404-dragon-ink-${view}`;
     const wash = `ink-404-dragon-wash-${view}`;
     // Depuis le passage, le dragon est tout près : son corps s’étend sur plusieurs crêtes.
-    const position = view === 'wide' ? 'translate(552 208) scale(.95)' : 'translate(742 224) scale(.76)';
+    const position = view === 'wide' ? 'translate(1072 258) scale(.70)' : 'translate(742 224) scale(.76)';
 
     return (
         <g transform={position} aria-hidden="true">

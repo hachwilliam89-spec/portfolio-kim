@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { motion, useAnimationControls } from 'framer-motion';
 import { useTheme } from './ThemeProvider';
-import { PIP_ARRIVAL_MS, pipStartledSprite, takePipCrossing } from './TanukiReturn';
+import { PIP_ARRIVAL_MS, takePipCrossing } from './TanukiReturn';
 import { languageEvent, useLanguage } from '@/lib/i18n';
 import { saveData, spriteRoot } from '@/lib/sprite-root';
 import './pip-relief.css';
@@ -117,7 +117,7 @@ const frames: Record<Pose, number[]> = {
     // Fur on end, wide eyes, paws up: the tiger just roared (kim-expr3).
     scared: [8, 0, 9, 10],
     // Encore sonné, il scrute les environs à droite, à gauche, puis lève la tête vers le ciel.
-    'portal-look': [...hold(0, 8), 1, ...hold(2, 5), 1, ...hold(3, 5), ...hold(4, 5), 1, 1, 1],
+    'portal-look': [...hold(3, 8), ...hold(4, 7), ...hold(5, 9), ...hold(4, 4)],
     // Closes the laptop and sets it down beside him, then picks it back up and opens it (kim-ordi).
     // Narrowed eyes, one brow up: he does not trust what Batman just said (kim-expr2).
     suspicious: [5, 6, 6, ...hold(7, 5), 8, 8, 5, 5],
@@ -168,7 +168,7 @@ const spriteDirectories: Partial<Record<Pose, string>> = {
     'run-left': 'kim-course', 'run-right': 'kim-course-miroir', edge: 'kim-escalade-miroir',
     'dash-left': 'kim-course-rapide', 'dash-right': 'kim-course-rapide-miroir',
     'start-left': 'kim-depart', 'start-right': 'kim-depart-miroir', 'stop-left': 'kim-depart', 'stop-right': 'kim-depart-miroir',
-    dizzy: 'kim-roulade-miroir', 'moon-look': 'kim-bonus', laugh: 'kim-expr3', suspicious: 'kim-expr2', hide: 'kim-expr3', scared: 'kim-expr3', hurry: 'kim-regards',
+    'portal-look': 'kim-torii', dizzy: 'kim-roulade-miroir', 'moon-look': 'kim-bonus', laugh: 'kim-expr3', suspicious: 'kim-expr2', hide: 'kim-expr3', scared: 'kim-expr3', hurry: 'kim-regards',
 };
 // Gaze directions (0 = right, clockwise on screen: 1 = down-right, 2 = down…) on Kim's sheets of looks:
 // kim-regards (right, up-right, up, up-left, left, down-left) and kim-expr2 (down, down-right).
@@ -239,13 +239,7 @@ function gazeFile(direction: number) {
     return spriteFile(directory, index);
 }
 
-const portalLooks = [['kim-expr3', 9], ['kim-expr3', 8], ['kim-regards', 0], ['kim-regards', 4], ['kim-regards', 2]] as const;
 function spriteSource(pose: Pose, frame: number) {
-    if (pose === 'portal-look') {
-        if (frame === 0) return pipStartledSprite();
-        const [sheet, index] = portalLooks[frame];
-        return spriteFile(sheet, index);
-    }
     return spriteFile(spriteDirectories[pose] ?? pose, frame);
 }
 

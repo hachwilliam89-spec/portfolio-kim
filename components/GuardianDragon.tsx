@@ -7,8 +7,14 @@ import DRAGON from './dragon-spine';
 const FLIGHT_QUERY = '(min-width: 1024px) and (prefers-reduced-motion: no-preference)';
 const SKY_TOP = 84;
 const SKY_WIDTH = 1440;
-const SKY_HEIGHT = 282;
-const DURATION = 14_000;
+const SKY_HEIGHT = 405;
+const DURATION = 13_500;
+const SETTLE_MS = 1750;
+const NEST = { x: 1090, y: 361, scale: .58 };
+const smooth = (t: number) => {
+    const n = Math.min(1, Math.max(0, t));
+    return n * n * (3 - 2 * n);
+};
 const SCALE = 680 / DRAGON.length;
 const DAY_INK: [number, number, number] = [0.20, 0.17, 0.14];
 const NIGHT_INK: [number, number, number] = [0.83, 0.75, 0.64];
@@ -56,6 +62,16 @@ export default function GuardianDragon() {
             canvas.style.transform = `matrix(${matrix.a},0,0,${matrix.d},${matrix.e - box.left},${matrix.f - box.top + SKY_TOP * matrix.d})`;
         }
 
+        function drawAt(body: DragonBody, pose: number, x: number, y: number, scale: number, opacity: number, stir = 0) {
+            const { snout } = body.frame;
+            const ink = canvas.closest('.dark') ? NIGHT_INK : DAY_INK;
+            body.draw(pose, ink, 1, 0, stir);
+            paint.clearRect(0, 0, SKY_WIDTH, SKY_HEIGHT);
+            paint.globalAlpha = opacity;
+            paint.drawImage(surface, x - snout[0] * scale, y - SKY_TOP - snout[1] * scale,
+                surface.width * scale, surface.height * scale);
+        }
+
         function schedule(delay: number) {
             if (motion.matches && !document.hidden) timer = window.setTimeout(fly, delay);
         }
@@ -65,6 +81,7 @@ export default function GuardianDragon() {
             window.clearTimeout(timer);
             cancelAnimationFrame(frame);
             scene.removeAttribute('data-dragon-flight');
+            scene.removeAttribute('data-dragon-ready');
         }
 
         async function fly() {
@@ -78,29 +95,40 @@ export default function GuardianDragon() {
             }
             if (!dragon || pass !== generation) return;
 
-            const { draw, frame: { snout } } = dragon;
+            const guardian = dragon;
             align();
+            // La même silhouette au repos et au départ. Le cou mène le déroulé avant que le corps traverse.
+            if (!scene.hasAttribute('data-dragon-ready')) {
+                drawAt(guardian, 0, NEST.x, NEST.y, NEST.scale, .72);
+                scene.setAttribute('data-dragon-ready', '');
+                schedule(1450);
+                return;
+            }
             scene.setAttribute('data-dragon-flight', '');
             const started = performance.now();
             let lastPaint = -Infinity;
             function step(now: number) {
                 const elapsed = now - started;
-                if (elapsed >= DURATION) {
-                    rest();
-                    schedule(20_000);
-                    return;
-                }
-                // Le museau passe derrière le toit, puis prend de la hauteur ; la queue suit au-dessus des crêtes.
                 if (now - lastPaint >= 1000 / 30 - 2) {
                     lastPaint = now;
-                    const t = elapsed / DURATION;
-                    const x = 1130 - 1650 * t;
-                    const y = 305 - 82 * Math.sin(t * Math.PI * .8);
-                    const ink = canvas.closest('.dark') ? NIGHT_INK : DAY_INK;
-                    draw(4300 + elapsed * .44, ink, Math.min(1, elapsed / 2200), Math.max(0, (elapsed - 11_000) / 3000));
-                    paint.clearRect(0, 0, SKY_WIDTH, SKY_HEIGHT);
-                    paint.drawImage(surface, x - snout[0] * SCALE, y - SKY_TOP - snout[1] * SCALE,
-                        surface.width * SCALE, surface.height * SCALE);
+                    if (elapsed < DURATION) {
+                        const t = elapsed / DURATION;
+                        const x = NEST.x - 1590 * t ** 1.28;
+                        // Il passe à mi-hauteur derrière le torii, puis s'élève avant d'atteindre le texte.
+                        const y = NEST.y + 13 * Math.sin(Math.PI * smooth(t / .49)) - 129 * smooth((t - .19) / .48);
+                        const scale = NEST.scale + (SCALE - NEST.scale) * smooth(t / .31);
+                        const opacity = (.72 + .28 * smooth(t / .22)) * (1 - smooth((t - .84) / .16));
+                        const stir = smooth(elapsed / 600) * (1 - smooth((elapsed - 820) / 1500));
+                        drawAt(guardian, elapsed * .86, x, y, scale, opacity, stir);
+                    } else {
+                        const settle = (elapsed - DURATION) / SETTLE_MS;
+                        drawAt(guardian, 0, NEST.x, NEST.y, NEST.scale, .72 * smooth(settle));
+                        if (settle >= 1) {
+                            scene.removeAttribute('data-dragon-flight');
+                            schedule(16_000);
+                            return;
+                        }
+                    }
                 }
                 frame = requestAnimationFrame(step);
             }
@@ -109,9 +137,15 @@ export default function GuardianDragon() {
 
         function reset() {
             rest();
-            schedule(2800);
+            schedule(720);
         }
 
+        const theme = new MutationObserver(() => {
+            if (dragon && scene.hasAttribute('data-dragon-ready') && !scene.hasAttribute('data-dragon-flight')) {
+                drawAt(dragon, 0, NEST.x, NEST.y, NEST.scale, .72);
+            }
+        });
+        theme.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
         const resize = new ResizeObserver(align);
         resize.observe(view);
         reset();
@@ -120,6 +154,7 @@ export default function GuardianDragon() {
         return () => {
             rest();
             resize.disconnect();
+            theme.disconnect();
             motion.removeEventListener('change', reset);
             document.removeEventListener('visibilitychange', reset);
         };

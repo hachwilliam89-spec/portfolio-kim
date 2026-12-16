@@ -211,7 +211,7 @@ export type DragonBody = {
      * Dessine le corps à cet instant (ms depuis le clic), à l'encre donnée (r, g, b de 0 à 1) ; reveal va de 0
      * (rien) à 1 (trait net), vanish de 0 (là) à 1 (dissous).
      */
-    draw: (elapsed: number, ink: [number, number, number], reveal: number, vanish: number) => void;
+    draw: (elapsed: number, ink: [number, number, number], reveal: number, vanish: number, stir?: number) => void;
     /** Le cadre du maillage, à donner à la taille du canvas. */
     frame: ReturnType<typeof extents>;
 };
@@ -296,7 +296,7 @@ export function body(gl: WebGLRenderingContext, art: HTMLImageElement): DragonBo
     const angles = new Float32Array(SEGMENTS);
     const head = Math.round(HEAD * SEGMENTS);
 
-    const draw = (elapsed: number, ink: [number, number, number], reveal: number, vanish: number) => {
+    const draw = (elapsed: number, ink: [number, number, number], reveal: number, vanish: number, stir = 0) => {
         if (elapsed >= flight) {
             wave((elapsed - flight) / PERIOD, angles);
         } else {
@@ -312,6 +312,13 @@ export function body(gl: WebGLRenderingContext, art: HTMLImageElement): DragonBo
             const h11 = t * t * t - t * t;
             for (let i = 0; i < SEGMENTS; i++) {
                 angles[i] = h00 * from.angles[i] + h10 * span * from.slope[i] + h01 * to.angles[i] + h11 * span * to.slope[i];
+            }
+        }
+        // Au réveil du gardien, le museau se relève, puis le reste du cou suit le geste.
+        if (stir !== 0) {
+            for (let i = head; i < SEGMENTS * .22; i++) {
+                const t = (i - head) / (SEGMENTS * .22 - head);
+                angles[i] += .28 * stir * (1 - t) ** 2;
             }
         }
         // La tête tourne d'un bloc avec le cou : elle garde la forme de la pose dessinée.

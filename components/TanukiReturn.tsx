@@ -29,6 +29,7 @@ export function takePipCrossing() {
 }
 const STEPS = [0, 2, 4, 6];
 export const pipStartledSprite = () => `${spriteRoot()}/kim-expr3/09.webp`;
+const PULL_FRAMES = [0, 1, 2];
 
 export type CrossingPath = { x: number; y: number; fromX: number; fromY: number; size: number };
 
@@ -72,6 +73,12 @@ export default function PipToriiCrossing({ path, zoom }: { path: CrossingPath; z
                     {STEPS.map((frame, i) => <span key={frame} style={{
                         backgroundImage: `url(/pip-ink/run-${direction}/0${frame}.png)`, animationDelay: `${i * 80}ms`,
                     }} />)}
+                </div>
+                <div className="ink-pip-cross-pull" data-left={direction === 'left' || undefined}>
+                    {PULL_FRAMES.map(frame => <span key={frame} style={{ backgroundImage: `url(${spriteRoot()}/kim-torii/0${frame}.webp)` }} />)}
+                    <svg className="ink-pip-cross-wake" viewBox="0 0 192 208" fill="none">
+                        <path d="M6 80Q28 76 48 67M0 114Q23 111 40 104M16 143Q37 139 54 130" />
+                    </svg>
                 </div>
             </div>
         </div>, document.body,
