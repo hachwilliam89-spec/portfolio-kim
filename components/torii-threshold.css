@@ -133,7 +133,7 @@ body:has(.ink-tanuki-return) [data-pip-pose] { visibility: hidden; }
 
 .ink-tanuki-return::before, .ink-tanuki-return :is(.ink-secret-brush, .ink-secret-burst, .ink-secret-zoom) {
   animation-duration: 950ms;
-  animation-delay: 990ms;
+  animation-delay: 1330ms;
 }
 @media (max-width: 767px) { .ink-tanuki-return .ink-secret-zoom { display: none; } }
 .ink-tanuki-return-pip {
@@ -144,14 +144,17 @@ body:has(.ink-tanuki-return) [data-pip-pose] { visibility: hidden; }
   aspect-ratio: 192 / 208;
   animation: ink-pip-cross var(--secret-ms) both;
 }
-.ink-tanuki-return-pip span {
-  position: absolute; inset: 0; background: center / contain no-repeat;
-  opacity: 0;
-  animation: ink-pip-stride 320ms steps(1, end) infinite;
-}
+.ink-tanuki-return-pip span { position: absolute; inset: 0; background: center / contain no-repeat; }
+.ink-pip-cross-emote { animation: ink-pip-emote var(--secret-ms) steps(1, end) both; }
+.ink-pip-cross-run { position: absolute; inset: 0; animation: ink-pip-run-reveal var(--secret-ms) steps(1, end) both; }
+.ink-pip-cross-run span { opacity: 0; animation: ink-pip-stride 320ms steps(1, end) infinite; }
+@keyframes ink-pip-emote { 0%, 66% { opacity: 1; } 18%, 100% { opacity: 0; } }
+@keyframes ink-pip-run-reveal { 0%, 66% { opacity: 0; } 18% { opacity: 1; } }
 @keyframes ink-pip-stride { 0% { opacity: 1; } 25%, 100% { opacity: 0; } }
 @keyframes ink-pip-cross {
-  0%, 7% { transform: translate(0, 0) scale(1.05); }
+  0%, 18% { transform: translate(0, 0) scale(1.05); }
+  8% { transform: translate(-2px, -12px) rotate(-8deg) scale(1.14, 1.08); }
+  14% { transform: translate(1px, 0) rotate(3deg) scale(1.16, .95); }
   49% { opacity: 1; transform: translate(calc(var(--pip-dx) * .68), calc(var(--pip-dy) * .40)) scale(.98); }
   69% { opacity: 1; transform: translate(calc(var(--pip-dx) * .90), calc(var(--pip-dy) * .72)) rotate(-12deg) scale(.71); }
   85% { opacity: 1; transform: translate(calc(var(--pip-dx) * .98), calc(var(--pip-dy) * .94)) rotate(-22deg) scale(.36); }

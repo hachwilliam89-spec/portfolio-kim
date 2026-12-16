@@ -3,14 +3,14 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { motion, useAnimationControls } from 'framer-motion';
 import { useTheme } from './ThemeProvider';
-import { PIP_ARRIVAL_MS, takePipCrossing } from './TanukiReturn';
+import { PIP_ARRIVAL_MS, pipStartledSprite, takePipCrossing } from './TanukiReturn';
 import { languageEvent, useLanguage } from '@/lib/i18n';
 import { saveData, spriteRoot } from '@/lib/sprite-root';
 import './pip-relief.css';
 
 type Pose = 'idle' | 'sleep' | 'eat' | 'roll' | 'wave' | 'edge' | 'run-left' | 'run-right' | 'look' | 'groom' | 'work'
     | 'travel-roll' | 'hurry' | 'stretch' | 'moon-look' | 'wake' | 'yawn' | 'doze' | 'dizzy' | 'roll-dizzy' | 'digest' | 'think' | 'work-tired' | 'rise'
-    | 'laugh' | 'hide' | 'scared' | 'stow' | 'unstow' | 'suspicious'
+    | 'laugh' | 'hide' | 'scared' | 'stow' | 'unstow' | 'suspicious' | 'portal-look'
     | 'dash-left' | 'dash-right' | 'start-left' | 'start-right' | 'stop-left' | 'stop-right';
 type Spot = { x: number; y: number; size: number };
 type Phase = 'unplaced' | 'home' | 'leaving' | 'corner' | 'returning' | 'scene' | 'fleeing';
@@ -116,6 +116,8 @@ const frames: Record<Pose, number[]> = {
     hide: [1, 14, 15, ...hold(6, 5), 15, 16, ...hold(2, 4), 16, 14, 1],
     // Fur on end, wide eyes, paws up: the tiger just roared (kim-expr3).
     scared: [8, 0, 9, 10],
+    // Encore sonné, il scrute les environs à droite, à gauche, puis lève la tête vers le ciel.
+    'portal-look': [...hold(0, 8), 1, ...hold(2, 5), 1, ...hold(3, 5), ...hold(4, 5), 1, 1, 1],
     // Closes the laptop and sets it down beside him, then picks it back up and opens it (kim-ordi).
     // Narrowed eyes, one brow up: he does not trust what Batman just said (kim-expr2).
     suspicious: [5, 6, 6, ...hold(7, 5), 8, 8, 5, 5],
@@ -137,7 +139,7 @@ const frames: Record<Pose, number[]> = {
 };
 const frameDelays: Partial<Record<Pose, number>> = {
     'run-left': 90, 'run-right': 90, 'dash-left': 72, 'dash-right': 72, 'start-left': 75, 'start-right': 75,
-    'stop-left': 65, 'stop-right': 65, scared: 105, stow: 110, unstow: 110, laugh: 120, idle: 85, wave: 130, sleep: 520, look: 280, 'moon-look': 280,
+    'stop-left': 65, 'stop-right': 65, 'portal-look': 90, scared: 105, stow: 110, unstow: 110, laugh: 120, idle: 85, wave: 130, sleep: 520, look: 280, 'moon-look': 280,
     work: 180, 'work-tired': 200, groom: 220, wake: 90, yawn: 90, stretch: 100, doze: 90, roll: 54,
     dizzy: 90, 'roll-dizzy': 90, digest: 140, think: 200, rise: 110,
 };
@@ -237,7 +239,13 @@ function gazeFile(direction: number) {
     return spriteFile(directory, index);
 }
 
+const portalLooks = [['kim-expr3', 9], ['kim-expr3', 8], ['kim-regards', 0], ['kim-regards', 4], ['kim-regards', 2]] as const;
 function spriteSource(pose: Pose, frame: number) {
+    if (pose === 'portal-look') {
+        if (frame === 0) return pipStartledSprite();
+        const [sheet, index] = portalLooks[frame];
+        return spriteFile(sheet, index);
+    }
     return spriteFile(spriteDirectories[pose] ?? pose, frame);
 }
 
@@ -356,6 +364,7 @@ export default function PipCompanion() {
     const returnTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
     const finishTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
     const buttonRef = useRef<HTMLButtonElement>(null);
+    const [crossingSurprise, setCrossingSurprise] = useState(false);
     const readyForCrossing = now !== null && placement !== null && visible;
     useEffect(() => {
         if (!readyForCrossing) return;
@@ -364,12 +373,20 @@ export default function PipCompanion() {
         const frame = requestAnimationFrame(() => {
             if (!buttonRef.current || !takePipCrossing()) return;
             page.setAttribute('data-pip-returned', '');
-            timer = window.setTimeout(() => page.removeAttribute('data-pip-returned'), PIP_ARRIVAL_MS);
+            setCrossingSurprise(true);
+            setFrame({ pose: 'portal-look', index: 0 });
+            timer = window.setTimeout(() => {
+                page.removeAttribute('data-pip-returned');
+                setCrossingSurprise(false);
+            }, PIP_ARRIVAL_MS);
         });
         return () => {
             cancelAnimationFrame(frame);
             window.clearTimeout(timer);
-            if (timer) page.removeAttribute('data-pip-returned');
+            if (timer) {
+                page.removeAttribute('data-pip-returned');
+                setCrossingSurprise(false);
+            }
         };
     }, [readyForCrossing]);
 
@@ -1299,7 +1316,7 @@ export default function PipCompanion() {
             : lapPoses.has(previousLivePose) && asidePoses.has(livePose) ? 'stow'
                 : asidePoses.has(previousLivePose) && lapPoses.has(livePose) ? 'unstow' : null);
     }
-    const pose: Pose = laptopTrip ?? livePose;
+    const pose: Pose = crossingSurprise ? 'portal-look' : laptopTrip ?? livePose;
 
     useEffect(() => {
         if (!laptopTrip) return;
@@ -1878,7 +1895,8 @@ export default function PipCompanion() {
         ? eyeAnchors[shownSprite] : undefined;
     const screenLit = shownSprite !== null && screenLitSprites.has(shownSprite);
     const reactionPose = pose === 'sleep' && (currentFrame === 26 || currentFrame === 28) ? 'snore' : pose;
-    const reaction = !still && (reactionPose === 'laugh' || reactionPose === 'scared' || reactionPose === 'snore')
+    const reaction = !still && pose === 'portal-look' ? (lang === 'fr' ? 'Hein ?' : 'Huh?')
+        : !still && (reactionPose === 'laugh' || reactionPose === 'scared' || reactionPose === 'snore')
         ? reactionSounds[reactionPose][lang] : null;
     const bubbleLines = bubble ? bubbleTexts[bubble.message][lang === 'fr' ? 'fr' : 'en'].split('\n') : [];
     const longestLine = Math.max(1, ...bubbleLines.map(line => line.length));
@@ -1952,7 +1970,8 @@ export default function PipCompanion() {
                     style={{ textShadow: '0 1px 5px var(--color-washi)' }}
                     initial={{ opacity: 0, y: 3 }}
                     animate={{ opacity: [0, 1, 1, 0], y: [3, -1, -3, -7] }}
-                    transition={{ duration: pose === 'laugh' ? .95 : .42, times: [0, .18, .64, 1], ease: 'easeOut' }}>
+                    transition={{ duration: pose === 'portal-look' ? 1.35 : pose === 'laugh' ? .95 : .42,
+                        delay: pose === 'portal-look' ? .63 : 0, times: [0, .18, .64, 1], ease: 'easeOut' }}>
                     {reaction}
                 </motion.span>
             )}

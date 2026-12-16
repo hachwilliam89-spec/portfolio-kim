@@ -1,12 +1,13 @@
 'use client';
 
 import { createPortal } from 'react-dom';
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
+import { spriteRoot } from '@/lib/sprite-root';
 import { ToriiBurst, ToriiWash } from './ToriiThreshold';
 
 const PIP_CROSSING_KEY = 'ink:pip-crossing';
-export const PIP_CROSSING_MS = 1940;
-export const PIP_ARRIVAL_MS = 1560;
+export const PIP_CROSSING_MS = 2280;
+export const PIP_ARRIVAL_MS = 2480;
 
 export function pipCrossingStill() {
     return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -27,6 +28,7 @@ export function takePipCrossing() {
     } catch { return false; }
 }
 const STEPS = [0, 2, 4, 6];
+export const pipStartledSprite = () => `${spriteRoot()}/kim-expr3/09.webp`;
 
 export type CrossingPath = { x: number; y: number; fromX: number; fromY: number; size: number };
 
@@ -52,7 +54,7 @@ export function pipCrossingPath(x: number, y: number): CrossingPath {
     return { x, y, fromX: (pip?.left ?? 24) + width / 2, fromY: (pip?.top ?? innerHeight - 100) + width / 2, size: Math.max(84, width) };
 }
 
-export default function PipToriiCrossing({ path, zoom }: { path: CrossingPath; zoom?: React.ReactNode }) {
+export default function PipToriiCrossing({ path, zoom }: { path: CrossingPath; zoom?: ReactNode }) {
     const { x, y, fromX, fromY, size } = path;
     const direction = x < fromX ? 'left' : 'right';
     return createPortal(
@@ -65,9 +67,12 @@ export default function PipToriiCrossing({ path, zoom }: { path: CrossingPath; z
             <ToriiWash />
             {zoom}
             <div className="ink-tanuki-return-pip">
-                {STEPS.map((frame, i) => <span key={frame} style={{
-                    backgroundImage: `url(/pip-ink/run-${direction}/0${frame}.png)`, animationDelay: `${i * 80}ms`,
-                }} />)}
+                <span className="ink-pip-cross-emote" style={{ backgroundImage: `url(${pipStartledSprite()})` }} />
+                <div className="ink-pip-cross-run">
+                    {STEPS.map((frame, i) => <span key={frame} style={{
+                        backgroundImage: `url(/pip-ink/run-${direction}/0${frame}.png)`, animationDelay: `${i * 80}ms`,
+                    }} />)}
+                </div>
             </div>
         </div>, document.body,
     );
