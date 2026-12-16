@@ -161,10 +161,10 @@ function RestingDragon({ view }: { view: View }) {
     const ink = `ink-404-dragon-ink-${view}`;
     const wash = `ink-404-dragon-wash-${view}`;
     // Depuis le passage, le dragon est tout près : son corps s’étend sur plusieurs crêtes.
-    const position = view === 'wide' ? 'translate(595 182) scale(1.22)' : 'translate(742 224) scale(.76)';
+    const position = view === 'wide' ? 'translate(426 204) scale(1.06)' : 'translate(742 224) scale(.76)';
 
     return (
-        <g transform={position} aria-hidden="true">
+        <g className="ink-404-dragon-rest" transform={position} aria-hidden="true">
             <defs>
                 {/* La première pose de la planche de Kim : le dragon reste lové dans les crêtes. */}
                 <mask id={ink} maskUnits="userSpaceOnUse" x="0" y="0" width="460" height="360" style={{ maskType: 'alpha' }}>

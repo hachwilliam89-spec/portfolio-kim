@@ -26,6 +26,10 @@ main:has(.ink-404-passage) ~ .ink-footer .ink-footer-seal { display: none; }
 .dark .ink-404-mist { display: none; }
 
 /* Le dragon sommeille à flanc de montagne, entre les crêtes et la brume. */
+/* Même dégagement du titre pour la silhouette fixe, y compris en mouvement réduit. */
+@media (max-aspect-ratio: 3/2) {
+  .ink-404-wide .ink-404-dragon-rest { transform: translate(426px, 89px) scale(1.06); }
+}
 .ink-404-dragon { color: #332d25; opacity: .73; }
 .dark .ink-404-dragon { color: #d3bfa4; opacity: .58; }
 @media (min-width: 768px) and (prefers-reduced-motion: no-preference) {
@@ -85,7 +89,11 @@ main:has(.ink-404-passage) ~ .ink-footer .ink-footer-seal { display: none; }
 .ink-404-title { filter: url(#ink-404-brush); }
 
 /* Un voile de papier derrière le texte : les crêtes s'y perdent, le texte reste lisible. */
-.ink-404-veil { position: absolute; z-index: -1; inset: -4rem -6rem; background: radial-gradient(closest-side, var(--color-washi) 55%, transparent); pointer-events: none; }
+.ink-404-veil { position: absolute; z-index: -1; inset: -4rem -6rem; pointer-events: none;
+  /* Plus étroit près des chiffres pour laisser passer le museau du gardien. */
+  background: radial-gradient(15rem 11rem at 13rem 9rem, var(--color-washi) 55%, transparent),
+              radial-gradient(closest-side at 50% 72%, var(--color-washi) 55%, transparent);
+}
 
 /* Le toit du torii : encre du thème ; la nuit il garde une encre sombre, sinon il deviendrait blanc. */
 .ink-404-roof { fill: var(--color-ink); }

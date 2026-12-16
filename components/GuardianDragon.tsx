@@ -11,7 +11,7 @@ const SKY_HEIGHT = 450;
 const DURATION = 12_500;
 const SETTLE_MS = 6400;
 // La tête veille dans la trouée entre le titre et l'érable. Le corps passe derrière le toit.
-const NEST = { x: 621, y: 348, scale: 1.22, bank: -.13 };
+const NEST = { x: 449, y: 348, scale: 1.06, bank: -.13 };
 const smooth = (t: number) => {
     const n = Math.min(1, Math.max(0, t));
     return n * n * (3 - 2 * n);
@@ -35,6 +35,7 @@ export default function GuardianDragon() {
         const paint = context;
         const leaves = wind(paint);
         let highPass = 205;
+        let nestY = NEST.y;
         const surface = document.createElement('canvas');
 
         const motion = window.matchMedia(FLIGHT_QUERY);
@@ -61,8 +62,11 @@ export default function GuardianDragon() {
             const matrix = view.getScreenCTM();
             if (!matrix) return;
             const box = scene.getBoundingClientRect();
-            // En écran large, le haut du paysage est coupé par le cadrage et la navigation.
-            highPass = Math.max(209, Math.min(304, (box.top + 76 - matrix.f) / matrix.d + 120));
+            // Le cadrage rogne les côtés sur écran étroit : le museau remonte au-dessus du 404.
+            // Sur écran panoramique, la crinière redescend sous la barre de navigation.
+            const ratio = box.width / box.height;
+            nestY = NEST.y - 115 * smooth((1.58 - ratio) / .24) + 35 * smooth((ratio - 1.8) / .2);
+            highPass = Math.max(209, Math.min(308, (box.top + 76 - matrix.f) / matrix.d + 120));
             canvas.style.transform = `matrix(${matrix.a},0,0,${matrix.d},${matrix.e - box.left},${matrix.f - box.top + SKY_TOP * matrix.d})`;
         }
 
@@ -74,14 +78,14 @@ export default function GuardianDragon() {
             const land = smooth((ms - DURATION) / SETTLE_MS);
             const stir = smooth(ms / 610) * (1 - smooth((ms - 840) / 1600));
             const dive = smooth((t - .08) / .20);
-            const climb = smooth((t - .285) / .215);
+            const climb = smooth((t - .22) / .21);
             const approach = smooth((t - .10) / .29);
             const recede = smooth((t - .46) / .52);
             // Il garde la tête dans la trouée pendant que le corps se déploie.
             // La remontée précède l'accélération pour dégager le texte de la partie.
-            const x = returning ? NEST.x + (1540 - NEST.x) * (1 - land) : NEST.x - 1590 * t ** 3.1;
-            const y = returning ? NEST.y - 60 * (1 - land)
-                : NEST.y - 19 * stir + 37 * dive + (highPass - NEST.y - 37) * climb;
+            const x = returning ? NEST.x + (1540 - NEST.x) * (1 - land) : NEST.x - 1590 * t ** 3.7;
+            const y = returning ? nestY - 60 * (1 - land)
+                : nestY - 19 * stir + 37 * dive + (highPass - nestY - 37) * climb;
             const scale = returning ? .54 + (NEST.scale - .54) * land
                 : NEST.scale + (1.84 - NEST.scale) * approach - 1.16 * recede;
             const pose = returning ? 3900 - 2600 * land : ms * .94;
@@ -169,13 +173,17 @@ export default function GuardianDragon() {
             schedule(0);
         }
 
-        const theme = new MutationObserver(() => {
+        function refreshRest() {
             if (dragon && scene.hasAttribute('data-dragon-ready') && !scene.hasAttribute('data-dragon-flight')) {
                 drawAt(dragon, 0);
             }
-        });
+        }
+        const theme = new MutationObserver(refreshRest);
         theme.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
-        const resize = new ResizeObserver(align);
+        const resize = new ResizeObserver(() => {
+            align();
+            refreshRest();
+        });
         resize.observe(view);
         reset();
         motion.addEventListener('change', reset);
