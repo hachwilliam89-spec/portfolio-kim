@@ -8,6 +8,7 @@ import TigerDen, { tigerHitArea } from './TigerDen';
 import { ForestMist } from './InkLandscape';
 import { bakeMist, bakeWash } from './ink-bake';
 import { inkPointer, onInkPointer } from './ink-pointer';
+import { useLanguage } from '@/lib/i18n';
 import { decorStill } from '@/lib/decor-motion';
 
 /**
@@ -228,7 +229,8 @@ function paint(marks: Marks): { scene: Scene; den: Den; mist: Painted['mist']; g
 export default function BambooTrail() {
     const ref = useRef<HTMLDivElement>(null);
     const [painted, setPainted] = useState<Painted | null>(null);
-    const [pokes, setPokes] = useState(0);
+    const { lang } = useLanguage();
+    const wakeTiger = useRef<() => void>(null);
 
     useEffect(() => {
         const host = ref.current;
@@ -419,7 +421,7 @@ export default function BambooTrail() {
                         {/* Le tigre, devant sa tanière et derrière les tiges du bosquet. */}
                         <svg {...planeProps(0.3)}>
                             <g className="ink-trail-shift ink-den" style={{ '--anchor': anchor(ground) } as CSSProperties}>
-                                <TigerDen base={den.base} pokes={pokes} />
+                                <TigerDen base={den.base} ref={wakeTiger} />
                             </g>
                         </svg>
                     </>}
@@ -440,7 +442,12 @@ export default function BambooTrail() {
             </div>
         </div>
             {/* La forêt passe sous les sections : le clic sur la tanière passe par ce bouton invisible, posé au-dessus. */}
-            <button type="button" className="ink-tiger-button" tabIndex={-1} aria-hidden="true" onClick={() => setPokes(count => count + 1)}
+            <button type="button" className="ink-tiger-button"
+                aria-label={lang === 'fr' ? 'Réveiller le tigre et remonter en haut de page' : 'Wake the tiger and return to the top'}
+                onClick={event => {
+                    if (event.detail === 0) document.querySelector<HTMLElement>('a[href="/#home"]')?.focus({ preventScroll: true });
+                    wakeTiger.current?.();
+                }}
                 style={{ left: left + hit.x * scale, top: hit.y * scale, width: hit.width * scale, height: hit.height * scale }} />
         </>
     );

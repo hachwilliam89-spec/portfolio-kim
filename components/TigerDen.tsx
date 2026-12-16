@@ -1,14 +1,14 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react';
 
 /**
  * Le tigre de Kim (marche, demi-tour, assoupissement et réveil), dans sa tanière
  * au pied du dernier bosquet (BambooTrail). Au repos, deux yeux jaunes brillent par moments au fond de l'entrée.
  * Au clic sur la tanière, le tigre sort en deux pas vers la gauche, à demi caché par les tiges, se dresse
  * en grondant (Pip prend peur et remonte tout en haut de la page), puis se couche, la tête levée, et finit
- * par s'endormir. Un nouveau clic le fait rentrer. Une fois dehors, il se tourne vers Pip, où qu'il soit
- * (le jour assis à gauche du bosquet, la nuit endormi en bas à droite), et le suit du regard tant qu'il est couché. Mouvement réduit : il apparaît couché, sans mise en scène.
+ * par s'endormir si on interrompt la montée. Hors champ, il rentre dans sa grotte. Il se tourne vers Pip
+ * (le jour assis à gauche du bosquet, la nuit endormi en bas à droite), et le suit du regard tant qu'il est couché. Mouvement réduit : retour direct.
  * Dessiné dans le SVG de la forêt, en unités du bambou : `base` est le pied de l'entrée de la tanière.
  */
 const STRIP = '/tiger/tigre-v2.webp';
@@ -30,7 +30,7 @@ const OUT = 64;
 
 type Stage = 'hidden' | 'out' | 'rest' | 'asleep' | 'in';
 
-export default function TigerDen({ base, pokes }: { base: [number, number]; pokes: number }) {
+export default function TigerDen({ base, ref }: { base: [number, number]; ref: Ref<() => void> }) {
     const group = useRef<SVGGElement>(null);
     const poseA = useRef<SVGSVGElement>(null);
     const poseB = useRef<SVGSVGElement>(null);
@@ -41,6 +41,7 @@ export default function TigerDen({ base, pokes }: { base: [number, number]; poke
     const timers = useRef<number[]>([]);
     const frame = useRef(0);
     const den = useRef<SVGGElement>(null);
+    const entrance = useRef<SVGRectElement>(null);
     // Au fond de la tanière ; une fois sorti, il se couche sur le seuil, au milieu de l'entrée (base).
     const home: [number, number] = [base[0] + OUT, base[1]];
 
@@ -140,13 +141,24 @@ export default function TigerDen({ base, pokes }: { base: [number, number]; poke
         frame.current = requestAnimationFrame(tick);
     });
 
+    // Sans Pip disponible pour mener la remontée, la tanière reste un raccourci.
+    const roar = () => {
+        if (window.dispatchEvent(new Event('ink:tiger-roar', { cancelable: true }))) {
+            window.scrollTo({ top: 0, behavior: 'instant' });
+        }
+    };
     const wake = async () => {
         if (busy.current) return;
         const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         timers.current.forEach(clearTimeout);
         timers.current = [];
+        if (reduced) {
+            setStage('hidden');
+            draw(1, 1, 0, home[0], 1, 0);
+            window.scrollTo({ top: 0, behavior: 'instant' });
+            return;
+        }
         if (stageRef.current === 'hidden') {
-            if (reduced) { settle(base[0], pipSide(base[0]) ?? 1); return; }
             busy.current = true;
             setStage('out');
             // Pip est-il à gauche (le jour, assis au pied du bosquet) ou à droite (la nuit, endormi en bas à droite) ?
@@ -161,9 +173,9 @@ export default function TigerDen({ base, pokes }: { base: [number, number]; poke
             // …et bondit vers lui en grondant : Pip prend peur. Vers la droite, il ne bondit que d'un saut court,
             // pour ne pas retomber dans sa tanière.
             // Si le visiteur est déjà reparti, ne pas lancer le défilement automatique.
-            const box = den.current?.getBoundingClientRect();
+            const box = entrance.current?.getBoundingClientRect();
             if (box && box.bottom > 0 && box.top < window.innerHeight) {
-                window.dispatchEvent(new CustomEvent('ink:tiger-roar'));
+                roar();
             }
             const landing = facing === 1 ? base[0] - 34 : base[0] - 14;
             await play(460, t => draw(LEAP, LEAP, 0, threshold + (landing - threshold) * t, facing, 1, -34 * Math.sin(Math.PI * t)));
@@ -172,7 +184,7 @@ export default function TigerDen({ base, pokes }: { base: [number, number]; poke
             later(1000, () => { busy.current = false; settle(landing, facing); });
             return;
         }
-        if (reduced) { setStage('hidden'); draw(1, 1, 0, home[0], 1, 0); return; }
+        roar();
         busy.current = true;
         const sleepy = stageRef.current === 'asleep';
         const x = restX.current;
@@ -190,13 +202,21 @@ export default function TigerDen({ base, pokes }: { base: [number, number]; poke
         setStage('hidden');
     };
 
-    // La fuite de Pip ramène le visiteur en haut. Le tigre peut alors s'endormir
-    // et on le retrouve au retour, sans animer ses oreilles hors champ.
+    // On observe le seuil fixe, jamais la boîte du tigre qui bouge.
+    // Dès qu'il quitte l'écran, la prochaine visite commence dans la grotte.
     const [inView, setInView] = useState(false);
     useEffect(() => {
-        const node = den.current;
+        const node = entrance.current;
         if (!node) return;
-        const observer = new IntersectionObserver(([entry]) => setInView(entry.isIntersecting));
+        const observer = new IntersectionObserver(([entry]) => {
+            setInView(entry.isIntersecting);
+            if (entry.isIntersecting || stageRef.current === 'hidden') return;
+            timers.current.forEach(clearTimeout);
+            cancelAnimationFrame(frame.current);
+            busy.current = false;
+            if (group.current) group.current.style.opacity = '0';
+            setStage('hidden');
+        });
         observer.observe(node);
         return () => observer.disconnect();
     }, []);
@@ -233,9 +253,7 @@ export default function TigerDen({ base, pokes }: { base: [number, number]; poke
     });
 
     // Le clic arrive du bouton posé sur la tanière, au-dessus des sections (BambooTrail).
-    const wakeRef = useRef(wake);
-    useEffect(() => { wakeRef.current = wake; });
-    useEffect(() => { if (pokes > 0) void wakeRef.current(); }, [pokes]);
+    useImperativeHandle(ref, () => wake);
 
     const initialViewBox = `0 0 ${FRAME[0]} ${FRAME[1]}`;
     const inkLayers = (
@@ -259,6 +277,7 @@ export default function TigerDen({ base, pokes }: { base: [number, number]; poke
                     <feMerge><feMergeNode in="halo" /><feMergeNode in="SourceGraphic" /></feMerge>
                 </filter>
             </defs>
+            <rect ref={entrance} {...tigerHitArea(base)} fill="none" />
             {/* Deux yeux au fond de l'entrée, tant que le tigre est dedans. */}
             <g className="ink-tiger-eyes" data-hidden={stage !== 'hidden' || undefined} filter="url(#ink-tiger-glow)">
                 <ellipse cx={base[0] - 9} cy={base[1] - 30} rx="3.4" ry="2" />

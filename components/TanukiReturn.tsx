@@ -3,6 +3,7 @@
 import { createPortal } from 'react-dom';
 import type { CSSProperties, ReactNode } from 'react';
 import { spriteRoot } from '@/lib/sprite-root';
+import { pipFraming } from './pip-framing';
 import { ToriiBurst, ToriiWash } from './ToriiThreshold';
 
 const PIP_CROSSING_KEY = 'ink:pip-crossing';
@@ -68,13 +69,13 @@ export function pipCrossingPath(x: number, y: number): CrossingPath {
 
 export default function PipToriiCrossing({ path, zoom }: { path: CrossingPath; zoom?: ReactNode }) {
     const { x, y, fromX, fromY } = path;
-    const size = Math.max(84, path.size);
+    const size = path.size;
     const left = x < fromX;
     const root = spriteRoot();
     return createPortal(
         <div className="ink-secret-dive ink-tanuki-return" aria-hidden="true" style={{
             '--secret-x': `${x}px`, '--secret-y': `${y}px`, '--secret-ms': `${PIP_CROSSING_MS}ms`,
-            '--pip-start': path.size / size, '--pip-side': left ? -1 : 1, '--pip-x': `${fromX}px`, '--pip-y': `${fromY}px`, '--pip-size': `${size}px`,
+            '--pip-side': left ? -1 : 1, '--pip-x': `${fromX}px`, '--pip-y': `${fromY}px`, '--pip-size': `${size}px`,
             '--pip-dx': `${x - fromX}px`, '--pip-dy': `${y - fromY}px`,
         } as CSSProperties}>
             <ToriiBurst className="ink-secret-intake" />
@@ -83,11 +84,11 @@ export default function PipToriiCrossing({ path, zoom }: { path: CrossingPath; z
             {zoom}
             <div className="ink-tanuki-return-pip pip-body">
                 {path.asleep && <div className="ink-pip-cross-wake-up">
-                    <span style={{ backgroundImage: `url(${root}/kim-nuit/08.webp)` }} />
+                    <span style={{ ...pipFraming('kim-nuit', 8), backgroundImage: `url(${root}/kim-nuit/08.webp)` }} />
                     <span style={{ backgroundImage: `url(${root}/kim-nuit/09.webp)` }} />
                 </div>}
                 <div className="ink-pip-cross-pull" data-asleep={path.asleep || undefined}>
-                    {PULL_FRAMES.map(frame => <span key={frame} style={{ backgroundImage: `url(${root}/kim-torii/0${frame}.webp)` }} />)}
+                    {PULL_FRAMES.map(frame => <span key={frame} style={{ ...pipFraming('kim-torii', frame), backgroundImage: `url(${root}/kim-torii/0${frame}.webp)` }} />)}
                     <svg className="ink-pip-cross-wake" viewBox="0 0 192 208" fill="none">
                         <path d="M6 80Q28 76 48 67M0 114Q23 111 40 104M16 143Q37 139 54 130" />
                     </svg>

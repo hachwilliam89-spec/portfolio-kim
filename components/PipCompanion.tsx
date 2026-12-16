@@ -6,6 +6,7 @@ import { useTheme } from './ThemeProvider';
 import { PIP_ARRIVAL_MS, takePipCrossing } from './TanukiReturn';
 import { languageEvent, useLanguage } from '@/lib/i18n';
 import { saveData, spriteRoot } from '@/lib/sprite-root';
+import { pipFraming } from './pip-framing';
 import './pip-relief.css';
 
 type Pose = 'idle' | 'sleep' | 'eat' | 'roll' | 'wave' | 'edge' | 'run-left' | 'run-right' | 'look' | 'groom' | 'work'
@@ -114,7 +115,7 @@ const frames: Record<Pose, number[]> = {
     // Laugh, catch his breath, then laugh again, with happy tears.
     laugh: [3, 11, 12, 4, 7, 13, 11, 12, 7, 13, 5, 5, 5, 5, 5, 5],
     // Ducks below the lid, then peeks to the side before sitting up.
-    hide: [1, 14, 15, ...hold(6, 5), 15, 16, ...hold(2, 4), 16, 14, 1],
+    hide: [14, 15, 1, ...hold(6, 5), 1, ...hold(2, 4), 16, 15, 14],
     // Fur on end, wide eyes, paws up: the tiger just roared (kim-expr3).
     scared: [8, 0, 9, 10],
     // Encore sonné, il scrute les environs à droite, à gauche, puis lève la tête vers le ciel.
@@ -958,7 +959,6 @@ export default function PipCompanion() {
             animationFrame = requestAnimationFrame(tick);
         });
         const fleeFromTiger = async () => {
-            if (reducedMotion || phaseRef.current === 'home' || phaseRef.current === 'unplaced') return;
             cancelNight();
             clearScene();
             cancelHabit();
@@ -1004,7 +1004,11 @@ export default function PipCompanion() {
             setTemporaryAction('hide', playTime('hide'));
             window.dispatchEvent(new Event('pip:home'));
         };
-        const onTigerRoar = () => { void fleeFromTiger(); };
+        const onTigerRoar = (event: Event) => {
+            if (reducedMotion || phaseRef.current === 'home' || phaseRef.current === 'unplaced') return;
+            event.preventDefault();
+            void fleeFromTiger();
+        };
 
         const updatePosition = () => {
             if (phaseRef.current === 'fleeing') return;
@@ -1882,7 +1886,7 @@ export default function PipCompanion() {
     const walking = pose.startsWith('run-') || pose.startsWith('dash-');
     const bodyMotion = still ? { y: 0, rotate: 0, scaleX: 1, scaleY: 1 }
         : pose === 'hurry' ? { y: [0, -placement.size * .055, 0],
-            rotate: [0, facingLeftEdge ? 2 : -2, 0], scaleX: [1, .96, 1], scaleY: [1, 1.045, 1] }
+            rotate: [0, facingLeftEdge ? 2 : -2, 0], scaleX: 1, scaleY: 1 }
         : walking ? { y: [0, -1.2, 0], rotate: [0, .7, 0], scaleX: 1, scaleY: 1 }
         : pose === 'edge' ? { y: currentFrame === 12 || currentFrame === 10 ? -placement.size * .025 : 0,
             rotate: 0, scaleX: 1, scaleY: 1 }
@@ -1901,7 +1905,8 @@ export default function PipCompanion() {
     const leanLift = leaning && gaze !== null && gaze >= 5 ? -placement.size * .03 : 0;
     // He wears his glasses whenever he deals with his laptop (typing, thinking over it, closing or
     // reopening it), and the screen lights his face whenever it faces him.
-    const shownSprite = pose === 'hurry' || gazing ? null : `${spriteDirectories[pose] ?? pose}/${currentFrame}`;
+    const sheet = pose === 'hurry' || gazing ? null : spriteDirectories[pose] ?? pose;
+    const shownSprite = sheet && `${sheet}/${currentFrame}`;
     const glassesAnchor = shownSprite && (pose === 'work' || pose === 'work-tired' || pose === 'think' || pose === 'stow' || pose === 'unstow')
         ? eyeAnchors[shownSprite] : undefined;
     const screenLit = shownSprite !== null && screenLitSprites.has(shownSprite);
@@ -2108,6 +2113,8 @@ export default function PipCompanion() {
                 transition={{ duration: still ? 0 : pose === 'hurry' ? hurryDuration / 1000 : walking ? delayFor(pose) * stride.length / 1000 : pose === 'edge' ? .09 : 4.8,
                     repeat: still || pose === 'hurry' || pose === 'edge' ? 0 : Infinity, ease: 'easeInOut' }}
             >
+                {/* Le reflet et les lunettes restent solidaires du dessin. */}
+                <div className="pointer-events-none relative h-full w-full" style={sheet ? pipFraming(sheet, currentFrame) : undefined}>
                 {/* Frames are already decoded; keep their URLs stable for sprite playback. */}
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={pose === 'hurry' ? gazeFile(hurryLook ?? (facingLeftEdge ? 4 : 0))
@@ -2154,6 +2161,7 @@ export default function PipCompanion() {
                         )}
                     </svg>
                 )}
+                </div>
             </motion.div>
             </motion.div>
             </motion.div>

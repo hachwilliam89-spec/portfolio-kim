@@ -10,7 +10,7 @@ import { decorStill } from '@/lib/decor-motion';
  * antennes au pinceau fin. Il est vu de profil, ailes dressées, comme dans les lavis de fleurs et d'insectes.
  *
  * Sur ordinateur, il voltige près de la branche, se pose sur une fleur, ouvre et ferme lentement les ailes,
- * puis repart ; le curseur qui approche, ou un coup de vent dans la branche, le fait s'envoler. Sur téléphone
+ * puis repart. Au clic sur une fleur, il dessine une boucle et vient y poser ses pattes. Sur téléphone
  * et avec « réduire les animations », il reste posé sur une fleur, immobile (lib/decor-motion.ts : sur
  * téléphone, seuls Pip et la grue bougent).
  *
@@ -119,6 +119,7 @@ export function SakuraButterfly({ svgRef, spots, view }: { svgRef: RefObject<SVG
         };
         const mirror = svg.classList.contains('ink-mirror');
         const flowers = spots;
+        const navbar = document.querySelector<HTMLElement>('.ink-navbar');
 
         /** Une fleur du dessin, dans le repère de la section (en tenant compte du relief au défilement). */
         const flowerAt = (index: number): Point => {
@@ -138,17 +139,21 @@ export function SakuraButterfly({ svgRef, spots, view }: { svgRef: RefObject<SVG
         };
 
         let size = 0;
-        const measure = () => { size = el.getBoundingClientRect().width || 56; };
+        const measure = () => { size = el.offsetWidth || 56; };
         measure();
 
         /** Ailes : 0 = dressées et serrées au-dessus du dos (au repos), 1 = rabattues en bas du battement. */
-        const setWings = (beat: number) => {
+        let hindBeat = 0;
+        const setWings = (beat: number, dt = 0) => {
+            // Les ailes arrière suivent avec un léger retard, indépendant de la cadence de l'écran.
+            hindBeat += (beat - hindBeat) * (dt ? 1 - Math.exp(-dt * 42) : 1);
             const near = Math.cos(beat * Math.PI * 0.64);
             const far = 1 - beat * 0.78;
+            const hind = Math.cos(hindBeat * Math.PI * 0.64);
             parts.nearFore.style.transform = `scaleY(${near.toFixed(3)})`;
-            parts.nearHind.style.transform = `scaleY(${(near * 0.92 + 0.08).toFixed(3)})`;
+            parts.nearHind.style.transform = `scaleY(${(hind * 0.92 + 0.08).toFixed(3)})`;
             parts.farFore.style.transform = `scaleY(${far.toFixed(3)})`;
-            parts.farHind.style.transform = `scaleY(${far.toFixed(3)})`;
+            parts.farHind.style.transform = `scaleY(${(1 - hindBeat * 0.78).toFixed(3)})`;
         };
 
         const state = {
@@ -195,20 +200,55 @@ export function SakuraButterfly({ svgRef, spots, view }: { svgRef: RefObject<SVG
             const base = host.getBoundingClientRect();
             const left = Math.max(size, box.left - base.left - box.width * 0.25);
             const right = Math.min(host.clientWidth - size * 0.5, box.right - base.left);
-            return { left, right, top: Math.max(size, box.top - base.top + box.height * 0.05), bottom: box.bottom - base.top - box.height * 0.05 };
+            const bottom = box.bottom - base.top - box.height * .05;
+            // Le lien « À propos » cadre le rameau juste sous la barre fixe.
+            const ceiling = (navbar?.offsetHeight ?? 0) - base.top + size * .72;
+            const top = Math.min(bottom, Math.max(ceiling, size, box.top - base.top + box.height * .05));
+            return { left, right, top, bottom };
         };
         const wander = () => {
             const a = airBox();
             state.target = [between(a.left, a.right), between(a.top, a.bottom)];
         };
+        let restingUntil = 0;
         const takeOff = (away?: Point) => {
-            if (state.mode !== 'perched') return;
+            if (state.mode !== 'perched' || performance.now() < restingUntil) return;
             state.mode = 'flying';
             state.until = performance.now() + between(5000, 11000);
             state.vy = -between(60, 110);
             state.vx = away ? Math.sign(state.x - away[0] || 1) * between(70, 120) : between(-60, 60);
             wander();
-            if (away) state.target = [state.x + Math.sign(state.vx) * size * 3, state.y - size * 2];
+            if (away) {
+                const a = airBox();
+                state.target = [clamp(state.x + Math.sign(state.vx) * size * 3, a.left, a.right), Math.max(a.top, state.y - size * 2)];
+            }
+        };
+
+        // Au clic, une boucle dans l'espace libre du rameau. Le point d'arrivée
+        // suit la fleur même si le visiteur fait défiler la page pendant le vol.
+        let loop: { start: number; x: number; y: number; radius: number; flower: number } | null = null;
+        const onClick = (event: MouseEvent) => {
+            if (!visible || motion.matches || !event.detail || loop) return;
+            if (event.target instanceof Element && event.target.closest('button, a, input, textarea, label')) return;
+            const rect = host.getBoundingClientRect();
+            const x = event.clientX - rect.left, y = event.clientY - rect.top;
+            const a = airBox();
+            if (x < a.left - size || x > a.right + size || y < a.top - size || y > a.bottom + size) return;
+            let flower = -1, distance = size * .65;
+            flowers.forEach((_, i) => {
+                const [fx, fy] = flowerAt(i);
+                const d = Math.hypot(fx - x, fy - y);
+                if (d < distance && fx > size * .4 && fx < rect.width - size * .4) {
+                    flower = i;
+                    distance = d;
+                }
+            });
+            if (flower < 0) return;
+            const radius = Math.max(0, Math.min(size * .83, (a.right - a.left) / 3, (a.bottom - a.top) / 2));
+            // Si le haut est occupé, la boucle s'ouvre sous les fleurs.
+            const below = (state.y + flowerAt(flower)[1]) / 2 < (a.top + a.bottom) / 2;
+            loop = { start: performance.now(), x: state.x, y: state.y, radius: below ? -radius : radius, flower };
+            state.mode = 'flying';
         };
 
         const tick = (now: number) => {
@@ -218,7 +258,32 @@ export function SakuraButterfly({ svgRef, spots, view }: { svgRef: RefObject<SVG
             last = now;
             const s = state;
 
-            if (s.mode === 'perched') {
+            if (loop) {
+                const t = clamp((now - loop.start) / 1860, 0, 1);
+                const ease = t * t * (3 - 2 * t);
+                const [fx, fy] = flowerAt(loop.flower);
+                const a = airBox();
+                const r = loop.radius * Math.sin(Math.PI * t);
+                const angle = 2 * Math.PI * t;
+                const prev = s.x;
+                const cx = loop.x + (fx - loop.x) * ease;
+                const cy = loop.y + (fy - loop.y) * ease;
+                s.x = clamp(cx + Math.abs(r) * Math.cos(angle), Math.min(cx, a.left), Math.max(cx, a.right));
+                s.y = clamp(cy - r * (.62 + .65 * Math.sin(angle)), Math.min(cy, a.top), Math.max(cy, a.bottom));
+                if (Math.abs(s.x - prev) > dt * 30) s.facing = s.x < prev ? 1 : -1;
+                s.turn += (s.facing - s.turn) * (1 - Math.exp(-dt * 12));
+                s.tilt = -8 - 13 * Math.sin(angle);
+                s.beat = .05 + .92 * (1 - Math.cos(24 * Math.PI * t)) / 2;
+                if (t === 1) {
+                    perchOn(loop.flower);
+                    svg.dispatchEvent(new CustomEvent('ink:shed', { detail: { at: flowers[loop.flower], count: 2 } }));
+                    restingUntil = now + 2100;
+                    s.until = now + 5200;
+                    s.phase = 0;
+                    pointer = null;
+                    loop = null;
+                }
+            } else if (s.mode === 'perched') {
                 // Suit sa fleur (relief, vent) ; ouvre et ferme lentement les ailes, parfois les dresse longtemps.
                 const [x, y] = flowerAt(s.flower);
                 s.x += (x - s.x) * 0.3; s.y += (y - s.y) * 0.3;
@@ -230,6 +295,7 @@ export function SakuraButterfly({ svgRef, spots, view }: { svgRef: RefObject<SVG
                 else if (now > s.until) takeOff();
             } else {
                 // Vol de papillon : battements rapides, petits planés, trajectoire qui sautille.
+                if (s.mode === 'landing') s.target = flowerAt(s.flower);
                 const [tx, ty] = s.target;
                 const dx = tx - s.x, dy = ty - s.y;
                 const dist = Math.hypot(dx, dy) || 1;
@@ -245,7 +311,7 @@ export function SakuraButterfly({ svgRef, spots, view }: { svgRef: RefObject<SVG
                 if (!landing) {
                     const a = airBox();
                     if (s.y > a.bottom) s.vy -= (s.y - a.bottom) * 6 * dt;
-                    if (s.y < a.top) s.vy += (a.top - s.y) * 6 * dt;
+                    if (s.y < a.top) s.vy += ((a.top - s.y) * 20 - s.vy * 7) * dt;
                     if (s.x < a.left) s.vx += (a.left - s.x) * 6 * dt;
                     if (s.x > a.right) s.vx -= (s.x - a.right) * 6 * dt;
                 }
@@ -266,19 +332,21 @@ export function SakuraButterfly({ svgRef, spots, view }: { svgRef: RefObject<SVG
                     if (index >= 0) { s.mode = 'landing'; s.flower = index; }
                     else s.until = now + 3000;
                 }
-                if (landing) {
-                    s.target = flowerAt(s.flower);
-                    if (dist < 3) { perchOn(s.flower); s.until = now + between(4500, 9000); s.phase = 0; }
+                if (landing && dist < 3) {
+                    perchOn(s.flower);
+                    s.until = now + between(4500, 9000);
+                    s.phase = 0;
                 }
             }
-            setWings(s.beat);
+            if (s.mode === 'perched') s.turn += (s.facing - s.turn) * (1 - Math.exp(-dt * 12));
+            setWings(s.beat, dt);
             place();
             schedule();
         };
         const schedule = () => { if (!frame && visible && !motion.matches) frame = requestAnimationFrame(tick); };
 
         const onMove = (event: PointerEvent) => {
-            if (event.pointerType === 'touch') return;
+            if (event.pointerType === 'touch' || motion.matches || !visible) return;
             const base = host.getBoundingClientRect();
             pointer = [event.clientX - base.left, event.clientY - base.top];
         };
@@ -296,18 +364,33 @@ export function SakuraButterfly({ svgRef, spots, view }: { svgRef: RefObject<SVG
 
         const start = () => {
             cancelAnimationFrame(frame); frame = 0;
+            loop = null;
+            restingUntil = 0;
+            state.turn = state.facing;
             settle();
             if (motion.matches) return;
             if (el.style.visibility === 'hidden') { el.style.visibility = ''; perchOn(0); place(); }
             state.until = performance.now() + between(2500, 5000);
             schedule();
         };
-        const onResize = () => { measure(); if (motion.matches || state.mode === 'perched') settle(); };
+        const onResize = () => {
+            measure();
+            // Une cible calculée sur grand écran peut tomber hors cadre après redimensionnement.
+            const { left, right } = airBox();
+            if (motion.matches || state.mode === 'perched' || state.x < left || state.x > right) {
+                loop = null;
+                state.turn = state.facing;
+                settle();
+                state.until = performance.now() + 3200;
+            } else if (!loop && state.mode === 'flying') wander();
+        };
 
         start();
         observer.observe(host);
         motion.addEventListener('change', start);
         window.addEventListener('resize', onResize, { passive: true });
+        window.addEventListener('click', onClick);
+        document.addEventListener('visibilitychange', schedule);
         window.addEventListener('pointermove', onMove, { passive: true });
         return () => {
             cancelAnimationFrame(frame);
@@ -315,6 +398,8 @@ export function SakuraButterfly({ svgRef, spots, view }: { svgRef: RefObject<SVG
             branchStir.disconnect();
             motion.removeEventListener('change', start);
             window.removeEventListener('resize', onResize);
+            window.removeEventListener('click', onClick);
+            document.removeEventListener('visibilitychange', schedule);
             window.removeEventListener('pointermove', onMove);
         };
     }, [svgRef, spots, view]);
