@@ -1,7 +1,9 @@
 'use client';
 
-import { memo, useEffect, useRef, type CSSProperties } from 'react';
-import { tailShape, transformLeaf } from './ink-hideouts';
+import GuardianDragon from './GuardianDragon';
+import ToriiThreshold, { ToriiBurst } from './ToriiThreshold';
+import { useEffect, useRef, type CSSProperties } from 'react';
+import { momijiLeaf, tailShape, transformLeaf } from './ink-hideouts';
 import { MOON, SUN } from './ink-sky';
 import type { Placed, Tell } from './tanuki-game';
 import type { Place, Puff as PuffAt, TanukiGame } from './useTanukiGame';
@@ -19,7 +21,7 @@ import './not-found.css';
 
 /** Planche d'expressions de Kim, en couleur : clin d'œil, langue tirée, éclat de rire, joues gonflées,
  *  patte devant la bouche, air narquois (scripts/tanuki-expressions.py). */
-const STRIP = '/yokai/tanuki-expressions.webp';
+const STRIPS = ['/yokai/tanuki-expressions.webp', '/yokai/tanuki-farces.webp'];
 const FRAME = [340, 360] as const;
 const FACES = 6;
 
@@ -43,25 +45,33 @@ function Tanuki({ view, game, label: playLabel }: { view: View; game: TanukiGame
     const hidden = phase === 'hunt';
     const width = place.height * FRAME[0] / FRAME[1];
     const leaf = transformLeaf(7, [0, 0]);
-    const canPlay = phase === 'idle' || phase === 'won' || phase === 'lost';
+    const label = phase === 'idle' || phase === 'won' || phase === 'lost' ? playLabel : 'Tanuki';
     return (
-        <g className="ink-tanuki" data-tanuki={hidden ? undefined : view} data-vanishing={vanishing || hidden || undefined}
+        <g className="ink-tanuki" data-action={phase} data-face={face} data-tanuki={hidden ? undefined : view} data-vanishing={vanishing || hidden || undefined}
             transform={`translate(${(place.x - width / 2).toFixed(1)} ${(place.y - place.height).toFixed(1)})`}>
             <svg width={width} height={place.height} viewBox={`0 0 ${FRAME[0]} ${FRAME[1]}`} overflow="visible"
-                role={canPlay ? 'button' : undefined} tabIndex={canPlay ? 0 : undefined} aria-label={canPlay ? playLabel : undefined}
-                className="ink-tanuki-button" onClick={canPlay ? () => game.start() : undefined}
-                onKeyDown={event => { if (canPlay && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); game.start(); } }}>
+                role="button" tabIndex={vanishing || hidden ? -1 : 0} aria-hidden={vanishing || hidden} aria-label={label} className="ink-tanuki-button" onClick={game.start}
+                onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); game.start(); } }}>
                 {/* Zone de clic : tout le cadre, même là où il n'y a que du papier. */}
                 <rect width={FRAME[0]} height={FRAME[1]} fill="transparent" />
                 <g className="ink-tanuki-body">
-                    <svg width={FRAME[0]} height={FRAME[1]} viewBox={`${face * FRAME[0]} 0 ${FRAME[0]} ${FRAME[1]}`}>
-                        <image href={STRIP} width={FRAME[0] * FACES} height={FRAME[1]} />
-                    </svg>
+                    <ellipse cx="170" cy="351" rx="117" ry="9" className="ink-hide-ground" />
+                    <g className="ink-tanuki-gesture">
+                        <svg width={FRAME[0]} height={FRAME[1]} overflow="hidden"
+                            viewBox={`${face % FACES * FRAME[0]} 0 ${FRAME[0]} ${FRAME[1]}`}>
+                            {STRIPS.map((src, row) => (
+                                <image key={src} href={src} width={FRAME[0] * FACES} height={FRAME[1]}
+                                    opacity={Math.floor(face / FACES) === row ? 1 : 0} />
+                            ))}
+                        </svg>
+                        {face === 6 && <path className="ink-tanuki-surprise" d="M66 70L8 49L16 34ZM83 52L46 1L62 -5ZM106 34L93 -20L110 -18Z" />}
+                        {face === 9 && <path className="ink-tanuki-surprise" d="M36 119Q4 119 -1 84Q10 110 36 119M28 140Q-6 146 -14 116Q3 137 28 140Z" />}
+                    </g>
                     {/* La feuille de la métamorphose, posée sur le chapeau de paille juste avant le tour. */}
-                    <g transform="translate(168 26) scale(4.2)">
+                    <g transform={`translate(168 ${face === 7 ? 66 : 26}) scale(3.4) ${leaf.transform}`}>
                         <g className="ink-tanuki-leaf" data-on={phase === 'leaf' || undefined}>
                             <path d={leaf.shape} className="ink-leaf" />
-                            <path d={leaf.vein} className="ink-leaf-vein" />
+                            <path d={leaf.vein} className="ink-leaf-vein" /><path d={leaf.light} className="ink-hide-paper" />
                         </g>
                     </g>
                 </g>
@@ -73,11 +83,22 @@ function Tanuki({ view, game, label: playLabel }: { view: View; game: TanukiGame
 /** Bouffée d'encre : quelques taches qui s'ouvrent et se diluent, là où le tanuki était (ou arrive). */
 function Puff({ puff, view }: { puff: PuffAt; view: View }) {
     return (
-        <g className="ink-puff" transform={`translate(${puff.x.toFixed(1)} ${puff.y.toFixed(1)}) scale(${puff.size.toFixed(3)})`}
-            filter={`url(#ink-404-bleed-${view})`}>
-            {[[-28, 10, 34], [22, -6, 40], [0, -38, 30], [-40, -30, 22], [40, 28, 24], [4, 34, 28]].map(([x, y, r], index) => (
-                <circle key={index} cx={x} cy={y} r={r} style={{ '--i': index } as CSSProperties} />
-            ))}
+        <g transform={`translate(${puff.x.toFixed(1)} ${puff.y.toFixed(1)}) scale(${puff.size.toFixed(3)})`} pointerEvents="none">
+            <g className="ink-puff" filter={`url(#ink-404-bleed-${view})`}>
+                {[[-28, 10, 34], [22, -6, 40], [0, -38, 30], [-40, -30, 22], [40, 28, 24], [4, 34, 28]].map(([x, y, r], index) => (
+                    <circle key={index} cx={x} cy={y} r={r} style={{ '--i': index } as CSSProperties} />
+                ))}
+            </g>
+            {/* Le cercle et les feuilles tournent hors du calque filtré. */}
+            <g className="ink-trick">
+                <path className="ink-hide-bronze" d="M-72 3C-67 -73 29 -93 65 -29C20 -85 -51 -60 -72 3M72 4C51 95 -50 77 -67 28C-35 74 42 73 72 4M-55 -42Q-14 -90 36 -60Q-13 -84 -55 -42" />
+                {[0, 72, 144, 216, 288].map(angle => (
+                    <g key={angle} transform={`rotate(${angle})`}>
+                        <path d={momijiLeaf(angle + puff.run, [0, -70], 10)} className="ink-hide-momiji" />
+                        <path d="M12 -68L32 -65L18 -66ZM25 -69L40 -62L30 -65Z" className="ink-hide-bronze" />
+                    </g>
+                ))}
+            </g>
         </g>
     );
 }
@@ -86,77 +107,89 @@ function Puff({ puff, view }: { puff: PuffAt; view: View }) {
 export const NARROW_ZOOM = 1.3;
 
 export type Names = Record<Placed['kind'] | 'tanuki', string>;
-type Clues = Record<Tell, string>;
 
-/** Les signes apparaissent par furtifs éclats. Les leurres donnent aussi des signes à observer. */
-function Hideout({ item, index, shaking, hinted, onPick, name, clues, zoom }: {
-    item: Placed; index: number; shaking: boolean; hinted: boolean;
-    onPick: (item: Placed) => void; name: string; clues: Clues; zoom: number;
-}) {
-    const { hideout, seed, signals } = item;
+/** Un objet du passage : peut-être le tanuki métamorphosé. Ce qui le trahit dépend de la manche (tell). */
+function Hideout({ item, tell, index, shaking, onPick, name, zoom }: { item: Placed; tell: Tell; index: number; shaking: boolean; onPick: (item: Placed) => void; name: string; zoom: number }) {
+    const { hideout, tanuki, seed } = item;
     const scale = item.scale * zoom;
-    const tail = signals.includes('tail') ? tailShape(seed, hideout.tail, 0.57) : null;
+    const tail = tanuki && (tell === 'tail' || tell === 'tip') ? tailShape(seed, hideout.tail, tell === 'tail' ? 1 : 0.35) : null;
     const flip = seed % 2 ? -1 : 1;
-    const leaf = signals.includes('leaf') ? transformLeaf(seed, hideout.top) : null;
+    const leaf = tanuki && tell === 'leaf' ? transformLeaf(seed, hideout.top) : null;
     const pad = Math.max(8, 26 / scale - hideout.half);
-    const delay = (seed % 450) / 1000;
-    const signalStyle = (signal: Tell) => ({ animationDelay: (delay + Math.max(0, signals.indexOf(signal)) * 1.15) + 's' });
     return (
         <g className="ink-hide" transform={`translate(${item.x.toFixed(1)} ${item.y.toFixed(1)}) scale(${scale.toFixed(3)})`}
-            role="button" tabIndex={0} aria-label={[name, ...signals.map(signal => clues[signal])].join(' · ')} data-hinted={hinted || undefined}
-            onClick={() => onPick(item)}
+            role="button" tabIndex={0} aria-label={name} onClick={() => onPick(item)}
             onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); onPick(item); } }}>
-            <g className="ink-hide-body" data-shaking={shaking || undefined} style={{ '--i': index } as CSSProperties}>
+            <g className="ink-hide-body" data-shaking={shaking || undefined} data-breathing={tanuki && tell === 'tip' ? true : undefined}
+                style={{ '--i': index, '--blink': `${(seed % 1700) / 1000}s` } as CSSProperties}>
+                {/* Ombre lavée au pied : l'objet est posé sur la pierre, pas collé dessus. */}
                 <ellipse cx="0" cy="-1" rx={hideout.half * 1.05} ry="4" className="ink-hide-ground" />
                 {tail && (
-                    <g className="ink-hide-signal" style={signalStyle('tail')}
-                        transform={`scale(${flip} 1) translate(${(-tail.shift).toFixed(1)} 0)`}>
-                        <path d={tail.body} className="ink-tail ink-hide-outline" />
-                        <path d={tail.rings} className="ink-tail-ring ink-hide-outline" />
+                    <g transform={`scale(${flip} 1) ${tail.transform}`}>
+                        <g className="ink-hide-tail">
+                            <path d={tail.body} className="ink-tail ink-hide-outline" />
+                            <path d={tail.rings} className="ink-tail-ring" />
+                            <path d={tail.light} className="ink-hide-paper" />
+                        </g>
                     </g>
                 )}
                 {hideout.parts.map((part, key) => (
                     <path key={key} d={part.d} className={`ink-hide-${part.tone}${part.outline ? ' ink-hide-outline' : ''}`} />
                 ))}
-                {leaf && <g className="ink-hide-signal" style={signalStyle('leaf')}>
-                    <path d={leaf.shape} className="ink-leaf" /><path d={leaf.vein} className="ink-leaf-vein" />
-                </g>}
-                {signals.includes('blink') && (
-                    <g className="ink-hide-signal ink-hide-eyes" style={signalStyle('blink')} transform={`translate(${hideout.eyes[0]} ${hideout.eyes[1]})`}>
+                {leaf && <g transform={leaf.transform}><path d={leaf.shape} className="ink-leaf" /><path d={leaf.vein} className="ink-leaf-vein" /><path d={leaf.light} className="ink-hide-paper" /></g>}
+                {item.momiji && <path d={momijiLeaf(seed, [hideout.top[0] + (seed % 7) - 3, hideout.top[1] + 3])} className="ink-hide-momiji" />}
+                {tanuki && tell === 'blink' && (
+                    <g className="ink-hide-eyes" transform={`translate(${hideout.eyes[0]} ${hideout.eyes[1]})`}>
                         {[-1, 1].map(side => (
                             <g key={side} transform={`translate(${side * hideout.eyeGap} 0)`}>
-                                <ellipse rx="2.3" ry="2.9" className="ink-eye" />
-                                <circle cx=".7" cy="-1" r=".8" className="ink-eye-glint" />
+                                <path d="M-4 0Q-1 -6 4 -1Q2 5 -4 0" className="ink-eye-glint" />
+                                <ellipse rx="2.35" ry="2.7" className="ink-eye" />
+                                <circle cx=".8" cy="-1" r=".95" className="ink-eye-glint" />
+                                <path d="M-4 -2Q-2 -6 4 -3Q0 -4 -4 -2" className="ink-eye" />
                             </g>
                         ))}
                     </g>
                 )}
-                {signals.includes('breath') && (
-                    <g className="ink-hide-signal ink-hide-breath" style={signalStyle('breath')}>
-                        <path d={`M${-hideout.half - 4} -3 Q-7 4 2 -1 M4 0 Q16 5 ${hideout.half + 5} -4`} />
-                    </g>
-                )}
             </g>
-            <rect className="ink-hide-marker" x={-hideout.half - pad} y={-hideout.height - pad}
-                width={2 * (hideout.half + pad)} height={hideout.height + pad + 6} rx="8" aria-hidden="true" />
+            {/* Zone de clic généreuse (au doigt, les objets lointains sont petits). */}
             <rect x={-hideout.half - pad} y={-hideout.height - pad} width={2 * (hideout.half + pad)} height={hideout.height + pad + 6} fill="transparent" />
         </g>
     );
 }
 
-function Scene({ view, game, names, clues }: { view: View; game: TanukiGame; names: Names; clues: Clues }) {
-    const moonX = TORII.sky[0] + (view === 'wide' ? 181 : 152);
-    const moonY = TORII.sky[1] + 18;
-    const moonScale = view === 'wide' ? 0.94 : 0.82;
+function RestingDragon({ view }: { view: View }) {
+    const ink = `ink-404-dragon-ink-${view}`;
+    const wash = `ink-404-dragon-wash-${view}`;
+    // Depuis le passage, le dragon est tout près : son corps s’étend sur plusieurs crêtes.
+    const position = view === 'wide' ? 'translate(426 204) scale(1.06)' : 'translate(742 224) scale(.76)';
+
     return (
-        <svg className={`ink-404-scene ink-404-${view}`} viewBox={VIEWS[view]} preserveAspectRatio={view === 'wide' ? 'xMidYMax slice' : 'xMidYMax meet'}
-            fill="none" focusable="false" aria-hidden={false}>
+        <g className="ink-404-dragon-rest" transform={position} aria-hidden="true">
             <defs>
-                <radialGradient id={`ink-404-moon-halo-${view}`}>
-                    <stop stopColor="#f5c990" stopOpacity=".14" />
-                    <stop offset=".55" stopColor="#dc9d6f" stopOpacity=".07" />
-                    <stop offset="1" stopColor="#dc9d6f" stopOpacity="0" />
-                </radialGradient>
+                {/* La première pose de la planche de Kim : le dragon reste lové dans les crêtes. */}
+                <mask id={ink} maskUnits="userSpaceOnUse" x="0" y="0" width="460" height="360" style={{ maskType: 'alpha' }}>
+                    <image href="/yokai/dragon.webp" width="2760" height="360" />
+                </mask>
+                {/* Le bas du dessin se perd dans le lavis, même lorsque le papier est sombre. */}
+                <linearGradient id={wash} x1="0" y1="0" x2="0" y2="1">
+                    <stop stopColor="currentColor" />
+                    <stop offset=".57" stopColor="currentColor" stopOpacity=".88" />
+                    <stop offset="1" stopColor="currentColor" stopOpacity=".18" />
+                </linearGradient>
+            </defs>
+            <g className="ink-404-dragon">
+                <rect width="460" height="360" fill={`url(#${wash})`} mask={`url(#${ink})`} />
+            </g>
+        </g>
+    );
+}
+
+function Scene({ view, game, names }: { view: View; game: TanukiGame; names: Names }) {
+    const framing = { viewBox: VIEWS[view], preserveAspectRatio: view === 'wide' ? 'xMidYMax slice' : 'xMidYMax meet' };
+    const sceneClass = `ink-404-scene ink-404-${view}`;
+    return <>
+        <svg className={`${sceneClass} ink-404-sky`} {...framing} fill="none" focusable="false" aria-hidden="true">
+            <defs>
                 <linearGradient id={`ink-404-ridge-${view}`} x2="0" y2="1">
                     <stop stopColor="currentColor" stopOpacity=".2" />
                     <stop offset=".22" stopColor="currentColor" stopOpacity=".07" />
@@ -209,8 +242,7 @@ function Scene({ view, game, names, clues }: { view: View; game: TanukiGame; nam
                     {SUN.grain.map((group, index) => <path key={index} d={group} fillOpacity={[0.3, 0.2, 0.1][index]} />)}
                 </g>
             </g>
-            <circle className="ink-404-moon" cx={moonX} cy={moonY} r="126" fill={`url(#ink-404-moon-halo-${view})`} />
-            <g className="ink-404-moon" transform={`translate(${moonX} ${moonY}) scale(${moonScale}) translate(-1180 -230)`}>
+            <g className="ink-404-moon" transform={`translate(${TORII.sky[0] + 30} ${TORII.sky[1] - 10}) scale(1.1) translate(-1180 -230)`}>
                 <path d={MOON} fill="#f0e5cb" />
             </g>
 
@@ -224,6 +256,11 @@ function Scene({ view, game, names, clues }: { view: View; game: TanukiGame; nam
                 </g>
             ))}
 
+            <RestingDragon view={view} />
+        </svg>
+        {view === 'wide' && <GuardianDragon />}
+        <svg className={sceneClass} {...framing} fill="none" focusable="false" aria-hidden={false}>
+
             {/* Brume entre les crêtes et au pied du torii (le jour seulement : la nuit, elle faisait des auréoles). */}
             <g className="ink-404-mist">
                 {MISTS.map(([cx, cy, rx, ry, opacity]) => (
@@ -233,6 +270,10 @@ function Scene({ view, game, names, clues }: { view: View; game: TanukiGame; nam
 
             {/* Le torii, en lavis vermillon, le toit à l'encre. */}
             <g className="ink-404-torii">
+                <g transform={`translate(${TORII.foot.join(' ')})`}>
+                    <ToriiThreshold />
+                    <rect data-tanuki-exit x="-1" y="-90" width="2" height="2" visibility="hidden" />
+                </g>
                 <path d={TORII.feet} fill="currentColor" fillOpacity=".14" />
                 <g filter={`url(#ink-404-wash-${view})`}>
                     <path d={TORII.body} className="ink-404-vermillon" />
@@ -260,6 +301,23 @@ function Scene({ view, game, names, clues }: { view: View; game: TanukiGame; nam
                 {STAIR_TREADS.map((tread, index) => <path key={index} d={tread.d} fillOpacity={(0.4 + 0.45 * tread.depth).toFixed(2)} />)}
                 {STAIR_SIDES.map(side => <path key={side.slice(0, 20)} d={side} fillOpacity=".55" />)}
                 <path d={STAIR_TUFTS} fillOpacity=".6" />
+            </g>
+
+            <g className="ink-404-threshold-echo" transform={`translate(${TORII.foot.join(' ')})`} aria-hidden="true">
+                <svg x="-138" y="-146" width="276" height="276" overflow="visible">
+                    <ToriiBurst className="ink-threshold-echo-burst" />
+                </svg>
+                {/* Deux traces traversent le seuil avant de se fondre dans les marches. */}
+                <g className="ink-threshold-tracks">
+                    {[[-13, 26], [13, 52], [-11, 80]].map(([x, y]) => (
+                        <g key={y} transform={`translate(${x} ${y}) rotate(${x < 0 ? -16 : 14})`}>
+                            <ellipse cy="2.7" rx="4.3" ry="3.1" />
+                            <ellipse cx="-4" cy="-2.6" rx="1.55" ry="1.9" />
+                            <ellipse cy="-4" rx="1.55" ry="1.9" />
+                            <ellipse cx="4" cy="-2.6" rx="1.55" ry="1.9" />
+                        </g>
+                    ))}
+                </g>
             </g>
 
             {/* Érables momiji le long des marches, peints comme le pin et le prunier. */}
@@ -291,17 +349,16 @@ function Scene({ view, game, names, clues }: { view: View; game: TanukiGame; nam
 
             <g className="ink-hideouts" data-phase={game.phase}>
                 {game.objects.map((item, index) => (
-                    <Hideout key={item.id} item={item} index={index} shaking={game.shaking.includes(item.id)} hinted={game.hintedId === item.id}
-                        onPick={game.pick} name={names[item.kind]} clues={clues} zoom={view === 'narrow' ? NARROW_ZOOM : 1} />
+                    <Hideout key={item.id} item={item} tell={game.tell} index={index} shaking={game.shaking.includes(item.id)} onPick={game.pick} name={names[item.kind]} zoom={view === 'narrow' ? NARROW_ZOOM : 1} />
                 ))}
             </g>
             {game.puffs.map(puff => <Puff key={puff.run} puff={puff} view={view} />)}
             <Tanuki view={view} game={game} label={names.tanuki} />
         </svg>
-    );
+    </>;
 }
 
-function TanukiPassage({ game, names, clues }: { game: TanukiGame; names: Names; clues: Clues }) {
+export default function TanukiPassage({ game, names }: { game: TanukiGame; names: Names }) {
     const root = useRef<HTMLDivElement>(null);
 
     // Relief : les crêtes glissent un peu avec la souris, les lointaines moins que les proches.
@@ -334,15 +391,8 @@ function TanukiPassage({ game, names, clues }: { game: TanukiGame; names: Names;
     return (
         <div ref={root} className="ink-404-passage" aria-hidden="false">
             {(['wide', 'narrow'] as const).map(view => (
-                <Scene key={view} view={view} game={game} names={names} clues={clues} />
+                <Scene key={view} view={view} game={game} names={names} />
             ))}
         </div>
     );
 }
-
-// Le compteur du HUD s'actualise dix fois par seconde. Le décor ne se redessine
-// que quand l'un des éléments qui y apparaît change.
-const sceneState = ['phase', 'objects', 'place', 'face', 'vanishing', 'puffs', 'shaking', 'hintedId', 'start', 'pick'] as const;
-export default memo(TanukiPassage, (previous, next) =>
-    previous.names === next.names && previous.clues === next.clues
-    && sceneState.every(key => previous.game[key] === next.game[key]));

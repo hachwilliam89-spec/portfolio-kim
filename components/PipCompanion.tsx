@@ -3,13 +3,14 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { motion, useAnimationControls } from 'framer-motion';
 import { useTheme } from './ThemeProvider';
+import { PIP_ARRIVAL_MS, takePipCrossing } from './TanukiReturn';
 import { languageEvent, useLanguage } from '@/lib/i18n';
 import { saveData, spriteRoot } from '@/lib/sprite-root';
 import './pip-relief.css';
 
 type Pose = 'idle' | 'sleep' | 'eat' | 'roll' | 'wave' | 'edge' | 'run-left' | 'run-right' | 'look' | 'groom' | 'work'
     | 'travel-roll' | 'hurry' | 'stretch' | 'moon-look' | 'wake' | 'yawn' | 'doze' | 'dizzy' | 'roll-dizzy' | 'digest' | 'think' | 'work-tired' | 'rise'
-    | 'laugh' | 'hide' | 'scared' | 'stow' | 'unstow' | 'suspicious'
+    | 'laugh' | 'hide' | 'scared' | 'stow' | 'unstow' | 'suspicious' | 'portal-look'
     | 'dash-left' | 'dash-right' | 'start-left' | 'start-right' | 'stop-left' | 'stop-right';
 type Spot = { x: number; y: number; size: number };
 type Phase = 'unplaced' | 'home' | 'leaving' | 'corner' | 'returning' | 'scene' | 'fleeing';
@@ -115,6 +116,8 @@ const frames: Record<Pose, number[]> = {
     hide: [1, 14, 15, ...hold(6, 5), 15, 16, ...hold(2, 4), 16, 14, 1],
     // Fur on end, wide eyes, paws up: the tiger just roared (kim-expr3).
     scared: [8, 0, 9, 10],
+    // Encore sonné, il scrute les environs à droite, à gauche, puis lève la tête vers le ciel.
+    'portal-look': [...hold(3, 8), ...hold(4, 7), ...hold(5, 9), ...hold(4, 4)],
     // Closes the laptop and sets it down beside him, then picks it back up and opens it (kim-ordi).
     // Narrowed eyes, one brow up: he does not trust what Batman just said (kim-expr2).
     suspicious: [5, 6, 6, ...hold(7, 5), 8, 8, 5, 5],
@@ -136,7 +139,7 @@ const frames: Record<Pose, number[]> = {
 };
 const frameDelays: Partial<Record<Pose, number>> = {
     'run-left': 90, 'run-right': 90, 'dash-left': 72, 'dash-right': 72, 'start-left': 75, 'start-right': 75,
-    'stop-left': 65, 'stop-right': 65, scared: 105, stow: 110, unstow: 110, laugh: 120, idle: 85, wave: 130, sleep: 520, look: 280, 'moon-look': 280,
+    'stop-left': 65, 'stop-right': 65, 'portal-look': 90, scared: 105, stow: 110, unstow: 110, laugh: 120, idle: 85, wave: 130, sleep: 520, look: 280, 'moon-look': 280,
     work: 180, 'work-tired': 200, groom: 220, wake: 90, yawn: 90, stretch: 100, doze: 90, roll: 54,
     dizzy: 90, 'roll-dizzy': 90, digest: 140, think: 200, rise: 110,
 };
@@ -165,7 +168,7 @@ const spriteDirectories: Partial<Record<Pose, string>> = {
     'run-left': 'kim-course', 'run-right': 'kim-course-miroir', edge: 'kim-escalade-miroir',
     'dash-left': 'kim-course-rapide', 'dash-right': 'kim-course-rapide-miroir',
     'start-left': 'kim-depart', 'start-right': 'kim-depart-miroir', 'stop-left': 'kim-depart', 'stop-right': 'kim-depart-miroir',
-    dizzy: 'kim-roulade-miroir', 'moon-look': 'kim-bonus', laugh: 'kim-expr3', suspicious: 'kim-expr2', hide: 'kim-expr3', scared: 'kim-expr3', hurry: 'kim-regards',
+    'portal-look': 'kim-torii', dizzy: 'kim-roulade-miroir', 'moon-look': 'kim-bonus', laugh: 'kim-expr3', suspicious: 'kim-expr2', hide: 'kim-expr3', scared: 'kim-expr3', hurry: 'kim-regards',
 };
 // Gaze directions (0 = right, clockwise on screen: 1 = down-right, 2 = down…) on Kim's sheets of looks:
 // kim-regards (right, up-right, up, up-left, left, down-left) and kim-expr2 (down, down-right).
@@ -355,6 +358,32 @@ export default function PipCompanion() {
     const returnTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
     const finishTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
     const buttonRef = useRef<HTMLButtonElement>(null);
+    const [crossingSurprise, setCrossingSurprise] = useState(false);
+    const readyForCrossing = now !== null && placement !== null && visible;
+    useEffect(() => {
+        if (!readyForCrossing) return;
+        let timer = 0;
+        const page = document.documentElement;
+        const frame = requestAnimationFrame(() => {
+            if (!buttonRef.current || !takePipCrossing()) return;
+            page.setAttribute('data-pip-returned', '');
+            setCrossingSurprise(true);
+            setFrame({ pose: 'portal-look', index: 0 });
+            timer = window.setTimeout(() => {
+                page.removeAttribute('data-pip-returned');
+                setCrossingSurprise(false);
+            }, PIP_ARRIVAL_MS);
+        });
+        return () => {
+            cancelAnimationFrame(frame);
+            window.clearTimeout(timer);
+            if (timer) {
+                page.removeAttribute('data-pip-returned');
+                setCrossingSurprise(false);
+            }
+        };
+    }, [readyForCrossing]);
+
     const phaseRef = useRef<Phase>('unplaced');
     const sideRef = useRef<'left' | 'right'>('left');
     const routeRef = useRef(0);
@@ -507,9 +536,18 @@ export default function PipCompanion() {
             const content = Math.min(window.innerWidth, 1152 * u);
             const margin = (window.innerWidth - content) / 2;
             const y = window.innerHeight - cornerSize * spriteRatio - 20 * u;
+            // Sur la 404, laisser toutes les marches libres, même sur téléphone.
+            const title = document.querySelector('.ink-404-title');
+            if (title && width < 1024) {
+                const box = title.getBoundingClientRect();
+                // Le texte de la manche change de largeur. Pip reste au même endroit.
+                const right = Math.min(window.innerWidth - box.left, box.left + 448);
+                return { x: right - cornerSize, y: box.bottom - cornerSize * spriteRatio, size: cornerSize };
+            }
             if (margin >= cornerSize + 12 * u) {
                 return { x: sideRef.current === 'left' ? margin - cornerSize - 6 * u : window.innerWidth - margin + 6 * u, y, size: cornerSize };
             }
+            if (title) return { x: 16 * u, y, size: cornerSize };
             const gutter = margin + 16 * u;
             const visiblePart = clamp(gutter + 12 * u, 42, cornerSize);
             return {
@@ -973,6 +1011,7 @@ export default function PipCompanion() {
             const onHero = homeVisible(home);
             if (phaseRef.current === 'unplaced') {
                 sideRef.current = home && home.x + home.size / 2 > window.innerWidth / 2 ? 'right' : 'left';
+                if (!home && width < 1024 && document.querySelector('.ink-404-title')) sideRef.current = 'right';
                 setFacingLeftEdge(sideRef.current === 'left');
                 phaseRef.current = onHero ? 'home' : 'corner';
                 setAtCorner(!onHero);
@@ -1251,7 +1290,8 @@ export default function PipCompanion() {
     const restingPose: Pose = theme === 'dark' ? 'sleep'
         : takingBite || (mealtime && !awake) ? 'eat'
             : !awake ? 'sleep' : daytimeWorking ? 'work' : 'idle';
-    const basePose = movingPose ?? action ?? restingPose;
+    // Au clair de lune il se rassoit avant de somnoler, même au retour du passage.
+    const basePose: Pose = crossingSurprise ? 'portal-look' : movingPose ?? action ?? restingPose;
     // Whatever Pip was doing (resting, working, a night routine, the moon), he
     // nods off before the sleep loop instead of popping into it. Being carried
     // along the page is ignored, so a Pip who was already asleep stays asleep.
@@ -1860,7 +1900,8 @@ export default function PipCompanion() {
         ? eyeAnchors[shownSprite] : undefined;
     const screenLit = shownSprite !== null && screenLitSprites.has(shownSprite);
     const reactionPose = pose === 'sleep' && (currentFrame === 26 || currentFrame === 28) ? 'snore' : pose;
-    const reaction = !still && (reactionPose === 'laugh' || reactionPose === 'scared' || reactionPose === 'snore')
+    const reaction = !still && pose === 'portal-look' ? (lang === 'fr' ? 'Hein ?' : 'Huh?')
+        : !still && (reactionPose === 'laugh' || reactionPose === 'scared' || reactionPose === 'snore')
         ? reactionSounds[reactionPose][lang] : null;
     const bubbleLines = bubble ? bubbleTexts[bubble.message][lang === 'fr' ? 'fr' : 'en'].split('\n') : [];
     const longestLine = Math.max(1, ...bubbleLines.map(line => line.length));
@@ -1934,7 +1975,8 @@ export default function PipCompanion() {
                     style={{ textShadow: '0 1px 5px var(--color-washi)' }}
                     initial={{ opacity: 0, y: 3 }}
                     animate={{ opacity: [0, 1, 1, 0], y: [3, -1, -3, -7] }}
-                    transition={{ duration: pose === 'laugh' ? .95 : .42, times: [0, .18, .64, 1], ease: 'easeOut' }}>
+                    transition={{ duration: pose === 'portal-look' ? 1.35 : pose === 'laugh' ? .95 : .42,
+                        delay: pose === 'portal-look' ? .63 : 0, times: [0, .18, .64, 1], ease: 'easeOut' }}>
                     {reaction}
                 </motion.span>
             )}
