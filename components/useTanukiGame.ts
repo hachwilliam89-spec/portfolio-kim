@@ -29,6 +29,7 @@ export type TanukiGame = {
     time: number;
     best: number;
     shaking: number[];
+    misses: number;
     start: () => void;
     pick: (item: Placed) => void;
 };
@@ -38,14 +39,15 @@ const ms = (value: number) => window.matchMedia('(prefers-reduced-motion: reduce
 const wait = (ms: number) => new Promise<void>(resolve => window.setTimeout(resolve, ms));
 
 // Première planche : expressions 0 à 5. Deuxième : surprise, cachette, clin d'œil,
-// fou rire, cabriole et révérence. Les pauses longues laissent respirer le dessin.
+// fou rire, cabriole et révérence. Troisième : chapeau, œil qui épie, rire étouffé,
+// rire à deux mains, grimace et salut. Les pauses longues laissent respirer le dessin.
 const antics: Record<Phase, [number, number][]> = {
-    idle: [[0, 1700], [5, 420], [7, 620], [8, 820], [0, 2100], [4, 420], [9, 650]],
-    leaf: [[8, 230], [7, 370], [8, 620]],
+    idle: [[0, 1700], [5, 420], [12, 240], [13, 370], [7, 540], [13, 310], [8, 820], [0, 2100], [14, 380], [15, 440], [9, 650]],
+    leaf: [[12, 190], [13, 180], [7, 220], [8, 620]],
     hunt: [],
-    caught: [[6, 290], [3, 150], [4, 130], [9, 500]],
-    won: [[10, 620], [8, 400], [11, 940], [0, 2400], [8, 850]],
-    lost: [[5, 420], [1, 620], [9, 740], [4, 560], [8, 1800]],
+    caught: [[6, 260], [14, 155], [15, 185], [9, 420]],
+    won: [[10, 580], [17, 650], [12, 250], [11, 940], [0, 2400], [8, 850]],
+    lost: [[5, 420], [1, 200], [16, 580], [15, 410], [9, 740], [4, 560], [8, 1800]],
 };
 
 /** home : sa place au repos (une marche), et celle de la fin (sous le torii). */
@@ -61,7 +63,7 @@ export function useTanukiGame(home: Place, summit: Place): TanukiGame {
     const sequence = antics[phase];
     const index = pose.phase === phase ? pose.index : 0;
     const face = phase === 'caught' && caught % 2 === 0
-        ? [6, 7, 8, 1][index] : sequence[index]?.[0] ?? 0;
+        ? [6, 12, 13, 16][index] : sequence[index]?.[0] ?? 0;
     useEffect(() => {
         if (!sequence.length || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
         const next = (index + 1) % sequence.length;
@@ -74,6 +76,7 @@ export function useTanukiGame(home: Place, summit: Place): TanukiGame {
     const [left, setLeft] = useState(DURATION);
     const [time, setTime] = useState(0);
     const [best, setBest] = useState(0);
+    const [misses, setMisses] = useState(0);
     const [shaking, setShaking] = useState<number[]>([]);
     const run = useRef(0);
     const remaining = useRef(DURATION);
@@ -120,6 +123,7 @@ export function useTanukiGame(home: Place, summit: Place): TanukiGame {
         remaining.current = DURATION;
         setLeft(DURATION);
         setCaught(0);
+        setMisses(0);
         setShaking([]);
         hide(place, 0);
     }, [phase, place, hide]);
@@ -155,6 +159,7 @@ export function useTanukiGame(home: Place, summit: Place): TanukiGame {
         if (!item.tanuki) {
             // Une vraie lanterne : toc ! Elle tremble et le sablier perd quelques secondes.
             deadline.current -= PENALTY;
+            setMisses(n => n + 1);
             setShaking(list => [...list, item.id]);
             window.setTimeout(() => alive.current && setShaking(list => list.filter(id => id !== item.id)), 500);
             return;
@@ -193,5 +198,5 @@ export function useTanukiGame(home: Place, summit: Place): TanukiGame {
         busy.current = false;
     }, [phase, caught, round, hide, puff, summit, setObjects, shaking]);
 
-    return { phase, round, caught, tell: tellOf(round), objects, place, face, vanishing, puffs, left, time, best, shaking, start, pick };
+    return { phase, round, caught, tell: tellOf(round), objects, place, face, vanishing, puffs, left, time, best, shaking, misses, start, pick };
 }

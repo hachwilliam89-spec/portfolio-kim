@@ -152,17 +152,20 @@
 .chapter-rule { height: 1px; background: linear-gradient(90deg, #b8956a88, #b8956a10); }
 .chapter-featured .chapter-rule { background: linear-gradient(90deg, #c73e1d66, #b8956a22); }
 /* Lanterne : éteinte par défaut, s'allume au survol ou quand on est dans la catégorie */
-.lantern { transition: filter .6s ease; }
+.lantern { transform-origin: 50% 0; transition: filter .6s ease; }
 .lantern-light { opacity: 0; transition: opacity .6s ease; }
 .lantern-core { transition: fill .6s ease; }
 .lantern-tassel { transform-box: fill-box; transform-origin: 50% 0; }
 .chapter-rule { transition: opacity .6s ease; opacity: .6; }
 .lantern-lit .lantern { filter: drop-shadow(0 0 10px rgba(255, 176, 80, .55)) drop-shadow(0 0 22px rgba(255, 140, 50, .25)); }
-.lantern-lit .lantern-light { opacity: .9; animation: lantern-flicker 2.6s ease-in-out infinite; }
+.lantern-lit .lantern-light { opacity: .9; animation: lantern-flicker 4.7s ease-in-out infinite; }
 .lantern-lit .lantern-core { fill: #fff6d8; }
 .lantern-lit .lantern-tassel { animation: lantern-sway 3.2s ease-in-out infinite alternate; }
 .lantern-lit .chapter-rule { opacity: 1; }
-@keyframes lantern-flicker { 0%, 100% { opacity: .9; } 30% { opacity: .75; } 55% { opacity: .95; } 80% { opacity: .82; } }
+@keyframes lantern-flicker {
+  0%, 100% { opacity: .9; } 16%, 64% { opacity: .76; } 21%, 55%, 83% { opacity: .96; }
+  26% { opacity: .83; } 37%, 71% { opacity: .89; } 76% { opacity: .73; }
+}
 @keyframes lantern-sway { from { transform: rotate(-4deg); } to { transform: rotate(4deg); } }
 @media (prefers-reduced-motion: reduce) {
   .lantern-lit .lantern-light, .lantern-lit .lantern-tassel { animation: none; }
@@ -316,19 +319,39 @@
    cadre est décalé pour que ce point soit au coin du repère ; RedPanda.tsx le déplace (translate, rotate) le
    long du tronc et de la branche. */
 .ink-plum-perch { position: absolute; z-index: 0; bottom: 0; right: 0; width: clamp(15rem, 26vw, 25rem); aspect-ratio: 360 / 640; pointer-events: none; }
-.ink-panda { position: absolute; left: -28.3%; top: -11.66%; width: 38%; aspect-ratio: 495 / 423; color: var(--color-ink);
+/* Le museau doit rester dans la marge même quand le panda dort à la fourche.
+   Sur tablette, la branche passe sous les deux cartes. */
+@media (min-width: 1024px) {
+  .ink-plum, .ink-plum-perch { width: min(26vw, 25rem, calc(75vw - 39rem)); }
+}
+@media (min-width: 768px) and (max-width: 1023px) {
+  #contact { padding-bottom: 9.5rem; }
+  .ink-plum, .ink-plum-perch { width: 14rem; }
+}
+.ink-panda { position: absolute; left: -28.3%; top: -11.66%; width: 38%; aspect-ratio: 495 / 423; color: #32201a;
   transform-origin: 74.5% 63.8%; will-change: transform, opacity; }
 .ink-panda-pose, .ink-panda-layer { position: absolute; inset: 0; }
 .ink-panda-pose { transition: opacity 220ms ease-in-out; }
 .ink-panda-layer { background: currentColor; mask-size: 600% 100%; -webkit-mask-size: 600% 100%; mask-repeat: no-repeat; -webkit-mask-repeat: no-repeat; }
-.ink-panda-paper { background: var(--color-washi); }
-.dark .ink-panda { color: #e8e2d8; }
+.ink-panda-paper {
+  background: radial-gradient(ellipse 32% 26% at 73% 50%, #fff8e8 12%, transparent 62%),
+    linear-gradient(165deg, #ae4d23 16%, #dc8952 42%, #f7deb6 65%, #ca622c 83%);
+}
+.dark .ink-panda { color: #ffecd1; }
+.dark .ink-panda-paper {
+  background: radial-gradient(ellipse 30% 26% at 73% 50%, #352720 12%, transparent 62%),
+    linear-gradient(165deg, #8e381c 18%, #ad522a 44%, #421f17 68%, #9e4722 85%);
+}
 
 /* Papillon de la branche de cerisier (SakuraButterfly.tsx) : placé et animé en JS, ailes = <svg> racines. */
 .ink-butterfly { position: absolute; left: 0; top: 0; z-index: 1; width: 4.75rem; aspect-ratio: 100 / 90; pointer-events: none;
   color: #2b2725; transform-origin: var(--bf-foot); will-change: transform; }
 .ink-butterfly-part { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; transform-origin: var(--bf-hinge); will-change: transform; }
 .ink-butterfly-stop { stop-color: currentColor; }
+.ink-butterfly-blush { stop-color: #b53528; }
+.ink-butterfly-spots { fill: #fff2cc; stroke: #55251c; stroke-width: .8; }
+.dark .ink-butterfly-blush { stop-color: #ffa476; }
+.dark .ink-butterfly-spots { fill: #ffd390; stroke: #fff0cb; }
 .ink-butterfly-rim { stroke: currentColor; stroke-opacity: .34; }
 .ink-butterfly-pool { stroke: currentColor; stroke-opacity: .16; }
 .ink-butterfly-ink { fill: currentColor; fill-opacity: .9; }
@@ -420,7 +443,12 @@
 .dark .ink-fall-needle { background: #9fae8c; }
 
 /* Pied de page : lavis léger, pétales tombés, sceau. */
-.ink-footer { color: var(--color-ink); }
+.ink-footer p { text-wrap: balance; }
+.ink-footer { color: color-mix(in srgb, var(--color-ink) 76%, transparent); }
+/* Garde un bord de papier entre la signature, le sceau et la tanière. */
+@media (min-width: 768px) {
+  .ink-footer p { max-width: 38vw; margin-inline: auto; font-size: .8125rem; }
+}
 .ink-footer-wash { color: #3d4652; }
 .ink-footer-petal { stroke: #b8435c; stroke-opacity: .45; stroke-width: .5; }
 .dark .ink-footer-petal { stroke: #e8909c; }
@@ -472,7 +500,7 @@
 /* La grue de Kim en vol : une bande de six poses sert de masque (la couleur est celle de l'encre du thème) ;
    deux calques, pour passer d'une pose à l'autre en fondu. */
 .ink-flyer-part { position: absolute; inset: 0; background: currentColor;
-  -webkit-mask: var(--src) var(--pose, 0%) 0 / 600% 100% no-repeat; mask: var(--src) var(--pose, 0%) 0 / 600% 100% no-repeat; }
+  -webkit-mask: var(--src) var(--pose, 0%) 0 / 1200% 100% no-repeat; mask: var(--src) var(--pose, 0%) 0 / 1200% 100% no-repeat; }
 /* Au contact, la grue du pin remplace directement le calque de vol. */
 .ink-flyer-pose { position: absolute; inset: 0; }
 .ink-flyer-fill { background: var(--color-washi); }
@@ -522,13 +550,12 @@
 /* Brume entre les tiges (sous le hero et au bosquet du contact) : gris dilués proches du washi le jour,
    gris chaud et sombre, proche du fond, la nuit. */
 .ink-forest-mist { color: #e4dfd4; }
-.dark .ink-forest-mist { color: #211e1a; }
-/* La nuit, pas de lavis (il fait des auréoles sur le fond noir) : les tiges du fond s'effacent seules dans
-   leur masque, et les deux tiges nettes de devant continuent jusqu'au bord du calque. */
+/* La nuit, le masque seul estompe chaque tige sans auréole sur le fond noir. */
 .dark .ink-forest-mist { display: none; }
-.dark .ink-forest-fade-front { mask: none; }
-.ink-trail-ground { opacity: .55; }
-.dark .ink-trail-ground { opacity: .4; }
+.ink-trail-ground { color: #393935; opacity: .85; }
+.dark .ink-trail-ground { color: #928b80; opacity: .66; }
+.ink-den-moss { fill: #515c3c; }
+.dark .ink-den-moss { fill: #c1ae7c; }
 @media (prefers-reduced-motion: reduce) { .ink-trail-item, .ink-trail svg.ink-trail-plane, .ink-trail-shift { transform: none !important; } }
 /* Lucioles de la forêt (BambooTrail) : les mêmes que dans le hero (classes .ink-firefly-N), en points HTML.
    Chaque luciole est mise à l'échelle du bambou (scale) et dérive autour de son point de départ. */
@@ -543,22 +570,35 @@
 
 /* Le tigre de la tanière (TigerDen) : encre du thème, corps couleur papier ; yeux jaunes qui s'allument par moments. */
 .ink-tiger { color: var(--color-ink); }
+@media (min-width: 768px) and (prefers-reduced-motion: no-preference) {
+  .ink-tiger:is([data-stage="rest"], [data-stage="asleep"]) > svg {
+    transform-box: fill-box; transform-origin: 50% 93%; animation: ink-tiger-breathe 3.8s ease-in-out infinite;
+  }
+  .ink-tiger[data-stage="asleep"] > svg { animation-duration: 5.2s; }
+  @keyframes ink-tiger-breathe { 42% { transform: scaleY(1.034); } }
+}
 .ink-tiger-fill { fill: var(--color-washi); }
 .ink-tiger-eyes { fill: #f2c14e; opacity: 0; }
 .ink-tiger-eyes[data-hidden] { display: none; }
 @media (prefers-reduced-motion: no-preference) {
-  .ink-tiger-eyes { animation: ink-tiger-eyes 7s ease-in-out 1.5s infinite; }
+  .ink-tiger-eyes { animation: ink-tiger-eyes 7.8s ease-in-out infinite; }
+  .ink-trail:has(+ .ink-tiger-button:is(:hover, :focus-visible)) .ink-tiger-eyes {
+    animation: ink-tiger-notice .48s ease-out both;
+  }
+  @keyframes ink-tiger-notice {
+    from { transform: scaleY(.1); opacity: .3; }
+    to { transform: scaleY(1.12); opacity: 1; }
+  }
 }
 @media (prefers-reduced-motion: reduce) { .ink-tiger-eyes { opacity: .9; } }
 @keyframes ink-tiger-eyes {
-  0%, 38% { opacity: 0; }
-  46%, 62% { opacity: .95; }
-  64% { opacity: .1; }
-  67%, 82% { opacity: .95; }
-  90%, 100% { opacity: 0; }
+  0%, 15%, 90%, 100% { opacity: 0; transform: scaleY(.06); }
+  24%, 39%, 43%, 59%, 66%, 79% { opacity: 1; transform: scaleY(1); }
+  41% { opacity: .2; transform: scaleY(.08); }
+  62% { opacity: .75; transform: scaleY(.65); }
 }
 .ink-tiger-button { position: absolute; z-index: 3; pointer-events: auto; cursor: pointer; background: none; border: 0; padding: 0; }
-.ink-tiger-button:focus { outline: none; }
+.ink-tiger-button:focus-visible { outline: 2px solid var(--color-vermillon); outline-offset: 3px; border-radius: 50%; }
 @media (max-width: 767px) { .ink-tiger-button { display: none; } }
 
 /* Le dragon de Kim (SkyDragon) : dessiné dans un canvas, à l'encre du thème (pâle et fantomatique la nuit). */

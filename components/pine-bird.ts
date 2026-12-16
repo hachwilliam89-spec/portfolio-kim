@@ -11,7 +11,7 @@ import { CRANE } from './ink-birds';
  * des yeux. Elle bat vite des ailes au départ, plus lentement en montant, plane, puis se fond dans la brume.
  * Un moment après, elle revient en vol (dès que le pin est à l'écran) et se pose sur sa branche, qui ploie. Rien avec « réduire les animations » (elle reste posée).
  *
- * Les six poses de la grue sont dans une bande (scripts/grue-kim.py) ; entre deux poses du battement, la
+ * Les douze poses de la grue sont dans une bande ; entre deux poses du battement, la
  * suivante apparaît en fondu pendant que la précédente s'efface, pour que le vol reste fluide.
  */
 const [FRAME_W, FRAME_H] = CRANE.frame;
@@ -20,8 +20,11 @@ const DESTINATION: Point = [1130, 505];
 /** Taille dans le ciel, rapportée à l'échelle des montagnes. */
 const SIZE_IN_SKY = 0.13;
 /** Poses : posée, ailes qui s'ouvrent, envol ; puis le battement en vol (ailes hautes, mi-course, basses, mi-course). */
-const TAKEOFF = [{ pose: 0, until: 110 }, { pose: 1, until: 300 }, { pose: 2, until: 520 }];
-const FLAP = [5, 4, 5, 3];
+const TAKEOFF = [
+    { pose: 0, until: 80 }, { pose: 6, until: 220 }, { pose: 1, until: 340 },
+    { pose: 7, until: 470 }, { pose: 2, until: 610 },
+];
+const FLAP = [5, 8, 4, 8, 5, 9, 3, 10];
 const GLIDE_POSE = 5;
 /** Temps avant qu'elle revienne sur la branche, après la fin de son vol. */
 const RETURN_AFTER = 7000;
@@ -136,8 +139,9 @@ export function usePineBird(ref: RefObject<SVGSVGElement | null>, pads: Point[],
             const show = (a: number, b = a, mix = 0) => {
                 back.style.setProperty('--pose', `${a * 100 / (CRANE.poses - 1)}%`);
                 front.style.setProperty('--pose', `${b * 100 / (CRANE.poses - 1)}%`);
-                back.style.opacity = (b === a ? 1 : Math.min(1, 2 * (1 - mix))).toFixed(2);
-                front.style.opacity = (b === a ? 0 : Math.min(1, 2 * mix)).toFixed(2);
+                const fade = a === b ? 0 : smooth(clamp((mix - .30) / .40, 0, 1));
+                back.style.opacity = (1 - fade).toFixed(2);
+                front.style.opacity = fade.toFixed(2);
             };
             return { flyer, show };
         };
@@ -161,6 +165,7 @@ export function usePineBird(ref: RefObject<SVGSVGElement | null>, pads: Point[],
             bird = flyer;
             const dim = Number.parseFloat(getComputedStyle(svg).opacity) || 1;
             const duration = 3200;
+            let touched = false;
             let began = -1;
             const step = (now: number) => {
                 if (began < 0) began = now;
@@ -178,11 +183,14 @@ export function usePineBird(ref: RefObject<SVGSVGElement | null>, pads: Point[],
                     show(wing.a, wing.b, wing.mix);
                     y -= wing.lift * 15 * size;
                 } else if (t < 0.68) show(GLIDE_POSE);
-                else if (t < 0.82) show(GLIDE_POSE, 2, smooth((t - 0.68) / 0.14));
-                else if (t < 0.93) show(2, 1, smooth((t - 0.82) / 0.11));
-                else show(1, 0, smooth((t - 0.93) / 0.07));
+                else if (t < .74) show(GLIDE_POSE, 8, (t - .68) / .06);
+                else if (t < .82) show(8, 11, (t - .74) / .08);
+                else if (t < .90) show(11, 1, (t - .82) / .08);
+                else if (t < .95) show(1, 6, (t - .90) / .05);
+                else show(6, 0, (t - .95) / .05);
                 const opacity = Math.min(1, t / 0.12) * (1 - (1 - dim) * smooth(clamp((t - 0.6) / 0.4, 0, 1)));
                 const flare = smooth(clamp((t - 0.66) / 0.22, 0, 1));
+                if (!touched && t >= .91) { touched = true; shake(feet); }
                 const contact = smooth(clamp((t - 0.88) / 0.12, 0, 1));
                 const approach = pitch(a, c1, c2, d, progress) * (1 - flare) + 7 * flare;
                 const bank = approach * (1 - contact) + angle * contact;
@@ -190,7 +198,6 @@ export function usePineBird(ref: RefObject<SVGSVGElement | null>, pads: Point[],
                 flyer.style.transform = `translate(${(x - CRANE.anchor[0]).toFixed(1)}px, ${(y - CRANE.anchor[1]).toFixed(1)}px) rotate(${bank.toFixed(2)}deg) scale(${size.toFixed(3)})`;
                 if (t >= 1) {
                     perched.classList.remove('ink-crane-away');
-                    shake(feet);
                     flyer.remove();
                     bird = null;
                     return;
@@ -258,12 +265,13 @@ export function usePineBird(ref: RefObject<SVGSVGElement | null>, pads: Point[],
                     const next = TAKEOFF[index + 1]?.pose ?? FLAP[0];
                     show(phase.pose, mix > 0.6 ? next : phase.pose, mix > 0.6 ? (mix - 0.6) / 0.4 : 0);
                     if (index === 0) y += Math.sin(mix * Math.PI) * 4 * size;
-                    if (index === 2) {
-                        const push = smooth(mix);
+                    if (index >= 3) {
+                        const progress = (elapsed - TAKEOFF[2].until) / (lift - TAKEOFF[2].until);
+                        const push = smooth(progress);
                         x += launchX * push;
                         y += launchY * push;
-                        if (mix > 0.14 && !shaken) { shaken = true; shake(feet); }
-                        if (mix > 0.55) facing = flightFacing;
+                        if (progress > 0.14 && !shaken) { shaken = true; shake(feet); }
+                        if (progress > 0.55) facing = flightFacing;
                     }
                 } else {
                     const t = Math.min(1, (elapsed - lift) / duration);

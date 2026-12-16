@@ -83,7 +83,8 @@ export default function NotFound() {
                     <feComposite in="edge" in2="dry" operator="in" />
                 </filter>
             </svg>
-            <TanukiPassage game={game} names={t.game.names} />
+            <TanukiPassage game={game} names={t.game.names}
+                exit={game.phase === 'won' ? { label: t.game.returnWithPip, onClick: returnHome } : undefined} />
             {returnPath && <PipToriiCrossing path={returnPath} />}
             {arriving && createPortal(<div className="ink-threshold-arrival" aria-hidden="true" />, document.body)}
             {/* self-start : sur téléphone, la colonne ne s’étire pas jusqu’en bas (elle couvrait le tanuki et les objets). */}

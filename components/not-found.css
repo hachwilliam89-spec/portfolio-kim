@@ -148,6 +148,10 @@ main:has(.ink-404-passage) ~ .ink-footer .ink-footer-seal { display: none; }
 .ink-tanuki-surprise { fill: #c73e1d; }
 .dark .ink-tanuki-surprise { fill: #ffce80; }
 @media (prefers-reduced-motion: no-preference) {
+  .ink-tanuki:is([data-face="12"], [data-face="13"]) .ink-tanuki-gesture { animation: ink-hat-tip .24s ease-out; }
+  .ink-tanuki[data-face="15"] .ink-tanuki-gesture { animation: ink-chuckle .18s ease-in-out 2; }
+  .ink-tanuki[data-face="17"] .ink-tanuki-gesture { animation: ink-peek .32s ease-out 2 alternate; }
+  @keyframes ink-hat-tip { 45% { transform: rotate(-3deg) scaleY(.95); } 78% { transform: rotate(1deg) scaleY(1.02); } }
   .ink-tanuki[data-face="6"] .ink-tanuki-gesture { animation: ink-hop .29s ease-out; }
   .ink-tanuki[data-face="7"] .ink-tanuki-gesture { animation: ink-duck .2s ease-out both; }
   .ink-tanuki[data-face="8"] .ink-tanuki-gesture { animation: ink-peek .28s ease-out; }
@@ -240,15 +244,8 @@ main:has(.ink-404-passage) ~ .ink-footer .ink-footer-seal { display: none; }
 }
 
 /* Tableau de jeu sous le texte. */
-.ink-game-button {
-  display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0 1rem; border-radius: 999px;
-  font-size: .875rem; font-weight: 600; color: var(--color-ink);
-  border: 1.5px solid color-mix(in srgb, var(--color-ink) 70%, transparent);
-  transition: background-color .2s ease, color .2s ease, border-color .2s ease;
-}
-@media (max-width: 639px) { .ink-game-button { padding: 0 .8rem; font-size: .8125rem; } }
-.ink-game-button:hover { background: var(--color-ink); color: var(--color-washi); }
-.ink-game-button:focus-visible { outline: 2px solid #c73e1d; outline-offset: 2px; }
+.ink-game-button { min-height: 2.875rem; padding: 0 1.5rem; font-size: .875rem; }
+@media (max-width: 639px) { .ink-game-button { padding: 0 1rem; font-size: .8125rem; } }
 .ink-game-hud { position: relative; }
 .ink-game-dot { width: clamp(13px, 3.6vw, 16px); color: color-mix(in srgb, var(--color-ink) 35%, transparent); transform: rotate(-12deg); }
 .ink-game-dot:nth-child(even) { transform: translateY(-2px) rotate(12deg); }

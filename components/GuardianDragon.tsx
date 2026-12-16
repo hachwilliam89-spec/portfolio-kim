@@ -43,6 +43,7 @@ export default function GuardianDragon() {
         let frame = 0;
         let generation = 0;
         let dragon: DragonBody | null = null;
+        let breathing: Animation | undefined;
         let strip: Promise<void> | null = null;
 
         async function prepare() {
@@ -95,7 +96,8 @@ export default function GuardianDragon() {
             const alpha = returning ? .52 + .38 * land : .90 + .10 * approach - .32 * recede;
             const bank = returning ? NEST.bank * land
                 : NEST.bank * (1 - approach) + .11 * Math.sin(Math.PI * climb);
-            body.draw(pose, night ? NIGHT_INK : DAY_INK, 1, 0, stir);
+            const grip = returning ? 0 : (1 - recede) * (stir * .64 + approach * (.5 + .45 * Math.sin(ms / 460)));
+            body.draw(pose, night ? NIGHT_INK : DAY_INK, 1, 0, stir, grip);
 
             paint.clearRect(0, 0, SKY_WIDTH, SKY_HEIGHT);
             paint.save();
@@ -119,6 +121,7 @@ export default function GuardianDragon() {
         }
 
         function rest() {
+            breathing?.cancel();
             generation++;
             window.clearTimeout(timer);
             cancelAnimationFrame(frame);
@@ -146,6 +149,7 @@ export default function GuardianDragon() {
                 schedule(1450);
                 return;
             }
+            breathing?.cancel();
             scene.setAttribute('data-dragon-flight', '');
             let previous = performance.now();
             let elapsed = 0;
@@ -159,6 +163,10 @@ export default function GuardianDragon() {
                     drawAt(guardian, elapsed);
                     if (elapsed >= DURATION + SETTLE_MS) {
                         scene.removeAttribute('data-dragon-flight');
+                        // Au repos le dessin reste en cache, sans rendu WebGL continu.
+                        breathing = canvas.animate([
+                            { translate: '0 0' }, { translate: '0 -3px', offset: .42 }, { translate: '0 0' },
+                        ], { duration: 5333, iterations: 3, easing: 'ease-in-out' });
                         schedule(16_000);
                         return;
                     }

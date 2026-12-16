@@ -1,5 +1,7 @@
 'use client';
 
+import BrushFill from './BrushFill';
+
 import { DURATION, GOAL, PENALTY } from './tanuki-game';
 import type { TanukiGame } from './useTanukiGame';
 import type { ReactNode } from 'react';
@@ -24,7 +26,7 @@ export default function TanukiHud({ game, words, trick, lang, back, locked }: { 
             <div className="mt-1">
                 <p className="text-ink/60 text-sm italic">{trick} <span className="max-sm:hidden">{words.invite}</span></p>
                 <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 md:mt-5">
-                    <button type="button" onClick={game.start} className="ink-game-button">{words.play}</button>
+                    <button type="button" onClick={game.start} className="ink-game-button brush-action"><BrushFill />{words.play}</button>
                     {back}
                 </div>
             </div>
@@ -53,9 +55,9 @@ export default function TanukiHud({ game, words, trick, lang, back, locked }: { 
                 )}
             </div>
             {phase === 'hunt' && game.shaking.length > 0 && (
-                <span className="ink-game-miss" role="status">
-                    <svg width="32" height="34" viewBox="1020 0 340 360" overflow="hidden" aria-hidden="true">
-                        <image href="/yokai/tanuki-farces.webp" width="2040" height="360" />
+                <span key={game.misses} className="ink-game-miss" role="status">
+                    <svg width="32" height="34" viewBox={`${[2, 4, 3][(game.misses - 1) % 3] * 340} 0 340 360`} overflow="hidden" aria-hidden="true">
+                        <image href="/yokai/tanuki-malices.webp" width="2040" height="360" />
                     </svg>
                     −{PENALTY / 1000} {words.seconds}
                 </span>
@@ -75,7 +77,7 @@ export default function TanukiHud({ game, words, trick, lang, back, locked }: { 
                 {phase === 'lost' && <span>{words.lost} <span className="text-ink/55">{game.caught}/{GOAL} {words.lostScore}</span></span>}
             </p>
             <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-2 md:mt-3">
-                {done && <button type="button" disabled={locked} onClick={game.start} className="ink-game-button">{words.replay}</button>}
+                {done && <button type="button" disabled={locked} onClick={game.start} className="ink-game-button brush-action"><BrushFill />{words.replay}</button>}
                 {back}
             </div>
         </div>

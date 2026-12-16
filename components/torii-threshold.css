@@ -1,32 +1,34 @@
-/* Le même seuil déchiré dans l'estampe, à l'aller et à l'arrivée. Aucun filtre animé. */
-.ink-threshold {
-  --threshold-light: #ffcf84;
-  --threshold-core: #fff3cc;
-  --threshold-ink: #bd4d2d;
-  pointer-events: none;
+/* Le papier se déchire autour d'un second paysage. Le masque seul s'écarte. */
+.ink-threshold { pointer-events: none; --opening: .12; --glow: .42; --dust: .24; --seam: 1; }
+.ink-threshold-open, .ink-threshold-floor { transform-origin: 0 0; transform: scaleX(var(--opening)); }
+.ink-threshold-halo { opacity: var(--glow); transform: scaleX(calc(.28 + var(--opening) * .75)); }
+.ink-threshold-horizon { opacity: calc(1 - var(--seam) * .83); }
+.ink-threshold-seam { fill: #fff6cf; opacity: var(--seam); }
+.ink-threshold-seal { fill: #b3611d; }
+.dark .ink-threshold-seal { fill: #ffd375; }
+.ink-threshold-floor { fill: #ffdd90; }
+.ink-threshold-flecks { fill: #ffda84; opacity: var(--dust); }
+.ink-secret-ridge-paint .ink-threshold, .ink-secret-mobile-paint .ink-threshold { --opening: .26; --glow: .75; }
+.ink-secret-zoom .ink-threshold, [data-threshold-victory] .ink-threshold,
+.ink-hero:has(.ink-secret-link:is(:hover, :focus-visible)) .ink-threshold,
+.ink-hero:has(.ink-secret-puff) .ink-threshold {
+  --opening: 1; --glow: 1; --dust: 1; --seam: 0;
 }
-.dark .ink-threshold { --threshold-light: #f9bd77; --threshold-core: #ffecd2; }
-.ink-threshold-open { transform-box: fill-box; transform-origin: center; transform: scaleX(.24); opacity: .73; }
-.ink-threshold-wash { fill: var(--threshold-ink); opacity: .32; }
-.ink-threshold-seam { fill: var(--threshold-core); stroke: var(--threshold-ink); stroke-width: 1.2; }
-.ink-threshold-edge { fill: none; stroke: var(--threshold-light); stroke-width: 2; stroke-linecap: round; }
-.ink-threshold-floor { fill: var(--threshold-light); opacity: .76; }
-.ink-threshold-flecks { fill: var(--threshold-light); opacity: 0; }
-.ink-404-torii .ink-threshold-open { opacity: .64; }
-.ink-secret-mobile-paint .ink-threshold-open { opacity: .9; transform: scaleX(.35); }
-
+[data-threshold-departing] .ink-threshold { --opening: 1.28; }
+.ink-threshold-exit { pointer-events: auto; cursor: pointer; }
+.ink-threshold-exit:focus-visible { outline: 2px solid #ffbd62; outline-offset: 3px; }
 @media (min-width: 768px) and (prefers-reduced-motion: no-preference) {
-  .ink-threshold-open, .ink-threshold-flecks { transition: transform .38s cubic-bezier(.2, .8, .2, 1), opacity .27s ease; }
-  .ink-hero:has(.ink-secret-link:is(:hover, :focus-visible)) .ink-threshold-open,
-  .ink-hero:has(.ink-secret-puff) .ink-threshold-open { transform: scaleX(1); opacity: 1; }
-  .ink-hero:has(.ink-secret-link:is(:hover, :focus-visible)) .ink-threshold-flecks,
-  .ink-hero:has(.ink-secret-puff) .ink-threshold-flecks { opacity: .85; }
-  .ink-secret-zoom .ink-threshold-open { transform: scaleX(1.3); opacity: 1; }
-  .ink-secret-zoom .ink-threshold-flecks { opacity: 1; }
-  [data-threshold-arrival] .ink-404-torii .ink-threshold-open {
-    animation: ink-threshold-close 1.08s cubic-bezier(.2, .7, .25, 1) both;
+  .ink-threshold-horizon, .ink-threshold-open, .ink-threshold-halo, .ink-threshold-floor, .ink-threshold-seam, .ink-threshold-flecks {
+    transition: transform .72s cubic-bezier(.18,.78,.28,1), opacity .42s ease;
   }
-  [data-threshold-arrival] .ink-404-torii .ink-threshold-flecks { animation: ink-threshold-scatter 1.1s ease-out both; }
+  .ink-404-torii .ink-threshold-flecks { animation: ink-dust 5.2s ease-in-out infinite; }
+  [data-threshold-arrival] .ink-404-torii :is(.ink-threshold-open, .ink-threshold-floor) {
+    animation: ink-threshold-close 1.38s cubic-bezier(.4,0,.25,1) both;
+  }
+  [data-threshold-arrival] .ink-404-torii .ink-threshold-horizon { animation: ink-horizon 1.38s both; }
+  [data-threshold-arrival] .ink-404-torii .ink-threshold-seam { animation: ink-seam 1.38s both; }
+  [data-threshold-arrival] .ink-404-torii .ink-threshold-flecks { animation: ink-threshold-scatter 1.35s ease-out both; }
+  [data-threshold-victory] .ink-threshold-rim { animation: ink-rim 3.4s ease-in-out infinite; }
   .ink-threshold-arrival {
     position: fixed; inset: 0; z-index: 100; pointer-events: none;
     background: radial-gradient(ellipse at 70% 40%, #4d251e, #160f10 64%, #100c0b);
@@ -34,13 +36,16 @@
   }
 }
 @keyframes ink-threshold-close {
-  0% { opacity: 1; transform: scaleX(2.7); }
-  31% { opacity: 1; transform: scaleX(1.85); }
-  100% { opacity: .64; transform: scaleX(.24); }
+  0%, 40% { transform: scaleX(1.2); }
+  100% { transform: scaleX(.12); }
 }
+@keyframes ink-horizon { 0%, 62% { opacity: 1; } 100% { opacity: .17; } }
+@keyframes ink-seam { 0%, 68% { opacity: 0; } 100% { opacity: 1; } }
+@keyframes ink-dust { 50% { transform: translate(3px,-12px); opacity: .7; } }
+@keyframes ink-rim { 50% { opacity: .58; } }
 @keyframes ink-threshold-scatter {
   0% { opacity: 1; transform: translateY(-4px); }
-  100% { opacity: 0; transform: translateY(28px); }
+  100% { opacity: .24; transform: translateY(28px); }
 }
 @keyframes ink-threshold-reveal {
   0% { opacity: 1; }
@@ -85,7 +90,7 @@
   background: radial-gradient(ellipse at var(--secret-x) var(--secret-y), #5f3225 0%, #271819 37%, #100c0b 76%);
   animation: ink-secret-wash var(--secret-ms) ease-in both;
 }
-.ink-secret-zoom, .ink-secret-burst, .ink-secret-brush {
+.ink-secret-zoom, .ink-secret-burst, .ink-secret-intake, .ink-secret-brush {
   display: block; position: absolute; left: var(--secret-x); top: var(--secret-y);
 }
 .ink-secret-brush {
@@ -97,6 +102,16 @@
 .ink-secret-zoom {
   width: 34px;
   animation: ink-secret-approach var(--secret-ms) cubic-bezier(.48, .1, .9, .7) both;
+}
+.ink-secret-intake {
+  width: clamp(150px, 23vw, 330px);
+  animation: ink-secret-intake 1.53s both;
+}
+@keyframes ink-secret-intake {
+  0% { opacity: 0; transform: translate(-50%, -50%) rotate(-85deg) scale(.3); }
+  32% { opacity: .8; transform: translate(-50%, -50%) rotate(-30deg) scale(.93); }
+  73% { opacity: .64; transform: translate(-50%, -50%) rotate(18deg) scale(.74); }
+  100% { opacity: 0; transform: translate(-50%, -50%) rotate(89deg) scale(.09); }
 }
 .ink-secret-burst {
   width: 20rem;
@@ -126,9 +141,6 @@
 }
 
 /* Le tanuki rouvre le seuil quand il rend la page. */
-[data-threshold-victory] .ink-404-torii .ink-threshold-open { transform: scaleX(1.48); opacity: 1; }
-[data-threshold-victory] .ink-404-torii .ink-threshold-flecks { opacity: .8; }
-[data-threshold-departing] .ink-404-torii .ink-threshold-open { transform: scaleX(2.4); }
 body:has(.ink-tanuki-return) [data-pip-pose] { visibility: hidden; }
 
 .ink-tanuki-return::before, .ink-tanuki-return :is(.ink-secret-brush, .ink-secret-burst, .ink-secret-zoom) {
@@ -179,11 +191,11 @@ body:has(.ink-tanuki-return) [data-pip-pose] { visibility: hidden; }
   76% { opacity: .55; transform: translateX(-26%); }
 }
 @keyframes ink-pip-cross {
-  0%, 9% { transform: translate(0, 0) scale(var(--pip-start)); }
-  16% { transform: translate(0, -13px) rotate(calc(-7deg * var(--pip-side))) scale(1.12); }
-  22% { transform: translate(0, 0) scale(1.12, .95); animation-timing-function: ease-in; }
+  0%, 9% { transform: translate(0, 0) scale(1); }
+  16% { transform: translate(0, -13px) rotate(calc(-7deg * var(--pip-side))) scale(1); }
+  22% { transform: translate(0, 0) scale(1); animation-timing-function: ease-in; }
   45% {
-    transform: translate(calc(var(--pip-dx) * .28), calc(var(--pip-dy) * .23 - 5vh)) rotate(calc(9deg * var(--pip-side))) scale(1.16);
+    transform: translate(calc(var(--pip-dx) * .28), calc(var(--pip-dy) * .23 - 5vh)) rotate(calc(9deg * var(--pip-side))) scale(1);
     animation-timing-function: linear;
   }
   68% {
@@ -209,7 +221,7 @@ body:has(.ink-tanuki-return) [data-pip-pose] { visibility: hidden; }
 @keyframes ink-pip-returns {
   0%, 18% { opacity: 0; translate: var(--arrival-x, -5vw) var(--arrival-y, -9vh); rotate: -22deg; scale: .35; }
   34% { opacity: 1; }
-  61% { translate: 0 0; rotate: 8deg; scale: 1.22 .86; }
-  80% { translate: 0 0; rotate: -3deg; scale: .97 1.05; }
+  61% { translate: 0 0; rotate: 8deg; scale: 1; }
+  80% { translate: 0 -4px; rotate: -3deg; scale: 1; }
   100% { opacity: 1; translate: 0 0; rotate: 0deg; scale: 1; }
 }

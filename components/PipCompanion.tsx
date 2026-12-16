@@ -6,6 +6,7 @@ import { useTheme } from './ThemeProvider';
 import { PIP_ARRIVAL_MS, takePipCrossing } from './TanukiReturn';
 import { languageEvent, useLanguage } from '@/lib/i18n';
 import { saveData, spriteRoot } from '@/lib/sprite-root';
+import { pipFraming } from './pip-framing';
 import './pip-relief.css';
 
 type Pose = 'idle' | 'sleep' | 'eat' | 'roll' | 'wave' | 'edge' | 'run-left' | 'run-right' | 'look' | 'groom' | 'work'
@@ -58,6 +59,7 @@ const climbGrab = 13;
 const climbLand = 16;
 const edgeFrames = [...new Set([...climbUp, ...climbDown, climbGrab, climbLand])];
 const edgeIndex = (sprite: number) => edgeFrames.indexOf(sprite);
+const stride = Array.from({ length: 12 }, (_, i) => i);
 const frames: Record<Pose, number[]> = {
     // Resting (kim, scripts/pip-kim.py, Kim's ink drawing): one pose held still, quick blinks,
     // a double blink, a sly glance left, a surprised look right; reads ~13 s before looping.
@@ -85,11 +87,11 @@ const frames: Record<Pose, number[]> = {
     wave: [0, 9, 4, 5, 10, 5, 10, 11, 4, 0],
     // Every climbing sprite; beginGripCycle picks them in order (climbUp, climbDown).
     edge: edgeFrames,
-    'run-left': [0, 1, 2, 3, 4, 5],
-    'run-right': [0, 1, 2, 3, 4, 5],
-    // Kim's fast run (kim-course-rapide): stride, passing, both feet off the ground, twice.
-    'dash-left': [0, 1, 2, 3, 4, 5],
-    'dash-right': [0, 1, 2, 3, 4, 5],
+    'run-left': stride,
+    'run-right': stride,
+    // Même foulée en accéléré. Une seule série à décoder pour les deux sens.
+    'dash-left': stride,
+    'dash-right': stride,
     // Off the mark (kim-depart): crouched with both feet down, then a first passing step and a little hop.
     'start-left': [0, 0, 1, 2],
     'start-right': [0, 0, 1, 2],
@@ -113,7 +115,7 @@ const frames: Record<Pose, number[]> = {
     // Laugh, catch his breath, then laugh again, with happy tears.
     laugh: [3, 11, 12, 4, 7, 13, 11, 12, 7, 13, 5, 5, 5, 5, 5, 5],
     // Ducks below the lid, then peeks to the side before sitting up.
-    hide: [1, 14, 15, ...hold(6, 5), 15, 16, ...hold(2, 4), 16, 14, 1],
+    hide: [14, 15, 1, ...hold(6, 5), 1, ...hold(2, 4), 16, 15, 14],
     // Fur on end, wide eyes, paws up: the tiger just roared (kim-expr3).
     scared: [8, 0, 9, 10],
     // Encore sonné, il scrute les environs à droite, à gauche, puis lève la tête vers le ciel.
@@ -138,7 +140,7 @@ const frames: Record<Pose, number[]> = {
     digest: [4, 6, 7, 8, 8, 7, 9, 9, 8, 7, 9, 10, 10, 5, 5, ...hold(11, 7)],
 };
 const frameDelays: Partial<Record<Pose, number>> = {
-    'run-left': 90, 'run-right': 90, 'dash-left': 72, 'dash-right': 72, 'start-left': 75, 'start-right': 75,
+    'run-left': 45, 'run-right': 45, 'dash-left': 36, 'dash-right': 36, 'start-left': 75, 'start-right': 75,
     'stop-left': 65, 'stop-right': 65, 'portal-look': 90, scared: 105, stow: 110, unstow: 110, laugh: 120, idle: 85, wave: 130, sleep: 520, look: 280, 'moon-look': 280,
     work: 180, 'work-tired': 200, groom: 220, wake: 90, yawn: 90, stretch: 100, doze: 90, roll: 54,
     dizzy: 90, 'roll-dizzy': 90, digest: 140, think: 200, rise: 110,
@@ -165,8 +167,8 @@ const spriteDirectories: Partial<Record<Pose, string>> = {
     look: 'kim-etire', groom: 'kim-etire', stretch: 'kim-etire', eat: 'kim-ventre', digest: 'kim-ventre', stow: 'kim-ordi', unstow: 'kim-ordi',
     // His roll is drawn heading left: the mirrored set heads right, like the run and the climb.
     roll: 'kim-roulade-miroir', 'travel-roll': 'kim-roulade-miroir', 'roll-dizzy': 'kim-roulade-miroir',
-    'run-left': 'kim-course', 'run-right': 'kim-course-miroir', edge: 'kim-escalade-miroir',
-    'dash-left': 'kim-course-rapide', 'dash-right': 'kim-course-rapide-miroir',
+    'run-left': 'kim-foulee', 'run-right': 'kim-foulee', edge: 'kim-escalade-miroir',
+    'dash-left': 'kim-foulee', 'dash-right': 'kim-foulee',
     'start-left': 'kim-depart', 'start-right': 'kim-depart-miroir', 'stop-left': 'kim-depart', 'stop-right': 'kim-depart-miroir',
     'portal-look': 'kim-torii', dizzy: 'kim-roulade-miroir', 'moon-look': 'kim-bonus', laugh: 'kim-expr3', suspicious: 'kim-expr2', hide: 'kim-expr3', scared: 'kim-expr3', hurry: 'kim-regards',
 };
@@ -639,7 +641,7 @@ export default function PipCompanion() {
                 // He plants his front foot while the run is slowing down, not once he has already stopped.
                 if (brakeAtEnd) braking = setTimeout(() => {
                     if (route === routeRef.current) setMovingPose(`stop-${side}`);
-                }, Math.max(0, duration * 1000 - 4 * delayFor('start-left') - 170));
+                }, Math.max(0, duration * 1000 - 2 * delayFor('start-left') - 185));
             } else setMovingPose(left ? 'run-left' : 'run-right');
             await running;
             if (route !== routeRef.current) { clearTimeout(braking); return false; }
@@ -978,7 +980,11 @@ export default function PipCompanion() {
             setTemporaryAction('hide', playTime('hide'));
             window.dispatchEvent(new Event('pip:home'));
         };
-        const onTigerRoar = () => { void fleeFromTiger(); };
+        const onTigerRoar = (event: Event) => {
+            if (reducedMotion || phaseRef.current === 'home' || phaseRef.current === 'unplaced') return;
+            event.preventDefault();
+            void fleeFromTiger();
+        };
 
         const updatePosition = () => {
             if (phaseRef.current === 'fleeing') return;
@@ -1698,9 +1704,14 @@ export default function PipCompanion() {
     useEffect(() => {
         if (reducedMotion || !visible || pose === 'travel-roll' || pose === 'edge') return;
         const delay = delayFor(pose);
-        const interval = window.setInterval(() => setFrame(previous => ({
-            pose, index: previous.pose === pose ? (previous.index + 1) % frames[pose].length : 0,
-        })), delay);
+        const transition = pose.startsWith('start-') || pose.startsWith('stop-');
+        const firstStep = transition || pose.startsWith('run-') || pose.startsWith('dash-') ? 1 : 0;
+        const interval = window.setInterval(() => setFrame(previous => {
+            const step = previous.pose === pose ? previous.index + 1 : firstStep;
+            const count = frames[pose].length;
+            if (transition && step >= count) return previous;
+            return { pose, index: step % count };
+        }), delay);
         return () => clearInterval(interval);
     }, [pose, reducedMotion, visible]);
 
@@ -1852,7 +1863,7 @@ export default function PipCompanion() {
     const walking = pose.startsWith('run-') || pose.startsWith('dash-');
     const bodyMotion = still ? { y: 0, rotate: 0, scaleX: 1, scaleY: 1 }
         : pose === 'hurry' ? { y: [0, -placement.size * .055, 0],
-            rotate: [0, facingLeftEdge ? 2 : -2, 0], scaleX: [1, .96, 1], scaleY: [1, 1.045, 1] }
+            rotate: [0, facingLeftEdge ? 2 : -2, 0], scaleX: 1, scaleY: 1 }
         : walking ? { y: [0, -1.2, 0], rotate: [0, .7, 0], scaleX: 1, scaleY: 1 }
         : pose === 'edge' ? { y: currentFrame === 12 || currentFrame === 10 ? -placement.size * .025 : 0,
             rotate: 0, scaleX: 1, scaleY: 1 }
@@ -1871,7 +1882,8 @@ export default function PipCompanion() {
     const leanLift = leaning && gaze !== null && gaze >= 5 ? -placement.size * .03 : 0;
     // He wears his glasses whenever he deals with his laptop (typing, thinking over it, closing or
     // reopening it), and the screen lights his face whenever it faces him.
-    const shownSprite = pose === 'hurry' || gazing ? null : `${spriteDirectories[pose] ?? pose}/${currentFrame}`;
+    const sheet = pose === 'hurry' || gazing ? null : spriteDirectories[pose] ?? pose;
+    const shownSprite = sheet && `${sheet}/${currentFrame}`;
     const glassesAnchor = shownSprite && (pose === 'work' || pose === 'work-tired' || pose === 'think' || pose === 'stow' || pose === 'unstow')
         ? eyeAnchors[shownSprite] : undefined;
     const screenLit = shownSprite !== null && screenLitSprites.has(shownSprite);
@@ -1985,7 +1997,7 @@ export default function PipCompanion() {
             )}
             {dust > 0 && !still && (
                 // Il se pose : l'encre gicle de part et d'autre, en gouttes de tailles inégales, et retombe.
-                <svg key={dust} aria-hidden="true" viewBox="0 0 192 208" className="pointer-events-none absolute inset-0 z-0 h-full w-full overflow-visible"
+                <svg key={`dust-${dust}`} aria-hidden="true" viewBox="0 0 192 208" className="pointer-events-none absolute inset-0 z-0 h-full w-full overflow-visible"
                     style={{ color: 'var(--color-ink)' }}>
                     {inkSplash.map((drop, index) => (
                         <motion.ellipse key={index} cx={96 + drop.side * 30} cy={196} rx={drop.r * 1.25} ry={drop.r} fill="currentColor"
@@ -2031,7 +2043,7 @@ export default function PipCompanion() {
                 </svg>
             )}
             {startle > 0 && !still && (
-                <svg key={startle} aria-hidden="true" data-pip-startle viewBox="0 0 192 208" className="pointer-events-none absolute inset-0 z-30 h-full w-full overflow-visible">
+                <svg key={`startle-${startle}`} aria-hidden="true" data-pip-startle viewBox="0 0 192 208" className="pointer-events-none absolute inset-0 z-30 h-full w-full overflow-visible">
                     {/* Beside the head, safely below the sticky navigation. */}
                     <g transform={`translate(${facingLeftEdge ? 76 : -76} 36)`}>
                     <motion.g style={{ transformOrigin: '96px 0px' }}
@@ -2075,13 +2087,16 @@ export default function PipCompanion() {
                 className="pip-body relative z-10 h-full w-full"
                 style={{ transformOrigin: '50% 92%' }}
                 animate={bodyMotion}
-                transition={{ duration: still ? 0 : pose === 'hurry' ? hurryDuration / 1000 : walking ? .36 : pose === 'edge' ? .09 : 4.8,
+                transition={{ duration: still ? 0 : pose === 'hurry' ? hurryDuration / 1000 : walking ? delayFor(pose) * stride.length / 1000 : pose === 'edge' ? .09 : 4.8,
                     repeat: still || pose === 'hurry' || pose === 'edge' ? 0 : Infinity, ease: 'easeInOut' }}
             >
+                {/* Le reflet et les lunettes restent solidaires du dessin. */}
+                <div className="pointer-events-none relative h-full w-full" style={sheet ? pipFraming(sheet, currentFrame) : undefined}>
                 {/* Frames are already decoded; keep their URLs stable for sprite playback. */}
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={pose === 'hurry' ? gazeFile(hurryLook ?? (facingLeftEdge ? 4 : 0))
                     : gazing ? gazeFile(gaze) : spriteSource(pose, currentFrame)} alt=""
+                    style={walking && pose.endsWith('-right') ? { transform: 'scaleX(-1)' } : undefined}
                     draggable={false} className="block h-full w-full object-contain" />
                 {(screenLit || glassesAnchor) && (
                     <svg data-pip-screen aria-hidden="true" viewBox="0 0 192 208" className="pointer-events-none absolute inset-0 h-full w-full">
@@ -2123,6 +2138,7 @@ export default function PipCompanion() {
                         )}
                     </svg>
                 )}
+                </div>
             </motion.div>
             </motion.div>
             </motion.div>

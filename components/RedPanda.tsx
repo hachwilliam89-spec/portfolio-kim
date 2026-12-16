@@ -19,7 +19,7 @@ import { curve } from './ink-plum';
  * - le bout de la branche, près des fleurs : il les regarde, les renifle.
  * Il va de l'un à l'autre en marchant le long de la branche. Pour repartir dans l'autre sens, il se tourne vers
  * nous un instant puis repart : un vrai demi-tour, pas un dessin qui se retourne d'un coup. Le curseur qui
- * approche : il nous regarde ; un clic : il se secoue. Un coup de vent dans le prunier : il s'assoit et attend
+ * approche : il nous regarde ; un clic : il secoue quelques pétales, puis fait le beau. Un coup de vent dans le prunier : il s'assoit et attend
  * que ça passe. La nuit, il rejoint la fourche, se couche et s'endort enroulé dans sa queue, qui se soulève
  * avec sa respiration ; un clic lui fait dresser l'oreille. Au matin, il s'étire avant de reprendre sa journée.
  *
@@ -161,13 +161,14 @@ export function RedPanda() {
         let visible = false;
         let started = false;
         let hovering = false;
+        let reacting = false;
         let mode: 'walk' | 'rest' | 'night' = 'rest';
         const later = (fn: () => void, ms: number) => { window.clearTimeout(timer); timer = window.setTimeout(fn, ms); };
         const stop = () => { window.clearTimeout(timer); cancelAnimationFrame(frame); };
         const play = (steps: Step[], done: () => void, at = 0) => {
             if (at >= steps.length) { done(); return; }
             const [pose, ms] = steps[at];
-            show(pose);
+            show(pose, Math.min(FADE, ms * .25));
             later(() => play(steps, done, at + 1), ms);
         };
 
@@ -234,36 +235,58 @@ export function RedPanda() {
 
         const begin = () => {
             stop();
+            reacting = false;
+            started = true;
             if (motion.matches) { show(night() ? P.curl : P.stand, 0); return; }
             if (night()) goToSleep();
             // Au réveil, il s'étire avant de reprendre sa journée.
             else if (mode === 'night') play([[P.lie, 1200], [P.drowsy, 1400], [P.stretch, 2000]], () => settleAt('fork'));
             else settleAt(spot ?? nearest());
-            started = true;
         };
 
-        // Le curseur près du panda : il nous regarde. Un clic sur lui : il se secoue (jour) ou dresse l'oreille (nuit).
+        // Un clic peut aussi le surprendre en chemin. Il reprend ensuite sa promenade.
         const near = (x: number, y: number) => {
-            if (mode === 'walk') return false;
+            if (!visible || reacting) return false;
             const box = panda.getBoundingClientRect();
             return x > box.left + box.width * 0.1 && x < box.right - box.width * 0.1 && y > box.top + box.height * 0.1 && y < box.bottom - box.height * 0.2;
         };
         const onMove = (event: PointerEvent) => {
-            if (event.pointerType === 'touch' || motion.matches) return;
+            if (event.pointerType === 'touch' || motion.matches || mode === 'walk') return;
             const was = hovering;
             hovering = near(event.clientX, event.clientY);
             if (hovering !== was && mode === 'rest' && current && (current === P.stand || current === P.viewer)) show(hovering ? P.viewer : P.stand);
         };
         const onClick = (event: MouseEvent) => {
-            if (motion.matches || !near(event.clientX, event.clientY)) return;
-            if (mode === 'night') { show(P.ear, 120); later(breathe, 900); }
-            else play([[P.shake, 900], [P.viewer, 1600]], idle);
+            if (motion.matches || !event.detail || !near(event.clientX, event.clientY)) return;
+            if (event.target instanceof Element && event.target.closest('button, a, input, textarea, label')) return;
+            const resume = spot ?? nearest();
+            stop();
+            reacting = true;
+            hovering = false;
+            if (night()) {
+                // Il entrouvre un œil, bâille, puis ramène sa queue sur le museau.
+                play([[P.ear, 360], [P.doze, 480], [P.drowsy, 420], [P.yawn, 880], [P.lie, 360], [P.curl, 540]], () => {
+                    reacting = false;
+                    if (spot === 'fork') breathe();
+                    else goToSleep();
+                });
+                return;
+            }
+            show(P.viewer, 110);
+            later(() => {
+                plum?.dispatchEvent(new CustomEvent('ink:shed', { detail: { at: feetAt(body), count: 3 } }));
+                play([[P.shake, 350], [P.tail, 460], [P.content, 900], [P.viewer, 600]], () => {
+                    reacting = false;
+                    if (spot) settleAt(resume);
+                    else walkTo(SPOT_S[resume], () => settleAt(resume));
+                });
+            }, 380);
         };
         // Un fort coup de vent dans le prunier (branch-wind.ts) : il s'assoit et attend que ça passe. Pas à chaque
         // rafale (il y en a souvent) : une fois de temps en temps, et jamais en pleine scène.
         let calmUntil = 0;
         const wind = plum ? new MutationObserver(() => {
-            if (!plum.hasAttribute('data-gust') || mode === 'night' || !started || motion.matches) return;
+            if (!plum.hasAttribute('data-gust') || reacting || night() || mode === 'night' || !started || motion.matches) return;
             const now = performance.now();
             if (now < calmUntil || Math.random() > 0.3 || (mode === 'rest' && current !== P.stand && current !== P.viewer)) return;
             calmUntil = now + 40000;

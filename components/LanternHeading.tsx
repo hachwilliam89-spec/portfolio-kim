@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useId, useRef, useState } from 'react';
+import { onBreeze } from './scene-wind';
 
 /**
  * Titre de chapitre avec lanterne.
@@ -17,6 +18,14 @@ export default function LanternHeading({ children, featured = false, className =
         const heading = ref.current;
         if (!heading) return;
         let frame = 0;
+        const lantern = heading.querySelector('svg.lantern');
+        let swing: Animation | undefined;
+        const stopBreeze = onBreeze(() => {
+            const box = lantern?.getBoundingClientRect();
+            if (!lantern || !box || box.bottom < 0 || box.top > window.innerHeight) return;
+            swing = lantern.animate([0, -4, 2.4, -1.2, .5, 0].map(deg => ({ rotate: `${deg}deg`, easing: 'ease-in-out' })),
+                { delay: 170, duration: 2450 });
+        });
         const check = () => {
             frame = 0;
             // Fin de la catégorie : prochain titre de chapitre, sinon bas de la grille
@@ -36,6 +45,8 @@ export default function LanternHeading({ children, featured = false, className =
         return () => {
             window.removeEventListener('scroll', onScroll);
             window.removeEventListener('resize', onScroll);
+            stopBreeze();
+            swing?.cancel();
             cancelAnimationFrame(frame);
         };
     }, []);

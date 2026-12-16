@@ -74,7 +74,8 @@ export function face(p: Brush, spine: Float32Array, ms: number, awake: number, n
     const gilding = night ? '#fcc079' : '#e8b064';
     for (const strand of mane) {
         const { root, y, length, bend, width } = strand;
-        const tip = -y - bend + 9 * Math.sin(ms / 285 - length / 29);
+        const ripple = Math.sin(ms / (144 + root) - length / 18);
+        const tip = -y - bend + 9 * Math.sin(ms / 285 - length / 29) + 4 * ripple;
         p.beginPath();
         p.moveTo(root, -y + width);
         p.quadraticCurveTo(root + length * .35, tip + 10 * beat, root + length, tip);
@@ -156,7 +157,8 @@ export function face(p: Brush, spine: Float32Array, ms: number, awake: number, n
         p.fill();
         p.restore();
     }
-    p.scale(1, .14 + awake * .86);
+    const blink = Math.min(1, Math.abs(ms - 1640) / 125, Math.abs(ms - 6180) / 110);
+    p.scale(1, .08 + (.06 + awake * .86) * blink);
     p.fillStyle = night ? '#6c2018' : gilding;
     p.beginPath();
     p.moveTo(-9, -2);

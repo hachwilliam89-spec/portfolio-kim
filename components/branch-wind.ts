@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, type RefObject } from 'react';
+import { onBreeze } from './scene-wind';
 import type { Point } from './ink-brush';
 import { decorStill } from '@/lib/decor-motion';
 
@@ -26,7 +27,11 @@ export function useBranchWind(ref: RefObject<SVGSVGElement | null>, kind: Kind, 
         if (!svg || !host) return;
         const motion = decorStill(); // mouvement réduit, ou téléphone (lib/decor-motion.ts)
         let visible = false;
-        let gustTimer = 0;
+        const pending = new Set<number>();
+        const later = (run: () => void, delay: number) => {
+            const id = window.setTimeout(() => { pending.delete(id); run(); }, delay);
+            pending.add(id);
+        };
         let shiverTimer = 0;
         let frame = 0;
         const litter = new Set<HTMLElement>();
@@ -50,7 +55,7 @@ export function useBranchWind(ref: RefObject<SVGSVGElement | null>, kind: Kind, 
         };
         /** Un pétale (ou une aiguille) se détache d'un point du dessin et tombe en tournoyant. */
         const drop = (max = MAX_LITTER, from?: { x: number; y: number }) => {
-            if (litter.size >= max || spots.length === 0) return;
+            if (still() || litter.size >= max || spots.length === 0) return;
             const base = host.getBoundingClientRect();
             const spot = from ?? spotOnScreen();
             const left = spot.x - base.left;
@@ -84,16 +89,14 @@ export function useBranchWind(ref: RefObject<SVGSVGElement | null>, kind: Kind, 
         };
 
         const gust = () => {
-            window.clearTimeout(gustTimer);
             if (!still()) {
                 svg.dataset.gust = '';
-                window.setTimeout(() => { delete svg.dataset.gust; }, GUST[kind]);
+                later(() => { delete svg.dataset.gust; }, GUST[kind]);
                 const count = (kind === 'sakura' ? 2 : 1) + Math.floor(Math.random() * 3);
-                for (let k = 0; k < count; k++) window.setTimeout(() => drop(), between(400, kind !== 'pine' ? 3200 : 1600));
+                for (let k = 0; k < count; k++) later(() => drop(), between(400, kind !== 'pine' ? 3200 : 1600));
                 // Pip, s'il est dans le coin, peut recevoir une aiguille ou un pétale emporté par cette rafale.
                 if (spots.length) window.dispatchEvent(new CustomEvent('ink:branch-gust', { detail: { kind, from: spotOnScreen() } }));
             }
-            gustTimer = window.setTimeout(gust, kind !== 'pine' ? between(6500, 13000) : between(8000, 15000));
         };
 
         const shiver = () => {
@@ -120,27 +123,32 @@ export function useBranchWind(ref: RefObject<SVGSVGElement | null>, kind: Kind, 
         // Message envoyé : une petite pluie de pétales salue l'envoi.
         const onCelebrate = (event: Event) => {
             if (kind !== 'plum' || (event as CustomEvent<string>).detail !== 'message-sent' || motion.matches || !visible) return;
-            for (let k = 0; k < 9; k++) window.setTimeout(() => drop(16), k * 160 + between(0, 120));
+            for (let k = 0; k < 9; k++) later(() => drop(16), k * 160 + between(0, 120));
         };
         // L'oiseau caché s'envole : le coussin qu'il quitte lâche une poignée d'aiguilles, en quelques instants.
         const onShed = (event: Event) => {
             if (motion.matches) return;
             const { at, count } = (event as CustomEvent<{ at: Point; count: number }>).detail;
-            for (let k = 0; k < count; k++) window.setTimeout(() => drop(MAX_LITTER + count, near(at, 26)), 60 + k * between(50, 140));
+            for (let k = 0; k < count; k++) later(() => drop(MAX_LITTER + count, near(at, 26)), 60 + k * between(50, 140));
         };
         svg.addEventListener('ink:shed', onShed);
         window.addEventListener('pip:celebrate', onCelebrate);
         const observer = new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; });
         observer.observe(svg);
         window.addEventListener('pointermove', onMove, { passive: true });
-        gustTimer = window.setTimeout(gust, between(2500, 5000));
+        const stopBreeze = onBreeze(() => {
+            if (!still()) later(gust, kind === 'pine' ? 280 : 430);
+        });
 
         return () => {
             observer.disconnect();
             window.removeEventListener('pointermove', onMove);
             window.removeEventListener('pip:celebrate', onCelebrate);
             svg.removeEventListener('ink:shed', onShed);
-            window.clearTimeout(gustTimer);
+            stopBreeze();
+            pending.forEach(id => window.clearTimeout(id));
+            delete svg.dataset.gust;
+            delete svg.dataset.shiver;
             window.clearTimeout(shiverTimer);
             cancelAnimationFrame(frame);
             litter.forEach(bit => bit.remove());
