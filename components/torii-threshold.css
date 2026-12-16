@@ -1,0 +1,215 @@
+/* Le même seuil déchiré dans l'estampe, à l'aller et à l'arrivée. Aucun filtre animé. */
+.ink-threshold {
+  --threshold-light: #ffcf84;
+  --threshold-core: #fff3cc;
+  --threshold-ink: #bd4d2d;
+  pointer-events: none;
+}
+.dark .ink-threshold { --threshold-light: #f9bd77; --threshold-core: #ffecd2; }
+.ink-threshold-open { transform-box: fill-box; transform-origin: center; transform: scaleX(.24); opacity: .73; }
+.ink-threshold-wash { fill: var(--threshold-ink); opacity: .32; }
+.ink-threshold-seam { fill: var(--threshold-core); stroke: var(--threshold-ink); stroke-width: 1.2; }
+.ink-threshold-edge { fill: none; stroke: var(--threshold-light); stroke-width: 2; stroke-linecap: round; }
+.ink-threshold-floor { fill: var(--threshold-light); opacity: .76; }
+.ink-threshold-flecks { fill: var(--threshold-light); opacity: 0; }
+.ink-404-torii .ink-threshold-open { opacity: .64; }
+.ink-secret-mobile-paint .ink-threshold-open { opacity: .9; transform: scaleX(.35); }
+
+@media (min-width: 768px) and (prefers-reduced-motion: no-preference) {
+  .ink-threshold-open, .ink-threshold-flecks { transition: transform .38s cubic-bezier(.2, .8, .2, 1), opacity .27s ease; }
+  .ink-hero:has(.ink-secret-link:is(:hover, :focus-visible)) .ink-threshold-open,
+  .ink-hero:has(.ink-secret-puff) .ink-threshold-open { transform: scaleX(1); opacity: 1; }
+  .ink-hero:has(.ink-secret-link:is(:hover, :focus-visible)) .ink-threshold-flecks,
+  .ink-hero:has(.ink-secret-puff) .ink-threshold-flecks { opacity: .85; }
+  .ink-secret-zoom .ink-threshold-open { transform: scaleX(1.3); opacity: 1; }
+  .ink-secret-zoom .ink-threshold-flecks { opacity: 1; }
+  [data-threshold-arrival] .ink-404-torii .ink-threshold-open {
+    animation: ink-threshold-close 1.08s cubic-bezier(.2, .7, .25, 1) both;
+  }
+  [data-threshold-arrival] .ink-404-torii .ink-threshold-flecks { animation: ink-threshold-scatter 1.1s ease-out both; }
+  .ink-threshold-arrival {
+    position: fixed; inset: 0; z-index: 100; pointer-events: none;
+    background: radial-gradient(ellipse at 70% 40%, #4d251e, #160f10 64%, #100c0b);
+    animation: ink-threshold-reveal .68s ease-out both;
+  }
+}
+@keyframes ink-threshold-close {
+  0% { opacity: 1; transform: scaleX(2.7); }
+  31% { opacity: 1; transform: scaleX(1.85); }
+  100% { opacity: .64; transform: scaleX(.24); }
+}
+@keyframes ink-threshold-scatter {
+  0% { opacity: 1; transform: translateY(-4px); }
+  100% { opacity: 0; transform: translateY(28px); }
+}
+@keyframes ink-threshold-reveal {
+  0% { opacity: 1; }
+  13% { opacity: .86; }
+  100% { opacity: 0; visibility: hidden; }
+}
+
+.ink-threshold-current { fill: #ffd393; }
+.ink-threshold-shards { fill: #f0ad6f; }
+.ink-404-threshold-echo { display: none; pointer-events: none; }
+.ink-threshold-echo-burst { display: block; width: 100%; height: 100%; }
+.ink-threshold-tracks { fill: #c97748; }
+.dark .ink-threshold-tracks { fill: #f3bb76; }
+
+@media (min-width: 768px) and (prefers-reduced-motion: no-preference) {
+  [data-threshold-arrival] .ink-404-threshold-echo { display: inline; }
+  [data-threshold-arrival] .ink-threshold-echo-burst {
+    transform-box: fill-box; transform-origin: center;
+    animation: ink-threshold-echo 1.15s ease-out both;
+  }
+  [data-threshold-arrival] .ink-threshold-tracks > g { animation: ink-threshold-track .86s .24s ease-out both; }
+  [data-threshold-arrival] .ink-threshold-tracks > g:nth-child(2) { animation-delay: .35s; }
+  [data-threshold-arrival] .ink-threshold-tracks > g:nth-child(3) { animation-delay: .46s; }
+}
+@keyframes ink-threshold-echo {
+  0% { opacity: 0; transform: scale(.3) rotate(-8deg); }
+  28% { opacity: .72; }
+  100% { opacity: 0; transform: scale(1.36) rotate(7deg); }
+}
+@keyframes ink-threshold-track {
+  0%, 100% { opacity: 0; }
+  18%, 45% { opacity: .78; }
+}
+
+.ink-secret-dive {
+  position: fixed; inset: 0; z-index: 100; overflow: hidden; pointer-events: none;
+  isolation: isolate;
+}
+/* Le lavis avance au pinceau, puis l'encre ferme le champ avant le changement de page. */
+.ink-secret-dive::before {
+  content: ''; position: absolute; inset: 0;
+  background: radial-gradient(ellipse at var(--secret-x) var(--secret-y), #5f3225 0%, #271819 37%, #100c0b 76%);
+  animation: ink-secret-wash var(--secret-ms) ease-in both;
+}
+.ink-secret-zoom, .ink-secret-burst, .ink-secret-brush {
+  display: block; position: absolute; left: var(--secret-x); top: var(--secret-y);
+}
+.ink-secret-brush {
+  width: 110vmax; overflow: visible;
+  animation: ink-secret-brush var(--secret-ms) cubic-bezier(.39, .03, .4, 1) both;
+}
+.ink-secret-pigment { fill: #4a281f; opacity: .85; }
+.ink-secret-bristles { fill: #dfab71; }
+.ink-secret-zoom {
+  width: 34px;
+  animation: ink-secret-approach var(--secret-ms) cubic-bezier(.48, .1, .9, .7) both;
+}
+.ink-secret-burst {
+  width: 20rem;
+  animation: ink-secret-rush var(--secret-ms) cubic-bezier(.2, .5, .62, 1) both;
+}
+@keyframes ink-secret-wash {
+  0%, 19% { opacity: 0; }
+  52% { opacity: .47; }
+  100% { opacity: 1; }
+}
+@keyframes ink-secret-brush {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(.018); }
+  20% { opacity: .92; transform: translate(-51%, -51%) scale(.16); }
+  58% { opacity: .94; transform: translate(-72%, -64%) scale(1.05); }
+  100% { opacity: .06; transform: translate(-85%, -72%) scale(2.15); }
+}
+@keyframes ink-secret-approach {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(1); }
+  11% { opacity: .8; transform: translate(-50%, -50%) scale(1.13); }
+  56% { opacity: .94; transform: translate(-50%, -50%) scale(13); }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(40); }
+}
+@keyframes ink-secret-rush {
+  0% { opacity: 0; transform: translate(-50%, -50%) rotate(-12deg) scale(.07); }
+  23% { opacity: .85; transform: translate(-50%, -50%) rotate(-2deg) scale(.38); }
+  87%, 100% { opacity: 0; transform: translate(-50%, -50%) rotate(17deg) scale(6.4); }
+}
+
+/* Le tanuki rouvre le seuil quand il rend la page. */
+[data-threshold-victory] .ink-404-torii .ink-threshold-open { transform: scaleX(1.48); opacity: 1; }
+[data-threshold-victory] .ink-404-torii .ink-threshold-flecks { opacity: .8; }
+[data-threshold-departing] .ink-404-torii .ink-threshold-open { transform: scaleX(2.4); }
+body:has(.ink-tanuki-return) [data-pip-pose] { visibility: hidden; }
+
+.ink-tanuki-return::before, .ink-tanuki-return :is(.ink-secret-brush, .ink-secret-burst, .ink-secret-zoom) {
+  animation-duration: 950ms;
+  animation-delay: 1330ms;
+}
+@media (max-width: 767px) { .ink-tanuki-return .ink-secret-zoom { display: none; } }
+.ink-tanuki-return-pip {
+  position: absolute;
+  left: calc(var(--pip-x) - var(--pip-size) / 2);
+  top: calc(var(--pip-y) - var(--pip-size) * 104 / 192);
+  width: var(--pip-size);
+  aspect-ratio: 192 / 208;
+  animation: ink-pip-cross var(--secret-ms) both;
+}
+.ink-tanuki-return-pip span { position: absolute; inset: 0; background: center / contain no-repeat; opacity: 0; animation: var(--secret-ms) steps(1, end) both; }
+/* Le vent arrache Pip à sa place. Ses pattes quittent le sol avant la première accélération. */
+.ink-pip-cross-wake-up, .ink-pip-cross-pull { position: absolute; inset: 0; transform: scaleX(var(--pip-side)); }
+.ink-pip-cross-wake-up span:first-child { animation-name: ink-pip-stir; }
+.ink-pip-cross-wake-up span:last-child { animation-name: ink-pip-wake; }
+.ink-pip-cross-pull span:nth-child(1) { animation-name: ink-pip-surprise; }
+.ink-pip-cross-pull[data-asleep] span:nth-child(1) { animation-name: ink-pip-awake; }
+.ink-pip-cross-pull span:nth-child(2) { animation-name: ink-pip-pull-first; }
+.ink-pip-cross-pull span:nth-child(3) { animation-name: ink-pip-pull-second; }
+.ink-pip-cross-pull span:nth-child(4) { animation-name: ink-pip-pull-last; }
+@keyframes ink-pip-stir { 0% { opacity: 1; } 5%, 100% { opacity: 0; } }
+@keyframes ink-pip-wake { 0%, 10% { opacity: 0; } 5% { opacity: 1; } }
+@keyframes ink-pip-awake { 0%, 23% { opacity: 0; } 10% { opacity: 1; } }
+@keyframes ink-pip-surprise { 0% { opacity: 1; } 23%, 100% { opacity: 0; } }
+@keyframes ink-pip-pull-first { 0%, 47% { opacity: 0; } 23% { opacity: 1; } }
+@keyframes ink-pip-pull-second { 0%, 71% { opacity: 0; } 47% { opacity: 1; } }
+@keyframes ink-pip-pull-last { 0% { opacity: 0; } 71%, 100% { opacity: 1; } }
+.ink-pip-cross-wake {
+  position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible;
+  stroke: #c77542; stroke-linecap: round; stroke-width: 2.4;
+  animation: ink-pip-cross-wake var(--secret-ms) ease-out both;
+}
+.dark .ink-pip-cross-wake { stroke: #ffe2a4; }
+.dark .ink-tanuki-return::before {
+  background: radial-gradient(ellipse at var(--secret-x) var(--secret-y), #6f3624, #211c24 38%, #09090e 76%);
+}
+.dark .ink-secret-pigment { fill: #181521; }
+.dark .ink-secret-bristles { fill: #eab879; }
+.dark .ink-threshold-arrival { background: radial-gradient(ellipse at 70% 40%, #6f3624, #211c24 38%, #09090e 76%); }
+@keyframes ink-pip-cross-wake {
+  0%, 23%, 90% { opacity: 0; }
+  46% { opacity: .9; transform: translateX(-8%); }
+  76% { opacity: .55; transform: translateX(-26%); }
+}
+@keyframes ink-pip-cross {
+  0%, 9% { transform: translate(0, 0) scale(var(--pip-start)); }
+  16% { transform: translate(0, -13px) rotate(calc(-7deg * var(--pip-side))) scale(1.12); }
+  22% { transform: translate(0, 0) scale(1.12, .95); animation-timing-function: ease-in; }
+  45% {
+    transform: translate(calc(var(--pip-dx) * .28), calc(var(--pip-dy) * .23 - 5vh)) rotate(calc(9deg * var(--pip-side))) scale(1.16);
+    animation-timing-function: linear;
+  }
+  68% {
+    transform: translate(calc(var(--pip-dx) * .78), calc(var(--pip-dy) * .67 - 5vh)) rotate(calc(-14deg * var(--pip-side))) scale(.98);
+    animation-timing-function: ease-out;
+  }
+  84% { opacity: 1; transform: translate(calc(var(--pip-dx) * .97), calc(var(--pip-dy) * .94)) rotate(calc(-32deg * var(--pip-side))) scale(.55); }
+  92%, 100% { opacity: 0; transform: translate(var(--pip-dx), var(--pip-dy)) rotate(calc(-54deg * var(--pip-side))) scale(.11); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-pip-returned] [data-pip-pose] { animation: ink-pip-returns 1.48s cubic-bezier(.17, .67, .37, 1) both; }
+  [data-pip-returned] body:has(.ink-404-passage) [data-pip-pose] { --arrival-x: 12vw; }
+  [data-pip-returned] .ink-hero::after {
+    content: ''; position: fixed; inset: 0; z-index: 98; pointer-events: none;
+    background: radial-gradient(ellipse at 9% 76%, #684034, #170e10 65%);
+    animation: ink-threshold-reveal .38s ease-out both;
+  }
+}
+@media (max-width: 1023px) {
+  [data-pip-returned] body:has(.ink-404-passage) [data-pip-pose] { --arrival-x: -12vw; --arrival-y: 13vh; }
+}
+@keyframes ink-pip-returns {
+  0%, 18% { opacity: 0; translate: var(--arrival-x, -5vw) var(--arrival-y, -9vh); rotate: -22deg; scale: .35; }
+  34% { opacity: 1; }
+  61% { translate: 0 0; rotate: 8deg; scale: 1.22 .86; }
+  80% { translate: 0 0; rotate: -3deg; scale: .97 1.05; }
+  100% { opacity: 1; translate: 0 0; rotate: 0deg; scale: 1; }
+}
