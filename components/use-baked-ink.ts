@@ -33,7 +33,7 @@ function prepareImage(source: SVGGraphicsElement) {
     for (const [attribute, value] of Object.entries(box)) image.setAttribute(attribute, String(value));
     image.setAttribute('href', href);
     image.setAttribute('pointer-events', 'none');
-    return { image, href };
+    return { image, href, box };
 }
 
 /** Isole les seuls lavis statiques en images et laisse les groupes interactifs du dessin en place. */
@@ -64,12 +64,28 @@ export function useBakedInk(ref: RefObject<HTMLElement | SVGSVGElement | null>, 
                     probe.src = snapshot.href;
                     await probe.decode();
                     if (id !== generation || !source.isConnected) return;
+                    // Une image SVG peut encore rejouer ses filtres à chaque repeinte.
+                    // On borne la surface des longs bambous et garde le détail des fleurs.
+                    const { width, height } = snapshot.box;
+                    const scale = Math.min(1.5, 3072 / Math.max(width, height), Math.sqrt(900000 / (width * height)));
+                    const canvas = document.createElement('canvas');
+                    canvas.width = Math.ceil(width * scale);
+                    canvas.height = Math.ceil(height * scale);
+                    const ctx = canvas.getContext('2d');
+                    if (!ctx) continue;
+                    ctx.drawImage(probe, 0, 0, canvas.width, canvas.height);
+                    const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve));
+                    canvas.width = canvas.height = 0;
+                    if (!blob || id !== generation || !source.isConnected) continue;
+                    const url = URL.createObjectURL(blob);
+                    snapshot.image.setAttribute('href', url);
                     const { filter, visibility } = source.style;
                     source.after(snapshot.image);
                     source.style.filter = 'none';
                     source.style.visibility = 'hidden';
                     restore.set(source, () => {
                         snapshot.image.remove();
+                        URL.revokeObjectURL(url);
                         source.style.filter = filter;
                         source.style.visibility = visibility;
                     });

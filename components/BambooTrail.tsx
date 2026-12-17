@@ -220,10 +220,22 @@ export default function BambooTrail() {
             setPainted({ scale, left: Math.round(box.left), height, origin, view, ...art, baked });
         };
         const schedule = () => { if (!frame) frame = requestAnimationFrame(measure); };
+        const observer = new ResizeObserver(schedule);
+        observer.observe(host);
+        const hero = document.querySelector('.ink-hero');
+        if (hero) observer.observe(hero);
+        observer.observe(document.body);
+        schedule();
+        // La forêt fixe ne réclame ni écoute du curseur ni écriture de transform au défilement.
+        if (document.documentElement.hasAttribute('data-ink-lite')) {
+            return () => {
+                observer.disconnect();
+                cancelAnimationFrame(frame);
+            };
+        }
         // Défilement et curseur : chaque plan (et chaque essaim de lucioles) reçoit sa position en style.transform.
         // Pas de variable CSS posée sur le calque : héritée par des milliers de tracés, elle faisait recalculer
         // leur style à chaque image (Safari, Firefox).
-        const lite = document.documentElement.hasAttribute('data-ink-lite');
         let cache: { key: string; planes: SVGSVGElement[]; swarms: HTMLElement[] } = { key: '', planes: [], swarms: [] };
         const scroll = () => {
             scrollFrame = 0;
@@ -235,12 +247,8 @@ export default function BambooTrail() {
                 };
             }
             const still = reduced.matches;
-            // Safari et Firefox font défiler la page hors du fil principal : une parallaxe posée en JS y arrive
-            // une image en retard et la forêt saute quand on défile vite. Là-bas, elle suit la page (curseur gardé).
-            const y = still || lite ? 0 : window.scrollY;
-            // Safari et Firefox : la forêt n'a plus de calque à elle (ink-landscape.css), la décaler au curseur la
-            // ferait repeindre sur toute la hauteur de la page. Elle reste fixe dans la page.
-            const x = still || lite ? 0 : inkPointer.x;
+            const y = still ? 0 : window.scrollY;
+            const x = still ? 0 : inkPointer.x;
             const k = Number(host.dataset.k) || 1;
             for (const plane of cache.planes) {
                 const depth = Number(plane.dataset.depth);
@@ -257,7 +265,7 @@ export default function BambooTrail() {
         // Le déplacement s'ajoute à la parallaxe sur les racines SVG, sans refaire les lavis.
         let sways: Animation[] = [];
         const stopBreeze = onBreeze(() => {
-            if (lite || reduced.matches) return;
+            if (reduced.matches) return;
             sways = cache.planes.flatMap(plane => {
                 if (!plane.classList.contains('ink-trail-side')) return [];
                 const box = plane.getBoundingClientRect();
@@ -268,12 +276,6 @@ export default function BambooTrail() {
                 })), { duration: 2700, delay: 90 + depth * 150 });
             });
         });
-        const observer = new ResizeObserver(schedule);
-        observer.observe(host);
-        const hero = document.querySelector('.ink-hero');
-        if (hero) observer.observe(hero);
-        observer.observe(document.body);
-        schedule();
         scroll();
         window.addEventListener('scroll', onScroll, { passive: true });
         return () => {
@@ -287,7 +289,7 @@ export default function BambooTrail() {
         };
     }, []);
     // Un nouveau dessin (mise en page) : ses plans prennent tout de suite leur place de défilement.
-    useEffect(() => { if (painted) window.dispatchEvent(new Event('scroll')); }, [painted]);
+    useEffect(() => { if (painted && !document.documentElement.hasAttribute('data-ink-lite')) window.dispatchEvent(new Event('scroll')); }, [painted]);
 
     if (!painted) return <div ref={ref} className="ink-trail" aria-hidden="true" />;
     const { scale, left, height, origin, view, scene, den, ground, swarms, baked } = painted;

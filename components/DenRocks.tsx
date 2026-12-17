@@ -1,5 +1,5 @@
 import { dryStroke, leaf, polygon, seeded, type Point } from './ink-brush';
-import { bakeWash } from './ink-bake';
+import { bakeWash, maskSource } from './ink-bake';
 
 // Roches du dernier bosquet. Le seuil est l'origine commune au dessin et au tigre.
 // Seule la sous-couche diffuse est cuite. Les arêtes restent nettes à toute échelle.
@@ -39,7 +39,7 @@ export default function DenRocks({ base }: { base: Point }) {
         <g className="ink-den" transform={`translate(${base.join(' ')})`}>
             <defs>
                 <mask id="ink-trail-den-wash" maskUnits="userSpaceOnUse" style={{ maskType: 'alpha' }} {...box}>
-                    <image href={href} {...box} preserveAspectRatio="none" />
+                    <image href={maskSource('ink-trail-den-wash', href)} {...box} preserveAspectRatio="none" />
                 </mask>
                 <linearGradient id="ink-den-depth" x2="0" y2="1">
                     <stop stopColor="#171814" stopOpacity=".84" />

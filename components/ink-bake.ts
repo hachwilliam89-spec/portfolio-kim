@@ -104,3 +104,10 @@ export function bakeWash(paths: { d: string; opacity: number }[]): Box & { href:
         + paths.map(path => `<path d="${path.d}" fill="#fff" fill-opacity="${path.opacity}" filter="url(#w)"/>`).join('');
     return { ...box, href: svgUri(box, body) };
 }
+
+/** Masques fixes exportés depuis ces mêmes SVG, sans recalcul du flou au défilement.
+ * Les brumes très diffuses tolèrent une résolution plus basse que les tracés à l'encre. */
+export function maskSource(id: string, svg: string) {
+    return typeof document !== 'undefined' && document.documentElement.hasAttribute('data-ink-lite')
+        ? `/ink-lite/${id}.png` : svg;
+}

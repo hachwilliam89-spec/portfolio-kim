@@ -11,7 +11,7 @@ import SkyDragon from './SkyDragon';
 import SecretTorii from './SecretTorii';
 import { decorStill } from '@/lib/decor-motion';
 import { useBakedInk } from './use-baked-ink';
-import { bakeCloud, bakeFade, bakeMist } from './ink-bake';
+import { bakeCloud, bakeFade, bakeMist, maskSource } from './ink-bake';
 import { setInkPointer } from './ink-pointer';
 
 /**
@@ -161,7 +161,7 @@ function CloudDefs({ id }: { id: string }) {
     return (
         <g id={id} fill="currentColor">
             <mask id={`${id}-mask`} maskUnits="userSpaceOnUse" style={{ maskType: 'alpha' }} {...CLOUD_BOX}>
-                <image href={CLOUD_IMAGE} {...CLOUD_BOX} />
+                <image href={maskSource('ink-cloud-l-mask', CLOUD_IMAGE)} {...CLOUD_BOX} />
             </mask>
             <rect {...CLOUD_BOX} mask={`url(#${id}-mask)`} />
         </g>
@@ -266,7 +266,7 @@ function BambooLayer() {
                         {/* Sous le bord du hero, chaque plan s'efface dans un fondu ondulé très flou, cuit en image (ink-bake.ts). */}
                         {(Object.keys(FOREST_FADE) as (keyof typeof FOREST_FADE)[]).map(key => (
                             <mask key={key} id={`ink-forest-fade-${key}`} maskUnits="userSpaceOnUse" style={{ maskType: 'alpha' }} {...FADE_BOX}>
-                                <image href={FADE_IMAGES[key]} {...FADE_BOX} preserveAspectRatio="none" />
+                                <image href={maskSource(`ink-forest-fade-${key}`, FADE_IMAGES[key])} {...FADE_BOX} preserveAspectRatio="none" />
                             </mask>
                         ))}
                     </defs>
@@ -311,7 +311,7 @@ export function ForestMist({ id, mist, className = '', style }: { id: string; mi
     return (
         <g className={`ink-forest-mist ${className}`} fill="currentColor" style={style}>
             <mask id={id} maskUnits="userSpaceOnUse" style={{ maskType: 'alpha' }} {...box}>
-                <image href={mist.href} {...box} preserveAspectRatio="none" />
+                <image href={maskSource(id, mist.href)} {...box} preserveAspectRatio="none" />
             </mask>
             <rect {...box} mask={`url(#${id})`} />
         </g>
@@ -510,18 +510,24 @@ function useInkDepth(ref: RefObject<HTMLDivElement | null>) {
         // Les plans sont posés un par un (style.transform du <svg>), jamais par une variable CSS héritée :
         // celle-ci faisait recalculer le style des milliers de tracés du paysage à chaque image (Safari, Firefox).
         let scroll = 0;
-        let planes: SVGSVGElement[] = [];
+        let planes: { node: SVGSVGElement; dx: number; dy: number; last: string }[] = [];
+        let lantern: HTMLElement | null = null;
         const placePlanes = () => {
-            if (!planes.length || !planes[0].isConnected) planes = [...landscape.querySelectorAll<SVGSVGElement>('svg.ink-depth')];
+            if (!planes[0]?.node.isConnected) {
+                planes = [...landscape.querySelectorAll<SVGSVGElement>('svg.ink-depth')].map(node => ({
+                    node, last: '',
+                    dx: -3200 * Number(node.dataset.depth) / Number(node.dataset.uw),
+                    dy: -100 * Number(node.dataset.depth) / Number(node.dataset.uh),
+                }));
+            }
             for (const plane of planes) {
-                const depth = Number(plane.dataset.depth);
-                const x = current.x * depth * -32 / Number(plane.dataset.uw) * 100;
-                const y = (current.y * 14 + scroll * 0.3) * depth * -1 / Number(plane.dataset.uh) * 100;
+                const x = current.x * plane.dx;
+                const y = (current.y * 14 + scroll * 0.3) * plane.dy;
                 const transform = `translate(${x.toFixed(3)}%, ${y.toFixed(3)}%)`;
                 // Rien à réécrire quand le plan n'a pas bougé (accueil hors de l'écran) : pas de style à recalculer.
-                if (plane.dataset.at !== transform) {
-                    plane.dataset.at = transform;
-                    plane.style.transform = transform;
+                if (plane.last !== transform) {
+                    plane.last = transform;
+                    plane.node.style.transform = transform;
                 }
             }
         };
@@ -530,7 +536,7 @@ function useInkDepth(ref: RefObject<HTMLDivElement | null>) {
             // placé sous le curseur alors qu'on est loin en bas allongeait la page sous le pied de page.
             const x = Math.min(Math.max((current.x + 1) / 2 * window.innerWidth - box.left, 0), box.width);
             const y = Math.min(Math.max((current.y + 1) / 2 * window.innerHeight - box.top, 0), box.height);
-            const lantern = landscape.querySelector<HTMLElement>('.ink-lantern');
+            if (!lantern?.isConnected) lantern = landscape.querySelector<HTMLElement>('.ink-lantern');
             const transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
             if (lantern && lantern.style.transform !== transform) lantern.style.transform = transform;
         };
@@ -643,23 +649,6 @@ export default function InkLandscape() {
     useBakedInk(ref, painted);
     // Le dessin arrive après l'hydratation : ses plans prennent tout de suite leur place de défilement.
     useEffect(() => { if (painted) window.dispatchEvent(new Event('scroll')); }, [painted]);
-    // Safari et Firefox : le flou de dilution des bosquets lointains passe du filtre SVG (recalculé par le
-    // processeur à chaque repeinte du plan) à un flou CSS sur le plan entier, fait par la carte graphique.
-    // Il faut l'échelle du plan (pixels par unité du dessin) pour garder le même flou : --ink-k.
-    useEffect(() => {
-        const landscape = ref.current;
-        if (!painted || !landscape || !document.documentElement.hasAttribute('data-ink-lite')) return;
-        const planes = [...landscape.querySelectorAll<SVGSVGElement>('svg[data-dilute]')];
-        const measure = () => {
-            for (const plane of planes) {
-                const matrix = plane.querySelector<SVGGraphicsElement>('g')?.getScreenCTM();
-                if (matrix) plane.style.setProperty('--ink-k', Math.hypot(matrix.a, matrix.b).toFixed(3));
-            }
-        };
-        measure();
-        window.addEventListener('resize', measure);
-        return () => window.removeEventListener('resize', measure);
-    }, [painted]);
     useInkWind(ref, painted);
     useSkyFlight(ref, painted);
     return (
