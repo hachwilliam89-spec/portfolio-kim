@@ -673,6 +673,11 @@
 [data-ink-lite]:not(.dark) body, [data-ink-lite]:not(.dark) .washi-grain {
   background-image: url('/ink-lite/paper.png');
 }
+[data-ink-lite] .ink-trail-fly:not([data-near]) .ink-firefly {
+  animation-play-state: paused;
+  visibility: hidden;
+  will-change: auto;
+}
 /* La forêt sous le hero suit la page sans parallaxe de défilement (BambooTrail) : plus de décalage à compenser. */
 [data-ink-lite] .ink-trail-shift { transform: none; }
 /* Safari et Firefox : pendant une rafale, le bosquet de l'accueil ne ploie plus tige par tige (chaque plan filtré
