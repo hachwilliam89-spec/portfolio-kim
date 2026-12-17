@@ -147,7 +147,10 @@ export default function SkyDragon() {
                 // Il naît d'une brume d'encre (APPEAR) et s'y dissout en partant (VANISH) : pas de simple fondu.
                 const reveal = smooth(clamp(elapsed / APPEAR, 0, 1));
                 const vanish = smooth(clamp((elapsed - (DURATION - VANISH)) / VANISH, 0, 1));
-                draw(elapsed, ink, reveal, vanish);
+                // Le cou se tend à la sortie du nuage. Les serres se desserrent à la fin de chaque ondulation.
+                const rise = reveal * (1 - smooth(clamp((t - .13) / .16, 0, 1)));
+                const grip = (1 - vanish) * (.44 * rise + .22 * (1 - Math.cos(elapsed / 510)));
+                draw(elapsed, ink, reveal, vanish, .38 * rise, grip);
                 canvas.style.opacity = '1';
                 canvas.style.transform = `translate(${(x - pivot[0]).toFixed(1)}px, ${(y - pivot[1]).toFixed(1)}px) rotate(${tilt.toFixed(2)}deg)`;
                 if (t >= 1) {

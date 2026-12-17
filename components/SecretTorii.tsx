@@ -195,7 +195,7 @@ export default function SecretTorii() {
                     ))}
                 </g>
             )}
-            <rect ref={marker} x={FOOT[0] - 1} y={FOOT[1] - HEIGHT / 2 - 1} width="2" height="2" visibility="hidden" />
+            <rect ref={marker} data-secret-origin="" x={FOOT[0] - 1} y={FOOT[1] - HEIGHT / 2 - 1} width="2" height="2" visibility="hidden" />
             {host && createPortal(
                 <a ref={link} className="ink-secret-link" href={DESTINATION} aria-label={label} onClick={enter}
                     onKeyDown={event => {

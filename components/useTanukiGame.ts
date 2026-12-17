@@ -43,11 +43,14 @@ const wait = (ms: number) => new Promise<void>(resolve => window.setTimeout(reso
 // rire à deux mains, grimace et salut. Les pauses longues laissent respirer le dessin.
 const antics: Record<Phase, [number, number][]> = {
     idle: [[0, 1700], [5, 420], [12, 240], [13, 370], [7, 540], [13, 310], [8, 820], [0, 2100], [14, 380], [15, 440], [9, 650]],
-    leaf: [[12, 190], [13, 180], [7, 220], [8, 620]],
+    // La feuille fait partie du dessin, jusque sur le chapeau. La première transformation dure 750 ms.
+    leaf: [[18, 90], [19, 110], [20, 85], [21, 80], [22, 100], [23, 80], [24, 80], [25, 300]],
     hunt: [],
-    caught: [[6, 260], [14, 155], [15, 185], [9, 420]],
-    won: [[10, 580], [17, 650], [12, 250], [11, 940], [0, 2400], [8, 850]],
-    lost: [[5, 420], [1, 200], [16, 580], [15, 410], [9, 740], [4, 560], [8, 1800]],
+    caught: [[26, 150], [27, 260], [28, 180], [29, 180], [30, 130]],
+    // Le score est celui du visiteur. Vaincu, le tanuki boude, puis finit par saluer.
+    won: [[38, 440], [39, 920], [40, 440], [41, 1180], [40, 250], [29, 380], [17, 680], [11, 870], [0, 2450]],
+    lost: [[30, 340], [31, 370], [32, 180], [33, 250], [34, 160], [35, 155], [36, 270], [37, 220],
+        [36, 240], [37, 340], [35, 180], [34, 160], [33, 320], [32, 280], [15, 560], [8, 2050]],
 };
 
 /** home : sa place au repos (une marche), et celle de la fin (sous le torii). */
@@ -62,12 +65,11 @@ export function useTanukiGame(home: Place, summit: Place): TanukiGame {
     const [pose, setPose] = useState({ phase, index: 0 });
     const sequence = antics[phase];
     const index = pose.phase === phase ? pose.index : 0;
-    const face = phase === 'caught' && caught % 2 === 0
-        ? [6, 12, 13, 16][index] : sequence[index]?.[0] ?? 0;
+    const face = sequence[index]?.[0] ?? 0;
     useEffect(() => {
         if (!sequence.length || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
         const next = (index + 1) % sequence.length;
-        if (!next && (phase === 'leaf' || phase === 'caught')) return;
+        if (!next && phase !== 'idle' && phase !== 'lost') return;
         const timer = window.setTimeout(() => setPose({ phase, index: next }), sequence[index][1]);
         return () => window.clearTimeout(timer);
     }, [phase, sequence, index]);
@@ -103,6 +105,7 @@ export function useTanukiGame(home: Place, summit: Place): TanukiGame {
 
     /** Il pose la feuille sur sa tête, disparaît dans une bouffée d'encre et devient un des objets. */
     const hide = useCallback(async (from: Place, next: number) => {
+        setPose({ phase: 'leaf', index: 0 });
         setPhase('leaf');
         await wait(ms(750));
         if (!alive.current) return;
@@ -182,7 +185,7 @@ export function useTanukiGame(home: Place, summit: Place): TanukiGame {
             hide(at, round + 1);
             return;
         }
-        // Gagné : il rend la page et remonte rire sous le torii.
+        // Gagné : il rend la page et remonte bouder sous le torii.
         const spent = DURATION - remaining.current;
         setTime(spent);
         setBest(saveBest(spent));

@@ -3,15 +3,16 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { motion, useAnimationControls } from 'framer-motion';
 import { useTheme } from './ThemeProvider';
-import { PIP_ARRIVAL_MS, takePipCrossing } from './TanukiReturn';
+import { takePipCrossing } from './TanukiReturn';
 import { languageEvent, useLanguage } from '@/lib/i18n';
 import { saveData, spriteRoot } from '@/lib/sprite-root';
 import { pipFraming } from './pip-framing';
+import { landPip, TOUCHDOWN_MS, type Landing } from './pip-landing';
 import './pip-relief.css';
 
 type Pose = 'idle' | 'sleep' | 'eat' | 'roll' | 'wave' | 'edge' | 'run-left' | 'run-right' | 'look' | 'groom' | 'work'
     | 'travel-roll' | 'hurry' | 'stretch' | 'moon-look' | 'wake' | 'yawn' | 'doze' | 'dizzy' | 'roll-dizzy' | 'digest' | 'think' | 'work-tired' | 'rise'
-    | 'laugh' | 'hide' | 'scared' | 'stow' | 'unstow' | 'suspicious' | 'portal-look'
+    | 'laugh' | 'hide' | 'scared' | 'stow' | 'unstow' | 'suspicious' | 'portal-look' | 'winded'
     | 'dash-left' | 'dash-right' | 'start-left' | 'start-right' | 'stop-left' | 'stop-right';
 type Spot = { x: number; y: number; size: number };
 type Phase = 'unplaced' | 'home' | 'leaving' | 'corner' | 'returning' | 'scene' | 'fleeing';
@@ -92,12 +93,12 @@ const frames: Record<Pose, number[]> = {
     // Même foulée en accéléré. Une seule série à décoder pour les deux sens.
     'dash-left': stride,
     'dash-right': stride,
-    // Off the mark (kim-depart): crouched with both feet down, then a first passing step and a little hop.
-    'start-left': [0, 0, 1, 2],
-    'start-right': [0, 0, 1, 2],
-    // Braking: the front foot plants, the other comes back under him, his head comes up.
-    'stop-left': [3, 4, 5, 6, 6],
-    'stop-right': [3, 4, 5, 6, 6],
+    // Même main sur l'ordinateur du premier appui jusqu'au dérapage.
+    'start-left': [0, 1, 2, 3],
+    'start-right': [0, 1, 2, 3],
+    'stop-left': [4, 5, 6, 6, 7],
+    'stop-right': [4, 5, 6, 6, 7],
+    winded: [6, 7, 7, 7, 0],
     // A look over each shoulder (kim-etire).
     look: [4, 4, 6, 7, 8, 5, 5, 8, 7, 6, 4],
     // Licks a paw, rubs an ear (kim-etire).
@@ -117,16 +118,16 @@ const frames: Record<Pose, number[]> = {
     // Ducks below the lid, then peeks to the side before sitting up.
     hide: [14, 15, 1, ...hold(6, 5), 1, ...hold(2, 4), 16, 15, 14],
     // Fur on end, wide eyes, paws up: the tiger just roared (kim-expr3).
-    scared: [8, 0, 9, 10],
-    // Encore sonné, il scrute les environs à droite, à gauche, puis lève la tête vers le ciel.
-    'portal-look': [...hold(3, 8), ...hold(4, 7), ...hold(5, 9), ...hold(4, 4)],
+    scared: [8, 8, 0, 9, 10],
+    // Les six dessins sont préchargés ici et joués par la trajectoire du torii.
+    'portal-look': [2, 1, 0, 3, 4, 5],
     // Closes the laptop and sets it down beside him, then picks it back up and opens it (kim-ordi).
     // Narrowed eyes, one brow up: he does not trust what Batman just said (kim-expr2).
     suspicious: [5, 6, 6, ...hold(7, 5), 8, 8, 5, 5],
     stow: [0, 6, 7, 8],
     unstow: [9, 10, 11, 5],
-    // Woken up on the laptop, he sits straight back up, still heavy-eyed.
-    wake: [...hold(2, 3), 18, 8, 9, 10, ...hold(0, 18)],
+    // Il se redresse sur l'ordinateur, se frotte l'œil, étire ses bras et cherche du regard.
+    wake: [...hold(2, 3), 18, 8, 9, 10, ...hold(38, 3), ...hold(39, 4), ...hold(40, 5), ...hold(41, 4), 0, 0],
     // Falling asleep: eyelids grow heavy, a big yawn, heavy eyes again, then he lies down on the laptop.
     doze: [...hold(0, 22), ...hold(5, 8), ...hold(23, 3), 25, ...hold(24, 9), ...hold(25, 3), ...hold(6, 8), ...hold(7, 5), ...hold(2, 5)],
     // Day mode while asleep: he sits back up at his laptop.
@@ -141,7 +142,7 @@ const frames: Record<Pose, number[]> = {
 };
 const frameDelays: Partial<Record<Pose, number>> = {
     'run-left': 45, 'run-right': 45, 'dash-left': 36, 'dash-right': 36, 'start-left': 75, 'start-right': 75,
-    'stop-left': 65, 'stop-right': 65, 'portal-look': 90, scared: 105, stow: 110, unstow: 110, laugh: 120, idle: 85, wave: 130, sleep: 520, look: 280, 'moon-look': 280,
+    'stop-left': 60, 'stop-right': 60, winded: 100, scared: 105, stow: 110, unstow: 110, laugh: 120, idle: 85, wave: 130, sleep: 520, look: 280, 'moon-look': 280,
     work: 180, 'work-tired': 200, groom: 220, wake: 90, yawn: 90, stretch: 100, doze: 90, roll: 54,
     dizzy: 90, 'roll-dizzy': 90, digest: 140, think: 200, rise: 110,
 };
@@ -169,7 +170,7 @@ const spriteDirectories: Partial<Record<Pose, string>> = {
     roll: 'kim-roulade-miroir', 'travel-roll': 'kim-roulade-miroir', 'roll-dizzy': 'kim-roulade-miroir',
     'run-left': 'kim-foulee', 'run-right': 'kim-foulee', edge: 'kim-escalade-miroir',
     'dash-left': 'kim-foulee', 'dash-right': 'kim-foulee',
-    'start-left': 'kim-depart', 'start-right': 'kim-depart-miroir', 'stop-left': 'kim-depart', 'stop-right': 'kim-depart-miroir',
+    'start-left': 'kim-elan', 'start-right': 'kim-elan', 'stop-left': 'kim-elan', 'stop-right': 'kim-elan', winded: 'kim-elan',
     'portal-look': 'kim-torii', dizzy: 'kim-roulade-miroir', 'moon-look': 'kim-bonus', laugh: 'kim-expr3', suspicious: 'kim-expr2', hide: 'kim-expr3', scared: 'kim-expr3', hurry: 'kim-regards',
 };
 // Gaze directions (0 = right, clockwise on screen: 1 = down-right, 2 = down…) on Kim's sheets of looks:
@@ -242,6 +243,8 @@ function gazeFile(direction: number) {
 }
 
 function spriteSource(pose: Pose, frame: number) {
+    // Les indices 30 et suivants du réveil prolongent les poses de la planche de nuit.
+    if (pose === 'wake' && frame >= 30) return spriteFile('kim-elan', frame - 30);
     return spriteFile(spriteDirectories[pose] ?? pose, frame);
 }
 
@@ -360,29 +363,18 @@ export default function PipCompanion() {
     const returnTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
     const finishTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
     const buttonRef = useRef<HTMLButtonElement>(null);
-    const [crossingSurprise, setCrossingSurprise] = useState(false);
-    const readyForCrossing = now !== null && placement !== null && visible;
+    const [landing, setLanding] = useState<Landing | null>(null);
+    const readyForCrossing = now !== null && placement !== null && visible && !reducedMotion;
     useEffect(() => {
         if (!readyForCrossing) return;
-        let timer = 0;
-        const page = document.documentElement;
+        let cancel: (() => void) | undefined;
         const frame = requestAnimationFrame(() => {
             if (!buttonRef.current || !takePipCrossing()) return;
-            page.setAttribute('data-pip-returned', '');
-            setCrossingSurprise(true);
-            setFrame({ pose: 'portal-look', index: 0 });
-            timer = window.setTimeout(() => {
-                page.removeAttribute('data-pip-returned');
-                setCrossingSurprise(false);
-            }, PIP_ARRIVAL_MS);
+            cancel = landPip(buttonRef.current, setLanding, () => setDust(count => count + 1));
         });
         return () => {
             cancelAnimationFrame(frame);
-            window.clearTimeout(timer);
-            if (timer) {
-                page.removeAttribute('data-pip-returned');
-                setCrossingSurprise(false);
-            }
+            cancel?.();
         };
     }, [readyForCrossing]);
 
@@ -811,7 +803,14 @@ export default function PipCompanion() {
                 const home = homeSpot();
                 return home && { ...edge, y: clamp(home.y, Math.min(96 * u, edge.y), edge.y) };
             }, true);
-            return reached ? homeSpot() : null;
+            if (!reached || route !== routeRef.current) return null;
+            if (!reducedMotion) {
+                // Il reprend son souffle au bord du titre avant de repartir vers son siège.
+                setMovingPose('winded');
+                await new Promise(resolve => setTimeout(resolve, playTime('winded')));
+                if (route !== routeRef.current) return null;
+            }
+            return homeSpot();
         };
         const skidPast = reducedMotion ? 0 : 7;
         const brake = async (x: number) => {
@@ -953,7 +952,7 @@ export default function PipCompanion() {
             setStartle(count => count + 1);
             setHeading('up');
             setMovingPose('scared');
-            await new Promise(resolve => setTimeout(resolve, 420));
+            await new Promise(resolve => setTimeout(resolve, playTime('scared')));
             if (route !== routeRef.current) return;
             setMovingPose('edge');
             const edge = edgeSpot();
@@ -1273,12 +1272,12 @@ export default function PipCompanion() {
         : takingBite || (mealtime && !awake) ? 'eat'
             : !awake ? 'sleep' : daytimeWorking ? 'work' : 'idle';
     // Au clair de lune il se rassoit avant de somnoler, même au retour du passage.
-    const basePose: Pose = crossingSurprise ? 'portal-look' : movingPose ?? action ?? restingPose;
+    const basePose: Pose = landing ? 'portal-look' : movingPose ?? action ?? restingPose;
     // Whatever Pip was doing (resting, working, a night routine, the moon), he
     // nods off before the sleep loop instead of popping into it. Being carried
     // along the page is ignored, so a Pip who was already asleep stays asleep.
     // A visitor coming back during the doze sees his eyelids lift again.
-    const travelling = basePose === 'hurry' || basePose === 'travel-roll' || basePose === 'edge'
+    const travelling = basePose === 'winded' || basePose === 'hurry' || basePose === 'travel-roll' || basePose === 'edge'
         || basePose.startsWith('run-') || basePose.startsWith('dash-') || basePose.startsWith('start-') || basePose.startsWith('stop-');
     const [settledPose, setSettledPose] = useState<Pose>(basePose);
     const [napping, setNapping] = useState(false);
@@ -1702,9 +1701,9 @@ export default function PipCompanion() {
     }, [pose, reducedMotion, visible]);
 
     useEffect(() => {
-        if (reducedMotion || !visible || pose === 'travel-roll' || pose === 'edge') return;
+        if (reducedMotion || !visible || pose === 'travel-roll' || pose === 'edge' || pose === 'portal-look') return;
         const delay = delayFor(pose);
-        const transition = pose.startsWith('start-') || pose.startsWith('stop-');
+        const transition = pose === 'wake' || pose === 'winded' || pose.startsWith('start-') || pose.startsWith('stop-');
         const firstStep = transition || pose.startsWith('run-') || pose.startsWith('dash-') ? 1 : 0;
         const interval = window.setInterval(() => setFrame(previous => {
             const step = previous.pose === pose ? previous.index + 1 : firstStep;
@@ -1858,12 +1857,13 @@ export default function PipCompanion() {
     }, [dust]);
 
     if (now === null || placement === null) return null;
-    const currentFrame = frames[pose][reducedMotion || !visible || frame.pose !== pose ? 0 : frame.index % frames[pose].length];
+    const currentFrame = landing?.sprite ?? frames[pose][reducedMotion || !visible || frame.pose !== pose ? 0 : frame.index % frames[pose].length];
     const still = reducedMotion || !visible;
     const walking = pose.startsWith('run-') || pose.startsWith('dash-');
     const bodyMotion = still ? { y: 0, rotate: 0, scaleX: 1, scaleY: 1 }
         : pose === 'hurry' ? { y: [0, -placement.size * .055, 0],
             rotate: [0, facingLeftEdge ? 2 : -2, 0], scaleX: 1, scaleY: 1 }
+        : pose === 'winded' ? { y: [0, -1, 0, -1, 0], rotate: 0, scaleX: 1, scaleY: [1, 1.035, .98, 1.022, 1] }
         : walking ? { y: [0, -1.2, 0], rotate: [0, .7, 0], scaleX: 1, scaleY: 1 }
         : pose === 'edge' ? { y: currentFrame === 12 || currentFrame === 10 ? -placement.size * .025 : 0,
             rotate: 0, scaleX: 1, scaleY: 1 }
@@ -1888,7 +1888,8 @@ export default function PipCompanion() {
         ? eyeAnchors[shownSprite] : undefined;
     const screenLit = shownSprite !== null && screenLitSprites.has(shownSprite);
     const reactionPose = pose === 'sleep' && (currentFrame === 26 || currentFrame === 28) ? 'snore' : pose;
-    const reaction = !still && pose === 'portal-look' ? (lang === 'fr' ? 'Hein ?' : 'Huh?')
+    const reaction = !still && pose === 'portal-look'
+        ? landing?.home ? (lang === 'fr' ? 'Ouf !' : 'Phew!') : (lang === 'fr' ? 'Hein ?' : 'Huh?')
         : !still && (reactionPose === 'laugh' || reactionPose === 'scared' || reactionPose === 'snore')
         ? reactionSounds[reactionPose][lang] : null;
     const bubbleLines = bubble ? bubbleTexts[bubble.message][lang === 'fr' ? 'fr' : 'en'].split('\n') : [];
@@ -1957,18 +1958,18 @@ export default function PipCompanion() {
             initial={false}
             animate={controls}
         >
-            {reaction && !bubble && (
+            {reaction && (!bubble || landing) && (
                 <motion.span key={pose} aria-hidden="true" data-pip-reaction
                     className={`pointer-events-none absolute -top-3 z-40 whitespace-nowrap font-script text-sm font-semibold italic leading-none text-vermillon dark:text-[#e8b096] ${facingLeftEdge ? 'left-1/2' : 'right-1/2'}`}
                     style={{ textShadow: '0 1px 5px var(--color-washi)' }}
                     initial={{ opacity: 0, y: 3 }}
                     animate={{ opacity: [0, 1, 1, 0], y: [3, -1, -3, -7] }}
-                    transition={{ duration: pose === 'portal-look' ? 1.35 : pose === 'laugh' ? .95 : .42,
-                        delay: pose === 'portal-look' ? .63 : 0, times: [0, .18, .64, 1], ease: 'easeOut' }}>
+                    transition={{ duration: pose === 'portal-look' ? 1.18 : pose === 'laugh' ? .95 : .42,
+                        delay: pose === 'portal-look' ? 1.46 : 0, times: [0, .18, .64, 1], ease: 'easeOut' }}>
                     {reaction}
                 </motion.span>
             )}
-            {bubble && (
+            {bubble && !landing && (
                 // An ink-drawn manga balloon; only the tail moves toward the viewport edge.
                 <span aria-hidden="true" data-pip-speech
                     className={`pointer-events-none absolute bottom-[86%] z-40 ${
@@ -1994,6 +1995,21 @@ export default function PipCompanion() {
                         </span>
                     </motion.span>
                 </span>
+            )}
+            {landing && !still && (
+                <svg aria-hidden="true" viewBox="0 0 192 208" className="pointer-events-none absolute inset-0 h-full w-full overflow-visible text-vermillon dark:text-[#ffd596]">
+                    {/* Le sceau du passage se dissipe en deux traits de pinceau sous ses pattes. */}
+                    <g transform="translate(96 196)">
+                        {[0, 1].map(i => (
+                            <motion.path key={i} fill="currentColor"
+                                d="M-108 0Q-101 -14 -18 -14Q-94 -10 -105 1Q-94 15 35 12Q-86 24 -108 0M-65 13Q44 21 93 5Q126 -6 33 -13Q121 -11 109 1Q85 22 -65 13"
+                                style={{ transformBox: 'fill-box', transformOrigin: 'center' }}
+                                initial={{ scale: .22, opacity: 0 }}
+                                animate={{ scale: [.22, .74, 1.32 - i * .38], opacity: [0, .86, 0] }}
+                                transition={{ duration: .48, delay: TOUCHDOWN_MS / 1000 + i * .315, times: [0, .18, 1], ease: 'easeOut' }} />
+                        ))}
+                    </g>
+                </svg>
             )}
             {dust > 0 && !still && (
                 // Il se pose : l'encre gicle de part et d'autre, en gouttes de tailles inégales, et retombe.
@@ -2074,7 +2090,7 @@ export default function PipCompanion() {
             )}
             <span aria-hidden="true" data-pip-ground className={`pip-ground${grounded ? '' : ' pip-ground-off'}`} />
             {/* Transparent sprite frames; the button carries the accessible name. */}
-            <motion.div
+            <motion.div data-pip-flight=""
                 className="relative z-10 h-full w-full"
                 style={{ scaleX: (pose === 'edge' && facingLeftEdge) || ((rolling || pose === 'travel-roll') && rollMirror) ? -1 : 1 }}
                 animate={{ x: offset }}
@@ -2087,16 +2103,17 @@ export default function PipCompanion() {
                 className="pip-body relative z-10 h-full w-full"
                 style={{ transformOrigin: '50% 92%' }}
                 animate={bodyMotion}
-                transition={{ duration: still ? 0 : pose === 'hurry' ? hurryDuration / 1000 : walking ? delayFor(pose) * stride.length / 1000 : pose === 'edge' ? .09 : 4.8,
-                    repeat: still || pose === 'hurry' || pose === 'edge' ? 0 : Infinity, ease: 'easeInOut' }}
+                transition={{ duration: still ? 0 : pose === 'winded' ? .46 : pose === 'hurry' ? hurryDuration / 1000 : walking ? delayFor(pose) * stride.length / 1000 : pose === 'edge' ? .09 : 4.8,
+                    repeat: still || pose === 'winded' || pose === 'hurry' || pose === 'edge' ? 0 : Infinity, ease: 'easeInOut' }}
             >
                 {/* Le reflet et les lunettes restent solidaires du dessin. */}
-                <div className="pointer-events-none relative h-full w-full" style={sheet ? pipFraming(sheet, currentFrame) : undefined}>
+                <div className="pointer-events-none relative h-full w-full" style={sheet && !(pose === 'wake' && currentFrame >= 30) ? pipFraming(sheet, currentFrame) : undefined}>
                 {/* Frames are already decoded; keep their URLs stable for sprite playback. */}
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={pose === 'hurry' ? gazeFile(hurryLook ?? (facingLeftEdge ? 4 : 0))
                     : gazing ? gazeFile(gaze) : spriteSource(pose, currentFrame)} alt=""
-                    style={walking && pose.endsWith('-right') ? { transform: 'scaleX(-1)' } : undefined}
+                    style={((walking || sheet === 'kim-elan') && (pose.endsWith('-right') || (pose === 'winded' && facingLeftEdge)))
+                        || (pose === 'portal-look' && landing?.left && currentFrame < 3) ? { transform: 'scaleX(-1)' } : undefined}
                     draggable={false} className="block h-full w-full object-contain" />
                 {(screenLit || glassesAnchor) && (
                     <svg data-pip-screen aria-hidden="true" viewBox="0 0 192 208" className="pointer-events-none absolute inset-0 h-full w-full">

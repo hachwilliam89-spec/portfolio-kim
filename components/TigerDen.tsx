@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react';
+import { tigerGaps } from './ink-paper';
 
 /**
  * Le tigre de Kim (marche, demi-tour, assoupissement et réveil), dans sa tanière
@@ -17,15 +18,21 @@ const FRAME = [380, 230] as const;
 const POSES = 19;
 const STANDING_TURN = [7, 8, 9] as const;
 const RESTING_TURN = [10, 11, 12] as const;
-/** Pose du bond (pattes avant levées), ajoutée d'après la première planche de Kim. */
-const LEAP = 6;
+// Deux rangées de six dessins sous la bande d'origine. Le dos se tend puis les épaules amortissent.
+const BOND = POSES;
+function viewOf(pose: number) {
+    const k = pose - BOND;
+    const column = k < 0 ? pose : k % 6;
+    const row = k < 0 ? 0 : 1 + Math.floor(k / 6);
+    return `${column * FRAME[0]} ${row * FRAME[1]} ${FRAME[0]} ${FRAME[1]}`;
+}
 const GROUND = 214;
 /** Taille du tigre dans la forêt (unités) et pas de marche. */
 const WIDTH = 172;
 const HEIGHT = WIDTH * FRAME[1] / FRAME[0];
 const FEET = HEIGHT * GROUND / FRAME[1];
 const WALK = [3, 4, 5, 4];
-const STEP_MS = 340;
+const STEP_MS = 245;
 const OUT = 64;
 
 type Stage = 'hidden' | 'out' | 'rest' | 'asleep' | 'in';
@@ -56,8 +63,8 @@ export default function TigerDen({ base, ref }: { base: [number, number]; ref: R
         if (!node || !poseA.current || !poseB.current) return;
         node.setAttribute('transform', `translate(${x.toFixed(1)} ${(home[1] - FEET + dy).toFixed(1)}) scale(${facing} 1) translate(${-WIDTH / 2} 0)`);
         node.style.opacity = opacity.toFixed(3);
-        poseA.current.setAttribute('viewBox', `${a * FRAME[0]} 0 ${FRAME[0]} ${FRAME[1]}`);
-        poseB.current.setAttribute('viewBox', `${b * FRAME[0]} 0 ${FRAME[0]} ${FRAME[1]}`);
+        poseA.current.setAttribute('viewBox', viewOf(a));
+        poseB.current.setAttribute('viewBox', viewOf(b));
         // Un passage bref évite de dédoubler les pattes pendant le pas.
         const fade = Math.max(0, Math.min(1, (mix - .36) / .28));
         poseA.current.style.opacity = (1 - fade).toFixed(3);
@@ -168,20 +175,25 @@ export default function TigerDen({ base, ref }: { base: [number, number]; ref: R
             const threshold = facing === 1 ? base[0] + 12 : base[0] - 40;
             await walk(home[0], threshold, 1);
             if (facing === -1) await turn(threshold, 1, 5);
-            // …se ramasse, prêt à bondir…
-            await play(380, t => draw(5, 5, 0, threshold, facing, 1, 5 * Math.sin(Math.PI * Math.min(1, t * 1.4) / 2)));
-            // …et bondit vers lui en grondant : Pip prend peur. Vers la droite, il ne bondit que d'un saut court,
-            // pour ne pas retomber dans sa tanière.
-            // Si le visiteur est déjà reparti, ne pas lancer le défilement automatique.
-            const box = entrance.current?.getBoundingClientRect();
-            if (box && box.bottom > 0 && box.top < window.innerHeight) {
-                roar();
-            }
+            // Le bout de la queue trahit son intention avant que les pattes ne quittent le sol.
             const landing = facing === 1 ? base[0] - 34 : base[0] - 14;
-            await play(460, t => draw(LEAP, LEAP, 0, threshold + (landing - threshold) * t, facing, 1, -34 * Math.sin(Math.PI * t)));
-            // Il retombe dressé, gronde encore, puis se couche devant sa tanière, toujours tourné vers Pip.
-            draw(2, 2, 0, landing, facing, 1);
-            later(1000, () => { busy.current = false; settle(landing, facing); });
+            const key = (i: number, x: number, y = 0) => draw(BOND + i, BOND + i, 0, x, facing, 1, y);
+            await play(430, t => key(t < .32 ? 0 : t < .58 ? 1 : 2, threshold + facing * 3 * t));
+            await play(510, t => {
+                const x = threshold + facing * 3 + (landing - threshold - facing * 3) * t;
+                const i = t < .13 ? 3 : t < .33 ? 4 : t < .59 ? 5 : t < .82 ? 6 : 7;
+                // La pose étendue a déjà les pattes sous le ventre. Garder le garrot sur un arc continu.
+                key(i, x, -4 * t * (1 - t) * 40);
+            });
+            key(8, landing);
+            await play(130, t => key(8, landing, 2 * Math.sin(Math.PI * t)));
+            // Le cri déclenche la fuite seulement après la réception, si la tanière est toujours à l'écran.
+            key(9, landing);
+            const box = entrance.current?.getBoundingClientRect();
+            if (box && box.bottom > 0 && box.top < window.innerHeight) roar();
+            await play(750, t => key(t < .48 || (t > .63 && t < .74) ? 9 : 10, landing));
+            key(11, landing);
+            later(300, () => { busy.current = false; settle(landing, facing); });
             return;
         }
         roar();
@@ -258,19 +270,28 @@ export default function TigerDen({ base, ref }: { base: [number, number]; ref: R
     const initialViewBox = `0 0 ${FRAME[0]} ${FRAME[1]}`;
     const inkLayers = (
         <>
-            <rect width={FRAME[0] * POSES} height={FRAME[1]} mask="url(#ink-tiger-fill)" className="ink-tiger-fill" />
-            <rect width={FRAME[0] * POSES} height={FRAME[1]} mask="url(#ink-tiger-ink)" fill="currentColor" />
+            <rect width={FRAME[0] * POSES} height={FRAME[1] * 3} mask="url(#ink-tiger-fill)" className="ink-tiger-fill" />
+            <rect width={FRAME[0] * POSES} height={FRAME[1] * 3} mask="url(#ink-tiger-ink)" fill="currentColor" />
         </>
     );
 
     return (
         <g ref={den} className="ink-tiger-den">
             <defs>
-                <mask id="ink-tiger-ink" maskUnits="userSpaceOnUse" x="0" y="0" width={FRAME[0] * POSES} height={FRAME[1]} style={{ maskType: 'alpha' }}>
+                <mask id="ink-tiger-ink" maskUnits="userSpaceOnUse" x="0" y="0" width={FRAME[0] * POSES} height={FRAME[1] * 3} style={{ maskType: 'alpha' }}>
                     <image href={STRIP} width={FRAME[0] * POSES} height={FRAME[1]} />
+                    <image href="/tiger/bond.webp" y={FRAME[1]} width={FRAME[0] * 6} height={FRAME[1] * 2} />
                 </mask>
-                <mask id="ink-tiger-fill" maskUnits="userSpaceOnUse" x="0" y="0" width={FRAME[0] * POSES} height={FRAME[1]} style={{ maskType: 'alpha' }}>
+                <clipPath id="ink-tiger-bond-paper">
+                    {Array.from({ length: 12 }, (_, k) => (
+                        <path key={k} clipRule="evenodd"
+                            transform={`translate(${k % 6 * FRAME[0]} ${(1 + Math.floor(k / 6)) * FRAME[1]})`}
+                            d={`M0 0H${FRAME[0]}V${FRAME[1]}H0Z ${tigerGaps[BOND + k] ?? ''}`} />
+                    ))}
+                </clipPath>
+                <mask id="ink-tiger-fill" maskUnits="userSpaceOnUse" x="0" y="0" width={FRAME[0] * POSES} height={FRAME[1] * 3} style={{ maskType: 'alpha' }}>
                     <image href={FILL} width={FRAME[0] * POSES} height={FRAME[1]} />
+                    <image href="/tiger/bond-fond.webp" clipPath="url(#ink-tiger-bond-paper)" y={FRAME[1]} width={FRAME[0] * 6} height={FRAME[1] * 2} />
                 </mask>
                 <radialGradient id="ink-tiger-glow">
                     <stop stopColor="#ffb332" stopOpacity=".62" />

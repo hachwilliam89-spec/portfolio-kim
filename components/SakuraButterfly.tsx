@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, type CSSProperties, type RefObject } from 'react';
 import type { Point } from './ink-brush';
+import { useLanguage } from '@/lib/i18n';
 import { decorStill } from '@/lib/decor-motion';
 
 /**
@@ -80,6 +81,12 @@ function WingSvg({ wing, id, className }: { wing: Wing; id: string; className: s
 }
 
 /** Corps, tête, antennes à massue et pattes : quelques gestes de pinceau fin. */
+const LEG_POSES = {
+    perched: 'M33.5 65.4L31 69.6M36.5 65.8L37.6 70.4M39.4 65.4L42.4 69.6',
+    tucked: 'M33.5 65.4l2.2 1.8 2.8-.6M36.5 65.8l3.6 2 3.2-.5M39.4 65.4l4 2.6 2.7-.5',
+    reaching: 'M33.5 65.4l-3.1 2.3-1.6 4.9M36.5 65.8l-.4 3.4 1.6 4.5M39.4 65.4l2.9 3.2.7 4.5',
+} as const;
+
 function BodySvg() {
     return (
         <svg viewBox={VIEW} className="ink-butterfly-part ink-butterfly-body" aria-hidden="true" focusable="false">
@@ -96,13 +103,19 @@ function BodySvg() {
                 {/* Thorax et tête. */}
                 <ellipse cx="35.5" cy="62.6" rx="4.6" ry="3.6" />
                 <circle cx="29.6" cy="60.4" r="2.9" />
-                {/* Antennes : longues, fines, une petite massue au bout. */}
-                <path d="M29 58C24 49 17 41 8 36" fill="none" stroke="currentColor" strokeWidth=".8" strokeLinecap="round" />
-                <path d="M30.5 57.6C28 47 23 38 16 31" fill="none" stroke="currentColor" strokeWidth=".75" strokeLinecap="round" />
-                <ellipse cx="7.6" cy="35.7" rx="1.8" ry="1.05" transform="rotate(32 7.6 35.7)" />
-                <ellipse cx="15.6" cy="30.6" rx="1.7" ry="1" transform="rotate(48 15.6 30.6)" />
                 {/* Pattes, accrochées sous le thorax. */}
-                <path d="M33.5 65.4L31 69.6M36.5 65.8L37.6 70.4M39.4 65.4L42.4 69.6" fill="none" stroke="currentColor" strokeWidth=".6" strokeLinecap="round" />
+                <path data-butterfly-legs d={LEG_POSES.perched} fill="none" stroke="currentColor" strokeWidth=".6" strokeLinecap="round" />
+            </g>
+            {/* Les antennes mobiles restent hors du filtre du corps. */}
+            <g className="ink-butterfly-ink" strokeLinecap="round">
+                <g data-antenna>
+                    <path d="M29 58C24 49 17 41 8 36" fill="none" stroke="currentColor" strokeWidth=".8" />
+                    <ellipse cx="7.6" cy="35.7" rx="1.8" ry="1.05" transform="rotate(32 7.6 35.7)" />
+                </g>
+                <g data-antenna>
+                    <path d="M30.5 57.6C28 47 23 38 16 31" fill="none" stroke="currentColor" strokeWidth=".75" />
+                    <ellipse cx="15.6" cy="30.6" rx="1.7" ry="1" transform="rotate(48 15.6 30.6)" />
+                </g>
             </g>
         </svg>
     );
@@ -112,6 +125,7 @@ type Mode = 'perched' | 'flying' | 'landing';
 
 export function SakuraButterfly({ svgRef, spots, view }: { svgRef: RefObject<SVGSVGElement | null>; spots: Point[]; view: [number, number, number, number] }) {
     const ref = useRef<HTMLDivElement>(null);
+    const { lang } = useLanguage();
 
     useEffect(() => {
         const el = ref.current;
@@ -119,11 +133,23 @@ export function SakuraButterfly({ svgRef, spots, view }: { svgRef: RefObject<SVG
         const host = el?.offsetParent as HTMLElement | null;
         if (!el || !svg || !host || spots.length === 0) return;
         const motion = decorStill();
+        const button = el.querySelector<HTMLButtonElement>('.ink-animal-hit')!;
         const parts = {
             nearFore: el.querySelector<SVGSVGElement>('.ink-butterfly-near-fore')!,
             nearHind: el.querySelector<SVGSVGElement>('.ink-butterfly-near-hind')!,
             farFore: el.querySelector<SVGSVGElement>('.ink-butterfly-far-fore')!,
             farHind: el.querySelector<SVGSVGElement>('.ink-butterfly-far-hind')!,
+        };
+        const [left, right] = el.querySelectorAll<SVGGElement>('[data-antenna]');
+        let sweep = 0;
+        // Descente vive puis retour plus doux, avec un léger retard des ailes postérieures.
+        const stroke = (angle: number) => (1 - Math.cos(angle + .18 * (1 - Math.cos(angle)))) / 2;
+        const legs = el.querySelector<SVGPathElement>('[data-butterfly-legs]')!;
+        let legPose: keyof typeof LEG_POSES = 'perched';
+        const setLegs = (pose: keyof typeof LEG_POSES) => {
+            if (pose === legPose) return;
+            legPose = pose;
+            legs.setAttribute('d', LEG_POSES[pose]);
         };
         const mirror = svg.classList.contains('ink-mirror');
         const flowers = spots;
@@ -158,8 +184,8 @@ export function SakuraButterfly({ svgRef, spots, view }: { svgRef: RefObject<SVG
             const near = Math.cos(beat * Math.PI * 0.64);
             const far = 1 - beat * 0.78;
             const hind = Math.cos(hindBeat * Math.PI * 0.64);
-            parts.nearFore.style.transform = `scaleY(${near.toFixed(3)})`;
-            parts.nearHind.style.transform = `scaleY(${(hind * 0.92 + 0.08).toFixed(3)})`;
+            parts.nearFore.style.transform = `scaleY(${near.toFixed(3)}) rotate(${(beat * 12 - 3).toFixed(2)}deg)`;
+            parts.nearHind.style.transform = `scaleY(${(hind * 0.92 + 0.08).toFixed(3)}) rotate(${(-hindBeat * 10).toFixed(2)}deg)`;
             parts.farFore.style.transform = `scaleY(${far.toFixed(3)})`;
             parts.farHind.style.transform = `scaleY(${(1 - hindBeat * 0.78).toFixed(3)})`;
         };
@@ -193,7 +219,11 @@ export function SakuraButterfly({ svgRef, spots, view }: { svgRef: RefObject<SVG
             el.style.visibility = index < 0 ? 'hidden' : '';
             if (index < 0) return;
             perchOn(index);
+            sweep = 0;
+            left.removeAttribute('transform');
+            right.removeAttribute('transform');
             setWings(0.12);
+            setLegs('perched');
             place();
         };
 
@@ -235,6 +265,15 @@ export function SakuraButterfly({ svgRef, spots, view }: { svgRef: RefObject<SVG
         // Au clic, une boucle dans l'espace libre du rameau. Le point d'arrivée
         // suit la fleur même si le visiteur fait défiler la page pendant le vol.
         let loop: { start: number; x: number; y: number; radius: number; flower: number } | null = null;
+        const startLoop = (flower = visibleFlower()) => {
+            if (!visible || motion.matches || loop || flower < 0) return;
+            const a = airBox();
+            const radius = Math.max(0, Math.min(size * .83, (a.right - a.left) / 3, (a.bottom - a.top) / 2));
+            const below = (state.y + flowerAt(flower)[1]) / 2 < (a.top + a.bottom) / 2;
+            loop = { start: performance.now(), x: state.x, y: state.y, radius: below ? -radius : radius, flower };
+            state.mode = 'flying';
+        };
+        const onButterfly = () => startLoop();
         const onClick = (event: MouseEvent) => {
             if (!visible || motion.matches || !event.detail || loop) return;
             if (event.target instanceof Element && event.target.closest('button, a, input, textarea, label')) return;
@@ -251,12 +290,7 @@ export function SakuraButterfly({ svgRef, spots, view }: { svgRef: RefObject<SVG
                     distance = d;
                 }
             });
-            if (flower < 0) return;
-            const radius = Math.max(0, Math.min(size * .83, (a.right - a.left) / 3, (a.bottom - a.top) / 2));
-            // Si le haut est occupé, la boucle s'ouvre sous les fleurs.
-            const below = (state.y + flowerAt(flower)[1]) / 2 < (a.top + a.bottom) / 2;
-            loop = { start: performance.now(), x: state.x, y: state.y, radius: below ? -radius : radius, flower };
-            state.mode = 'flying';
+            startLoop(flower);
         };
 
         const tick = (now: number) => {
@@ -273,6 +307,7 @@ export function SakuraButterfly({ svgRef, spots, view }: { svgRef: RefObject<SVG
                 const a = airBox();
                 const r = loop.radius * Math.sin(Math.PI * t);
                 const angle = 2 * Math.PI * t;
+                setLegs(t < .11 || t > .83 ? 'reaching' : 'tucked');
                 const prev = s.x;
                 const cx = loop.x + (fx - loop.x) * ease;
                 const cy = loop.y + (fy - loop.y) * ease;
@@ -281,7 +316,9 @@ export function SakuraButterfly({ svgRef, spots, view }: { svgRef: RefObject<SVG
                 if (Math.abs(s.x - prev) > dt * 30) s.facing = s.x < prev ? 1 : -1;
                 s.turn += (s.facing - s.turn) * (1 - Math.exp(-dt * 12));
                 s.tilt = -8 - 13 * Math.sin(angle);
-                s.beat = .05 + .92 * (1 - Math.cos(24 * Math.PI * t)) / 2;
+                // Le battement ralentit à l'approche, puis l'insecte ferme ses ailes sur la fleur.
+                const amplitude = t < .72 ? .92 : .24 + .68 * (1 - t) / .28;
+                s.beat = .05 + amplitude * stroke(24 * Math.PI * (t + .14 * t * (1 - t)));
                 if (t === 1) {
                     perchOn(loop.flower);
                     svg.dispatchEvent(new CustomEvent('ink:shed', { detail: { at: flowers[loop.flower], count: 2 } }));
@@ -292,6 +329,7 @@ export function SakuraButterfly({ svgRef, spots, view }: { svgRef: RefObject<SVG
                     loop = null;
                 }
             } else if (s.mode === 'perched') {
+                setLegs('perched');
                 // Suit sa fleur (relief, vent) ; ouvre et ferme lentement les ailes, parfois les dresse longtemps.
                 const [x, y] = flowerAt(s.flower);
                 s.x += (x - s.x) * 0.3; s.y += (y - s.y) * 0.3;
@@ -308,6 +346,7 @@ export function SakuraButterfly({ svgRef, spots, view }: { svgRef: RefObject<SVG
                 const dx = tx - s.x, dy = ty - s.y;
                 const dist = Math.hypot(dx, dy) || 1;
                 const landing = s.mode === 'landing';
+                setLegs(landing && dist < size * .5 ? 'reaching' : 'tucked');
                 const pull = landing ? 260 : 140;
                 s.vx += (dx / dist * pull + between(-260, 260)) * dt;
                 s.vy += (dy / dist * pull + between(-260, 260) + Math.sin(now / 90) * 180) * dt;
@@ -327,7 +366,10 @@ export function SakuraButterfly({ svgRef, spots, view }: { svgRef: RefObject<SVG
 
                 if (now > s.nextGlide && !landing) { s.glideUntil = now + between(200, 420); s.nextGlide = now + between(900, 2200); }
                 if (now < s.glideUntil) s.beat += (0.18 - s.beat) * 0.2;
-                else { s.phase += dt * 7.5; s.beat = (1 - Math.cos(s.phase * Math.PI * 2)) / 2; }
+                else {
+                    s.phase += dt * (6 + Math.min(speed, max) / 60);
+                    s.beat = stroke(s.phase * Math.PI * 2);
+                }
                 s.tilt += (clamp(s.vy * 0.06, -14, 14) - 6 - s.tilt) * 0.15;
 
                 // Il regarde là où il va, et ne fait demi-tour que franchement (pas à chaque zigzag).
@@ -347,6 +389,12 @@ export function SakuraButterfly({ svgRef, spots, view }: { svgRef: RefObject<SVG
                 }
             }
             if (s.mode === 'perched') s.turn += (s.facing - s.turn) * (1 - Math.exp(-dt * 12));
+            // Les antennes se couchent dans le vent et se redressent séparément à la pose.
+            const draught = loop ? 12 : Math.min(12, Math.hypot(s.vx, s.vy) / 9);
+            sweep += (draught - sweep) * (1 - Math.exp(-dt * 9));
+            const twitch = Math.max(0, Math.sin(now / 615)) ** 8 * Math.sin(now / 62);
+            left.setAttribute('transform', `rotate(${(sweep + 4 * twitch - s.beat * 3).toFixed(1)} 29 58)`);
+            right.setAttribute('transform', `rotate(${(.8 * sweep - 3 * twitch + 2 * Math.sin(now / 280)).toFixed(1)} 30.5 57.6)`);
             setWings(s.beat, dt);
             place();
             schedule();
@@ -355,6 +403,7 @@ export function SakuraButterfly({ svgRef, spots, view }: { svgRef: RefObject<SVG
 
         const onMove = (event: PointerEvent) => {
             if (event.pointerType === 'touch' || motion.matches || !visible) return;
+            if (event.target === button) { pointer = null; return; }
             const base = host.getBoundingClientRect();
             pointer = [event.clientX - base.left, event.clientY - base.top];
         };
@@ -397,6 +446,7 @@ export function SakuraButterfly({ svgRef, spots, view }: { svgRef: RefObject<SVG
         observer.observe(host);
         motion.addEventListener('change', start);
         window.addEventListener('resize', onResize, { passive: true });
+        button.addEventListener('click', onButterfly);
         window.addEventListener('click', onClick);
         document.addEventListener('visibilitychange', schedule);
         window.addEventListener('pointermove', onMove, { passive: true });
@@ -406,6 +456,7 @@ export function SakuraButterfly({ svgRef, spots, view }: { svgRef: RefObject<SVG
             branchStir.disconnect();
             motion.removeEventListener('change', start);
             window.removeEventListener('resize', onResize);
+            button.removeEventListener('click', onButterfly);
             window.removeEventListener('click', onClick);
             document.removeEventListener('visibilitychange', schedule);
             window.removeEventListener('pointermove', onMove);
@@ -414,12 +465,14 @@ export function SakuraButterfly({ svgRef, spots, view }: { svgRef: RefObject<SVG
 
     const origin = { '--bf-hinge': `${HINGE[0]}% ${HINGE[1] / 0.9}%`, '--bf-foot': `${FOOT[0]}% ${FOOT[1] / 0.9}%` } as CSSProperties;
     return (
-        <div ref={ref} className="ink-butterfly" style={origin} aria-hidden="true">
+        <div ref={ref} className="ink-butterfly" style={origin}>
             <WingSvg wing={FAR_HIND} id="bf-fh" className="ink-butterfly-far-hind" />
             <WingSvg wing={FAR_FORE} id="bf-ff" className="ink-butterfly-far-fore" />
             <BodySvg />
             <WingSvg wing={NEAR_HIND} id="bf-nh" className="ink-butterfly-near-hind" />
             <WingSvg wing={NEAR_FORE} id="bf-nf" className="ink-butterfly-near-fore" />
+            <button type="button" className="ink-animal-hit ink-butterfly-hit"
+                aria-label={lang === 'fr' ? 'Faire voltiger le papillon' : 'Set the butterfly in flight'} />
         </div>
     );
 }

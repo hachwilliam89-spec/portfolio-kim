@@ -3,6 +3,7 @@
 import { useEffect, type RefObject } from 'react';
 import type { Point } from './ink-brush';
 import { CRANE } from './ink-birds';
+import { cranePaper } from './ink-paper';
 
 /**
  * La grue de Kim, posée sur le pin : au clic (ou au toucher) sur elle ou sur le feuillage, elle déploie les ailes,
@@ -11,8 +12,8 @@ import { CRANE } from './ink-birds';
  * des yeux. Elle bat vite des ailes au départ, plus lentement en montant, plane, puis se fond dans la brume.
  * Un moment après, elle revient en vol (dès que le pin est à l'écran) et se pose sur sa branche, qui ploie. Rien avec « réduire les animations » (elle reste posée).
  *
- * Les douze poses de la grue sont dans une bande ; entre deux poses du battement, la
- * suivante apparaît en fondu pendant que la précédente s'efface, pour que le vol reste fluide.
+ * Les vingt-quatre poses de la grue sont réparties sur deux planches. Un seul dessin est visible à la fois
+ * pour garder un trait net, surtout quand elle replie le cou pour lisser ses plumes.
  */
 const [FRAME_W, FRAME_H] = CRANE.frame;
 /** Où elle se fond : dans la brume entre les deux grands sommets (repère du calque des montagnes). */
@@ -21,10 +22,12 @@ const DESTINATION: Point = [1130, 505];
 const SIZE_IN_SKY = 0.13;
 /** Poses : posée, ailes qui s'ouvrent, envol ; puis le battement en vol (ailes hautes, mi-course, basses, mi-course). */
 const TAKEOFF = [
-    { pose: 0, until: 80 }, { pose: 6, until: 220 }, { pose: 1, until: 340 },
-    { pose: 7, until: 470 }, { pose: 2, until: 610 },
+    { pose: 0, until: 60 }, { pose: 12, until: 156 }, { pose: 6, until: 248 }, { pose: 1, until: 336 },
+    { pose: 15, until: 422 }, { pose: 7, until: 506 }, { pose: 2, until: 626 }, { pose: 20, until: 720 },
 ];
-const FLAP = [5, 8, 4, 8, 5, 9, 3, 10];
+// Les rémiges s'ouvrent à la poussée et se replient au retour. Les deux ailes passent ensemble au plané.
+// Tenir le sommet du battement deux temps. La pose 4 a un fond entièrement transparent.
+const FLAP = [5, 17, 8, 16, 16, 8, 5, 9, 18, 3, 10, 19];
 const GLIDE_POSE = 5;
 /** Temps avant qu'elle revienne sur la branche, après la fin de son vol. */
 const RETURN_AFTER = 7000;
@@ -40,12 +43,11 @@ const bezier = (a: Point, b: Point, c: Point, d: Point, t: number): Point => {
 /** Une série de battements commence et finit ailes ouvertes, dans la pose de plané. */
 function wingBeats(t: number, from: number, to: number, count: number) {
     const p = clamp((t - from) / (to - from), 0, 1);
-    const beat = (0.65 * p + 0.35 * smooth(p)) * count;
-    const index = Math.floor(beat * FLAP.length);
+    const clock = (0.65 * p + 0.35 * smooth(p)) * count;
+    const beat = clock - .043 * Math.sin(2 * Math.PI * clock);
+    const index = Math.round(beat * FLAP.length);
     return {
-        a: FLAP[index % FLAP.length],
-        b: FLAP[(index + 1) % FLAP.length],
-        mix: smooth(beat * FLAP.length - index),
+        pose: FLAP[index % FLAP.length],
         lift: Math.sin(2 * Math.PI * beat) * Math.sin(Math.PI * p),
     };
 }
@@ -68,7 +70,7 @@ function springFrames(amplitude: number, frequency: number, damping: number, dur
 }
 
 /** Un calque de pose : la silhouette couleur papier, puis le trait. */
-const layer = () => `<span class="ink-flyer-pose" style="opacity:0"><span class="ink-flyer-part ink-flyer-fill" style="--src:url(${CRANE.fill})"></span><span class="ink-flyer-part" style="--src:url(${CRANE.src})"></span></span>`;
+const layer = () => `<span class="ink-flyer-part ink-flyer-fill" style="--src:url(${CRANE.fill});--gestes:url(${CRANE.gesturesFill})"></span><span class="ink-flyer-part" style="--src:url(${CRANE.src});--gestes:url(${CRANE.gestures})"></span>`;
 
 export function usePineBird(ref: RefObject<SVGSVGElement | null>, pads: Point[], view: [x: number, y: number, w: number, h: number]) {
     useEffect(() => {
@@ -124,24 +126,25 @@ export function usePineBird(ref: RefObject<SVGSVGElement | null>, pads: Point[],
             svg.dispatchEvent(new CustomEvent('ink:shed', { detail: { at: pads[index], count: 4 + Math.floor(Math.random() * 3) } }));
         };
 
-        /** Une grue volante (deux calques de pose pour les fondus), posée dans le document. */
+        /** Le repère des pattes est partagé avec la grue posée dans le pin. */
         const makeFlyer = () => {
             const flyer = document.createElement('div');
             flyer.className = 'ink-flyer';
             flyer.setAttribute('aria-hidden', 'true');
-            flyer.innerHTML = layer() + layer();
+            flyer.innerHTML = layer();
+            const paper = flyer.querySelector<HTMLElement>('.ink-flyer-fill')!;
             flyer.style.width = `${FRAME_W}px`;
             flyer.style.height = `${FRAME_H}px`;
             flyer.style.transformOrigin = `${CRANE.anchor[0] / FRAME_W * 100}% ${CRANE.anchor[1] / FRAME_H * 100}%`;
             document.body.appendChild(flyer);
-            const [back, front] = [...flyer.querySelectorAll<HTMLElement>('.ink-flyer-pose')];
-            /** Montre la pose a, et la pose b qui arrive par-dessus en fondu (mix de 0 à 1). */
-            const show = (a: number, b = a, mix = 0) => {
-                back.style.setProperty('--pose', `${a * 100 / (CRANE.poses - 1)}%`);
-                front.style.setProperty('--pose', `${b * 100 / (CRANE.poses - 1)}%`);
-                const fade = a === b ? 0 : smooth(clamp((mix - .30) / .40, 0, 1));
-                back.style.opacity = (1 - fade).toFixed(2);
-                front.style.opacity = fade.toFixed(2);
+            const show = (index: number) => {
+                if (flyer.dataset.pose === String(index)) return;
+                flyer.dataset.pose = String(index);
+                paper.style.clipPath = `path(evenodd, "${cranePaper(index)}")`;
+                const k = index - CRANE.poses;
+                flyer.classList.toggle('ink-flyer-extra', k >= 0);
+                flyer.style.setProperty('--pose', k < 0 ? `${index * 100 / (CRANE.poses - 1)}%` : `${k % 6 * 20}%`);
+                flyer.style.setProperty('--ligne', k >= 6 ? '100%' : '0%');
             };
             return { flyer, show };
         };
@@ -169,7 +172,8 @@ export function usePineBird(ref: RefObject<SVGSVGElement | null>, pads: Point[],
             let began = -1;
             const step = (now: number) => {
                 if (began < 0) began = now;
-                const t = Math.min(1, (now - began) / duration);
+                const elapsed = now - began;
+                const t = Math.min(1, elapsed / duration);
                 const { at: d, size, angle } = perch();
                 const a: Point = [window.innerWidth + FRAME_W * size, Math.max(-FRAME_H * size, d[1] - window.innerHeight * 0.55)];
                 const c1: Point = [a[0] - 160, a[1] + 30];
@@ -180,23 +184,33 @@ export function usePineBird(ref: RefObject<SVGSVGElement | null>, pads: Point[],
                 let y = glideY;
                 if (t < 0.54) {
                     const wing = wingBeats(t, 0, 0.54, 3);
-                    show(wing.a, wing.b, wing.mix);
+                    show(wing.pose);
                     y -= wing.lift * 15 * size;
-                } else if (t < 0.68) show(GLIDE_POSE);
-                else if (t < .74) show(GLIDE_POSE, 8, (t - .68) / .06);
-                else if (t < .82) show(8, 11, (t - .74) / .08);
-                else if (t < .90) show(11, 1, (t - .82) / .08);
-                else if (t < .95) show(1, 6, (t - .90) / .05);
-                else show(6, 0, (t - .95) / .05);
+                } else if (t < .70) show(GLIDE_POSE);
+                else if (t < .76) show(20);
+                else if (t < .825) show(11);
+                else if (t < .885) show(21);
+                else if (t < .935) show(22);
+                else if (t < .98) show(14);
+                else {
+                    // Elle lisse ses plumes une fois son équilibre retrouvé.
+                    const rest = elapsed - duration;
+                    if (rest < 170) show(23);
+                    else if (rest < 410) show(12);
+                    else if (rest < 960) show(13);
+                    else if (rest < 1140) show(12);
+                    else if (rest < 1340) show(14);
+                    else show(0);
+                }
                 const opacity = Math.min(1, t / 0.12) * (1 - (1 - dim) * smooth(clamp((t - 0.6) / 0.4, 0, 1)));
                 const flare = smooth(clamp((t - 0.66) / 0.22, 0, 1));
-                if (!touched && t >= .91) { touched = true; shake(feet); }
+                if (!touched && t >= .89) { touched = true; shake(feet); }
                 const contact = smooth(clamp((t - 0.88) / 0.12, 0, 1));
                 const approach = pitch(a, c1, c2, d, progress) * (1 - flare) + 7 * flare;
                 const bank = approach * (1 - contact) + angle * contact;
                 flyer.style.opacity = opacity.toFixed(3);
                 flyer.style.transform = `translate(${(x - CRANE.anchor[0]).toFixed(1)}px, ${(y - CRANE.anchor[1]).toFixed(1)}px) rotate(${bank.toFixed(2)}deg) scale(${size.toFixed(3)})`;
-                if (t >= 1) {
+                if (elapsed >= duration + 1500) {
                     perched.classList.remove('ink-crane-away');
                     flyer.remove();
                     bird = null;
@@ -262,11 +276,10 @@ export function usePineBird(ref: RefObject<SVGSVGElement | null>, pads: Point[],
                     const phase = TAKEOFF[index];
                     const from = index === 0 ? 0 : TAKEOFF[index - 1].until;
                     const mix = (elapsed - from) / (phase.until - from);
-                    const next = TAKEOFF[index + 1]?.pose ?? FLAP[0];
-                    show(phase.pose, mix > 0.6 ? next : phase.pose, mix > 0.6 ? (mix - 0.6) / 0.4 : 0);
+                    show(phase.pose);
                     if (index === 0) y += Math.sin(mix * Math.PI) * 4 * size;
-                    if (index >= 3) {
-                        const progress = (elapsed - TAKEOFF[2].until) / (lift - TAKEOFF[2].until);
+                    if (index >= 5) {
+                        const progress = (elapsed - TAKEOFF[4].until) / (lift - TAKEOFF[4].until);
                         const push = smooth(progress);
                         x += launchX * push;
                         y += launchY * push;
@@ -289,7 +302,7 @@ export function usePineBird(ref: RefObject<SVGSVGElement | null>, pads: Point[],
 
                     // Chaque série revient à la pose de plané, sans rupture de cadence ni saut en hauteur.
                     const wing = t < 0.46 ? wingBeats(t, 0, 0.46, 4) : wingBeats(t, 0.62, 0.83, 1);
-                    show(wing.a, wing.b, wing.mix);
+                    show(wing.pose);
                     y -= wing.lift * 24 * size;
                     opacity = (dim + (1 - dim) * smooth(clamp(t / 0.3, 0, 1))) * (1 - smooth(clamp((t - 0.8) / 0.2, 0, 1)));
                     if (t >= 1) {
@@ -319,9 +332,30 @@ export function usePineBird(ref: RefObject<SVGSVGElement | null>, pads: Point[],
             hovering = over;
             host.style.cursor = over ? 'pointer' : '';
         };
+        // Interrompre le vol si la préférence change pendant la traversée.
+        const still = () => {
+            if (!motion.matches) return;
+            cancelAnimationFrame(frame);
+            window.clearTimeout(returnTimer);
+            bird?.remove();
+            bird = null;
+            perched.classList.remove('ink-crane-away');
+        };
+        // Les deux masques doivent être prêts dès le premier frémissement du cou.
+        const preload = new IntersectionObserver(entries => {
+            if (!entries.some(entry => entry.isIntersecting)) return;
+            preload.disconnect();
+            if (!motion.matches) {
+                for (const src of [CRANE.gestures, CRANE.gesturesFill]) new Image().src = src;
+            }
+        }, { rootMargin: '240px' });
+        preload.observe(svg);
+        motion.addEventListener('change', still);
         window.addEventListener('click', onClick);
         window.addEventListener('pointermove', onMove, { passive: true });
         return () => {
+            preload.disconnect();
+            motion.removeEventListener('change', still);
             window.removeEventListener('click', onClick);
             window.removeEventListener('pointermove', onMove);
             cancelAnimationFrame(frame);

@@ -169,10 +169,11 @@ main:has(.ink-404-passage) ~ .ink-footer .ink-footer-seal { display: none; }
 @keyframes ink-chuckle { 50% { transform: rotate(2deg) scale(1.025, .955); } }
 @keyframes ink-tail-flick { 55%, 85% { transform: rotate(0); } 65% { transform: rotate(-13deg); } 76% { transform: rotate(6deg); } }
 
-.ink-tanuki-leaf { opacity: 0; transform-box: fill-box; transform-origin: 50% 100%; transition: opacity .25s ease, transform .35s cubic-bezier(.3, 1.6, .5, 1); }
-.ink-tanuki-leaf[data-on] { opacity: 1; }
 @media (prefers-reduced-motion: no-preference) {
-  .ink-tanuki-leaf:not([data-on]) { transform: translateY(-12px) scale(.4); }
+  .ink-tanuki[data-face="27"] .ink-tanuki-gesture { animation: ink-hop .26s ease-out; }
+  .ink-tanuki[data-face="28"] .ink-tanuki-gesture { animation: ink-duck .18s ease-out; }
+  .ink-tanuki:is([data-face="32"], [data-face="33"], [data-face="36"]) .ink-tanuki-gesture { animation: ink-chuckle .14s ease-in-out 2; }
+  .ink-tanuki[data-face="41"] .ink-tanuki-gesture { animation: ink-duck .35s ease-in-out both; }
 }
 .ink-tanuki[data-vanishing] .ink-tanuki-button { pointer-events: none; }
 

@@ -330,8 +330,20 @@
 }
 .ink-panda { position: absolute; left: -28.3%; top: -11.66%; width: 38%; aspect-ratio: 495 / 423; color: #32201a;
   transform-origin: 74.5% 63.8%; will-change: transform, opacity; }
+.ink-panda-leaf { position: absolute; z-index: 1; left: 62.1%; top: 63.8%; width: 12%; height: auto; opacity: 0; pointer-events: none; }
+.ink-panda-firefly { display: none; fill: #ffe8ac; filter: drop-shadow(0 0 3px #ffd884); }
+.ink-panda-leaf[data-firefly] path { display: none; }
+.ink-panda-leaf[data-firefly] circle { display: block; }
+.ink-animal-hit { display: none; position: absolute; z-index: 1; background: none; border: 0; padding: 0; }
+.ink-panda-hit { inset: 18% 19% 34% 23%; }
+.ink-butterfly-hit { inset: 17% 12% 18% 19%; }
+@media (min-width: 768px) and (prefers-reduced-motion: no-preference) {
+  .ink-animal-hit { display: block; pointer-events: auto; cursor: pointer; }
+  .ink-animal-hit:focus-visible { outline: 2px solid var(--color-vermillon); outline-offset: 3px; border-radius: 45%; }
+}
 .ink-panda-pose, .ink-panda-layer { position: absolute; inset: 0; }
 .ink-panda-pose { transition: opacity 220ms ease-in-out; }
+.ink-panda-jump .ink-panda-layer { mask-size: 600% 300%; -webkit-mask-size: 600% 300%; }
 .ink-panda-layer { background: currentColor; mask-size: 600% 100%; -webkit-mask-size: 600% 100%; mask-repeat: no-repeat; -webkit-mask-repeat: no-repeat; }
 .ink-panda-paper {
   background: radial-gradient(ellipse 32% 26% at 73% 50%, #fff8e8 12%, transparent 62%),
@@ -497,12 +509,14 @@
 
 /* L'oiseau qui s'envole du pin (pine-bird.ts) : au-dessus de la page, sous la barre de navigation. */
 .ink-flyer { position: fixed; left: 0; top: 0; z-index: 45; pointer-events: none; color: var(--color-ink); opacity: 0; will-change: transform, opacity; }
-/* La grue de Kim en vol : une bande de six poses sert de masque (la couleur est celle de l'encre du thème) ;
-   deux calques, pour passer d'une pose à l'autre en fondu. */
+/* La grue en vol : la silhouette couleur papier et son trait changent de pose ensemble. */
 .ink-flyer-part { position: absolute; inset: 0; background: currentColor;
   -webkit-mask: var(--src) var(--pose, 0%) 0 / 1200% 100% no-repeat; mask: var(--src) var(--pose, 0%) 0 / 1200% 100% no-repeat; }
-/* Au contact, la grue du pin remplace directement le calque de vol. */
-.ink-flyer-pose { position: absolute; inset: 0; }
+/* Après la toilette, la grue du pin reprend la place du calque de vol. */
+.ink-flyer-extra .ink-flyer-part {
+  -webkit-mask: var(--gestes) var(--pose) var(--ligne) / 600% 200% no-repeat;
+  mask: var(--gestes) var(--pose) var(--ligne) / 600% 200% no-repeat;
+}
 .ink-flyer-fill { background: var(--color-washi); }
 .ink-crane.ink-crane-away { opacity: 0; }
 @media (prefers-reduced-motion: reduce) { .ink-flyer { display: none; } }

@@ -35,6 +35,15 @@ export default function GuardianDragon() {
         const paint = context;
         const leaves = wind(paint);
         let highPass = 205;
+        // Repère du ciel mis à jour au redimensionnement, jamais à chaque mouvement de souris.
+        let origin = 0;
+        let unit = 1;
+        let cursor: number | null = null;
+        let gaze = 0;
+        function follow(e: PointerEvent) {
+            if (motion.matches && e.pointerType !== 'touch') cursor = e.clientX;
+        }
+        function release() { cursor = null; }
         let nestY = NEST.y;
         const surface = document.createElement('canvas');
 
@@ -63,6 +72,8 @@ export default function GuardianDragon() {
             const matrix = view.getScreenCTM();
             if (!matrix) return;
             const box = scene.getBoundingClientRect();
+            origin = matrix.e;
+            unit = matrix.a || 1;
             // Le cadrage rogne les côtés sur écran étroit : le museau remonte au-dessus du 404.
             // Sur écran panoramique, la crinière redescend sous la barre de navigation.
             const ratio = box.width / box.height;
@@ -110,7 +121,9 @@ export default function GuardianDragon() {
             paint.fillStyle = night ? '#d4bfa3' : '#332b24';
             crest(paint, body.spine, breeze);
             paint.drawImage(surface, -snout[0], -snout[1]);
-            face(paint, body.spine, breeze, awake, night);
+            const look = cursor === null ? 0 : Math.tanh(((cursor - origin) / unit - x - 28 * scale) / 230);
+            gaze += .18 * (look - gaze);
+            face(paint, body.spine, breeze, awake, night, gaze, ms);
             paint.restore();
             leaves(ms, night);
             paint.restore();
@@ -127,6 +140,7 @@ export default function GuardianDragon() {
             cancelAnimationFrame(frame);
             scene.removeAttribute('data-dragon-flight');
             scene.removeAttribute('data-dragon-ready');
+            release();
         }
 
         async function fly() {
@@ -195,11 +209,15 @@ export default function GuardianDragon() {
         resize.observe(view);
         reset();
         motion.addEventListener('change', reset);
+        window.addEventListener('pointermove', follow, { passive: true });
+        document.addEventListener('pointerleave', release);
         return () => {
             rest();
             resize.disconnect();
             theme.disconnect();
             motion.removeEventListener('change', reset);
+            window.removeEventListener('pointermove', follow);
+            document.removeEventListener('pointerleave', release);
         };
     }, []);
 

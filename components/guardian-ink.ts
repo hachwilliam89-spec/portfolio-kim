@@ -64,7 +64,7 @@ export function crest(p: Brush, spine: Float32Array, ms: number) {
 }
 
 /** Cornes, barbiche et vibrisses. La tête reste rigide, les mèches prennent le vent avec du retard. */
-export function face(p: Brush, spine: Float32Array, ms: number, awake: number, night: boolean) {
+export function face(p: Brush, spine: Float32Array, ms: number, awake: number, night: boolean, gaze: number, flight: number) {
     p.save();
     const neck = Math.round((spine.length / 2 - 1) * .08) * 2;
     const turn = Math.atan2(spine[neck + 3] - spine[neck + 1], spine[neck + 2] - spine[neck]);
@@ -117,15 +117,16 @@ export function face(p: Brush, spine: Float32Array, ms: number, awake: number, n
     p.fill();
     // Une vibrisse file au-dessus de la crinière, l'autre déroule une vague sous le menton.
     const sway = Math.sin(ms / 390) * 12;
+    const tipLag = Math.sin((ms - 155) / 390) * 6 + Math.sin(ms / 172) * 2;
     p.beginPath();
     p.moveTo(1, -6);
     p.bezierCurveTo(-40, -7, -46, -62 + sway, 6, -52 + sway);
-    p.quadraticCurveTo(62, -42 + sway, 85, -90 + beat * 15);
+    p.quadraticCurveTo(62, -42 + sway, 85, -90 + beat * 12 + tipLag);
     p.quadraticCurveTo(62, -40 + sway, 6, -51 + sway);
     p.bezierCurveTo(-44, -61 + sway, -37, -10, 4, -9);
     p.moveTo(-1, -5);
     p.bezierCurveTo(-51, 3, -13, 65 - sway, 44, 46 - sway);
-    p.quadraticCurveTo(113, 24 - sway, 147, 63 + beat * 14);
+    p.quadraticCurveTo(113, 24 - sway, 147, 63 + beat * 11 - tipLag);
     p.quadraticCurveTo(112, 26 - sway, 44, 47 - sway);
     p.bezierCurveTo(-15, 68 - sway, -54, 2, -1, -8);
     p.fill();
@@ -137,7 +138,7 @@ export function face(p: Brush, spine: Float32Array, ms: number, awake: number, n
     p.translate(28, -8);
     p.rotate(-.32);
     // Éclat furtif dans le regard lorsqu'il émerge à gauche du pilier.
-    const flash = Math.max(0, 1 - Math.abs(ms - 4770) / 460) ** 2;
+    const flash = Math.max(0, 1 - Math.abs(flight - 4770) / 460) ** 2;
     if (flash > 0) {
         p.save();
         p.globalAlpha *= flash;
@@ -157,7 +158,9 @@ export function face(p: Brush, spine: Float32Array, ms: number, awake: number, n
         p.fill();
         p.restore();
     }
-    const blink = Math.min(1, Math.abs(ms - 1640) / 125, Math.abs(ms - 6180) / 110);
+    // La paupière tombe plus vite qu'elle ne se rouvre. L'horloge du vol reste monotone au retour.
+    const lid = (at: number) => Math.min(1, Math.abs(flight - at) / (flight < at ? 90 : 205));
+    const blink = Math.min(lid(1640), lid(6180), lid(17100));
     p.scale(1, .08 + (.06 + awake * .86) * blink);
     p.fillStyle = night ? '#6c2018' : gilding;
     p.beginPath();
@@ -166,6 +169,7 @@ export function face(p: Brush, spine: Float32Array, ms: number, awake: number, n
     p.quadraticCurveTo(4, -2, -9, -2);
     p.fill();
     p.fillStyle = night ? '#ffb444' : ink;
+    p.translate(2.8 * gaze * awake, 0);
     p.fillRect(-3, -2, 2, 5);
     p.fillStyle = '#fff6db';
     p.fillRect(-5, -2, 2, 2);

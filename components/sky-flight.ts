@@ -62,11 +62,19 @@ function place({ node, kind, cx, cy, wings }: Flight, time: number) {
     const dx = path.x * across;
     const dy = path.y * around + dx * path.tilt;
 
-    const burst = (time + path.phase * path.flaps) % path.flaps;
-    const inStroke = burst < path.stroke * 2;
-    const beat = inStroke ? (burst / path.stroke) % 1 : 0;
-    showWingFrame(wings, inStroke ? strokeEnds.findIndex(end => beat < end) : 0);
-    const impulse = inStroke ? -(Math.sin(beat * Math.PI) ** 2) * Math.min(3, path.y * 0.17) : 0;
+    // Les séries n'ont pas toutes la même durée. Après la relance, le corps s'élève avec un léger retard.
+    const clock = time / path.flaps + path.phase;
+    const series = Math.floor(clock);
+    const burst = (clock - series) * path.flaps;
+    const beats = 1 + (series + Math.round(path.phase * 10)) % 3;
+    const stroke = path.stroke * (1 + .11 * Math.sin(series * 2.4 + path.phase * 6));
+    const progress = Math.min(1, burst / (beats * stroke));
+    const cycle = beats * (progress + .13 * progress * (1 - progress));
+    const beat = cycle % 1;
+    showWingFrame(wings, progress < 1 ? strokeEnds.findIndex(end => beat < end) : 0);
+    const inertia = Math.max(0, Math.min(1, (burst - .07) / (beats * stroke)));
+    const impulse = -Math.sin(inertia * Math.PI) * (1.7 + 1.3 * Math.sin(inertia * beats * Math.PI) ** 2)
+        * Math.min(1, path.y / 18);
 
     // Un virage montre l'oiseau de biais avant qu'il reparte dans l'autre sens.
     const facing = around < 0 ? -1 : 1;

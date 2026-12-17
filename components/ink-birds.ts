@@ -6,7 +6,7 @@ import type { SkyFlightKind } from './sky-flight';
  *
  * - SKY_BIRDS : les trois du ciel de l'accueil, chacun dans sa propre boucle,
  *   et FAR_BIRD, un quatrième tout petit au-dessus d'une crête.
- * - CRANE : la grue de Kim posée sur le pin, en bande de douze poses de même cadre.
+ * - CRANE : la grue de Kim posée sur le pin, deux planches de douze poses de même cadre.
  */
 export const SKY_WING_FRAMES = 6;
 export type SkyBird = { src: string; wingAtlas: string; x: number; y: number; width: number; height: number; rotate: number; opacity: number };
@@ -35,6 +35,8 @@ export const FAR_BIRD = bird('plane', [1300, 484], 17, -2, 0.3);
 
 export const CRANE = {
     src: '/birds/grue-v2.webp',
+    gestures: '/birds/grue-gestes.webp',
+    gesturesFill: '/birds/grue-gestes-fond.webp',
     /** Silhouette pleine de chaque pose, peinte couleur papier sous le trait. */
     fill: '/birds/grue-fond-v2.webp',
     /** Une pose : 360 × 320, le corps en (180, 165). */

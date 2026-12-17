@@ -8,7 +8,6 @@ import { ToriiBurst, ToriiWash } from './ToriiThreshold';
 
 const PIP_CROSSING_KEY = 'ink:pip-crossing';
 export const PIP_CROSSING_MS = 2280;
-export const PIP_ARRIVAL_MS = 2480;
 
 export function pipCrossingStill() {
     return window.matchMedia('(prefers-reduced-motion: reduce)').matches;

@@ -1,32 +1,25 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useId, useRef } from 'react';
+import { useLanguage } from '@/lib/i18n';
 import { decorStill } from '@/lib/decor-motion';
 import type { Point } from './ink-brush';
+import { cabriole } from './red-panda-jump';
+import { pandaGaps } from './ink-paper';
 import { curve } from './ink-plum';
 
 /**
- * Le panda roux de Kim, chez lui sur le prunier du contact. Ses poses viennent des 4 planches générées par Kim
- * (scripts/panda-roux-planches.py → public/panda-roux/<planche>.webp, 6 cases par bande) : repos et regards,
- * petits gestes, sommeil, marche.
+ * Les quatre planches de Kim servent au repos, à la marche, à la toilette et au sommeil.
+ * La cinquième, cabriole, reprend le même gabarit pour le saut et le jeu avec la feuille.
+ * Les deux masques d'une pose portent l'encre et le papier qui cache la branche derrière le corps.
  *
- * Le trait est un masque recoloré en `currentColor` (il s'éclaircit la nuit) ; sous le trait, la silhouette
- * est peinte couleur papier pour cacher la branche. Deux calques de pose se relaient en fondu, comme la grue.
- *
- * Il vit sur son arbre, sans jamais en sortir : la branche de droite est son territoire, entre trois coins.
- * - la fourche, contre le tronc, à l'abri : c'est là qu'il fait sa toilette, bâille, et qu'il dort la nuit ;
- * - le milieu de la branche : il regarde autour de lui, remue la queue, s'étire, se secoue ;
- * - le bout de la branche, près des fleurs : il les regarde, les renifle.
- * Il va de l'un à l'autre en marchant le long de la branche. Pour repartir dans l'autre sens, il se tourne vers
- * nous un instant puis repart : un vrai demi-tour, pas un dessin qui se retourne d'un coup. Le curseur qui
- * approche : il nous regarde ; un clic : il secoue quelques pétales, puis fait le beau. Un coup de vent dans le prunier : il s'assoit et attend
- * que ça passe. La nuit, il rejoint la fourche, se couche et s'endort enroulé dans sa queue, qui se soulève
- * avec sa respiration ; un clic lui fait dresser l'oreille. Au matin, il s'étire avant de reprendre sa journée.
+ * Le jour, il explore le prunier. Au clic, il poursuit une feuille, tombe sur le dos et la rattrape.
+ * La nuit, il dort à la fourche. Une luciole le réveille juste le temps de bâiller.
  *
  * Immobile avec « réduire les animations » ; masqué sur téléphone, où le prunier n'est qu'un coin en
  * filigrane sous la carte (ink-landscape.css).
  */
-type Sheet = 'repos' | 'gestes' | 'sommeil' | 'marche';
+type Sheet = 'repos' | 'gestes' | 'sommeil' | 'marche' | 'cabriole';
 type Pose = [Sheet, number];
 
 const P = {
@@ -38,15 +31,15 @@ type Step = [pose: Pose, ms: number];
 type Scene = { weight: number; steps: Step[] };
 
 /** Ce qu'il fait à chaque coin de la branche (x du milieu de son corps, repère du prunier 360 × 640). */
-const SPOTS: Record<'fork' | 'middle' | 'tip', { x: number; scenes: Scene[] }> = {
-    // Contre le tronc : il s'assoit, fait sa toilette, bâille, somnole un peu.
-    fork: { x: 198, scenes: [
+const SPOTS: Record<'fork' | 'middle' | 'flowers' | 'tip', { x: number; scenes: Scene[] }> = {
+    // À la fourche : il s'assoit, fait sa toilette et somnole.
+    fork: { x: 176, scenes: [
         { weight: 3, steps: [[P.sit, 1200], [P.lick, 1500], [P.sit, 400], [P.lick, 1200], [P.rub, 1500], [P.sit, 1600]] },
         { weight: 2, steps: [[P.sit, 1000], [P.yawn, 1700], [P.sit, 2200]] },
         { weight: 1, steps: [[P.sit, 1400], [P.content, 2600], [P.sit, 900]] },
     ] },
     // Au milieu : il regarde autour de lui, remue la queue, s'étire, se secoue.
-    middle: { x: 258, scenes: [
+    middle: { x: 230, scenes: [
         { weight: 2, steps: [[P.content, 2400]] },
         { weight: 2, steps: [[P.tail, 1800]] },
         { weight: 1, steps: [[P.stretch, 2200]] },
@@ -54,7 +47,10 @@ const SPOTS: Record<'fork' | 'middle' | 'tip', { x: number; scenes: Scene[] }> =
         { weight: 1, steps: [[P.sniff, 1400], [P.stand, 500], [P.sniff, 1200]] },
     ] },
     // Au bout, près des fleurs : il les regarde, les renifle.
-    tip: { x: 306, scenes: [
+    flowers: { x: 282, scenes: [
+        { weight: 2, steps: [[P.sniff, 700], [P.flowers, 1700], [P.tail, 840]] },
+    ] },
+    tip: { x: 310, scenes: [
         { weight: 3, steps: [[P.flowers, 2800], [P.stand, 600], [P.flowers, 1800]] },
         { weight: 2, steps: [[P.sniff, 1600], [P.flowers, 2200]] },
     ] },
@@ -72,8 +68,6 @@ const TURN_MS = 750;
  * lui-même (le repère du dessin passe d'un côté du corps à l'autre).
  */
 const HALF_BODY = 17;
-/** Écart entre pattes avant et arrière, pour incliner le panda comme la branche sous lui. */
-const BODY = 34;
 
 /** Le dessus de la branche de droite, depuis la fourche (mêmes points que ink-plum.ts). */
 const LIMB = curve([[150, 510], [196, 520], [238, 540], [280, 538], [320, 560], [372, 566]], 2);
@@ -104,13 +98,17 @@ const pickScene = (scenes: Scene[]) => {
 const url = (sheet: Sheet, fill: boolean) => `url(/panda-roux/${sheet}${fill ? '-fond' : ''}.webp)`;
 
 export function RedPanda() {
+    const clips = useId();
     const ref = useRef<HTMLDivElement>(null);
+    const { lang } = useLanguage();
 
     useEffect(() => {
         const root = ref.current;
         if (!root) return;
         const panda = root.querySelector<HTMLElement>('.ink-panda')!;
         const layers = [...root.querySelectorAll<HTMLElement>('.ink-panda-pose')];
+        const leaf = root.querySelector<SVGSVGElement>('.ink-panda-leaf')!;
+        const button = root.querySelector<HTMLButtonElement>('.ink-animal-hit')!;
         const plum = root.parentElement?.querySelector<SVGSVGElement>('.ink-plum') ?? null;
         const motion = decorStill();
         const night = () => document.documentElement.classList.contains('dark');
@@ -118,9 +116,16 @@ export function RedPanda() {
         let front = 0;
         let current: Pose | null = null;
         const paint = (layer: HTMLElement, [sheet, index]: Pose) => {
-            const position = `${index * 20}% 0`;
+            const position = `${index % 6 * 20}% ${Math.floor(index / 6) * 50}%`;
+            layer.classList.toggle('ink-panda-jump', sheet === 'cabriole');
             for (const part of layer.children as HTMLCollectionOf<HTMLElement>) {
-                const image = url(sheet, part.classList.contains('ink-panda-paper'));
+                const paper = part.classList.contains('ink-panda-paper');
+                if (paper) {
+                    const pose = `${sheet}${index}`;
+                    const key = pandaGaps[pose] ? pose : sheet;
+                    part.style.clipPath = pandaGaps[key] ? `url("#${clips}-${key}")` : '';
+                }
+                const image = url(sheet, paper);
                 part.style.maskImage = image;
                 part.style.setProperty('-webkit-mask-image', image);
                 part.style.maskPosition = position;
@@ -131,7 +136,12 @@ export function RedPanda() {
         const show = (pose: Pose, fade = FADE) => {
             if (current && current[0] === pose[0] && current[1] === pose[1]) return;
             current = pose;
-            if (!fade) { paint(layers[front], pose); return; }
+            if (!fade) {
+                // Au premier dessin du bond, terminer aussi un éventuel fondu de la marche.
+                layers[front].style.transitionDuration = layers[1 - front].style.transitionDuration = '0ms';
+                paint(layers[front], pose);
+                return;
+            }
             const next = 1 - front;
             paint(layers[next], pose);
             layers[next].style.transitionDuration = layers[front].style.transitionDuration = `${fade}ms`;
@@ -144,16 +154,33 @@ export function RedPanda() {
         let body = SPOT_S.middle;
         let facing: 1 | -1 = 1;
         let spot: Spot | null = 'middle';
-        const place = () => {
-            // Le repère du dessin est le bout de la patte avant : devant le milieu du corps, dans le sens où il regarde.
-            const toe = body + facing * HALF_BODY;
-            const heel = toe - facing * BODY;
-            const [x, y] = feetAt(toe);
+        // En vol, relier les deux appuis par une parabole sans suivre les bosses de la branche.
+        const support = (s: number) => {
+            const toe = s + facing * HALF_BODY;
+            const heel = s - facing * HALF_BODY;
             const [lx, ly] = feetAt(Math.min(toe, heel));
             const [rx, ry] = feetAt(Math.max(toe, heel));
-            const angle = Math.atan2(ry - ly, rx - lx) * 180 / Math.PI;
+            return { x: facing > 0 ? rx : lx, y: facing > 0 ? ry : ly, slope: Math.atan2(ry - ly, rx - lx) * 180 / Math.PI };
+        };
+        let jump: ReturnType<typeof cabriole> | null = null;
+        let flightPath: [ReturnType<typeof support>, ReturnType<typeof support>] | null = null;
+        const place = () => {
+            let { x, y, slope } = support(body);
+            if (flightPath && jump && jump.flight > 0 && jump.flight < 1) {
+                const [a, b] = flightPath;
+                x = a.x + (b.x - a.x) * jump.flight;
+                y = a.y + (b.y - a.y) * jump.flight;
+                slope = a.slope + (b.slope - a.slope) * jump.flight;
+            }
+            const angle = slope * (1 - (jump?.air ?? 0)) + facing * (jump?.pitch ?? 0);
+            const press = jump?.press ?? 1;
             const unit = root.clientWidth / 360;
-            panda.style.transform = `translate3d(${(x * unit).toFixed(1)}px, ${(y * unit).toFixed(1)}px, 0) rotate(${angle.toFixed(1)}deg) scaleX(${facing})`;
+            panda.style.transform = `translate3d(${(x * unit).toFixed(1)}px, ${((y - (jump?.lift ?? 0)) * unit).toFixed(1)}px, 0) rotate(${angle.toFixed(1)}deg) scale(${(facing / Math.sqrt(press)).toFixed(3)}, ${press.toFixed(3)})`;
+            const pt = jump?.leaf;
+            if (pt) {
+                leaf.style.opacity = String(pt.opacity);
+                leaf.style.transform = `translate(-50%, -50%) translate(${pt.x * unit}px, ${pt.y * unit}px) rotate(${pt.angle}deg)`;
+            } else if (jump) leaf.style.opacity = '0';
         };
 
         let timer = 0;
@@ -162,9 +189,32 @@ export function RedPanda() {
         let started = false;
         let hovering = false;
         let reacting = false;
+        const setReacting = (value: boolean) => {
+            reacting = value;
+            button.setAttribute('aria-busy', String(value));
+        };
         let mode: 'walk' | 'rest' | 'night' = 'rest';
         const later = (fn: () => void, ms: number) => { window.clearTimeout(timer); timer = window.setTimeout(fn, ms); };
-        const stop = () => { window.clearTimeout(timer); cancelAnimationFrame(frame); };
+        let leafFlight: Animation | undefined;
+        const stop = () => {
+            window.clearTimeout(timer);
+            cancelAnimationFrame(frame);
+            leafFlight?.cancel();
+            jump = null;
+            flightPath = null;
+            leaf.style.opacity = '';
+            leaf.style.transform = '';
+            place();
+        };
+        const wakeFirefly = () => {
+            leaf.setAttribute('data-firefly', '');
+            leafFlight = leaf.animate([
+                { opacity: 0, transform: 'translate(0, -160%)' },
+                { opacity: 1, transform: 'translate(75%, -310%)', offset: .26 },
+                { opacity: 1, transform: 'translate(125%, -200%)', offset: .68 },
+                { opacity: 0, transform: 'translate(180%, -440%)' },
+            ], { duration: 1540 });
+        };
         const play = (steps: Step[], done: () => void, at = 0) => {
             if (at >= steps.length) { done(); return; }
             const [pose, ms] = steps[at];
@@ -212,7 +262,7 @@ export function RedPanda() {
                 last = now;
                 body += direction * SPEED * dt;
                 if ((direction > 0 && body >= to) || (direction < 0 && body <= to)) body = to;
-                if (now > nextStep) { walkFrame = (walkFrame + 1) % WALK_FRAMES; show(['marche', walkFrame], 0); nextStep = now + WALK_FRAME_MS; }
+                if (now > nextStep) { walkFrame = (walkFrame + 1) % WALK_FRAMES; show(['marche', walkFrame], 38); nextStep = now + WALK_FRAME_MS; }
                 place();
                 if (body === to) { done(); return; }
                 frame = requestAnimationFrame(tick);
@@ -235,7 +285,7 @@ export function RedPanda() {
 
         const begin = () => {
             stop();
-            reacting = false;
+            setReacting(false);
             started = true;
             if (motion.matches) { show(night() ? P.curl : P.stand, 0); return; }
             if (night()) goToSleep();
@@ -246,41 +296,90 @@ export function RedPanda() {
 
         // Un clic peut aussi le surprendre en chemin. Il reprend ensuite sa promenade.
         const near = (x: number, y: number) => {
-            if (!visible || reacting) return false;
+            if (!visible) return false;
             const box = panda.getBoundingClientRect();
             return x > box.left + box.width * 0.1 && x < box.right - box.width * 0.1 && y > box.top + box.height * 0.1 && y < box.bottom - box.height * 0.2;
         };
         const onMove = (event: PointerEvent) => {
-            if (event.pointerType === 'touch' || motion.matches || mode === 'walk') return;
+            if (reacting || event.pointerType === 'touch' || motion.matches || mode === 'walk') return;
             const was = hovering;
             hovering = near(event.clientX, event.clientY);
             if (hovering !== was && mode === 'rest' && current && (current === P.stand || current === P.viewer)) show(hovering ? P.viewer : P.stand);
         };
-        const onClick = (event: MouseEvent) => {
-            if (motion.matches || !event.detail || !near(event.clientX, event.clientY)) return;
-            if (event.target instanceof Element && event.target.closest('button, a, input, textarea, label')) return;
-            const resume = spot ?? nearest();
+        const onClick = () => {
+            if (motion.matches || reacting) return;
             stop();
-            reacting = true;
+            setReacting(true);
+            started = true;
             hovering = false;
             if (night()) {
                 // Il entrouvre un œil, bâille, puis ramène sa queue sur le museau.
-                play([[P.ear, 360], [P.doze, 480], [P.drowsy, 420], [P.yawn, 880], [P.lie, 360], [P.curl, 540]], () => {
-                    reacting = false;
+                wakeFirefly();
+                play([[P.ear, 240], [P.doze, 380], [P.drowsy, 480], [P.yawn, 690], [P.drowsy, 280],
+                    [P.lie, 380], [P.doze, 360], [P.curl, 630]], () => {
+                    setReacting(false);
                     if (spot === 'fork') breathe();
                     else goToSleep();
                 });
                 return;
             }
-            show(P.viewer, 110);
-            later(() => {
-                plum?.dispatchEvent(new CustomEvent('ink:shed', { detail: { at: feetAt(body), count: 3 } }));
-                play([[P.shake, 350], [P.tail, 460], [P.content, 900], [P.viewer, 600]], () => {
-                    reacting = false;
-                    if (spot) settleAt(resume);
-                    else walkTo(SPOT_S[resume], () => settleAt(resume));
-                });
-            }, 380);
+            // La feuille l'invite à changer de coin. On écarte les poses masquées par la carte.
+            const bounds = root.getBoundingClientRect();
+            const card = document.querySelector('#contact .paper-panel:last-child')?.getBoundingClientRect();
+            const scale = bounds.width / 360;
+            const choices = (Object.keys(SPOT_S) as Spot[]).filter(name => {
+                const [x, y] = feetAt(SPOT_S[name]);
+                const screenX = bounds.left + x * scale;
+                const screenY = bounds.top + (y - 23) * scale;
+                return !card || screenY > card.bottom + 5 || screenX > card.right + 21;
+            });
+            const others = choices.filter(name => Math.abs(SPOT_S[name] - body) > 24);
+            const nextSpot = others.sort((a, b) => Math.abs(SPOT_S[b] - body) - Math.abs(SPOT_S[a] - body))[0];
+            const target = nextSpot ? SPOT_S[nextSpot] : body;
+            const direction: 1 | -1 = target === body ? facing : target > body ? 1 : -1;
+            leaf.removeAttribute('data-firefly');
+            const start = body;
+            const run = Math.min(20, Math.abs(target - start) * .17);
+            const takeoff = start + direction * run;
+            const shed = (at: Point, count: number) => plum?.dispatchEvent(new CustomEvent('ink:shed', { detail: { at, count } }));
+            play([[P.viewer, direction === facing ? 190 : 320]], () => {
+                facing = direction;
+                spot = null;
+                flightPath = [support(takeoff), support(target)];
+                const startTime = performance.now();
+                let landed = false;
+                const chase = (now: number) => {
+                    const ms = Math.max(0, now - startTime) - 445;
+                    jump = cabriole(ms, Math.abs(target - takeoff));
+                    if (ms < -165) {
+                        // Deux foulées, puis il fléchit les pattes avant de s'élancer.
+                        const t = (ms + 445) / 280;
+                        body = start + direction * run * t * (2 - t);
+                        if (run > 0) show(['marche', Math.floor(t * 4)], 0);
+                    } else {
+                        body = takeoff + (target - takeoff) * jump.flight;
+                        show(['cabriole', jump.pose], 0);
+                    }
+                    if (!landed && ms >= 760) {
+                        landed = true;
+                        shed(feetAt(target), 4);
+                    }
+                    place();
+                    if (ms < 3310) {
+                        frame = requestAnimationFrame(chase);
+                        return;
+                    }
+                    jump = null;
+                    flightPath = null;
+                    place();
+                    play([[P.sit, 380], [P.content, 620]], () => {
+                        setReacting(false);
+                        settleAt(nextSpot ?? nearest());
+                    });
+                };
+                shed(feetAt(start), 3);
+                frame = requestAnimationFrame(chase);
+            });
         };
         // Un fort coup de vent dans le prunier (branch-wind.ts) : il s'assoit et attend que ça passe. Pas à chaque
         // rafale (il y en a souvent) : une fois de temps en temps, et jamais en pleine scène.
@@ -297,7 +396,12 @@ export function RedPanda() {
         if (plum && wind) wind.observe(plum, { attributes: true, attributeFilter: ['data-gust'] });
 
         // Jour ↔ nuit : il se réveille, ou va se coucher.
-        const theme = new MutationObserver(() => { if (started) begin(); });
+        let wasNight = night();
+        const theme = new MutationObserver(() => {
+            if (night() === wasNight) return;
+            wasNight = night();
+            if (started) begin();
+        });
         theme.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
         const observer = new IntersectionObserver(([entry]) => {
             visible = entry.isIntersecting;
@@ -307,7 +411,7 @@ export function RedPanda() {
         const preload = new IntersectionObserver(([entry]) => {
             if (!entry.isIntersecting) return;
             preload.disconnect();
-            (['repos', 'gestes', 'sommeil', 'marche'] as Sheet[]).forEach(sheet => {
+            (['repos', 'gestes', 'sommeil', 'marche', 'cabriole'] as Sheet[]).forEach(sheet => {
                 [false, true].forEach(fill => { new Image().src = `/panda-roux/${sheet}${fill ? '-fond' : ''}.webp`; });
             });
         }, { rootMargin: '60% 0px' });
@@ -315,7 +419,7 @@ export function RedPanda() {
         const onResize = () => place();
         motion.addEventListener('change', begin);
         window.addEventListener('pointermove', onMove, { passive: true });
-        window.addEventListener('click', onClick);
+        button.addEventListener('click', onClick);
         window.addEventListener('resize', onResize, { passive: true });
 
         // Avant d'être vu : endormi à la fourche la nuit, debout au milieu de la branche le jour.
@@ -333,20 +437,38 @@ export function RedPanda() {
             preload.disconnect();
             motion.removeEventListener('change', begin);
             window.removeEventListener('pointermove', onMove);
-            window.removeEventListener('click', onClick);
+            button.removeEventListener('click', onClick);
             window.removeEventListener('resize', onResize);
         };
-    }, []);
+    }, [clips]);
 
     return (
-        <div ref={ref} className="ink-plum-perch" aria-hidden="true">
+        <div ref={ref} className="ink-plum-perch">
+            {/* Les découpes suivent la taille de la branche et les deux calques du fondu. */}
+            <svg aria-hidden="true" width="0" height="0" className="absolute" focusable="false">
+                <defs>
+                    {Object.entries(pandaGaps).map(([key, gap]) => (
+                        <clipPath key={key} id={`${clips}-${key}`} clipPathUnits="objectBoundingBox">
+                            <path clipRule="evenodd" transform={`scale(${1 / 495} ${1 / 423})`} d={`M0 0H495V423H0Z ${gap}`} />
+                        </clipPath>
+                    ))}
+                </defs>
+            </svg>
             <div className="ink-panda">
                 {[0, 1].map(k => (
-                    <div key={k} className="ink-panda-pose" style={{ opacity: k === 0 ? 1 : 0 }}>
+                    <div key={k} aria-hidden="true" className="ink-panda-pose" style={{ opacity: k === 0 ? 1 : 0 }}>
                         <div className="ink-panda-layer ink-panda-paper" />
                         <div className="ink-panda-layer" />
                     </div>
                 ))}
+                <svg className="ink-panda-leaf" viewBox="0 0 24 24" focusable="false" aria-hidden="true">
+                    <circle className="ink-panda-firefly" cx="12" cy="12" r="3" />
+                    <path d="M3 19C2 12 7 6 13 5L21 3L19 10C18 17 10 21 3 19Z" fill="#b26e37" />
+                    <path d="M3 19C9 9 15 10 21 3C13 13 15 17 6 19Z" fill="#e0b26a" />
+                    <path d="M2 22Q9 11 19 5M8 14l-1-4m5 1 4 1" stroke="#67422e" strokeWidth="1" fill="none" strokeLinecap="round" />
+                </svg>
+                <button type="button" className="ink-animal-hit ink-panda-hit" aria-busy="false"
+                    aria-label={lang === 'fr' ? 'Faire réagir le panda roux' : 'Interact with the red panda'} />
             </div>
         </div>
     );

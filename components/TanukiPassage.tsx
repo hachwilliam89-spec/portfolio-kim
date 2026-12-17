@@ -22,7 +22,8 @@ import './not-found.css';
 
 /** Planche d'expressions de Kim, en couleur : clin d'œil, langue tirée, éclat de rire, joues gonflées,
  *  patte devant la bouche, air narquois (scripts/tanuki-expressions.py). */
-const STRIPS = ['/yokai/tanuki-expressions.webp', '/yokai/tanuki-farces.webp', '/yokai/tanuki-malices.webp'];
+const STRIPS = ['/yokai/tanuki-expressions.webp', '/yokai/tanuki-farces.webp', '/yokai/tanuki-malices.webp',
+    '/yokai/tanuki-tour.webp', '/yokai/tanuki-final.webp'];
 const FRAME = [340, 360] as const;
 const FACES = 6;
 
@@ -45,7 +46,10 @@ function Tanuki({ view, game, label: playLabel }: { view: View; game: TanukiGame
     const { place, face, vanishing, phase } = game;
     const hidden = phase === 'hunt';
     const width = place.height * FRAME[0] / FRAME[1];
-    const leaf = transformLeaf(7, [0, 0]);
+    // Les trois premières bandes font six cases, les deux suivantes ont deux rangées chacune.
+    const row = Math.floor(face / FACES);
+    const sheet = row < 3 ? row : 3 + Math.floor((row - 3) / 2);
+    const y = row < 3 ? 0 : (row - 3) % 2 * FRAME[1];
     const label = phase === 'idle' || phase === 'won' || phase === 'lost' ? playLabel : 'Tanuki';
     return (
         <g className="ink-tanuki" data-action={phase} data-face={face} data-tanuki={hidden ? undefined : view} data-vanishing={vanishing || hidden || undefined}
@@ -59,21 +63,14 @@ function Tanuki({ view, game, label: playLabel }: { view: View; game: TanukiGame
                     <ellipse cx="170" cy="351" rx="117" ry="9" className="ink-hide-ground" />
                     <g className="ink-tanuki-gesture">
                         <svg width={FRAME[0]} height={FRAME[1]} overflow="hidden"
-                            viewBox={`${face % FACES * FRAME[0]} 0 ${FRAME[0]} ${FRAME[1]}`}>
-                            {STRIPS.map((src, row) => (
-                                <image key={src} href={src} width={FRAME[0] * FACES} height={FRAME[1]}
-                                    opacity={Math.floor(face / FACES) === row ? 1 : 0} />
+                            viewBox={`${face % FACES * FRAME[0]} ${y} ${FRAME[0]} ${FRAME[1]}`}>
+                            {STRIPS.map((src, i) => (
+                                <image key={src} href={src} width={FRAME[0] * FACES} height={FRAME[1] * (i < 3 ? 1 : 2)}
+                                    opacity={sheet === i ? 1 : 0} />
                             ))}
                         </svg>
-                        {face === 6 && <path className="ink-tanuki-surprise" d="M66 70L8 49L16 34ZM83 52L46 1L62 -5ZM106 34L93 -20L110 -18Z" />}
+                        {(face === 6 || face === 26) && <path className="ink-tanuki-surprise" d="M66 70L8 49L16 34ZM83 52L46 1L62 -5ZM106 34L93 -20L110 -18Z" />}
                         {face === 9 && <path className="ink-tanuki-surprise" d="M36 119Q4 119 -1 84Q10 110 36 119M28 140Q-6 146 -14 116Q3 137 28 140Z" />}
-                    </g>
-                    {/* La feuille de la métamorphose, posée sur le chapeau de paille juste avant le tour. */}
-                    <g transform={`translate(168 ${face === 7 || face === 13 ? 66 : 26}) scale(3.4) ${leaf.transform}`}>
-                        <g className="ink-tanuki-leaf" data-on={phase === 'leaf' || undefined}>
-                            <path d={leaf.shape} className="ink-leaf" />
-                            <path d={leaf.vein} className="ink-leaf-vein" /><path d={leaf.light} className="ink-hide-paper" />
-                        </g>
                     </g>
                 </g>
             </svg>

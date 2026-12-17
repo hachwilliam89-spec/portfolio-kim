@@ -5,6 +5,7 @@ import { useBakedInk } from './use-baked-ink';
 import { useBranchRelief } from './branch-relief';
 import { useBranchWind } from './branch-wind';
 import { CRANE } from './ink-birds';
+import { cranePaper } from './ink-paper';
 import { usePineBird } from './pine-bird';
 import type { Point } from './ink-brush';
 import { paintPine } from './ink-pine';
@@ -121,7 +122,7 @@ function PinePainting({ className }: { className?: string }) {
                             <image href={CRANE.src} width={CRANE.frame[0] * CRANE.poses} height={CRANE.frame[1]} />
                         </mask>
                         {/* Blanche comme sur la planche : le papier sous le trait cache les aiguilles derrière elle. */}
-                        <rect width={CRANE.frame[0]} height={CRANE.frame[1]} mask="url(#pine-crane-fill)" fill="var(--color-washi)" />
+                        <path d={cranePaper(0)} fillRule="evenodd" mask="url(#pine-crane-fill)" fill="var(--color-washi)" />
                         <rect width={CRANE.frame[0]} height={CRANE.frame[1]} mask="url(#pine-crane)" />
                     </svg>
                 </g>
