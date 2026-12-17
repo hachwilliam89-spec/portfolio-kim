@@ -1,7 +1,7 @@
 import { Cormorant_Garamond, Inter, Playfair_Display } from 'next/font/google'
 import localFont from 'next/font/local'
 import type { Metadata } from 'next'
-import { SITE_URL, SITE_TITLE, SITE_DESCRIPTION, SOCIAL_IMAGE } from '@/lib/seo';
+import { SITE_NAME, SITE_URL, SITE_TITLE, SITE_DESCRIPTION, SOCIAL_IMAGE } from '@/lib/seo';
 import './globals.css';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
@@ -47,7 +47,7 @@ export const metadata: Metadata = {
         type: 'website',
         locale: 'fr_FR',
         url: SITE_URL,
-        siteName: 'William Kim HACH — Portfolio',
+        siteName: SITE_NAME,
         title: SITE_TITLE,
         description: SITE_DESCRIPTION,
         images: [
@@ -69,6 +69,7 @@ export const metadata: Metadata = {
         icon: [
             { url: '/favicon-16x16.png', sizes: '16x16', type: 'image/png' },
             { url: '/favicon-32x32.png', sizes: '32x32', type: 'image/png' },
+            { url: '/icon-512.png', sizes: '512x512', type: 'image/png' },
         ],
         apple: [
             { url: '/apple-touch-icon.png', sizes: '180x180', type: 'image/png' },

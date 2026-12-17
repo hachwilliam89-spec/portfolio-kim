@@ -169,7 +169,7 @@ export default function ProjectDetail({ project, others }: {
             </section>}
             <nav aria-label={t.projects.moreProjects} className="mt-12 border-t border-gold/30 pt-8">
                 <Heading>{t.projects.moreProjects}</Heading>
-                <ul className="flex flex-wrap gap-x-6 gap-y-3">{others.map(other => <li key={other.href}><Link href={other.href} className="text-vermillon underline underline-offset-4 dark:text-[#e98c70]">{other.title}</Link></li>)}</ul>
+                <ul className="flex flex-wrap gap-x-6 gap-y-3">{others.map(other => <li key={other.href}><span data-nosnippet><Link href={other.href} className="text-vermillon underline underline-offset-4 dark:text-[#e98c70]">{other.title}</Link></span></li>)}</ul>
             </nav>
             <Link href="/#contact" className="mt-10 inline-block rounded-lg border border-gold px-5 py-3 text-sm font-medium">{t.nav.contact}</Link>
         </article>

@@ -1,5 +1,7 @@
 'use client';
 
+import Link from 'next/link';
+
 import { useEffect, useRef } from 'react';
 import { useTheme } from './ThemeProvider';
 import { SiAngular, SiReact, SiNextdotjs, SiNodedotjs, SiTypescript, SiSpring, SiDocker, SiNestjs, SiOpenjdk } from 'react-icons/si';
@@ -78,7 +80,11 @@ export default function Hero() {
                     </span></span>
                 </h1>
                 <div className="mx-auto my-5 h-px w-20 bg-vermillon/65" />
-                <p className="mx-auto max-w-xl reading-copy text-ink/65 text-balance" dangerouslySetInnerHTML={{ __html: t.hero.subtitle.replace(/<highlight>(.*?)<\/highlight>/g, '<span class="text-ink font-medium">$1</span>') }} />
+                <p className="mx-auto max-w-xl reading-copy text-ink/75 text-balance">
+                    {t.hero.projectIntro}{' '}
+                    <Link href="/projets/trame" prefetch={false} className="font-semibold text-vermillon dark:text-[#e98c70] underline decoration-vermillon/50 underline-offset-4">Trame</Link>
+                    {' '}{t.hero.projectOutcome}
+                </p>
                 <div data-pip-project className="internship-frame mx-auto mt-6 w-fit max-w-xl rounded-xl px-5 py-3">
                     <p className="reading-copy text-ink/80 text-balance">
                         <span className="relative mr-2 inline-flex h-1.5 w-1.5 align-middle" aria-hidden="true">

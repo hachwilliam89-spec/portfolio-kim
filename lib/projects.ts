@@ -5,6 +5,10 @@ export const projects: Project[] = [
         id: 11,
         slug: 'ctrl-c-nuit-de-l-info',
         title: 'CTRL+C — Nuit de l’Info 2026',
+        searchPreview: {
+            title: 'CTRL+C, musée 3D de la Nuit de l’Info 2026',
+            description: 'Musée virtuel en Three.js, API NestJS et visites guidées via MCP. Le projet CTRL+C a obtenu la 3ᵉ place au défi Toyota TPS.',
+        },
         award: {
             fr: '3ᵉ place · Défi Toyota TPS',
             en: '3rd place · Toyota TPS Challenge',
@@ -81,6 +85,10 @@ export const projects: Project[] = [
         id: 10,
         slug: 'trame',
         title: 'Trame',
+        searchPreview: {
+            title: 'Trame, planification d’entrepôt',
+            description: 'Trame génère des plannings d’entrepôt avec OR-Tools CP-SAT, vérifie les contraintes de travail et signale les créneaux en sous-effectif.',
+        },
         caseStudy: {
             need: 'Pendant **quatre ans et demi comme responsable logistique**, j’ai construit les plannings d’entrepôt à la main : couvrir chaque poste avec des personnes habilitées, tenir les contrats et le Code du travail, repérer les trous avant qu’ils ne coûtent une journée. Trame calcule la semaine et montre ce qui manque.',
             role: 'Projet personnel mené seul : **besoin métier, architecture, revue du code, vérification des tests et déploiement** sur mon VPS. J’utilise Claude et Codex pour produire le code à partir des évolutions que je cadre ; je relis les changements et les vérifie avant chaque fusion. Le projet réunit ce que j’ai pratiqué en équipe sur XIP Telecom, RecycleDashboard et Evaluation RH, avec de nouvelles briques comme Angular et Keycloak.',
@@ -207,6 +215,10 @@ export const projects: Project[] = [
             ],
         },
         title: 'Équilibre',
+        searchPreview: {
+            title: 'Équilibre, suivi nutritionnel mobile hors ligne',
+            description: 'Équilibre relie un coach et son utilisateur autour du suivi du poids et d’un journal alimentaire hors ligne, avec React Native et SQLite.',
+        },
         caseStudy: {
             need: 'Relier coach et utilisateur autour d’un plan alimentaire et d’un suivi du poids accessibles sur téléphone.',
             role: 'Projet de fin d’études réalisé seul : application mobile, API et déploiement.',

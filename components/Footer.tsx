@@ -105,7 +105,7 @@ export default function Footer() {
             </svg>
 
             <div className="relative z-10 px-10 sm:px-16">
-                <p>{t.footer.copyright}</p>
+                <p data-nosnippet>{t.footer.copyright}</p>
             </div>
             <InkSeal className="ink-footer-seal pointer-events-none absolute text-vermillon" />
         </footer>

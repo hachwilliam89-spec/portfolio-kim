@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import StructuredData from '@/components/StructuredData';
-import { SITE_URL, SITE_TITLE, person } from '@/lib/seo';
+import { SITE_URL, SITE_NAME, SITE_TITLE, person } from '@/lib/seo';
 
 import Hero from '@/components/Hero';
 import Projects from '@/components/Projects';
@@ -19,7 +19,7 @@ export default function Home() {
                 '@context': 'https://schema.org',
                 '@graph': [person, {
                     '@type': 'WebSite', '@id': `${SITE_URL}/#website`,
-                    url: `${SITE_URL}/`, name: SITE_TITLE, inLanguage: 'fr',
+                    url: `${SITE_URL}/`, name: SITE_NAME, inLanguage: 'fr',
                     author: { '@id': person['@id'] },
                 }, {
                     '@type': 'ProfilePage', '@id': `${SITE_URL}/#profile`,

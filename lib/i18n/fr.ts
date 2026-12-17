@@ -20,8 +20,9 @@ export const fr = {
     },
     hero: {
         secretPassage: 'Un passage secret',
-        badge: 'Développeur full-stack en formation',
-        subtitle: "Étudiant en <highlight>Licence Pro Métiers de l'informatique</highlight> à l'UHA 4.0",
+        badge: 'Développeur full-stack à Mulhouse',
+        projectIntro: 'Ancien responsable logistique, je développe',
+        projectOutcome: 'pour générer les plannings d’entrepôt et repérer les créneaux où il manque du monde.',
         internship: 'Stage de fin d’études à l’<highlight>ENSISA</highlight>\u00a0· Mulhouse\u00a0· janvier 2027',
         internshipMission: 'École d’ingénieurs de l’UHA — outils web pour visualiser et expérimenter des algorithmes en TP.',
         discover: 'Voir les projets',
