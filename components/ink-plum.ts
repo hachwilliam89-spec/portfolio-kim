@@ -258,11 +258,14 @@ function bud(random: Random, at: Point, size: number) {
     };
 }
 
+/** Le dessin et les appuis du panda suivent exactement les mêmes coudes. */
+export const plumTrunk = () => curve([[30, 700], [52, 640], [88, 586], [128, 546], [150, 512], [168, 470], [200, 430], [236, 402], [256, 360],
+        [268, 316], [292, 278], [326, 246], [372, 222]]);
+
 export function paintPlum() {
     const random = seeded(20261218);
     // Le tronc : entre par le bas à gauche, se coude deux fois et ressort par le bord droit.
-    const trunk = curve([[30, 700], [52, 640], [88, 586], [128, 546], [150, 512], [168, 470], [200, 430], [236, 402], [256, 360],
-        [268, 316], [292, 278], [326, 246], [372, 222]]);
+    const trunk = plumTrunk();
     const trunkWidth = noise(random);
     const tw = (i: number) => (66 - 34 * trunk.s[i] / trunk.length) * (1 + trunkWidth(trunk.s[i] / 40) * 0.14);
     // Une branche secondaire part du premier coude vers la droite et ressort aussi.

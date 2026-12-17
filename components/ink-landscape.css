@@ -331,18 +331,23 @@
 .ink-panda { position: absolute; left: -28.3%; top: -11.66%; width: 38%; aspect-ratio: 495 / 423; color: #32201a;
   transform-origin: 74.5% 63.8%; will-change: transform, opacity; }
 .ink-panda-leaf { position: absolute; z-index: 1; left: 62.1%; top: 63.8%; width: 12%; height: auto; opacity: 0; pointer-events: none; }
+.ink-panda-petal { position: absolute; z-index: 1; left: 80%; top: 24%; width: 7%; opacity: 0; pointer-events: none; }
 .ink-panda-firefly { display: none; fill: #ffe8ac; filter: drop-shadow(0 0 3px #ffd884); }
 .ink-panda-leaf[data-firefly] path { display: none; }
 .ink-panda-leaf[data-firefly] circle { display: block; }
 .ink-animal-hit { display: none; position: absolute; z-index: 1; background: none; border: 0; padding: 0; }
-.ink-panda-hit { inset: 18% 19% 34% 23%; }
+.ink-panda-hit { inset: 18% 19% 34% 23%; appearance: none; -webkit-tap-highlight-color: transparent; }
+.ink-panda-hit::-moz-focus-inner { border: 0; padding: 0; }
+/* Sous Firefox, un clic peut conserver le focus visible du clavier pendant le saut. */
+.ink-panda-hit[data-pointer]:is(:focus, :active) { outline: none; box-shadow: none; }
 .ink-butterfly-hit { inset: 17% 12% 18% 19%; }
 @media (min-width: 768px) and (prefers-reduced-motion: no-preference) {
   .ink-animal-hit { display: block; pointer-events: auto; cursor: pointer; }
   .ink-animal-hit:focus-visible { outline: 2px solid var(--color-vermillon); outline-offset: 3px; border-radius: 45%; }
 }
 .ink-panda-pose, .ink-panda-layer { position: absolute; inset: 0; }
-.ink-panda-pose { transition: opacity 220ms ease-in-out; }
+.ink-panda-pose { transform-origin: inherit; transition: opacity 220ms ease-in-out; }
+.ink-panda-triple .ink-panda-layer,
 .ink-panda-jump .ink-panda-layer { mask-size: 600% 300%; -webkit-mask-size: 600% 300%; }
 .ink-panda-layer { background: currentColor; mask-size: 600% 100%; -webkit-mask-size: 600% 100%; mask-repeat: no-repeat; -webkit-mask-repeat: no-repeat; }
 .ink-panda-paper {
