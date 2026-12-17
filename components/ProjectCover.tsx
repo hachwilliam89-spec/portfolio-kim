@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import Image from 'next/image';
 import type { Project } from '@/lib/types';
 
@@ -45,6 +46,48 @@ export default function ProjectCover({ project, eager = false }: { project: Proj
     ) : (
         <div className="flex h-full items-center justify-center bg-gold/10 font-display text-4xl text-ink/50">
             {project.title}
+        </div>
+    );
+}
+
+// Les trois couvertures principales ont chacune leur geste de pinceau.
+const previews: Record<string, { file: string; gesture: string }> = {
+    trame: { file: 'trame-planning-semaine.webp', gesture: 'brush' },
+    equilibre: { file: 'equilibre-journal.jpg', gesture: 'drop' },
+    'kcd-formes': { file: 'war-seasons-printemps.jpg', gesture: 'dry' },
+};
+
+/** Le logo reste en place sous la capture, même si celle-ci ne charge pas. */
+export function ProjectPreview({ project }: { project: Project }) {
+    const layer = useRef<HTMLDivElement>(null);
+    const choice = previews[project.slug];
+    const index = project.screenshots.findIndex(({ url }) => choice
+        ? url.split('?')[0] === '/images/' + choice.file
+        : url !== project.image);
+
+    // Sur écran tactile, un seul aperçu après l'entrée de la couverture dans l'écran.
+    // Le premier appui reste réservé à l'ouverture de la fiche.
+    useEffect(() => {
+        const node = layer.current;
+        if (!node || !window.matchMedia('(hover: none) and (prefers-reduced-motion: no-preference)').matches) return;
+        const observer = new IntersectionObserver(([entry]) => {
+            if (entry.intersectionRatio < .65) return;
+            node.dataset.seen = '';
+            observer.disconnect();
+        }, { threshold: .65 });
+        observer.observe(node);
+        return () => observer.disconnect();
+    }, []);
+
+    const shot = project.screenshots[index];
+    if (!shot) return null;
+    return (
+        <div ref={layer} className="project-preview absolute inset-0 pointer-events-none" aria-hidden="true"
+            data-index={index} data-gesture={choice?.gesture ?? 'brush'}>
+            <Image src={shot.url} alt="" fill sizes="(max-width: 767px) 100vw, (max-width: 1023px) 50vw, 360px"
+                className={choice?.gesture === 'dry' ? 'object-cover' : 'object-cover object-top'}
+                unoptimized={project.imageKind === 'brand' || project.imageKind === 'logo'}
+                onLoad={() => { if (layer.current) layer.current.dataset.ready = ''; }} />
         </div>
     );
 }

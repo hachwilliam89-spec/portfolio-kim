@@ -54,13 +54,16 @@ function showWingFrame(wings: Wings | null, frame: number) {
     if (frame >= 0) wings.image.setAttribute('x', String(wings.x - frame * wings.size));
 }
 
-function place({ node, kind, cx, cy, wings }: Flight, time: number) {
+function place({ node, kind, cx, cy, wings }: Flight, time: number, passage: number) {
     const path = paths[kind];
     const angle = 2 * Math.PI * (time / path.cycle + path.phase);
     const across = Math.cos(angle);
     const around = Math.sin(angle);
-    const dx = path.x * across;
-    const dy = path.y * around + dx * path.tilt;
+    // Le dragon monte depuis l'astre. Le premier plan plonge, les silhouettes du haut s'écartent.
+    const u = (passage - path.phase * .06) / .32;
+    const evade = u > 0 && u < 1 ? Math.sin(Math.PI * u) ** 2 : 0;
+    const dx = path.x * across + evade * (kind === 'near' ? -33 : 16);
+    const dy = path.y * around + dx * path.tilt + evade * (kind === 'upper' ? -36 : path.y * 1.55);
 
     // Les séries n'ont pas toutes la même durée. Après la relance, le corps s'élève avec un léger retard.
     const clock = time / path.flaps + path.phase;
@@ -130,10 +133,27 @@ export function useSkyFlight(ref: RefObject<HTMLElement | null>, painted: boolea
             showWingFrame(wings, -1);
             node.removeAttribute('transform');
         });
+        let dragonStart = -Infinity;
+        let duration = 1;
+        const onFlight = (event: Event) => {
+            const detail = (event as CustomEvent<{ bird: Element; duration: number }>).detail;
+            if (!detail.bird.classList.contains('ink-dragon')) return;
+            dragonStart = performance.now();
+            duration = detail.duration;
+        };
+        window.addEventListener('ink:bird-flight', onFlight);
+        const near = paths.near;
+        let nextPass = (.25 - near.phase) * near.cycle;
         const tick = (now: number) => {
             clock += Math.min((now - (previous ?? now)) / 1000, 0.1);
             previous = now;
-            visible.forEach(flight => place(flight, clock));
+            const passage = (now - dragonStart) / duration;
+            visible.forEach(flight => place(flight, clock, passage));
+            // Au point bas du vol, le plus proche passe au-dessus du pin.
+            if (clock >= nextPass) {
+                nextPass += near.cycle;
+                window.dispatchEvent(new Event('ink:over-pine'));
+            }
             frame = requestAnimationFrame(tick);
         };
         const sync = () => {
@@ -160,6 +180,7 @@ export function useSkyFlight(ref: RefObject<HTMLElement | null>, painted: boolea
         return () => {
             active = false;
             cancelAnimationFrame(frame);
+            window.removeEventListener('ink:bird-flight', onFlight);
             visibility.disconnect();
             narrow.removeEventListener('change', updateViewport);
             motion.removeEventListener('change', sync);

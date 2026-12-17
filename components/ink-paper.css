@@ -54,8 +54,7 @@
   content: ''; width: .44rem; height: .44rem; border-radius: 48% 54% 46% 41%;
   background: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 10%, transparent);
 }
-.paper-project-link { border-bottom: 1px solid var(--edge); padding-block: .2rem; }
-.paper-project-link:hover { border-color: currentColor; }
+.paper-project-link:is(:hover, :focus-visible) > svg:first-child { color: #992b12; }
 .contact-field { background: color-mix(in srgb, var(--color-washi) 80%, var(--color-gold) 5%); }
 .contact-field:focus { background: var(--paper); }
 .contact-channel {
@@ -67,13 +66,80 @@
   background: color-mix(in srgb, var(--color-gold) 12%, transparent); border-color: var(--edge);
 }
 @media (prefers-reduced-motion: no-preference) {
-  .project-filter::after, .brush-action > svg, .paper-project-link svg { transition: color .22s, transform .32s ease; }
+  .project-filter::after, .brush-action > svg { transition: color .22s, transform .32s ease; }
   .project-filter[aria-pressed="true"] svg { animation: ink-filter-press .22s ease-out; }
   .contact-channel { transition: background-color .25s, border-color .25s; }
-  .paper-project-link:is(:hover, :focus-visible) svg { transform: translateX(4px); }
+  .paper-project-link:is(:hover, :focus-visible) > svg:last-child { transform: translateX(4px); }
   .brush-action:enabled:hover > svg:last-child:not(:first-child) { transform: translate(2px,-2px); }
 }
 @keyframes ink-filter-press { from { opacity: .4; transform: rotate(-2deg) scale(1.07); } }
 @media (forced-colors: active) {
   .project-filter[aria-pressed="true"], .brush-action { border: 2px solid ButtonText; }
+}
+
+/* Le contour reste fin, avec les angles inégaux d'une empreinte sur le papier. */
+.tilt-pop-tags .paper-tag, .project-tech {
+  position: relative;
+  isolation: isolate;
+  border-radius: .36rem .24rem .42rem .28rem / .24rem .38rem .25rem .4rem;
+}
+:is(.tilt-pop-tags .paper-tag, .project-tech)::before {
+  content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  border-radius: inherit; opacity: 0;
+  background: radial-gradient(ellipse at 17% 61%, #d9472329, transparent 78%),
+    linear-gradient(165deg, transparent 12%, #d947231c 85%, transparent);
+}
+@media (hover: hover) {
+  :is(.tilt-pop-tags .paper-tag, .project-tech):hover {
+    border-color: color-mix(in srgb, var(--color-vermillon) 53%, var(--color-gold) 12%);
+  }
+  :is(.tilt-pop-tags .paper-tag, .project-tech):hover::before { opacity: 1; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  :is(.tilt-pop-tags .paper-tag, .project-tech)::before { transition: opacity .32s ease; }
+  .tilt-pop-tags .paper-tag, .project-tech { transition: border-color .25s ease; }
+}
+
+/* Un bord de papier irrégulier sans aplatir les plans de la carte. */
+.tilt-card-inner.paper-panel {
+  border-radius: 6px 3px 8px 4px / 4px 7px 4px 9px;
+}
+.tilt-card-inner.paper-panel::after {
+  content: ""; position: absolute; inset: -2px; pointer-events: none;
+  background: var(--edge);
+  clip-path: polygon(0 1%, .45% 17%, .2% 36%, .55% 61%, .2% 83%, .4% 99.8%, 44% 99.65%, 69% 99.9%, 99.6% 99.7%, 99.8% 68%, 99.45% 48%, 99.8% 21%, 99.6% 1%, 100% 20%, 99.9% 50%, 100% 99.9%, 66% 100%, 34% 99.87%, 0 100%, .12% 72%, 0 42%);
+}
+.paper-project-action {
+  position: relative; display: inline-flex; align-items: center; gap: .45rem;
+  padding: .6rem .95rem; min-height: 2.45rem; color: var(--accent);
+}
+.paper-project-action > svg { width: .95rem; height: .95rem; flex-shrink: 0; }
+.paper-project-action::before {
+  content: ""; position: absolute; inset: 0; background: currentColor; opacity: .78;
+  clip-path: polygon(evenodd, 0 6%, 35% 4%, 58% 5%, 99% 1%, 100% 87%, 98% 95%, 60% 96%, 41% 94%, 1% 99%, 0 6%,
+    2% 10%, 1.6% 94%, 35% 92%, 73% 93%, 99% 90%, 98.4% 6%, 49% 9%, 25% 7%, 2% 10%);
+}
+.paper-project-action:is(:hover, :focus-visible) { background: color-mix(in srgb, currentColor 8%, transparent); }
+.paper-project-action:is(:hover, :focus-visible)::before { opacity: 1; }
+.letter-seal { display: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .letter-takeoff { animation: letter-flight 1.1s ease-in-out; }
+  .letter-seal {
+    display: block; position: absolute; right: 7%; height: 70%; pointer-events: none;
+    animation: letter-press 1.4s both;
+  }
+}
+@keyframes letter-flight {
+  0%, 100% { opacity: 1; transform: none; }
+  13% { transform: translate(-4px, 3px) rotate(8deg); }
+  42% { color: var(--accent); transform: translate(34px, -52px) rotate(-17deg); }
+  65% { opacity: 1; color: var(--accent); }
+  79% { opacity: 0; transform: translate(72px, -115px) rotate(8deg); }
+  80% { opacity: 0; transform: translate(-6px, 4px); }
+}
+@keyframes letter-press {
+  0%, 30% { opacity: 0; transform: scale(1.7) rotate(-18deg); }
+  42% { opacity: 1; transform: scale(.93) rotate(-6deg); }
+  49%, 83% { opacity: 1; transform: rotate(-6deg); }
+  100% { opacity: 0; transform: rotate(-6deg); }
 }

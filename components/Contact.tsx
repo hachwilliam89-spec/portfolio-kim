@@ -1,5 +1,6 @@
 'use client';
 
+import InkSeal from './InkSeal';
 import BrushFill from './BrushFill';
 
 import { motion, AnimatePresence } from 'framer-motion';
@@ -66,6 +67,7 @@ export default function Contact() {
         email: '',
         message: '',
     });
+    const [sent, setSent] = useState(false);
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [toast, setToast] = useState<{ show: boolean; message: string; type: 'success' | 'error' }>({
         show: false,
@@ -93,6 +95,7 @@ export default function Contact() {
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
+        setSent(false);
         setIsSubmitting(true);
 
         try {
@@ -107,6 +110,7 @@ export default function Contact() {
             const data = await response.json();
 
             if (response.ok) {
+                setSent(true);
                 showToast(t.contact.successMsg, 'success');
                 window.dispatchEvent(new CustomEvent('pip:celebrate', { detail: 'message-sent' }));
                 setFormData({ name: '', email: '', message: '' });
@@ -201,10 +205,15 @@ export default function Contact() {
                             ) : (
                                 <>
                                     {t.contact.send}
-                                    <svg className="h-5 w-5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                                    <svg className={sent ? 'h-5 w-5 letter-takeoff' : 'h-5 w-5'} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                                         <path d="M1 11L23 2L16 22L10 16L6 20L7 14ZM4 11L9 13L19 5ZM11 14L15.5 18.5L20 6ZM8 15L7.6 17L9 15.6Z" fillRule="evenodd" />
                                     </svg>
                                 </>
+                            )}
+                            {sent && (
+                                <span className="letter-seal" aria-hidden="true" onAnimationEnd={() => setSent(false)}>
+                                    <InkSeal className="h-full" />
+                                </span>
                             )}
                         </button>
                     </form>

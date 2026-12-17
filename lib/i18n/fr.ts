@@ -47,6 +47,7 @@ export const fr = {
         inDevelopment: 'En développement',
         previewComing: 'Captures et démonstration à venir',
         close: 'Fermer',
+        discover: 'Découvrir',
         details: 'Découvrir le projet',
         technologies: 'Technologies',
         caseNeed: 'Besoin',

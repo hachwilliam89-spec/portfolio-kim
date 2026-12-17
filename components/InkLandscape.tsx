@@ -409,6 +409,11 @@ function MountainLayer() {
             <div className="ink-layer ink-layer-right">
                 <Plane view={RIGHT_VIEW}>
                     <defs>
+                        <linearGradient id="ink-moon-wash" gradientUnits="userSpaceOnUse" x1="850" x2="1420">
+                            <stop stopColor="#ffe8be" stopOpacity="0" />
+                            <stop offset=".58" stopColor="#ffe8be" stopOpacity=".54" />
+                            <stop offset="1" stopColor="#ffe8be" stopOpacity="0" />
+                        </linearGradient>
                         <linearGradient id="ink-mountain" x2="0" y2="1">
                             {/* Lavis : dense sous l'arête, il s'éclaircit vite puis se perd dans le papier. */}
                             <stop stopColor="currentColor" stopOpacity=".32" />
@@ -442,6 +447,7 @@ function MountainLayer() {
                                     {ridge.art.wetEdges.map(edge => <path key={edge.slice(-24)} d={edge} fillOpacity=".06" />)}
                                     {/* Arête au pinceau sec, nette là où le lavis a séché. */}
                                     <path d={ridge.art.crest} fillOpacity=".32" />
+                                    <path className="ink-moon-edge" d={ridge.art.crest} fill="url(#ink-moon-wash)" />
                                     <path className="ink-touch" d={ridge.art.touches} />
                                 </g>
                                 {ridge.art.lost.map(([cx, cy, rx, ry]) => <ellipse key={`${cx}-${cy}`} cx={cx} cy={cy} rx={rx} ry={ry} fill="url(#ink-haze)" />)}

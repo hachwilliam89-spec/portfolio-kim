@@ -61,7 +61,7 @@ export default function Hero() {
         <section id="home" ref={sectionRef} className="ink-hero relative isolate" data-running="false">
             <InkLandscape />
             {/* Le cachet du peintre, au coin de l'estampe. */}
-            <InkSeal className="ink-seal pointer-events-none absolute z-[5] text-vermillon" />
+            <InkSeal maskId="ink-hero-seal" className="ink-seal pointer-events-none absolute z-[5] text-vermillon" />
             <div className="hero-content relative z-10 mx-auto max-w-3xl px-6 text-center">
                 <p className="mb-5 inline-flex items-center gap-2 px-3 sm:px-4 py-2 rounded-full border border-vermillon/30 bg-vermillon/10 text-[0.625rem] sm:text-xs font-medium tracking-[.08em] sm:tracking-[.25em] uppercase text-balance text-vermillon dark:text-[#e98c70]">
                     <span className="relative flex h-2 w-2" aria-hidden="true">

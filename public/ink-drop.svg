@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" preserveAspectRatio="none">
+  <!-- Goutte sans filtre, pour ne pas recalculer la turbulence à chaque changement de taille. -->
+  <path d="M25 92Q22 75 37 60L36 56Q48 35 64 34Q66 27 82 29L86 24Q101 20 113 27L117 25Q136 26 146 40L153 41Q166 54 168 67Q178 70 174 84Q183 93 175 108L177 111Q175 130 164 138L163 145Q148 166 130 168Q123 176 115 173Q98 180 88 174L76 174Q59 171 51 160Q35 157 33 137L29 136Q21 124 25 110Q18 99 25 92Z"/>
+  <path opacity=".5" d="M18 98Q20 57 42 46Q75 13 113 21Q145 21 164 53Q185 74 179 110Q181 135 151 159Q122 188 85 179Q45 173 32 144Q19 131 18 98Z"/>
+  <circle cx="175" cy="57" r="4"/><circle cx="33" cy="153" r="3"/><circle cx="157" cy="162" r="4"/><circle cx="40" cy="34" r="2"/>
+</svg>

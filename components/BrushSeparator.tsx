@@ -4,12 +4,14 @@ import { motion, useReducedMotion, type Variants } from 'framer-motion';
 
 /** Un coup de pinceau qui se trace de gauche à droite (découpe animée, la forme reste celle du dessin). */
 const stroke = (delay: number, duration = 0.6): Variants => ({
+    still: { clipPath: 'inset(-20% 0% -20% 0%)', transition: { duration: 0 } },
     hidden: { clipPath: 'inset(-20% 100% -20% 0%)' },
     shown: { clipPath: 'inset(-20% 0% -20% 0%)', transition: { delay, duration, ease: [0.6, 0, 0.2, 1] } },
 });
 
 /** Le sceau se tamponne une fois les traits posés. */
 const seal: Variants = {
+    still: { opacity: 1, scale: 1, rotate: 0, transition: { duration: 0 } },
     hidden: { opacity: 0, scale: 1.8, rotate: -14 },
     shown: { opacity: 1, scale: 1, rotate: 0, transition: { delay: 0.85, type: 'spring', stiffness: 420, damping: 18 } },
 };
@@ -27,8 +29,9 @@ export default function BrushSeparator() {
                 viewBox="0 0 400 76"
                 fill="none"
                 focusable="false"
-                initial={reduceMotion ? false : 'hidden'}
-                whileInView="shown"
+                initial="hidden"
+                animate={reduceMotion ? 'still' : undefined}
+                whileInView={reduceMotion ? undefined : 'shown'}
                 viewport={{ once: true, amount: 0.9 }}
             >
                 <motion.path variants={stroke(0)} d="M22 40Q62 34 172 38L173 40Q71 38 22 40Z" fill="currentColor" opacity=".75" />

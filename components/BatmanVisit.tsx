@@ -187,6 +187,11 @@ export default function BatmanVisit({ theme, lang }: { theme: 'light' | 'dark'; 
                     if (!await wait(3000, id)) return;
                     return leave(id, walk);
                 }
+                // Pip le suit du regard pendant la marche. Batman lui répond avant sa tirade.
+                if (!lazy && !reduced.matches && mood !== 'morning') {
+                    update({ phase: 'visiting', pose: 'wink' });
+                    if (!await wait(820, id)) return;
+                }
                 // Le matin, il arrive en bâillant.
                 if (mood === 'morning' && !lazy && !reduced.matches) {
                     update({ phase: 'visiting', pose: 'yawn' });

@@ -24,7 +24,7 @@ export default function SectionTitle({ children, className = '' }: SectionTitleP
                 initial={{ opacity: 0, y: 20 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true }}
-                transition={{ duration: 0.5 }}
+                transition={{ duration: reduceMotion ? 0 : 0.5 }}
                 className="relative inline-block px-8 py-3"
             >
                 {/* Encadré coins chinois avec pulsation */}
@@ -36,13 +36,14 @@ export default function SectionTitle({ children, className = '' }: SectionTitleP
                     initial={{ opacity: 0 }}
                     whileInView={{ opacity: 1 }}
                     viewport={{ once: true }}
-                    transition={{ duration: 0.5, delay: 0.3 }}
+                    transition={{ duration: reduceMotion ? 0 : 0.5, delay: reduceMotion ? 0 : 0.3 }}
                 >
                     <motion.g
                         stroke="#c73e1d"
                         strokeWidth="2"
                         fill="none"
                         strokeLinecap="square"
+                        initial={{ opacity: 0.5 }}
                         animate={{ opacity: reduceMotion ? 0.7 : [0.5, 0.9, 0.5] }}
                         transition={{
                             duration: reduceMotion ? 0 : 3,
@@ -75,7 +76,7 @@ export default function SectionTitle({ children, className = '' }: SectionTitleP
                     <defs>
                         <mask id={maskId} maskUnits="userSpaceOnUse" x="0" y="-6" width="220" height="26">
                             <motion.path d="M0 9L220 5" stroke="white" strokeWidth="18" fill="none"
-                                initial={{ pathLength: reduceMotion ? 1 : 0 }}
+                                initial={{ pathLength: 0 }}
                                 whileInView={{ pathLength: 1 }}
                                 viewport={{ once: true }}
                                 transition={{ duration: reduceMotion ? 0 : 0.75, delay: reduceMotion ? 0 : 0.55, ease: [0.45, 0, 0.2, 1] }} />

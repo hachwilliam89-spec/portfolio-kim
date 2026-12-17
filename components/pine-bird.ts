@@ -232,7 +232,20 @@ export function usePineBird(ref: RefObject<SVGSVGElement | null>, pads: Point[],
             else returnTimer = window.setTimeout(comeBack, 700);
         };
 
+        let glance: Animation | undefined;
+        const watch = () => {
+            if (motion.matches || !perchedHere() || !pineInView()) return;
+            glance = perched.animate([
+                { transform: 'rotate(0deg)' },
+                { transform: 'rotate(6deg)', offset: .24 },
+                { transform: 'rotate(4deg)', offset: .68 },
+                { transform: 'rotate(0deg)' },
+            ], { duration: 1850, easing: 'ease-in-out' });
+        };
+        window.addEventListener('ink:over-pine', watch);
+
         const takeOff = () => {
+            glance?.cancel();
             const mountains = document.querySelector<SVGGElement>('[data-ink-mountain-frame]');
             const { at: [sx, sy], size: startSize } = perch();
             const matrix = mountains?.getScreenCTM();
@@ -335,6 +348,7 @@ export function usePineBird(ref: RefObject<SVGSVGElement | null>, pads: Point[],
         // Interrompre le vol si la préférence change pendant la traversée.
         const still = () => {
             if (!motion.matches) return;
+            glance?.cancel();
             cancelAnimationFrame(frame);
             window.clearTimeout(returnTimer);
             bird?.remove();
@@ -354,6 +368,8 @@ export function usePineBird(ref: RefObject<SVGSVGElement | null>, pads: Point[],
         window.addEventListener('click', onClick);
         window.addEventListener('pointermove', onMove, { passive: true });
         return () => {
+            glance?.cancel();
+            window.removeEventListener('ink:over-pine', watch);
             preload.disconnect();
             motion.removeEventListener('change', still);
             window.removeEventListener('click', onClick);

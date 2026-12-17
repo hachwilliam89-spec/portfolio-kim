@@ -2,7 +2,7 @@
 
 import { Fragment, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { onBreeze } from './scene-wind';
-import { seeded, stalk } from './ink-brush';
+import { seeded, stalk, type Point } from './ink-brush';
 import { fan, plane, type BambooPlane } from './ink-bamboo';
 import TigerDen, { tigerHitArea } from './TigerDen';
 import { ForestMist } from './InkLandscape';
@@ -33,7 +33,7 @@ const DRYNESS: Record<Tone, number> = { far: 0.5, back: 0.7, mid: 1.15, front: 1
 const LEAF: Record<Tone, number> = { far: 0, back: 112, mid: 90, front: 106 };
 
 /** Une tige : elle apparaît puis s'efface entre `from` et `to` (brume en haut, lavis ou brume en bas). */
-type Wisp = { art: BambooPlane; from: number; to: number; soft: [number, number] };
+type Wisp = { perch?: Point; art: BambooPlane; from: number; to: number; soft: [number, number] };
 type Den = { base: [number, number] };
 type Scene = { tone: Tone; wisps: Wisp[] }[];
 /** Tache de brume : [x, y, rx, ry, encre]. */
@@ -71,7 +71,7 @@ function wisp(random: () => number, tone: Tone, x: number, top: number, reach: n
         const joint = usable[Math.floor(random() * usable.length)];
         sprays.push(fan(random, joint.at, random() < 0.7 ? 1 : -1, 14 + random() * 30, 34 + random() * 32, 4 + Math.floor(random() * 3), LEAF[tone] * (0.85 + random() * 0.3)));
     }
-    return { art: plane(random, [stem], sprays, 0.26), from: top, to: top + reach, soft };
+    return { perch: stem.joints[Math.floor(stem.joints.length / 2)]?.at, art: plane(random, [stem], sprays, 0.26), from: top, to: top + reach, soft };
 }
 
 /**
@@ -80,7 +80,7 @@ function wisp(random: () => number, tone: Tone, x: number, top: number, reach: n
  * Dans la marge gauche, entre les tiges, et dans la marge droite (pin, sakura, prunier), à l'écart du texte :
  * `x` se compte depuis le bord de son côté. Tirage à part : les tiges ne changent pas.
  */
-function fireflies(marks: Marks): Swarm[] {
+function fireflies(marks: Marks, scene: Scene): Swarm[] {
     const random = seeded(20261298);
     const fly = (x: number, y: number, right = false): Firefly => ({
         x, y, right, d: 15 + random() * 9, delay: -random() * 20, path: (1 + Math.floor(random() * 3)) as 1 | 2 | 3,
@@ -104,6 +104,14 @@ function fireflies(marks: Marks): Swarm[] {
         let swarm = swarms.find(entry => entry.at === index * 1200 + 600);
         if (!swarm) swarms.push(swarm = { at: index * 1200 + 600, depth: index % 2 ? 0.3 : 0.14, flies: [] });
         swarm.flies.push(item);
+    }
+    // Quelques lucioles se posent sur un vrai nœud. Elles partagent la parallaxe de leur tige.
+    for (const { tone, depth } of TONES) {
+        if (tone !== 'mid' && tone !== 'back') continue;
+        for (const { perch, from, to } of scene.find(layer => layer.tone === tone)?.wisps ?? []) {
+            if (!perch || perch[0] < 0 || perch[0] > 170) continue;
+            swarms.push({ at: (from + to) / 2, depth, flies: [fly(...perch)] });
+        }
     }
     return swarms;
 }
@@ -158,7 +166,7 @@ function paint(marks: Marks): { scene: Scene; den: Den; mist: Painted['mist']; g
     rise('front', 214, 640, 15, -1.2, 2);
 
     // L'entrée reste à gauche du colophon, même sur tablette.
-    return { scene, den: { base: [312, ground - 26] }, mist, ground, swarms: fireflies(marks) };
+    return { scene, den: { base: [312, ground - 26] }, mist, ground, swarms: fireflies(marks, scene) };
 }
 
 export default function BambooTrail() {

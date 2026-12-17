@@ -1,14 +1,16 @@
 'use client';
 
+import { Download, Globe, Github, LockKeyhole } from 'lucide-react';
 import BrushFill from './BrushFill';
 
 import { Fragment, useEffect, useRef, useState, type MouseEvent, type PointerEvent } from 'react';
 import BatmanSprite from './BatmanSprite';
 import { projects, currentProjects, projectPath } from '@/lib/projects';
 import { motion } from 'framer-motion';
+import { FaCss3Alt } from 'react-icons/fa';
 import type { IconType } from 'react-icons';
 import {
-    SiJavascript, SiPhp, SiHtml5, SiCss3, SiNextdotjs, SiPrisma,
+    SiJavascript, SiPhp, SiHtml5, SiNextdotjs, SiPrisma,
     SiDocker, SiTailwindcss, SiReact, SiNodedotjs, SiNestjs,
     SiPostgresql, SiMysql, SiSwagger, SiSpring, SiMariadb,
     SiTypescript, SiLeaflet,
@@ -16,7 +18,7 @@ import {
     SiAngular, SiRabbitmq, SiNx, SiKeycloak, SiGithubactions,
 } from 'react-icons/si';
 import ProjectModal from './ProjectModal';
-import ProjectCover from './ProjectCover';
+import ProjectCover, { ProjectPreview } from './ProjectCover';
 import SectionTitle from './SectionTitle';
 import LanternHeading from './LanternHeading';
 import type { Project } from '@/lib/types';
@@ -34,7 +36,7 @@ const techIcons: TechIconMap = {
     'Javascript': SiJavascript,
     'PHP': SiPhp,
     'HTML': SiHtml5,
-    'CSS': SiCss3,
+    'CSS': FaCss3Alt,
     'Next.js': SiNextdotjs,
     'Prisma': SiPrisma,
     'Docker': SiDocker,
@@ -139,6 +141,7 @@ function onTiltLeave(event: PointerEvent<HTMLElement>) {
 export default function Projects() {
     const { lang } = useLanguage();
     const t = lang === 'fr' ? fr : en;
+    const [initialShot, setInitialShot] = useState(0);
     const [selectedProject, setSelectedProject] = useState<Project | null>(null);
     const [activeFilter, setActiveFilter] = useState('all');
     // Mobile : les autres réalisations restent repliées derrière un bouton, sauf quand un filtre est actif.
@@ -192,6 +195,9 @@ export default function Projects() {
         event.preventDefault();
         cancelBatmanHover();
         setBatmanCameo(null);
+        // Si le visiteur a choisi une capture visible, elle ouvre le carrousel.
+        const preview = event.currentTarget.querySelector<HTMLElement>('.project-preview[data-ready]');
+        setInitialShot(preview && Number(getComputedStyle(preview).opacity) > .5 ? Number(preview.dataset.index) : 0);
         setSelectedProject(project);
     };
 
@@ -257,12 +263,6 @@ export default function Projects() {
                             key={project.id}
                             data-pip-project
                             data-project-card={project.id}
-                            onMouseEnter={event => showBatmanOnJava(project, event.timeStamp)}
-                            onMouseLeave={cancelBatmanHover}
-                            onFocusCapture={event => showBatmanOnJava(project, event.timeStamp)}
-                            onBlurCapture={event => {
-                                if (!event.currentTarget.contains(event.relatedTarget)) cancelBatmanHover();
-                            }}
                             onPointerMove={onTiltMove}
                             onPointerLeave={onTiltLeave}
                             // Les cartes se posent sur la table : elles basculent depuis l'arrière en apparaissant.
@@ -280,9 +280,10 @@ export default function Projects() {
                                     href={projectPath(project)}
                                     onClick={event => openProject(event, project)}
                                     aria-label={`${t.projects.details} : ${project.title}`}
-                                    className="relative block h-48 w-full overflow-hidden rounded-t-[6px] focus-visible:outline-2 focus-visible:outline-vermillon focus-visible:outline-offset-[-4px]"
+                                    className="project-cover relative block h-48 w-full overflow-hidden rounded-t-[6px] focus-visible:outline-2 focus-visible:outline-vermillon focus-visible:outline-offset-[-4px]"
                                 >
                                     <ProjectCover project={project} eager={coversNear && !folded} />
+                                    <ProjectPreview project={project} />
                                     {batmanCameo?.projectId === project.id && !selectedProject && (
                                         <span data-batman-project className="batman-project-cameo pointer-events-none absolute inset-0 z-10 block" aria-hidden="true">
                                             <BatmanSpeechBubble text={cardLines[batmanCameo.topic][batmanCameo.line][lang]}
@@ -294,7 +295,15 @@ export default function Projects() {
                                     )}
                                 </a>
 
-                                <div className="tilt-card-body row-span-5 grid grid-rows-subgrid gap-y-0 px-6 pt-6 pb-6">
+                                {/* Batman commente les technos quand on lit la carte, en laissant la capture libre. */}
+                                <div className="tilt-card-body row-span-5 grid grid-rows-subgrid gap-y-0 px-6 pt-6 pb-6"
+                                    onMouseEnter={event => showBatmanOnJava(project, event.timeStamp)}
+                                    onMouseLeave={cancelBatmanHover}
+                                    onFocusCapture={event => showBatmanOnJava(project, event.timeStamp)}
+                                    onBlurCapture={event => {
+                                        if (!event.currentTarget.contains(event.relatedTarget)) cancelBatmanHover();
+                                    }}
+                                >
                                     {project.status === 'development' && (
                                         <span className="tilt-pop tilt-pop-badge row-start-1 self-start justify-self-start mb-3 inline-flex items-center gap-2 text-xs font-semibold text-ink/75">
                                             {t.projects.inDevelopment}
@@ -334,10 +343,11 @@ export default function Projects() {
                                                 href={project.links.demo}
                                                 target="_blank"
                                                 rel="noopener noreferrer"
-                                                className="inline-flex items-center gap-2 px-4 py-2 bg-vermillon text-white text-xs font-semibold rounded-full hover:bg-vermillon-dark hover:shadow-lg hover:shadow-vermillon/30 hover:-translate-y-0.5 transition-all duration-300"
+                                                className="paper-project-action text-xs font-semibold"
                                                 onClick={(e) => e.stopPropagation()}
                                             >
-                                                {project.demoRequiresAccount ? t.projects.demoOnAccount : t.projects.visitSite}
+                                                {project.demoRequiresAccount ? <LockKeyhole aria-hidden="true" /> : <Globe aria-hidden="true" />}
+                                                {(project.demoRequiresAccount ? t.projects.demoOnAccount : t.projects.visitSite).replace(/^[🔐🌐] /u, '')}
                                             </a>
                                         )}
                                         {project.links?.github && (
@@ -345,20 +355,20 @@ export default function Projects() {
                                                 href={project.links.github}
                                                 target="_blank"
                                                 rel="noopener noreferrer"
-                                                className="inline-flex items-center gap-2 px-4 py-2 border border-vermillon text-vermillon dark:border-[#e98c70] dark:text-[#e98c70] text-xs font-semibold rounded-full hover:bg-vermillon/10 transition-colors duration-300"
+                                                className="paper-project-action text-xs font-semibold"
                                                 onClick={(e) => e.stopPropagation()}
                                             >
-                                                {t.projects.viewCode}
+                                                <Github aria-hidden="true" /> {t.projects.viewCode}
                                             </a>
                                         )}
                                         {project.links?.apk && (
                                             <a
                                                 href={project.links.apk}
                                                 download
-                                                className="inline-flex items-center gap-2 px-4 py-2 bg-vermillon text-white text-xs font-semibold rounded-full hover:bg-vermillon-dark hover:shadow-lg hover:shadow-vermillon/30 hover:-translate-y-0.5 transition-all duration-300"
+                                                className="paper-project-action text-xs font-semibold"
                                                 onClick={(e) => e.stopPropagation()}
                                             >
-                                                {t.projects.downloadApk}
+                                                <Download aria-hidden="true" /> {t.projects.downloadApk.replace('📱 ', '')}
                                             </a>
                                         )}
                                         {project.accessNote && <p className="basis-full text-xs text-ink/75">{lang === 'en' ? project.accessNoteEn ?? project.accessNote : project.accessNote}</p>}
@@ -367,11 +377,12 @@ export default function Projects() {
                                         <a
                                             href={projectPath(project)}
                                             onClick={event => openProject(event, project)}
-                                            className="paper-project-link mt-auto inline-flex items-center gap-2 text-sm font-semibold text-vermillon dark:text-[#e98c70] hover:text-vermillon-dark dark:hover:text-[#f3b39f]"
+                                            className="brush-action paper-project-link mt-auto min-h-11 min-w-40 px-6 text-sm"
                                             aria-label={`${t.projects.details} : ${project.title}`}
                                         >
-                                            {t.projects.details}
-                                            <svg aria-hidden="true" viewBox="0 0 32 12" className="w-7" fill="currentColor">
+                                            <BrushFill />
+                                            {t.projects.discover}
+                                            <svg aria-hidden="true" viewBox="0 0 32 12" className="w-5" fill="currentColor">
                                                 <path d="M0 6L27 5L21 0Q28 3 32 6Q26 8 21 12L27 7L5 7ZM2 8L17 7L12 8Z" />
                                             </svg>
                                         </a>
@@ -396,8 +407,9 @@ export default function Projects() {
 
             <ProjectModal
                 project={selectedProject}
+                initialShot={initialShot}
                 relatedProject={relatedProject}
-                onSelectProject={setSelectedProject}
+                onSelectProject={next => { setInitialShot(0); setSelectedProject(next); }}
                 onClose={() => setSelectedProject(null)}
             />
         </>

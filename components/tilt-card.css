@@ -64,3 +64,52 @@
   .tilt-card .tilt-card-inner, .tilt-card .tilt-pop { transform: none !important; }
   .tilt-glare { display: none; }
 }
+
+/* Le masque glisse sur une image fixe. La couverture d'origine reste intacte dessous. */
+.project-preview {
+  --start: 100% 50%;
+  --end: 0% 50%;
+  --closed: 300% 105%;
+  --open: var(--closed);
+  mask: url('/ink-sweep.svg') var(--start) / var(--closed) no-repeat;
+  opacity: 0;
+}
+.project-preview[data-gesture="dry"] {
+  --closed: 340% 175%;
+  --start: 100% 100%;
+  --end: 0% 0%;
+}
+.project-preview[data-gesture="drop"] {
+  --start: 50% 50%;
+  --end: var(--start);
+  --closed: 0% 0%;
+  --open: 240% 240%;
+  mask-image: url('/ink-drop.svg');
+}
+.project-cover:is(:hover, :focus-visible) .batman-project-cameo { visibility: hidden; }
+.project-cover:focus-visible .project-preview[data-ready] {
+  mask-position: var(--end); mask-size: var(--open); opacity: 1;
+}
+@media (hover: hover) {
+  .project-cover:hover .project-preview[data-ready] {
+    mask-position: var(--end); mask-size: var(--open); opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .project-preview {
+    transition: mask-position .55s ease, mask-size .55s ease, opacity .45s ease-in;
+  }
+  .project-cover:is(:hover, :focus-visible) .project-preview {
+    transition-duration: .78s, .76s, .24s;
+    transition-delay: .08s;
+  }
+}
+@media (hover: none) and (prefers-reduced-motion: no-preference) {
+  .project-cover:not(:focus-visible) .project-preview[data-ready][data-seen] {
+    animation: preview-wash 3.8s .65s ease-in-out;
+  }
+}
+@keyframes preview-wash {
+  0%, 100% { mask-position: var(--start); mask-size: var(--closed); opacity: 0; }
+  20%, 82% { mask-position: var(--end); mask-size: var(--open); opacity: 1; }
+}

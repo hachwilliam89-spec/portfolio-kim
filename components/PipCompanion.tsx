@@ -1241,6 +1241,7 @@ export default function PipCompanion() {
         const timers: ReturnType<typeof setTimeout>[] = [];
         const onBatman = (event: Event) => {
             const tone = (event as CustomEvent<string>).detail;
+            if (tone === 'arrive' || tone === 'leave') return;
             const roll = Math.random();
             if (roll < .5) {
                 const reaction: Pose = roll < .25 ? 'suspicious' : 'laugh';
@@ -1411,8 +1412,15 @@ export default function PipCompanion() {
         // Day mode button while Pip sleeps: he sits up, rubs his eyes and wakes up.
         // Own timer: switching theme resets the night routine queue.
         const onThemeSwitch = (event: Event) => {
-            if ((event as CustomEvent<'light' | 'dark'>).detail !== 'light' || reducedMotion) return;
-            if (poseRef.current !== 'sleep') return;
+            if (reducedMotion) return;
+            const night = (event as CustomEvent<'light' | 'dark'>).detail === 'dark';
+            // Un regard vers la lune ou un étirement au soleil, sans interrompre une action.
+            if (!actionRef.current && (poseRef.current === 'idle' || poseRef.current === 'work')) {
+                const greeting = night ? 'moon-look' : 'stretch';
+                setTemporaryAction(greeting, playTime(greeting));
+                return;
+            }
+            if (night || poseRef.current !== 'sleep') return;
             if (riseTimer.current) clearTimeout(riseTimer.current);
             setTemporaryAction('rise', riseDuration + 200);
             riseTimer.current = setTimeout(() => {

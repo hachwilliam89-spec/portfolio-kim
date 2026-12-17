@@ -35,8 +35,9 @@ const gaps = Array.from({ length: 46 }, () => {
     }));
 }).join('');
 
-export default function InkSeal({ className, style }: { className?: string; style?: CSSProperties }) {
-    const maskId = useId();
+export default function InkSeal({ className, style, maskId: fixedId }: { className?: string; style?: CSSProperties; maskId?: string }) {
+    const generatedId = useId();
+    const maskId = fixedId ?? generatedId;
     return (
         <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} className={className} style={style} aria-hidden="true" focusable="false">
             <defs>

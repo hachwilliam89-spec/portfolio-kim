@@ -7,9 +7,10 @@ import { AnimatePresence, animate, motion, type Variants } from "framer-motion";
 import { ChevronLeft, ChevronRight, X, ZoomIn } from "lucide-react";
 import Image from "next/image";
 import { useEffect, useEffectEvent, useState, useCallback, useRef, useId } from "react";
+import { FaCss3Alt } from 'react-icons/fa';
 import type { IconType } from "react-icons";
 import {
-    SiJavascript, SiPhp, SiHtml5, SiCss3, SiNextdotjs, SiPrisma,
+    SiJavascript, SiPhp, SiHtml5, SiNextdotjs, SiPrisma,
     SiDocker, SiTailwindcss, SiReact, SiNodedotjs, SiNestjs,
     SiPostgresql, SiMysql, SiSwagger, SiSpring, SiMariadb,
     SiTypescript, SiLeaflet,
@@ -23,7 +24,7 @@ const techIcons: Record<string, IconType | null> = {
     'Javascript': SiJavascript,
     'PHP': SiPhp,
     'HTML': SiHtml5,
-    'CSS': SiCss3,
+    'CSS': FaCss3Alt,
     'Next.js': SiNextdotjs,
     'Prisma': SiPrisma,
     'Prisma ORM': SiPrisma,
@@ -69,6 +70,45 @@ const channels = (color: string) => {
     return [r, g, b, a];
 };
 const toBox = ({ left, top, width, height }: DOMRect): Box => ({ left, top, width, height });
+
+/** La capture passe du recadrage de la carte au cadre entier de la galerie.
+ * Seule l'image voyage, sans le lien, le masque ni Batman. */
+function liftCover(card: HTMLElement, stage: HTMLElement, panel: HTMLElement, index: number): Controls | null {
+    const preview = card.querySelector<HTMLElement>('.project-preview');
+    const image = preview?.querySelector('img');
+    if (!preview || !image?.naturalWidth || !panel.parentElement ||
+        Number(preview.dataset.index) !== index || Number(getComputedStyle(preview).opacity) <= .5) return null;
+    const rect = image.getBoundingClientRect();
+    if (!onScreen(rect)) return null;
+
+    // Même échelle sur les deux axes. On dévoile les bords coupés par object-fit: cover.
+    const aspect = image.naturalWidth / image.naturalHeight;
+    const end = fittedImage(stage.getBoundingClientRect(), aspect);
+    if (!end.width) return null;
+    const scale = Math.max(rect.width / end.width, rect.height / end.height);
+    const x = (end.width - rect.width / scale) / 2;
+    const y = end.height - rect.height / scale;
+    const top = image.classList.contains('object-top') ? 0 : y / 2;
+    const dx = rect.left - end.left - x * scale;
+    const dy = rect.top - end.top - top * scale;
+
+    const copy = new window.Image();
+    copy.src = image.currentSrc;
+    copy.alt = '';
+    Object.assign(copy.style, {
+        position: 'absolute', pointerEvents: 'none', transformOrigin: '0 0',
+        left: end.left + 'px', top: end.top + 'px', width: end.width + 'px', height: end.height + 'px',
+    });
+    panel.parentElement.append(copy);
+    const lift = copy.animate([
+        { transform: `translate(${dx}px,${dy}px) scale(${scale})`,
+            clipPath: `inset(${top}px ${x}px ${y - top}px ${x}px round 6px)`, opacity: 1 },
+        { transform: 'translate(0,0) scale(1)', clipPath: 'inset(0 round 0)', opacity: 1, offset: .86 },
+        { opacity: 0 },
+    ], { duration: 540, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'forwards' });
+    lift.onfinish = () => copy.remove();
+    return { stop: () => { lift.cancel(); copy.remove(); } };
+}
 
 /** Apparence de la carte au départ (fond et liseré), pour que le panneau en prenne le relais sans saut. */
 type CardLook = { background: string; border: string };
@@ -160,12 +200,13 @@ const pageTurn: Variants = {
 
 interface ProjectModalProps {
     project: Project | null;
+    initialShot: number;
     onClose: () => void;
     relatedProject?: Project;
     onSelectProject?: (project: Project) => void;
 }
 
-export default function ProjectModal({ project, onClose, relatedProject, onSelectProject }: ProjectModalProps) {
+export default function ProjectModal({ project, initialShot, onClose, relatedProject, onSelectProject }: ProjectModalProps) {
     const { lang } = useLanguage();
     const t = lang === 'fr' ? fr : en;
     const [currentIndex, setCurrentIndex] = useState(0);
@@ -229,6 +270,13 @@ export default function ProjectModal({ project, onClose, relatedProject, onSelec
         if (card && origin && onScreen(origin)) {
             originRef.current = { id: project.id, box: origin };
             const look = lookOf(card);
+            const stage = stageRef.current;
+            const cover = stage && liftCover(card, stage, panel, currentIndex);
+            if (cover) track(cover);
+            else if (stage) {
+                // Le lien sous la description fonctionne même si la couverture est hors écran.
+                track(animate(stage, { scale: [.94, 1] }, { delay: .16, duration: .38, ease: EASE }));
+            }
             hiddenCardRef.current = card;
             card.style.opacity = '0';
             const revealContent = () => {
@@ -394,7 +442,7 @@ export default function ProjectModal({ project, onClose, relatedProject, onSelec
     const projectId = project?.id ?? null;
     if (projectId !== lastProjectId) {
         setLastProjectId(projectId);
-        if (currentIndex !== 0) setCurrentIndex(0);
+        setCurrentIndex(project ? initialShot : 0);
         if (zoomed) setZoomed(false);
     }
 
@@ -590,7 +638,7 @@ export default function ProjectModal({ project, onClose, relatedProject, onSelec
                                         return (
                                             <span
                                                 key={tech}
-                                                className="text-xs bg-gold/15 text-ink border border-gold/30 px-3 py-1.5 rounded-full font-medium flex items-center gap-1.5"
+                                                className="paper-tag project-tech text-xs font-medium flex items-center gap-1.5"
                                             >
                                                 {Icon && <Icon className="text-sm" aria-hidden="true" />}
                                                 {tech}

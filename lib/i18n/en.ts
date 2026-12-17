@@ -49,6 +49,7 @@ export const en: Translations = {
         inDevelopment: 'In development',
         previewComing: 'Screenshots and demo coming soon',
         close: 'Close',
+        discover: 'Explore',
         details: 'Explore project',
         technologies: 'Technologies',
         caseNeed: 'Need',
