@@ -60,6 +60,7 @@ export const fr = {
         all: 'Tous',
     },
     about: {
+        awards: { title: 'Distinctions', prize: '2ᵉ prix du jury · Hackathon Textile de Mulhouse 2026', caption: 'Remise du prix à notre équipe pour le défi proposé par Velcorex.', alt: 'Notre équipe devant l’écran annonçant le deuxième prix du jury pour le groupe Velcorex.' },
         title: 'À propos',
         background: 'Parcours',
         skills: 'Compétences',

@@ -62,6 +62,7 @@ export const en: Translations = {
         all: 'All',
     },
     about: {
+        awards: { title: 'Awards', prize: '2nd jury prize · 2026 Mulhouse Textile Hackathon', caption: 'Our team receiving the award for the challenge set by Velcorex.', alt: 'Our team in front of a screen announcing the second jury prize for the Velcorex group.' },
         title: 'About',
         background: 'Background',
         skills: 'Skills',

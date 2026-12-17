@@ -2,6 +2,44 @@ import type { Project } from './types';
 
 export const projects: Project[] = [
     {
+        id: 11,
+        slug: 'ctrl-c-nuit-de-l-info',
+        title: 'CTRL+C — Nuit de l’Info 2026',
+        award: {
+            fr: '3ᵉ place · Défi Toyota TPS',
+            en: '3rd place · Toyota TPS Challenge',
+        },
+        shortDescription: 'Musée virtuel réalisé en équipe. J’ai développé le back-end NestJS et le serveur MCP, et contribué à l’interface du musée du Palais.',
+        shortDescriptionEn: 'A virtual museum built as a team. I developed the NestJS back end and MCP server and contributed to the Palace Museum interface.',
+        description: 'Un musée des réussites de l’humanité, à explorer depuis un globe en 3D. L’application propose des musées par continent, des salles thématiques et des parcours guidés.',
+        descriptionEn: 'A museum of human achievements, explored through a 3D globe. The application features museums by continent, themed rooms and guided tours.',
+        caseStudy: {
+            need: 'Créer en équipe un musée virtuel des réussites de l’humanité pour la Nuit de l’Info 2026.',
+            role: 'J’ai pris en charge le **back-end NestJS**, le **défi du serveur MCP et ses outils**, ainsi qu’une partie du front-end du **musée du Palais**.',
+            result: 'Notre équipe **CTRL+C** a terminé **3ᵉ au défi Toyota TPS**. La démo permet de parcourir le globe et de visiter les musées.',
+            challenge: 'Donner aux assistants IA accès au catalogue et aux parcours via le protocole MCP. L’outil `proposer_visite` peut suggérer une visite à partir de thèmes et d’une durée, par exemple un parcours de 30 minutes sur l’espace.',
+        },
+        caseStudyEn: {
+            need: 'Build a virtual museum of human achievements as a team for Nuit de l’Info 2026.',
+            role: 'I handled the **NestJS back end**, the **MCP server challenge and its tools**, and part of the **Palace Museum** front end.',
+            result: 'Our team, **CTRL+C**, placed **3rd in the Toyota TPS Challenge**. The live demo lets visitors explore the globe and visit the museums.',
+            challenge: 'Give AI assistants access to the catalogue and tours via MCP. The `proposer_visite` tool can suggest a tour based on topics and a duration, such as a 30-minute tour about space.',
+        },
+        tech: ['NestJS', 'MCP', 'React', 'PostgreSQL', 'TypeScript', 'Docker'],
+        image: '/images/ctrlc-globe.webp',
+        imageKind: 'screenshot',
+        links: { demo: 'https://ctrlc-ndi-2026.julescorneille.fr/' },
+        screenshots: [
+            {
+                url: '/images/ctrlc-globe.webp',
+                title: 'Le globe des musées',
+                titleEn: 'The museum globe',
+                description: 'Un globe en 3D donne accès aux musées du projet.',
+                descriptionEn: 'A 3D globe serves as the entry point to the museums.',
+            },
+        ],
+    },
+    {
         id: 10,
         slug: 'trame',
         title: 'Trame',

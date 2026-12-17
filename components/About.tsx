@@ -1,5 +1,6 @@
 'use client';
 
+import Image from 'next/image';
 import { motion } from 'framer-motion';
 import type { IconType } from 'react-icons';
 import { SiAngular, SiReact, SiExpo, SiNextdotjs, SiTypescript, SiTailwindcss, SiNestjs, SiSpring, SiPython, SiPostgresql, SiMongodb, SiSqlite, SiRabbitmq, SiRedis, SiKeycloak, SiVitest, SiPytest, SiDocker, SiGithubactions, SiGit, SiNx } from 'react-icons/si';
@@ -142,6 +143,25 @@ export default function About() {
                     <div className="pb-14 text-[0.9375rem] text-ink leading-7">
                         <p className="reading-copy" dangerouslySetInnerHTML={{ __html: t.about.story.replace(/<strong>/g, '<strong class="text-ink font-bold">') }} />
                         <Timeline label={t.about.timelineLabel} steps={t.about.timeline} />
+                        <section aria-labelledby="about-awards" className="mt-6 border-t border-gold/30 pt-5">
+                            <h4 id="about-awards" className="mb-3 font-display text-xl font-bold text-ink">
+                                {t.about.awards.title}
+                            </h4>
+                            <figure className="grid items-center gap-3 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+                                <Image
+                                    src="/images/velcorex-remise-prix.webp"
+                                    alt={t.about.awards.alt}
+                                    width={484}
+                                    height={336}
+                                    sizes="(max-width: 767px) calc(100vw - 5rem), (max-width: 1023px) 40vw, 200px"
+                                    className="w-full rounded-md border border-gold/30"
+                                />
+                                <figcaption className="text-sm leading-6">
+                                    <strong className="block text-vermillon dark:text-[#e98c70]">{t.about.awards.prize}</strong>
+                                    <span className="mt-1 block">{t.about.awards.caption}</span>
+                                </figcaption>
+                            </figure>
+                        </section>
                     </div>
                     <ChineseSeal />
                 </motion.div>

@@ -77,6 +77,7 @@ export interface Project {
     /** Précision affichée près des liens (accès, inscriptions). */
     accessNote?: string;
     accessNoteEn?: string;
+    award?: { fr: string; en: string };
     status?: 'development';
     screenshots: Screenshot[];
     links?: RawProjectLinks;

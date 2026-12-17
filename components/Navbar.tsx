@@ -7,6 +7,7 @@ import { HiSun, HiMoon } from 'react-icons/hi2';
 import { useLanguage, fr, en } from '@/lib/i18n';
 import { useTheme } from './ThemeProvider';
 import CvFlag from './CvFlag';
+import BrushRule from './BrushRule';
 import { LogoSeal } from './InkSeal';
 import Link from 'next/link';
 import { polygon, seeded, type Point } from './ink-brush';
@@ -166,7 +167,7 @@ export default function Navbar() {
                                     href={`/#${id}`}
                                     onClick={event => scrollToSection(event, id)}
                                     aria-current={activeSection === id ? 'location' : undefined}
-                                    className="relative px-4 py-2.5 text-sm font-medium text-ink transition-colors duration-200 hover:text-vermillon dark:hover:text-[#e98c70]"
+                                    className="ink-nav-label relative px-4 py-2.5 text-ink"
                                 >
                                     {label}
                                     {activeSection === id && <ActiveStamp group="desktop" />}
@@ -179,7 +180,7 @@ export default function Navbar() {
                                     onClick={() => setCvDropdownOpen(!cvDropdownOpen)}
                                     aria-label={t.nav.downloadCv}
                                     aria-expanded={cvDropdownOpen}
-                                    className="px-4 py-2.5 text-sm font-medium text-ink border border-gold rounded-lg hover:bg-gold/10 hover:border-gold transition-all duration-200 flex items-center gap-1.5"
+                                    className="ink-nav-label ink-nav-cv flex items-center gap-1.5 px-4 py-2.5 text-ink"
                                 >
                                     <HiDownload className="w-4 h-4" aria-hidden="true" />
                                     {t.nav.cvLabel}
@@ -202,18 +203,18 @@ export default function Navbar() {
                                                 animate={{ opacity: 1, y: 0 }}
                                                 exit={{ opacity: 0, y: -8 }}
                                                 transition={{ duration: 0.15 }}
-                                                className="absolute right-0 top-full mt-2 w-52 bg-washi border border-gold/30 rounded-xl shadow-xl z-50 overflow-hidden"
+                                                className="paper-panel ink-nav-cv-menu absolute right-0 top-full z-50 mt-2 w-52 overflow-hidden"
                                             >
                                                 <a
                                                     href="/CV_William_Kim_HACH_Developpeur_Fullstack.pdf"
                                                     download
                                                     onClick={() => setCvDropdownOpen(false)}
-                                                    className="flex items-center gap-3 px-4 py-3 text-sm text-ink hover:bg-gold/10 transition-colors duration-150"
+                                                    className="ink-nav-option flex items-center gap-3 px-4 py-3 text-ink"
                                                 >
                                                     <CvFlag country="fr" />
                                                     <div>
                                                         <div className="font-semibold">{t.nav.cvFr}</div>
-                                                        <div className="text-xs text-ink/50">{t.nav.cvFrSub}</div>
+                                                        <div className="text-xs text-ink/70">{t.nav.cvFrSub}</div>
                                                     </div>
                                                 </a>
                                                 <div className="border-t border-gold/20" />
@@ -221,12 +222,12 @@ export default function Navbar() {
                                                     href="/CV_William_Kim_HACH_EN.pdf"
                                                     download
                                                     onClick={() => setCvDropdownOpen(false)}
-                                                    className="flex items-center gap-3 px-4 py-3 text-sm text-ink hover:bg-gold/10 transition-colors duration-150"
+                                                    className="ink-nav-option flex items-center gap-3 px-4 py-3 text-ink"
                                                 >
                                                     <CvFlag country="gb" />
                                                     <div>
                                                         <div className="font-semibold">{t.nav.cvUs}</div>
-                                                        <div className="text-xs text-ink/50">{t.nav.cvUsSub}</div>
+                                                        <div className="text-xs text-ink/70">{t.nav.cvUsSub}</div>
                                                     </div>
                                                 </a>
                                             </motion.div>
@@ -240,9 +241,12 @@ export default function Navbar() {
                                 href="/#contact"
                                 onClick={event => scrollToSection(event, 'contact')}
                                 aria-current={activeSection === 'contact' ? 'location' : undefined}
-                                className="relative ml-1 px-4 py-2.5 text-sm font-semibold text-vermillon transition-colors duration-200 hover:text-vermillon-dark dark:text-[#e98c70] dark:hover:text-[#f2a58e]"
+                                className="ink-nav-label ink-nav-contact relative ml-1 px-4 py-2.5"
                             >
-                                {t.nav.contact}
+                                <span className="ink-nav-contact-label">
+                                    {t.nav.contact}
+                                    <BrushRule className="ink-nav-contact-stroke" />
+                                </span>
                                 {activeSection === 'contact' && <ActiveStamp group="desktop" />}
                             </Link>
 
@@ -252,7 +256,7 @@ export default function Navbar() {
                             {/* Toggle Dark/Light */}
                             <button
                                 onClick={toggleTheme}
-                                className="p-2 text-ink/60 hover:text-ink rounded-lg hover:bg-gold/10 transition-all duration-200"
+                                className="ink-nav-control grid h-11 w-11 place-items-center"
                                 aria-label={theme === 'dark' ? t.nav.lightTheme : t.nav.darkTheme}
                             >
                                 {theme === 'dark' ? <HiSun className="w-4 h-4" /> : <HiMoon className="w-4 h-4" />}
@@ -261,7 +265,7 @@ export default function Navbar() {
                             {/* Toggle FR/EN */}
                             <button
                                 onClick={toggle}
-                                className="text-xs font-bold text-ink/60 hover:text-ink rounded-lg hover:bg-gold/10 px-2 py-2 transition-all duration-200"
+                                className="ink-nav-control grid h-11 w-11 place-items-center text-sm font-semibold"
                                 aria-label={t.nav.switchLanguage}
                             >
                                 {lang === 'fr' ? 'EN' : 'FR'}
@@ -272,21 +276,21 @@ export default function Navbar() {
                         <div className="md:hidden flex items-center gap-1">
                             <button
                                 onClick={toggleTheme}
-                                className="p-2 text-ink/60 hover:text-ink rounded-lg hover:bg-gold/10 transition-all duration-200"
+                                className="ink-nav-control grid h-11 w-11 place-items-center"
                                 aria-label={theme === 'dark' ? t.nav.lightTheme : t.nav.darkTheme}
                             >
                                 {theme === 'dark' ? <HiSun className="w-4 h-4" /> : <HiMoon className="w-4 h-4" />}
                             </button>
                             <button
                                 onClick={toggle}
-                                className="text-xs font-bold text-ink/60 hover:text-ink rounded-lg hover:bg-gold/10 px-2 py-2 transition-all duration-200"
+                                className="ink-nav-control grid h-11 w-11 place-items-center text-sm font-semibold"
                                 aria-label={t.nav.switchLanguage}
                             >
                                 {lang === 'fr' ? 'EN' : 'FR'}
                             </button>
                             <button
                                 onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-                                className="p-2 rounded-lg hover:bg-gold/10 transition-colors duration-200"
+                                className="ink-nav-control grid h-11 w-11 place-items-center"
                                 aria-label={mobileMenuOpen ? t.nav.closeMenu : t.nav.openMenu}
                                 aria-expanded={mobileMenuOpen}
                                 aria-controls="mobile-menu"
@@ -313,7 +317,7 @@ export default function Navbar() {
                             exit={{ opacity: 0 }}
                             transition={{ duration: 0.2 }}
                             onClick={() => setMobileMenuOpen(false)}
-                            className="fixed inset-0 bg-ink/60 backdrop-blur-sm z-40 md:hidden"
+                            className="fixed inset-0 z-40 bg-[#15110e]/55 md:hidden"
                             aria-hidden="true"
                         />
 
@@ -324,12 +328,12 @@ export default function Navbar() {
                             animate={{ x: 0 }}
                             exit={{ x: '100%' }}
                             transition={{ type: 'tween', duration: 0.3, ease: 'easeInOut' }}
-                            className="washi-grain fixed top-0 right-0 bottom-0 w-80 bg-washi shadow-2xl z-50 md:hidden"
+                            className="washi-grain ink-nav-drawer fixed inset-y-0 right-0 z-50 w-80 max-w-full overflow-y-auto bg-washi md:hidden"
                             role="dialog"
                             aria-modal="true"
                             aria-label={t.nav.navigationMenu}
                         >
-                            <div className="flex flex-col h-full">
+                            <div className="flex min-h-full flex-col">
                                 {/* Header */}
                                 <div className="flex justify-between items-center p-6">
                                     <span className="font-display text-2xl font-bold text-ink">
@@ -337,7 +341,7 @@ export default function Navbar() {
                                     </span>
                                     <button
                                         onClick={() => setMobileMenuOpen(false)}
-                                        className="p-2 rounded-lg hover:bg-gold/10 transition-colors duration-200"
+                                        className="ink-nav-control grid h-11 w-11 place-items-center"
                                         aria-label={t.nav.closeMenu}
                                     >
                                         <HiX className="w-6 h-6 text-ink" aria-hidden="true" />
@@ -373,7 +377,7 @@ export default function Navbar() {
                                         transition={{ delay: 0.24, duration: 0.3 }}
                                         style={{ marginTop: '1.5rem' }}
                                         onClick={() => setMobileMenuOpen(false)}
-                                        className="w-full flex items-center gap-3 px-5 py-4 rounded-lg font-medium text-ink border border-gold hover:bg-gold/10 transition-all duration-200"
+                                        className="ink-nav-label ink-nav-cv flex w-full items-center gap-3 px-5 py-4 text-ink"
                                     >
                                         <HiDownload className="w-5 h-5" aria-hidden="true" />
                                         <CvFlag country="fr" />
@@ -386,7 +390,7 @@ export default function Navbar() {
                                         animate={{ opacity: 1, x: 0 }}
                                         transition={{ delay: 0.28, duration: 0.3 }}
                                         onClick={() => setMobileMenuOpen(false)}
-                                        className="w-full flex items-center gap-3 px-5 py-4 rounded-lg font-medium text-ink border border-gold hover:bg-gold/10 transition-all duration-200"
+                                        className="ink-nav-label ink-nav-cv flex w-full items-center gap-3 px-5 py-4 text-ink"
                                     >
                                         <HiDownload className="w-5 h-5" aria-hidden="true" />
                                         <CvFlag country="gb" />
@@ -403,10 +407,13 @@ export default function Navbar() {
                                         animate={{ opacity: 1, y: 0 }}
                                         transition={{ delay: 0.3, duration: 0.3 }}
                                         aria-current={activeSection === 'contact' ? 'location' : undefined}
-                                        className="block w-full px-2 py-3 text-left font-display text-2xl font-semibold text-vermillon transition-colors duration-200 hover:text-vermillon-dark dark:text-[#e98c70]"
+                                        className="ink-nav-contact block w-full px-2 py-3 text-left font-display text-2xl font-semibold"
                                     >
                                         <span className="relative inline-block px-3">
-                                            {t.nav.contact}
+                                            <span className="ink-nav-contact-label">
+                                                {t.nav.contact}
+                                                <BrushRule className="ink-nav-contact-stroke" />
+                                            </span>
                                             {activeSection === 'contact' && <ActiveStamp group="mobile" />}
                                         </span>
                                     </MotionLink>

@@ -143,3 +143,68 @@
   49%, 83% { opacity: 1; transform: rotate(-6deg); }
   100% { opacity: 0; transform: rotate(-6deg); }
 }
+
+.ink-nav-label, .ink-nav-control, .ink-nav-option {
+  font-family: var(--font-reading);
+}
+.ink-nav-label, .ink-nav-option {
+  font-size: 1rem;
+  font-weight: 500;
+}
+.ink-nav-label:not(.ink-nav-cv):is(:hover, :focus-visible, [aria-current]) {
+  color: var(--nav-accent);
+}
+.ink-navbar, .ink-nav-drawer {
+  --nav-accent: var(--color-vermillon);
+  --nav-edge: color-mix(in srgb, var(--color-gold) 54%, transparent);
+}
+.dark :is(.ink-navbar, .ink-nav-drawer) {
+  --nav-accent: #ed977b;
+}
+.ink-nav-cv {
+  border: 1px solid var(--nav-edge);
+  border-radius: .36rem .24rem .42rem .28rem / .24rem .38rem .25rem .4rem;
+  background-color: color-mix(in srgb, var(--color-washi) 80%, var(--color-gold) 5%);
+}
+.ink-nav-cv:is(:hover, :focus-visible, [aria-expanded="true"]) {
+  border-color: var(--nav-accent);
+  color: var(--nav-accent);
+}
+.ink-nav-option:is(:hover, :focus-visible) {
+  background-color: color-mix(in srgb, var(--color-ink) 6%, transparent);
+}
+.ink-nav-control {
+  color: color-mix(in srgb, var(--color-ink) 76%, transparent);
+  border-radius: 50%;
+}
+.ink-nav-control:is(:hover, :focus-visible) { color: var(--nav-accent); }
+.ink-nav-drawer {
+  border-inline-start: 1px solid var(--nav-edge);
+  box-shadow: -16px 0 32px rgb(21 17 14 / .15);
+}
+.ink-nav-contact {
+  color: var(--nav-accent);
+  font-weight: 600;
+}
+.ink-nav-contact-label { position: relative; display: inline-block; }
+.ink-nav-contact-label .ink-nav-contact-stroke {
+  position: absolute;
+  inset: auto 0 -.3rem;
+  width: 100%;
+  height: .3rem;
+  color: inherit;
+  opacity: 0;
+}
+.ink-nav-contact:is(:hover, :focus-visible) .ink-nav-contact-stroke { opacity: 1; }
+:is(.ink-navbar, .ink-nav-drawer) :is(a, button):focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+.ink-nav-cv-menu .ink-nav-option:focus-visible { outline-offset: -3px; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .ink-nav-label, .ink-nav-contact, .ink-nav-control, .ink-nav-option {
+    transition: color .18s ease, border-color .18s ease, background-color .18s ease;
+  }
+  .ink-nav-contact-stroke { transition: opacity .18s ease; }
+}

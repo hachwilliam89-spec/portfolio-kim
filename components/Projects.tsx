@@ -304,6 +304,11 @@ export default function Projects() {
                                         if (!event.currentTarget.contains(event.relatedTarget)) cancelBatmanHover();
                                     }}
                                 >
+                                    {project.award && (
+                                        <span className="row-start-1 mb-3 justify-self-start self-start rounded-sm border border-vermillon/40 bg-vermillon/10 px-2.5 py-1 text-meta font-semibold text-vermillon dark:border-[#e98c70]/50 dark:text-[#e98c70]">
+                                            {project.award[lang]}
+                                        </span>
+                                    )}
                                     {project.status === 'development' && (
                                         <span className="tilt-pop tilt-pop-badge row-start-1 self-start justify-self-start mb-3 inline-flex items-center gap-2 text-meta font-semibold text-ink/75">
                                             {t.projects.inDevelopment}
