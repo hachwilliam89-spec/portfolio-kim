@@ -532,7 +532,7 @@
   mask: var(--gestes) var(--pose) var(--ligne) / 600% 200% no-repeat;
 }
 .ink-flyer-fill { background: var(--color-washi); }
-.ink-crane { transform-box: fill-box; transform-origin: 50% 74%; }
+.ink-crane-head { transform-box: view-box; transform-origin: 139px 95px; }
 .ink-crane.ink-crane-away { opacity: 0; }
 @media (prefers-reduced-motion: reduce) { .ink-flyer { display: none; } }
 

@@ -32,6 +32,6 @@ export default function RichText({ text }: { text: string }) {
         blocks.push(<p key={`p-${blocks.length}`} className="mb-3">{renderInline(line)}</p>);
     }
     flush();
-    return <div className="text-sm text-ink/80 leading-relaxed mb-6">{blocks}</div>;
+    return <div className="reading-copy text-ink/80 mb-6">{blocks}</div>;
 }
 

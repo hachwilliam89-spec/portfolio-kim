@@ -3,6 +3,7 @@
 import { useEffect, type RefObject } from 'react';
 import type { Point } from './ink-brush';
 import { CRANE } from './ink-birds';
+import { inspectBranch } from './crane-look';
 import { cranePaper } from './ink-paper';
 
 /**
@@ -232,20 +233,31 @@ export function usePineBird(ref: RefObject<SVGSVGElement | null>, pads: Point[],
             else returnTimer = window.setTimeout(comeBack, 700);
         };
 
+        const glanceDuration = 2130;
+        const head = perched.querySelector<SVGGElement>('.ink-crane-head');
         let glance: Animation | undefined;
+        let inspection: ReturnType<typeof inspectBranch> | undefined;
+        let inspectionTimer = 0;
+        const stopWatching = () => {
+            window.clearTimeout(inspectionTimer);
+            inspection?.stop();
+            glance?.cancel();
+        };
         const watch = () => {
-            if (motion.matches || !perchedHere() || !pineInView()) return;
-            glance = perched.animate([
+            if (!head || hovering || inspection || motion.matches || !perchedHere() || !pineInView() || glance?.playState === 'running') return;
+            // Le bec se relève vivement, suit l'oiseau puis revient au repos sans entraîner le corps.
+            glance = head.animate([
+                { transform: 'rotate(0deg)', easing: 'cubic-bezier(.3,0,.2,1)' },
+                { transform: 'rotate(16deg)', offset: .19, easing: 'ease-out' },
+                { transform: 'rotate(14deg)', offset: .28, easing: 'ease-in-out' },
+                { transform: 'rotate(18deg)', offset: .58, easing: 'cubic-bezier(.5,0,.2,1)' },
                 { transform: 'rotate(0deg)' },
-                { transform: 'rotate(6deg)', offset: .24 },
-                { transform: 'rotate(4deg)', offset: .68 },
-                { transform: 'rotate(0deg)' },
-            ], { duration: 1850, easing: 'ease-in-out' });
+            ], { duration: glanceDuration });
         };
         window.addEventListener('ink:over-pine', watch);
 
         const takeOff = () => {
-            glance?.cancel();
+            stopWatching();
             const mountains = document.querySelector<SVGGElement>('[data-ink-mountain-frame]');
             const { at: [sx, sy], size: startSize } = perch();
             const matrix = mountains?.getScreenCTM();
@@ -335,7 +347,8 @@ export function usePineBird(ref: RefObject<SVGSVGElement | null>, pads: Point[],
 
         const onClick = (event: MouseEvent) => {
             if (motion.matches || interactive(event.target) || !perchedHere() || !onPine(event.clientX, event.clientY)) return;
-            takeOff();
+            if (inspection) inspection.rise(takeOff);
+            else takeOff();
         };
         // Le curseur devient une main sur la grue et le feuillage : on devine qu'il y a quelque chose à toucher.
         const onMove = (event: PointerEvent) => {
@@ -344,11 +357,19 @@ export function usePineBird(ref: RefObject<SVGSVGElement | null>, pads: Point[],
             if (over === hovering) return;
             hovering = over;
             host.style.cursor = over ? 'pointer' : '';
+            window.clearTimeout(inspectionTimer);
+            if (!over || inspection) return;
+            // Si elle suit déjà un oiseau, elle termine son regard avant de se pencher.
+            const remaining = glance?.playState === 'running' ? glanceDuration - Number(glance.currentTime) : 0;
+            inspectionTimer = window.setTimeout(() => {
+                if (motion.matches || !perchedHere() || !pineInView() || glance?.playState === 'running') return;
+                inspection = inspectBranch(perched, () => { inspection = undefined; });
+            }, Math.max(430, remaining + 100));
         };
         // Interrompre le vol si la préférence change pendant la traversée.
         const still = () => {
             if (!motion.matches) return;
-            glance?.cancel();
+            stopWatching();
             cancelAnimationFrame(frame);
             window.clearTimeout(returnTimer);
             bird?.remove();
@@ -368,7 +389,7 @@ export function usePineBird(ref: RefObject<SVGSVGElement | null>, pads: Point[],
         window.addEventListener('click', onClick);
         window.addEventListener('pointermove', onMove, { passive: true });
         return () => {
-            glance?.cancel();
+            stopWatching();
             window.removeEventListener('ink:over-pine', watch);
             preload.disconnect();
             motion.removeEventListener('change', still);

@@ -1,4 +1,5 @@
 import { Cormorant_Garamond, Inter, Playfair_Display } from 'next/font/google'
+import localFont from 'next/font/local'
 import type { Metadata } from 'next'
 import { SITE_URL, SITE_TITLE, SITE_DESCRIPTION, SOCIAL_IMAGE } from '@/lib/seo';
 import './globals.css';
@@ -10,6 +11,13 @@ import { Providers } from '@/components/Providers';
 const inter = Inter({
     subsets: ['latin'],
     variable: '--font-inter',
+    display: 'swap',
+})
+
+const sourceSans = localFont({
+    src: './fonts/source-sans-3-latin.woff2',
+    weight: '200 900',
+    variable: '--font-source-sans',
     display: 'swap',
 })
 
@@ -77,7 +85,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     return (
         // Le script anti-flash ajuste uniquement la classe du thème avant l'hydratation.
         // Cette différence attendue reste limitée à la balise racine.
-        <html lang="fr" suppressHydrationWarning className={`scroll-smooth ${inter.variable} ${playfair.variable} ${cormorant.variable}`}>
+        <html lang="fr" suppressHydrationWarning className={`scroll-smooth ${inter.variable} ${sourceSans.variable} ${playfair.variable} ${cormorant.variable}`}>
         <head>
             {/* Anti-flash : applique .dark avant le premier rendu */}
             <script dangerouslySetInnerHTML={{ __html: `try{var t=localStorage.getItem('theme');var d=window.matchMedia('(prefers-color-scheme: dark)').matches;if(t==='dark'||(t===null&&d))document.documentElement.classList.add('dark')}catch(e){}` }} />

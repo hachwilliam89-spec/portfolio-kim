@@ -137,7 +137,7 @@ export default function Contact() {
         <section id="contact" className="relative max-w-4xl mx-auto px-4 pt-10 pb-16">
 
             <SectionTitle className="mb-5">{t.contact.title}</SectionTitle>
-            <p className="mx-auto mb-10 max-w-xl text-center text-base leading-relaxed text-ink/80">{t.contact.intro}</p>
+            <p className="mx-auto mb-10 max-w-xl text-center reading-copy text-ink/80">{t.contact.intro}</p>
 
             <div className="grid md:grid-cols-2 gap-8">
                 {/* Formulaire */}

@@ -78,16 +78,16 @@ export default function Hero() {
                     </span></span>
                 </h1>
                 <div className="mx-auto my-5 h-px w-20 bg-vermillon/65" />
-                <p className="mx-auto max-w-xl text-sm sm:text-base leading-relaxed text-ink/65 text-balance" dangerouslySetInnerHTML={{ __html: t.hero.subtitle.replace(/<highlight>(.*?)<\/highlight>/g, '<span class="text-ink font-medium">$1</span>') }} />
+                <p className="mx-auto max-w-xl reading-copy text-ink/65 text-balance" dangerouslySetInnerHTML={{ __html: t.hero.subtitle.replace(/<highlight>(.*?)<\/highlight>/g, '<span class="text-ink font-medium">$1</span>') }} />
                 <div data-pip-project className="internship-frame mx-auto mt-6 w-fit max-w-xl rounded-xl px-5 py-3">
-                    <p className="text-sm text-ink/80 text-balance sm:text-base">
+                    <p className="reading-copy text-ink/80 text-balance">
                         <span className="relative mr-2 inline-flex h-1.5 w-1.5 align-middle" aria-hidden="true">
                             <span className="absolute inline-flex h-full w-full rounded-full bg-vermillon opacity-60 motion-safe:animate-[ping_2.4s_cubic-bezier(0,0,.2,1)_infinite] dark:bg-[#e98c70]" />
                             <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-vermillon dark:bg-[#e98c70]" />
                         </span>
                         <span dangerouslySetInnerHTML={{ __html: t.hero.internship.replace(/<highlight>(.*?)<\/highlight>/g, '<strong class="font-semibold text-vermillon dark:text-[#e98c70]">$1</strong>') }} />
                     </p>
-                    <p className="mt-1 text-xs leading-relaxed text-ink/55 text-balance sm:text-sm">{t.hero.internshipMission}</p>
+                    <p className="mt-1 font-reading text-[max(14px,0.875rem)] leading-relaxed text-ink/75 text-balance">{t.hero.internshipMission}</p>
                 </div>
                 <a href="#projects" className="mt-4 inline-flex min-h-11 items-center gap-2 px-3 text-sm font-medium text-ink/70 transition-colors hover:text-vermillon dark:hover:text-[#e98c70]">{t.hero.discover}<HiArrowDown className="h-4 w-4" aria-hidden="true" /></a>
                 <ul role="list" className="mx-auto mt-4 grid max-w-sm grid-cols-3 gap-x-2 gap-y-3 md:flex md:max-w-none md:justify-center md:gap-x-3 lg:gap-x-4">

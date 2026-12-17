@@ -29,8 +29,21 @@
   /* Fonts : variables posées par next/font (police auto-hébergée + fallback aux métriques ajustées),
      pour un rendu et une mise en page identiques quel que soit le navigateur ou le système. */
   --font-sans: var(--font-inter), 'Inter', system-ui, sans-serif;
+  --font-reading: var(--font-source-sans), var(--font-sans);
   --font-display: var(--font-playfair), 'Playfair Display', Georgia, serif;
   --font-script: var(--font-cormorant), 'Cormorant Garamond', Georgia, serif;
+}
+
+/* Les paragraphes et les légendes restent lisibles quand la grille se resserre sur portable. */
+@utility reading-copy {
+  font-family: var(--font-reading);
+  font-size: max(16px, 1rem);
+  line-height: 1.6;
+}
+
+@utility text-meta {
+  font-size: max(13px, 0.8125rem);
+  line-height: 1.4;
 }
 
 /* ── Palette dark mode ── */

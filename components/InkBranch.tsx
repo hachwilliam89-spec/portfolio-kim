@@ -121,9 +121,24 @@ function PinePainting({ className }: { className?: string }) {
                         <mask id="pine-crane" maskUnits="userSpaceOnUse" x="0" y="0" width={CRANE.frame[0]} height={CRANE.frame[1]} style={{ maskType: 'alpha' }}>
                             <image href={CRANE.src} width={CRANE.frame[0] * CRANE.poses} height={CRANE.frame[1]} />
                         </mask>
-                        {/* Blanche comme sur la planche : le papier sous le trait cache les aiguilles derrière elle. */}
-                        <path d={cranePaper(0)} fillRule="evenodd" mask="url(#pine-crane-fill)" fill="var(--color-washi)" />
-                        <rect width={CRANE.frame[0]} height={CRANE.frame[1]} mask="url(#pine-crane)" />
+                        {/* Coupe en biais au creux du cou. Les deux traits se recouvrent légèrement au pivot. */}
+                        <defs>
+                            <g id="pine-crane-ink">
+                                <path d={cranePaper(0)} fillRule="evenodd" mask="url(#pine-crane-fill)" fill="var(--color-washi)" />
+                                <rect width={CRANE.frame[0]} height={CRANE.frame[1]} mask="url(#pine-crane)" />
+                            </g>
+                            <clipPath id="pine-crane-chest"><path d="M0 135H130L140 124H360V320H0Z" /></clipPath>
+                            <clipPath id="pine-crane-body"><path d="M0 113H94L119 83L165 106H360V320H0Z" /></clipPath>
+                            <clipPath id="pine-crane-head"><path d="M0 0H360V110H165L119 87L94 117H0Z" /></clipPath>
+                        </defs>
+                        <path data-neck-paper="" fill="var(--color-washi)" />
+                        <path data-neck-ink="" />
+                        <use data-crane-body="" href="#pine-crane-ink" clipPath="url(#pine-crane-body)" />
+                        <g className="ink-crane-head">
+                            <g data-crane-skull="">
+                                <use href="#pine-crane-ink" clipPath="url(#pine-crane-head)" />
+                            </g>
+                        </g>
                     </svg>
                 </g>
                 </g>

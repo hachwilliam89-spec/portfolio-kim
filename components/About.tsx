@@ -71,7 +71,7 @@ function Timeline({ label, steps }: { label: string; steps: readonly { date: str
                             className={`absolute left-0 top-[0.1875rem] w-[1.125rem] h-[1.125rem] ${index === steps.length - 1 ? 'text-vermillon dark:text-[#e98c70]' : 'text-ink'}`}>
                             <path d={blots[index % blots.length]} fill="currentColor" opacity={index === steps.length - 1 ? .95 : .85} />
                         </svg>
-                        <p className="text-xs font-bold uppercase tracking-wider text-vermillon dark:text-[#e98c70]">{step.date}</p>
+                        <p className="text-meta font-bold uppercase tracking-wider text-vermillon dark:text-[#e98c70]">{step.date}</p>
                         <p className="text-[0.9375rem] font-semibold leading-6 text-ink">{step.title}</p>
                         <p className="text-[0.8125rem] leading-5 text-ink/75">{step.place}</p>
                     </li>
@@ -140,7 +140,7 @@ export default function About() {
                 >
                     <h3 className="font-display text-2xl font-bold text-vermillon dark:text-[#e98c70] mb-5">{t.about.background}</h3>
                     <div className="pb-14 text-[0.9375rem] text-ink leading-7">
-                        <p dangerouslySetInnerHTML={{ __html: t.about.story.replace(/<strong>/g, '<strong class="text-ink font-bold">') }} />
+                        <p className="reading-copy" dangerouslySetInnerHTML={{ __html: t.about.story.replace(/<strong>/g, '<strong class="text-ink font-bold">') }} />
                         <Timeline label={t.about.timelineLabel} steps={t.about.timeline} />
                     </div>
                     <ChineseSeal />
@@ -158,7 +158,7 @@ export default function About() {
                     <div className="space-y-5">
                         {skillKeys.map((skillGroup) => (
                             <div key={skillGroup.key}>
-                                <p className="paper-category text-xs uppercase tracking-wider text-ink/80 mb-2 font-bold">
+                                <p className="paper-category text-meta uppercase tracking-wider text-ink/80 mb-2 font-bold">
                                     {t.about.categories[skillGroup.key]}
                                 </p>
                                 <div className="flex flex-wrap gap-2">
@@ -167,7 +167,7 @@ export default function About() {
                                         return (
                                             <span
                                                 key={skill}
-                                                className="paper-tag text-xs font-medium flex items-center gap-1.5"
+                                                className="paper-tag text-meta font-medium flex items-center gap-1.5"
                                             >
                                                 {Icon && <Icon className="text-sm" aria-hidden="true" />}
                                                 {lang === 'en' ? ({ 'API REST': 'REST API', 'Architecture hexagonale': 'Hexagonal architecture' }[skill] ?? skill) : skill}
@@ -177,7 +177,7 @@ export default function About() {
                                 </div>
                             </div>
                         ))}
-                        <p className="border-t border-gold/30 pt-4 text-sm leading-6 text-ink">
+                        <p className="border-t border-gold/30 pt-4 reading-copy text-ink">
                             <strong>PHP / Laravel</strong> — {t.about.laravelExercise}
                         </p>
                     </div>

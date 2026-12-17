@@ -305,14 +305,14 @@ export default function Projects() {
                                     }}
                                 >
                                     {project.status === 'development' && (
-                                        <span className="tilt-pop tilt-pop-badge row-start-1 self-start justify-self-start mb-3 inline-flex items-center gap-2 text-xs font-semibold text-ink/75">
+                                        <span className="tilt-pop tilt-pop-badge row-start-1 self-start justify-self-start mb-3 inline-flex items-center gap-2 text-meta font-semibold text-ink/75">
                                             {t.projects.inDevelopment}
                                         </span>
                                     )}
                                     <h4 className="tilt-pop tilt-pop-title row-start-2 font-display text-2xl font-bold mb-3 text-ink group-hover:text-vermillon dark:group-hover:text-[#e98c70]">
                                         {project.title}
                                     </h4>
-                                    <p className="row-start-3 text-ink text-sm mb-5 leading-relaxed font-medium">
+                                    <p className="row-start-3 text-ink reading-copy mb-5">
                                         {lang === 'en' && project.shortDescriptionEn ? project.shortDescriptionEn : project.shortDescription}
                                     </p>
                                     <div className="tilt-pop tilt-pop-tags row-start-4 self-start flex flex-wrap gap-2 mb-5">
@@ -321,7 +321,7 @@ export default function Projects() {
                                             return (
                                                 <span
                                                     key={tech}
-                                                    className="paper-tag text-xs font-medium flex items-center gap-1.5"
+                                                    className="paper-tag text-meta font-medium flex items-center gap-1.5"
                                                 >
                                                     {Icon && <Icon className="text-sm" aria-hidden="true" />}
                                                     {tech}
@@ -329,7 +329,7 @@ export default function Projects() {
                                             );
                                         })}
                                         {project.tech.length > visibleTech && (
-                                            <span className="paper-tag text-xs font-semibold">
+                                            <span className="paper-tag text-meta font-semibold">
                                                 +{project.tech.length - visibleTech}
                                             </span>
                                         )}
@@ -343,7 +343,7 @@ export default function Projects() {
                                                 href={project.links.demo}
                                                 target="_blank"
                                                 rel="noopener noreferrer"
-                                                className="paper-project-action text-xs font-semibold"
+                                                className="paper-project-action text-meta font-semibold"
                                                 onClick={(e) => e.stopPropagation()}
                                             >
                                                 {project.demoRequiresAccount ? <LockKeyhole aria-hidden="true" /> : <Globe aria-hidden="true" />}
@@ -355,7 +355,7 @@ export default function Projects() {
                                                 href={project.links.github}
                                                 target="_blank"
                                                 rel="noopener noreferrer"
-                                                className="paper-project-action text-xs font-semibold"
+                                                className="paper-project-action text-meta font-semibold"
                                                 onClick={(e) => e.stopPropagation()}
                                             >
                                                 <Github aria-hidden="true" /> {t.projects.viewCode}
@@ -365,13 +365,13 @@ export default function Projects() {
                                             <a
                                                 href={project.links.apk}
                                                 download
-                                                className="paper-project-action text-xs font-semibold"
+                                                className="paper-project-action text-meta font-semibold"
                                                 onClick={(e) => e.stopPropagation()}
                                             >
                                                 <Download aria-hidden="true" /> {t.projects.downloadApk.replace('📱 ', '')}
                                             </a>
                                         )}
-                                        {project.accessNote && <p className="basis-full text-xs text-ink/75">{lang === 'en' ? project.accessNoteEn ?? project.accessNote : project.accessNote}</p>}
+                                        {project.accessNote && <p className="basis-full text-meta text-ink/75">{lang === 'en' ? project.accessNoteEn ?? project.accessNote : project.accessNote}</p>}
                                         </div>
                                         )}
                                         <a

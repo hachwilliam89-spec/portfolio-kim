@@ -572,7 +572,7 @@ export default function ProjectModal({ project, initialShot, onClose, relatedPro
                                             {t.projects.viewCode}
                                         </a>
                                     )}
-                                    {accessNote && <p className="basis-full text-xs text-ink/75">{accessNote}</p>}
+                                    {accessNote && <p className="basis-full text-meta text-ink/75">{accessNote}</p>}
                                 </div>
                             )}
                             {project.links?.apk && (
@@ -598,7 +598,7 @@ export default function ProjectModal({ project, initialShot, onClose, relatedPro
                                         ] as const).map(([label, text]) => (
                                             <div key={label} className="border-l-2 border-vermillon/60 pl-3">
                                                 <dt className="text-xs uppercase tracking-wider font-bold text-vermillon dark:text-[#e98c70] mb-1">{label}</dt>
-                                                <dd className="text-sm text-ink/85 leading-relaxed">{renderInline(text)}</dd>
+                                                <dd className="reading-copy text-ink/85">{renderInline(text)}</dd>
                                             </div>
                                         ))}
                                     </dl>
@@ -638,7 +638,7 @@ export default function ProjectModal({ project, initialShot, onClose, relatedPro
                                         return (
                                             <span
                                                 key={tech}
-                                                className="paper-tag project-tech text-xs font-medium flex items-center gap-1.5"
+                                                className="paper-tag project-tech text-meta font-medium flex items-center gap-1.5"
                                             >
                                                 {Icon && <Icon className="text-sm" aria-hidden="true" />}
                                                 {tech}

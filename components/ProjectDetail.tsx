@@ -111,7 +111,7 @@ export default function ProjectDetail({ project, others }: {
             <header className="mb-10">
                 <h1 className="font-display text-4xl font-bold sm:text-5xl">{project.title}</h1>
                 <BrushRule className="mt-3 w-44" />
-                <p className="mt-5 max-w-3xl text-lg leading-relaxed">{english ? project.shortDescriptionEn ?? project.shortDescription : project.shortDescription}</p>
+                <p className="mt-5 max-w-3xl font-reading text-[max(16px,1.125rem)] leading-relaxed">{english ? project.shortDescriptionEn ?? project.shortDescription : project.shortDescription}</p>
                 {project.status === 'development' && <p className="mt-4 text-sm text-vermillon dark:text-[#e98c70]">{t.projects.inDevelopment}</p>}
                 <ul aria-label={t.projects.technologies} className="mt-6 flex flex-wrap gap-2">
                     {project.tech.map(tech => <li key={tech} className="rounded-full border border-gold/30 bg-gold/15 px-3 py-1.5 text-xs">{tech}</li>)}
@@ -121,8 +121,8 @@ export default function ProjectDetail({ project, others }: {
                     {project.links?.github && <a href={project.links.github} target="_blank" rel="noopener noreferrer" className="inline-block rounded-full border border-vermillon px-5 py-3 text-sm font-semibold text-vermillon dark:border-[#e98c70] dark:text-[#e98c70]">{t.projects.viewCode}</a>}
                     {project.links?.apk && <a href={project.links.apk} download className="inline-block rounded-full border border-vermillon px-5 py-3 text-sm font-semibold text-vermillon dark:border-[#e98c70] dark:text-[#e98c70]">{t.projects.downloadApk}</a>}
                 </div>}
-                {accessNote && <p className="mt-3 max-w-xl text-xs text-ink/75">{accessNote}</p>}
-                {project.links?.apk && <p className="mt-3 max-w-xl text-xs opacity-80">{t.projects.apkHint}</p>}
+                {accessNote && <p className="mt-3 max-w-xl text-meta text-ink/75">{accessNote}</p>}
+                {project.links?.apk && <p className="mt-3 max-w-xl text-meta opacity-80">{t.projects.apkHint}</p>}
             </header>
             <div className={`relative mb-12 overflow-hidden rounded-lg border border-gold/30 ${project.imageKind === 'screenshot' ? 'aspect-[1440/1000]' : 'h-52 sm:h-80'}`}><ProjectCover project={project} /></div>
             {study && <div className="mb-10 space-y-10">
