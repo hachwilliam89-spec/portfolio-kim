@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
-import Image from 'next/image';
+import BatmanSprite from './BatmanSprite';
 import BatmanSpeechBubble from './BatmanSpeechBubble';
 import {
     activityWeights, againLines, dumbledoreLine, dumbledoreShout, fireflyLine, foodLines, leafLine, moodAt,
@@ -352,9 +352,8 @@ export default function BatmanVisit({ theme, lang }: { theme: 'light' | 'dark'; 
                 )}
                 <span key={hop} className={`relative block ${hop ? 'batman-hop' : ''}`} style={{ '--hop-x': dark ? '8%' : '-8%' } as CSSProperties}>
                     <span className={`block ${dark && visit.pose === 'walk' ? '-scale-x-100' : ''}`}>
-                        <Image src={sprite(visit.pose, currentFrame, phone)} unoptimized alt="" title="Batman" width={384} height={384} priority
-                            data-batman-pose={visit.pose} data-batman-frame={currentFrame}
-                            className="batman-sprite h-auto w-full drop-shadow-sm" />
+                        <BatmanSprite pose={visit.pose} frame={currentFrame} phone={phone} priority
+                            className="relative block w-full drop-shadow-sm" />
                     </span>
                     {visit.pose === 'laugh' && <LaughBurst key={laugh} />}
                 </span>
@@ -364,8 +363,7 @@ export default function BatmanVisit({ theme, lang }: { theme: 'light' | 'dark'; 
                     style={{ left: corner.x, top: corner.y, width: corner.size }}>
                     <BatmanSpeechBubble text={dumbledoreShout[lang]} loud className="absolute bottom-[96%] left-1/2 z-10 -translate-x-1/2" />
                     <span className="relative block">
-                        <Image src={sprite('laugh', cornerFrame, phone)} unoptimized alt="" width={384} height={384}
-                            data-batman-pose="laugh" className="batman-sprite h-auto w-full drop-shadow-sm" />
+                        <BatmanSprite pose="laugh" frame={cornerFrame} phone={phone} className="relative block w-full drop-shadow-sm" />
                         <LaughBurst />
                     </span>
                 </span>, document.body)}

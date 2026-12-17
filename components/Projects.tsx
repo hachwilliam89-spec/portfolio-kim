@@ -3,7 +3,7 @@
 import BrushFill from './BrushFill';
 
 import { Fragment, useEffect, useRef, useState, type MouseEvent, type PointerEvent } from 'react';
-import Image from 'next/image';
+import BatmanSprite from './BatmanSprite';
 import { projects, currentProjects, projectPath } from '@/lib/projects';
 import { motion } from 'framer-motion';
 import type { IconType } from 'react-icons';
@@ -24,7 +24,7 @@ import { useLanguage, fr, en } from '@/lib/i18n';
 import BatmanSpeechBubble from './BatmanSpeechBubble';
 import './batman-visitor.css';
 import { cardLines, cardPose, cardTopic, tellPip, type CardTopic } from './batman-lines';
-import { batmanFrameDelay, batmanFrames, batmanSprite } from './batman-sprites';
+import { batmanFrameDelay, batmanFrames } from './batman-sprites';
 import { phoneSprites } from '@/lib/sprite-root';
 import './tilt-card.css';
 
@@ -287,10 +287,9 @@ export default function Projects() {
                                         <span data-batman-project className="batman-project-cameo pointer-events-none absolute inset-0 z-10 block" aria-hidden="true">
                                             <BatmanSpeechBubble text={cardLines[batmanCameo.topic][batmanCameo.line][lang]}
                                                 className="absolute bottom-[5.4rem] right-2 z-10" />
-                                            <Image src={batmanSprite(cardPose[batmanCameo.topic], batmanFrames[cardPose[batmanCameo.topic]][batmanLaptopFrame % batmanFrames[cardPose[batmanCameo.topic]].length], phoneSprites())} unoptimized alt=""
-                                                width={384} height={384}
-                                                className="batman-sprite absolute bottom-[-0.25rem] right-3 h-24 w-24 object-contain drop-shadow-md"
-                                                data-batman-pose={cardPose[batmanCameo.topic]} data-batman-frame={batmanLaptopFrame} />
+                                            <BatmanSprite pose={cardPose[batmanCameo.topic]} phone={phoneSprites()}
+                                                frame={batmanFrames[cardPose[batmanCameo.topic]][batmanLaptopFrame % batmanFrames[cardPose[batmanCameo.topic]].length]}
+                                                className="absolute bottom-[-0.25rem] right-3 h-24 w-24 drop-shadow-md" />
                                         </span>
                                     )}
                                 </a>
