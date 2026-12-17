@@ -1,6 +1,7 @@
 "use client";
 
 import { Project } from "@/lib/types";
+import { projectPath } from '@/lib/projects';
 import ProjectCover from "./ProjectCover";
 import RichText, { renderInline } from "./RichText";
 import { AnimatePresence, animate, motion, type Variants } from "framer-motion";
@@ -11,7 +12,7 @@ import { FaCss3Alt } from 'react-icons/fa';
 import type { IconType } from "react-icons";
 import {
     SiJavascript, SiPhp, SiHtml5, SiNextdotjs, SiPrisma,
-    SiDocker, SiTailwindcss, SiReact, SiNodedotjs, SiNestjs,
+    SiDocker, SiTailwindcss, SiReact, SiThreedotjs, SiNodedotjs, SiNestjs,
     SiPostgresql, SiMysql, SiSwagger, SiSpring, SiMariadb,
     SiTypescript, SiLeaflet,
     SiOpenjdk, SiPython,
@@ -31,6 +32,7 @@ const techIcons: Record<string, IconType | null> = {
     'Docker': SiDocker,
     'Tailwind CSS': SiTailwindcss,
     'React': SiReact,
+    'Three.js': SiThreedotjs,
     'Node.js': SiNodedotjs,
     'NestJS': SiNestjs,
     'PostgreSQL': SiPostgresql,
@@ -625,6 +627,12 @@ export default function ProjectModal({ project, initialShot, onClose, relatedPro
                                 >
                                     {project.previousVersionId ? t.projects.previousVersion : t.projects.currentVersion}
                                 </button>
+                            )}
+
+                            {project.video && (
+                                <a href={`${projectPath(project)}#demo-video`} className="self-start mb-6 text-sm font-semibold text-vermillon dark:text-[#e98c70] underline underline-offset-4">
+                                    {lang === 'en' ? 'Watch the demo' : 'Voir la vidéo de démo'}
+                                </a>
                             )}
 
                             {/* Techs */}

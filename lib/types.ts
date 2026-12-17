@@ -13,6 +13,7 @@ export interface Screenshot {
 export interface RawProjectLinks {
     gitlab?: string;
     demo?: string;
+    event?: string;
     /** Lien de téléchargement direct d'une application Android (.apk). */
     apk?: string;
     [key: string]: string | undefined;
@@ -72,6 +73,7 @@ export interface Project {
     tech: string[];
     image: string;
     imageKind?: 'logo' | 'screenshot' | 'brand';
+    video?: string;
     /** La démonstration en ligne demande un compte : le lien est libellé en conséquence. */
     demoRequiresAccount?: boolean;
     /** Précision affichée près des liens (accès, inscriptions). */

@@ -11,7 +11,7 @@ import { FaCss3Alt } from 'react-icons/fa';
 import type { IconType } from 'react-icons';
 import {
     SiJavascript, SiPhp, SiHtml5, SiNextdotjs, SiPrisma,
-    SiDocker, SiTailwindcss, SiReact, SiNodedotjs, SiNestjs,
+    SiDocker, SiTailwindcss, SiReact, SiThreedotjs, SiNodedotjs, SiNestjs,
     SiPostgresql, SiMysql, SiSwagger, SiSpring, SiMariadb,
     SiTypescript, SiLeaflet,
     SiOpenjdk, SiPython,
@@ -42,6 +42,7 @@ const techIcons: TechIconMap = {
     'Docker': SiDocker,
     'Tailwind CSS': SiTailwindcss,
     'React': SiReact,
+    'Three.js': SiThreedotjs,
     'React Native': SiReact,
     'Node.js': SiNodedotjs,
     'NestJS': SiNestjs,

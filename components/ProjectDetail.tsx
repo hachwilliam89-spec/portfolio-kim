@@ -116,9 +116,11 @@ export default function ProjectDetail({ project, others }: {
                 <ul aria-label={t.projects.technologies} className="mt-6 flex flex-wrap gap-2">
                     {project.tech.map(tech => <li key={tech} className="rounded-full border border-gold/30 bg-gold/15 px-3 py-1.5 text-xs">{tech}</li>)}
                 </ul>
-                {(project.links?.demo || project.links?.github || project.links?.apk) && <div className="mt-6 flex flex-wrap items-center gap-3">
+                {(project.links?.demo || project.links?.github || project.links?.apk || project.video || project.links?.event) && <div className="mt-6 flex flex-wrap items-center gap-3">
                     {project.links?.demo && <a href={project.links.demo} target="_blank" rel="noopener noreferrer" className="inline-block rounded-full bg-vermillon px-5 py-3 text-sm font-semibold text-white">{project.demoRequiresAccount ? t.projects.demoOnAccount : t.projects.visitSite}</a>}
                     {project.links?.github && <a href={project.links.github} target="_blank" rel="noopener noreferrer" className="inline-block rounded-full border border-vermillon px-5 py-3 text-sm font-semibold text-vermillon dark:border-[#e98c70] dark:text-[#e98c70]">{t.projects.viewCode}</a>}
+                    {project.video && <a href="#demo-video" className="inline-block rounded-full border border-vermillon px-5 py-3 text-sm font-semibold text-vermillon dark:border-[#e98c70] dark:text-[#e98c70]">{english ? 'Watch the demo' : 'Voir la vidéo de démo'}</a>}
+                    {project.links?.event && <a href={project.links.event} target="_blank" rel="noopener noreferrer" className="text-sm font-semibold text-vermillon underline underline-offset-4 dark:text-[#e98c70]">{english ? 'Official team page' : 'Fiche officielle de l’équipe'}</a>}
                     {project.links?.apk && <a href={project.links.apk} download className="inline-block rounded-full border border-vermillon px-5 py-3 text-sm font-semibold text-vermillon dark:border-[#e98c70] dark:text-[#e98c70]">{t.projects.downloadApk}</a>}
                 </div>}
                 {accessNote && <p className="mt-3 max-w-xl text-meta text-ink/75">{accessNote}</p>}
@@ -148,6 +150,19 @@ export default function ProjectDetail({ project, others }: {
                 <Heading>{t.projects.technicalDetails}</Heading>
                 <TechnicalDetails text={english ? project.descriptionEn ?? project.description : project.description} />
             </section>
+            {project.video && <section id="demo-video" className="mt-10 scroll-mt-28" aria-labelledby="demo-video-title">
+                <div id="demo-video-title"><Heading>{english ? 'Team demo' : 'Démo de l’équipe'}</Heading></div>
+                <p className="mb-4 reading-copy text-ink/80">{english
+                    ? 'A short tour from the interactive globe to the Louvre.'
+                    : 'Un court aperçu du parcours, du globe interactif à la visite du Louvre.'}</p>
+                <video controls playsInline preload="none" poster={project.image}
+                    aria-labelledby="demo-video-title" className="aspect-video w-full rounded-lg bg-black object-contain">
+                    <source src={project.video} type="video/webm" />
+                </video>
+                <a href={project.video} download className="mt-2 inline-block text-sm text-ink/75 underline underline-offset-4">
+                    {english ? 'Download the video' : 'Télécharger la vidéo'}
+                </a>
+            </section>}
             {project.screenshots.length > 0 && <section className="mt-10">
                 <Heading>{english ? 'Screenshots' : 'Aperçu du projet'}</Heading>
                 <ScreenshotGallery screenshots={project.screenshots} english={english} enlarged={project.slug === 'equilibre' || project.slug === 'trame'} />

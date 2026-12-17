@@ -9,26 +9,50 @@ export const projects: Project[] = [
             fr: '3ᵉ place · Défi Toyota TPS',
             en: '3rd place · Toyota TPS Challenge',
         },
-        shortDescription: 'Musée virtuel réalisé en équipe. J’ai développé le back-end NestJS et le serveur MCP, et contribué à l’interface du musée du Palais.',
-        shortDescriptionEn: 'A virtual museum built as a team. I developed the NestJS back end and MCP server and contributed to the Palace Museum interface.',
-        description: 'Un musée des réussites de l’humanité, à explorer depuis un globe en 3D. L’application propose des musées par continent, des salles thématiques et des parcours guidés.',
-        descriptionEn: 'A museum of human achievements, explored through a 3D globe. The application features museums by continent, themed rooms and guided tours.',
+        shortDescription: 'Musée virtuel réalisé en équipe. J’ai développé l’API NestJS, les outils MCP pour les visites guidées et l’intérieur 3D du musée du Palais avec Three.js.',
+        shortDescriptionEn: 'A team-built virtual museum. I developed the NestJS API, the MCP tools for guided tours and the 3D interior of the Palace Museum with Three.js.',
+        description: '**Stack du projet**\n' +
+            '- **Front-end et 3D** · React 19, TypeScript, Vite, Tailwind CSS 4 et Three.js pour le globe interactif, les décors et les sculptures.\n' +
+            '- **Back-end et données** · NestJS 11, API REST documentée avec Swagger, TypeORM et PostgreSQL. Serveur MCP sur HTTP avec le SDK Model Context Protocol et validation des entrées avec Zod.\n' +
+            '- **Tests et livraison** · Vitest, GitHub Actions, analyse SonarCloud et déploiement avec Docker Compose et nginx.\n\n' +
+            '**Défis relevés par l’équipe**\n' +
+            '- **Sujet national** · Le musée des réussites de l’humanité, organisé en musées, salles thématiques et parcours guidés.\n' +
+            '- **IA qu’à demander** · Serveur MCP et outils pour consulter les œuvres et composer des visites.\n' +
+            '- **Développez façon TPS** · Qualité logicielle et amélioration continue. Notre équipe a terminé 3ᵉ au défi Toyota.\n' +
+            '- **All in sur l’expérience utilisateur** · Des mini-jeux de casino intégrés à la visite.\n' +
+            '- **Data Detective** · Des incohérences à repérer et à corriger dans les fiches du musée.\n' +
+            '- **GreenSkill** · Une revue d’écoconception intégrée aux pull requests.',
+        descriptionEn: '**Project stack**\n' +
+            '- **Front end and 3D** · React 19, TypeScript, Vite, Tailwind CSS 4 and Three.js for the interactive globe, sets and sculptures.\n' +
+            '- **Back end and data** · NestJS 11, Swagger-documented REST API, TypeORM and PostgreSQL. MCP server over HTTP using the Model Context Protocol SDK and Zod input validation.\n' +
+            '- **Testing and delivery** · Vitest, GitHub Actions, SonarCloud analysis, and deployment with Docker Compose and nginx.\n\n' +
+            '**Challenges entered by the team**\n' +
+            '- **National challenge** · A museum of human achievements with themed rooms and guided tours.\n' +
+            '- **IA qu’à demander** · An MCP server and tools for exploring exhibits and building tours.\n' +
+            '- **Développez façon TPS** · Software quality and continuous improvement. Our team placed third in Toyota’s challenge.\n' +
+            '- **All in sur l’expérience utilisateur** · Casino-inspired mini-games integrated into the visit.\n' +
+            '- **Data Detective** · Spotting and correcting inconsistencies in museum records.\n' +
+            '- **GreenSkill** · Eco-design reviews integrated into pull requests.',
         caseStudy: {
-            need: 'Créer en équipe un musée virtuel des réussites de l’humanité pour la Nuit de l’Info 2026.',
-            role: 'J’ai pris en charge le **back-end NestJS**, le **défi du serveur MCP et ses outils**, ainsi qu’une partie du front-end du **musée du Palais**.',
-            result: 'Notre équipe **CTRL+C** a terminé **3ᵉ au défi Toyota TPS**. La démo permet de parcourir le globe et de visiter les musées.',
-            challenge: 'Donner aux assistants IA accès au catalogue et aux parcours via le protocole MCP. L’outil `proposer_visite` peut suggérer une visite à partir de thèmes et d’une durée, par exemple un parcours de 30 minutes sur l’espace.',
+            need: 'Transformer le sujet national de la Nuit de l’Info en un musée virtuel explorable. Notre équipe de huit personnes a relié un globe en 3D, des musées et des visites guidées.',
+            role: 'J’ai conçu les **entités PostgreSQL et l’API REST NestJS** des musées, salles, œuvres et parcours. Pour le défi **IA qu’à demander**, j’ai développé le **serveur MCP** et ses outils de recherche et de composition de visites. Côté front, j’ai créé **l’intérieur du musée du Palais dans Three.js**, dont le plan, les décors et les sculptures.',
+            result: 'Le site permet de parcourir les musées et d’ouvrir les visites guidées publiées depuis un assistant IA. Notre équipe **CTRL+C** a terminé **3ᵉ au défi Toyota « Développez façon TPS »**.',
+            challenge: 'J’ai fait réutiliser les mêmes services par l’API REST et les outils MCP. Un assistant peut par exemple demander une visite de 30 minutes sur l’espace. Il peut ensuite préparer sa publication, puis la confirmer pour obtenir une page partageable.',
         },
         caseStudyEn: {
-            need: 'Build a virtual museum of human achievements as a team for Nuit de l’Info 2026.',
-            role: 'I handled the **NestJS back end**, the **MCP server challenge and its tools**, and part of the **Palace Museum** front end.',
-            result: 'Our team, **CTRL+C**, placed **3rd in the Toyota TPS Challenge**. The live demo lets visitors explore the globe and visit the museums.',
-            challenge: 'Give AI assistants access to the catalogue and tours via MCP. The `proposer_visite` tool can suggest a tour based on topics and a duration, such as a 30-minute tour about space.',
+            need: 'Turn the national Nuit de l’Info brief into an explorable virtual museum. Our eight-person team connected a 3D globe, museums and guided tours.',
+            role: 'I designed the **PostgreSQL entities and NestJS REST API** for museums, rooms, exhibits and tours. For the **IA qu’à demander** challenge, I developed the **MCP server** and tools for searching exhibits and building tours. On the front end, I created the **Palace Museum interior in Three.js**, including its floor plan, sets and sculptures.',
+            result: 'Visitors can explore the museums and open guided tours published from an AI assistant. Our team **CTRL+C** placed **3rd in Toyota’s Développez façon TPS challenge**.',
+            challenge: 'I reused the same services for the REST API and MCP tools. An assistant can request a 30-minute tour about space, prepare it for publication, then confirm and receive a shareable page.',
         },
-        tech: ['NestJS', 'MCP', 'React', 'PostgreSQL', 'TypeScript', 'Docker'],
+        tech: ['NestJS', 'MCP', 'Three.js', 'React', 'PostgreSQL', 'TypeORM', 'TypeScript', 'Vite', 'Tailwind CSS', 'Zod', 'Vitest', 'Docker', 'GitHub Actions'],
         image: '/images/ctrlc-globe.webp',
         imageKind: 'screenshot',
-        links: { demo: 'https://ctrlc-ndi-2026.julescorneille.fr/' },
+        video: '/videos/ctrlc-demo.webm',
+        links: {
+            demo: 'https://ctrlc-ndi-2026.julescorneille.fr/',
+            event: 'https://nuitdelinfo.com/equipes/01a1f3db-6db9-7cfd-9bd7-9d89c5246925',
+        },
         screenshots: [
             {
                 url: '/images/ctrlc-globe.webp',
@@ -36,6 +60,20 @@ export const projects: Project[] = [
                 titleEn: 'The museum globe',
                 description: 'Un globe en 3D donne accès aux musées du projet.',
                 descriptionEn: 'A 3D globe serves as the entry point to the museums.',
+            },
+            {
+                url: '/images/ctrlc-palais.webp',
+                title: 'Le musée du Palais',
+                titleEn: 'The Palace Museum',
+                description: 'L’intérieur que j’ai créé avec Three.js. Le visiteur circule entre les salles et découvre les œuvres du catalogue.',
+                descriptionEn: 'The Three.js interior I created. Visitors can move through the rooms and discover exhibits from the catalogue.',
+            },
+            {
+                url: '/images/ctrlc-louvre.webp',
+                title: 'Une visite au Louvre',
+                titleEn: 'A visit to the Louvre',
+                description: 'Extrait de la démo d’équipe. Les visiteurs peuvent explorer les salles et interagir avec les œuvres.',
+                descriptionEn: 'A frame from the team demo. Visitors can explore the rooms and interact with exhibits.',
             },
         ],
     },
