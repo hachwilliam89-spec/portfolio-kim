@@ -27,6 +27,7 @@ export function useBranchWind(ref: RefObject<SVGSVGElement | null>, kind: Kind, 
         if (!svg || !host) return;
         const motion = decorStill(); // mouvement réduit, ou téléphone (lib/decor-motion.ts)
         let visible = false;
+        const lite = document.documentElement.hasAttribute('data-ink-lite');
         const pending = new Set<number>();
         const later = (run: () => void, delay: number) => {
             const id = window.setTimeout(() => { pending.delete(id); run(); }, delay);
@@ -109,7 +110,7 @@ export function useBranchWind(ref: RefObject<SVGSVGElement | null>, kind: Kind, 
 
         /** Le curseur passe-t-il sur la branche ? On teste la boîte du dessin, resserrée vers son cœur. */
         const onMove = (event: PointerEvent) => {
-            if (frame || event.pointerType === 'touch') return;
+            if (frame || event.pointerType === 'touch' || still()) return;
             const { clientX, clientY } = event;
             frame = requestAnimationFrame(() => {
                 frame = 0;
@@ -133,7 +134,10 @@ export function useBranchWind(ref: RefObject<SVGSVGElement | null>, kind: Kind, 
         };
         svg.addEventListener('ink:shed', onShed);
         window.addEventListener('pip:celebrate', onCelebrate);
-        const observer = new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; });
+        const observer = new IntersectionObserver(([entry]) => {
+            visible = entry.isIntersecting;
+            if (lite) svg.toggleAttribute('data-ink-sway', visible);
+        });
         observer.observe(svg);
         window.addEventListener('pointermove', onMove, { passive: true });
         const stopBreeze = onBreeze(() => {
@@ -147,6 +151,7 @@ export function useBranchWind(ref: RefObject<SVGSVGElement | null>, kind: Kind, 
             svg.removeEventListener('ink:shed', onShed);
             stopBreeze();
             pending.forEach(id => window.clearTimeout(id));
+            delete svg.dataset.inkSway;
             delete svg.dataset.gust;
             delete svg.dataset.shiver;
             window.clearTimeout(shiverTimer);

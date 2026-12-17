@@ -34,6 +34,8 @@ export function useInkWind(ref: RefObject<HTMLDivElement | null>, painted: boole
         const litter = landscape?.querySelector<SVGGElement>('[data-ink-litter]');
         const svg = litter?.ownerSVGElement;
         if (!painted || !landscape || !hero || !litter || !svg) return;
+        const bamboo = landscape.querySelector('.ink-bamboo');
+        const sprays = [...landscape.querySelectorAll<SVGGElement>('[data-ink-spray]')];
         const reduced = decorStill(); // mouvement réduit, ou téléphone (lib/decor-motion.ts)
         const timers = new Set<number>();
         const later = (run: () => void, delay: number) => {
@@ -124,7 +126,10 @@ export function useInkWind(ref: RefObject<HTMLDivElement | null>, painted: boole
         let pointer = { x: 0, y: 0 };
         const brush = () => {
             frame = 0;
-            for (const spray of landscape.querySelectorAll<SVGGElement>('[data-ink-spray]')) {
+            // En dehors du bosquet, une seule boîte suffit. Les feuilles sont rognées par ce calque.
+            const bounds = bamboo?.getBoundingClientRect();
+            if (bounds && (pointer.x < bounds.left || pointer.x > bounds.right || pointer.y < bounds.top || pointer.y > bounds.bottom)) return;
+            for (const spray of sprays) {
                 if (spray.dataset.shiver !== undefined) continue;
                 const box = spray.getBoundingClientRect();
                 const insetX = box.width * 0.15;
@@ -153,7 +158,7 @@ export function useInkWind(ref: RefObject<HTMLDivElement | null>, painted: boole
             const { x, y } = (event as CustomEvent<{ x: number; y: number }>).detail;
             if (reduced.matches || document.hidden) return;
             let dropped = false;
-            for (const spray of landscape.querySelectorAll<SVGGElement>('[data-ink-spray]')) {
+            for (const spray of sprays) {
                 const box = spray.getBoundingClientRect();
                 if (Math.hypot(box.left + box.width / 2 - x, box.top + box.height / 2 - y) > 220 || spray.dataset.shiver !== undefined) continue;
                 spray.dataset.shiver = '';

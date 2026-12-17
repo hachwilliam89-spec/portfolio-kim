@@ -655,7 +655,9 @@
 [data-ink-lite] .ink-branch *, [data-ink-lite] .ink-branch[data-gust] *, [data-ink-lite] .ink-branch[data-shiver] * { animation: none !important; }
 [data-ink-lite] .ink-relief { transform: none !important; }
 @media (min-width: 768px) and (prefers-reduced-motion: no-preference) {
-  [data-ink-lite] .ink-branch { will-change: transform; animation: ink-lite-sway 11s ease-in-out infinite; }
+  /* Hors écran, le balancement garde sa phase sans réserver de calque de composition. */
+  [data-ink-lite] .ink-branch { animation: ink-lite-sway 11s ease-in-out infinite paused; }
+  [data-ink-lite] .ink-branch[data-ink-sway] { animation-play-state: running; will-change: transform; }
   [data-ink-lite] .ink-pine { transform-origin: 100% 25%; }
   [data-ink-lite] .ink-plum { transform-origin: 11% 100%; animation-duration: 13s; }
 }
