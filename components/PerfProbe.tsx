@@ -43,7 +43,7 @@ const OFF_404: Record<string, string> = {
     decor: '.ink-404-passage,.ink-404-dragon-flight{display:none!important}',
 };
 Object.assign(OFF, OFF_404);
-const PAGE_404 = ['', 'petales', 'tanuki', 'torii', 'erables', 'escalier', 'love', 'vol', 'ciel', 'titre', 'anim', 'decor', ''];
+const PAGE_404 = ['', 'titre', 'vol', 'decor', ''];
 const SEQUENCE = typeof window !== 'undefined' && window.location.pathname !== '/' ? PAGE_404 : HOME;
 
 type Store = { i: number; rows: string[] };
