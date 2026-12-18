@@ -16,7 +16,7 @@ type Words = Translations['notFound']['game'];
 const seconds = (ms: number, words: Words, lang: string) =>
     `${(ms / 1000).toLocaleString(lang, { minimumFractionDigits: 1, maximumFractionDigits: 1 })} ${words.seconds}`;
 
-export default function TanukiHud({ game, words, trick, lang, back, locked }: { game: TanukiGame; words: Words; trick: string; lang: string; back: ReactNode; locked: boolean }) {
+export default function TanukiHud({ game, words, trick, lang, back, locked, extra }: { game: TanukiGame; words: Words; trick: string; lang: string; back: ReactNode; locked: boolean; extra?: ReactNode }) {
     const { phase } = game;
     const playing = phase === 'leaf' || phase === 'hunt' || phase === 'caught';
     const done = phase === 'won' || phase === 'lost';
@@ -78,6 +78,7 @@ export default function TanukiHud({ game, words, trick, lang, back, locked }: { 
             </p>
             <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-2 md:mt-3">
                 {done && <button type="button" disabled={locked} onClick={game.start} className="ink-game-button brush-action"><BrushFill />{words.replay}</button>}
+                {done && extra}
                 {back}
             </div>
         </div>

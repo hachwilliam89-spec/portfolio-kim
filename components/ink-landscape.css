@@ -728,3 +728,24 @@
   18% { opacity: .95; }
   100% { opacity: 0; transform: translate(var(--dx), var(--dy)) rotate(var(--spin)); }
 }
+
+/* Souvenir du bonneteau (SumiKettle) : bouilloire de fonte et vapeur qui monte. */
+.sumi-kettle { color: var(--color-ink); }
+.sumi-kettle-iron { fill: #2a2622; }
+.sumi-kettle-iron-light { fill: #6a625a; fill-opacity: .55; }
+.sumi-kettle-ink { fill: currentColor; fill-opacity: .85; }
+.sumi-kettle-dry { fill: currentColor; fill-opacity: .4; }
+.dark .sumi-kettle-iron { fill: #15120f; }
+.dark .sumi-kettle-iron-light { fill: #5a524a; }
+.sumi-steam path { stroke-opacity: 0; transform-box: fill-box; transform-origin: 50% 100%; }
+@media (prefers-reduced-motion: no-preference) and (min-width: 768px) {
+  .sumi-steam path { animation: sumi-steam 3.3s ease-in-out infinite; }
+}
+@media (prefers-reduced-motion: reduce), (max-width: 767px) {
+  .sumi-steam path { stroke-opacity: .18; }
+}
+@keyframes sumi-steam {
+  0% { stroke-opacity: 0; transform: translateY(6px) scaleY(.6); }
+  35% { stroke-opacity: .3; }
+  100% { stroke-opacity: 0; transform: translateY(-10px) scaleY(1.15) skewX(8deg); }
+}

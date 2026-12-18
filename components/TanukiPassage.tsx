@@ -10,6 +10,8 @@ import type { Placed, Tell } from './tanuki-game';
 import type { Place, Puff as PuffAt, TanukiGame } from './useTanukiGame';
 import { MISTS, MOMIJI, PASSAGE, PETALS, RIDGES, STAIR_BANKS, STAIR_RISERS, STAIR_SIDES, STAIR_TREADS, STAIR_TUFTS, STEPS, TORII, TORII_TOP } from './ink-torii';
 import { useBakedInk } from './use-baked-ink';
+import BonneteauKettles from './BonneteauKettles';
+import type { Bonneteau } from './useBonneteau';
 import './not-found.css';
 
 /**
@@ -182,9 +184,11 @@ function RestingDragon({ view }: { view: View }) {
     );
 }
 
-type PassageProps = { game: TanukiGame; names: Names; exit?: { label: string; onClick: MouseEventHandler<HTMLAnchorElement> } };
+type PassageProps = { game: TanukiGame; names: Names; exit?: { label: string; onClick: MouseEventHandler<HTMLAnchorElement> };
+    /** Le bonneteau, quand c'est le défi choisi : ses bouilloires passent sous le tanuki. */
+    kettles?: { game: Bonneteau; label: string } };
 
-function Scene({ view, game, names, exit }: PassageProps & { view: View }) {
+function Scene({ view, game, names, exit, kettles }: PassageProps & { view: View }) {
     const framing = { viewBox: VIEWS[view], preserveAspectRatio: view === 'wide' ? 'xMidYMax slice' : 'xMidYMax meet' };
     const sceneClass = `ink-404-scene ink-404-${view}`;
     // Safari et Firefox : les lavis fixes (torii, érables) deviennent des images ; sinon chaque pétale
@@ -359,13 +363,14 @@ function Scene({ view, game, names, exit }: PassageProps & { view: View }) {
                     <Hideout key={item.id} item={item} tell={game.tell} index={index} shaking={game.shaking.includes(item.id)} onPick={game.pick} name={names[item.kind]} zoom={view === 'narrow' ? NARROW_ZOOM : 1} />
                 ))}
             </g>
+            {kettles && <BonneteauKettles game={kettles.game} label={kettles.label} />}
             {game.puffs.map(puff => <Puff key={puff.run} puff={puff} view={view} />)}
             <Tanuki view={view} game={game} label={names.tanuki} />
         </svg>
     </>;
 }
 
-export default function TanukiPassage({ game, names, exit }: PassageProps) {
+export default function TanukiPassage({ game, names, exit, kettles }: PassageProps) {
     const root = useRef<HTMLDivElement>(null);
 
     // Relief : les crêtes glissent un peu avec la souris, les lointaines moins que les proches.
@@ -403,7 +408,7 @@ export default function TanukiPassage({ game, names, exit }: PassageProps) {
     return (
         <div ref={root} className="ink-404-passage" aria-hidden="false">
             {(['wide', 'narrow'] as const).map(view => (
-                <Scene key={view} view={view} game={game} names={names} exit={exit} />
+                <Scene key={view} view={view} game={game} names={names} exit={exit} kettles={kettles} />
             ))}
         </div>
     );

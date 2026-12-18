@@ -8,7 +8,12 @@ import { languageEvent, useLanguage } from '@/lib/i18n';
 import { saveData, spriteRoot } from '@/lib/sprite-root';
 import { pipFraming } from './pip-framing';
 import { landPip, TOUCHDOWN_MS, type Landing } from './pip-landing';
+import { transformLeaf } from './ink-hideouts';
+import { useSumi } from '@/lib/sumi';
 import './pip-relief.css';
+
+/** La feuille de Sumi (le tanuki de la 404), même dessin que dans le cache-cache. */
+const SUMI_LEAF = transformLeaf(0, [0, 0]);
 
 type Pose = 'idle' | 'sleep' | 'eat' | 'roll' | 'wave' | 'edge' | 'run-left' | 'run-right' | 'look' | 'groom' | 'work'
     | 'travel-roll' | 'hurry' | 'stretch' | 'moon-look' | 'wake' | 'yawn' | 'doze' | 'dizzy' | 'roll-dizzy' | 'digest' | 'think' | 'work-tired' | 'rise'
@@ -331,6 +336,7 @@ export default function PipCompanion() {
     const screenGlowId = useId();
     const controls = useAnimationControls();
     const { theme } = useTheme();
+    const sumi = useSumi();
     const { lang } = useLanguage();
     const [now, setNow] = useState<number | null>(null);
     const [idleSince, setIdleSince] = useState(0);
@@ -1892,6 +1898,7 @@ export default function PipCompanion() {
     // reopening it), and the screen lights his face whenever it faces him.
     const sheet = pose === 'hurry' || gazing ? null : spriteDirectories[pose] ?? pose;
     const shownSprite = sheet && `${sheet}/${currentFrame}`;
+    const sumiLeaf = sumi.seals.cache !== undefined;
     const glassesAnchor = shownSprite && (pose === 'work' || pose === 'work-tired' || pose === 'think' || pose === 'stow' || pose === 'unstow')
         ? eyeAnchors[shownSprite] : undefined;
     const screenLit = shownSprite !== null && screenLitSprites.has(shownSprite);
@@ -2143,6 +2150,14 @@ export default function PipCompanion() {
                         )}
                         {glassesAnchor && (
                             <g data-pip-glasses transform={glassesTransform(glassesAnchor)}>
+                                {/* Souvenir du cache-cache gagné à la 404 : la feuille de Sumi, posée sur sa tête quand il code. */}
+                                {sumiLeaf && (
+                                    <g data-pip-sumi-leaf transform="translate(104 18) rotate(-16) scale(2.7)">
+                                        <path d={SUMI_LEAF.shape} fill="#85ae40" stroke="#34491c" strokeWidth=".8" strokeLinejoin="round" />
+                                        <path d={SUMI_LEAF.vein} fill="#294117" />
+                                        <path d={SUMI_LEAF.light} fill="#fffdfa" fillOpacity=".45" />
+                                    </g>
+                                )}
                                 <g fill="#dae9ed" fillOpacity=".12" stroke="#756354" strokeWidth="3.2" strokeLinejoin="round">
                                     <rect x="46" y="75" width="39" height="25" rx="4" />
                                     <rect x="106" y="75" width="39" height="25" rx="4" />

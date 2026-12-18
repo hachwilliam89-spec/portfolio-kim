@@ -282,3 +282,96 @@ main:has(.ink-404-passage) ~ .ink-footer .ink-footer-seal { display: none; }
 @media (max-width: 1023px) {
   .ink-404-back { text-shadow: 0 0 4px var(--color-washi), 0 0 8px var(--color-washi), 0 0 12px var(--color-washi); }
 }
+
+/* ——— Sumi, gardien des pages perdues : défis, rouleau de la légende, bonneteau, grue de papier ——— */
+
+.sumi-defi { gap: .45rem; }
+.sumi-seal {
+  display: inline-grid; place-items: center; width: 2.6rem; height: 2.6rem; border-radius: .3rem;
+  font-family: var(--font-display, serif); font-size: 1.3rem; line-height: 1; rotate: -4deg;
+  color: color-mix(in srgb, var(--color-ink) 45%, transparent);
+  border: 1.5px dashed color-mix(in srgb, var(--color-ink) 35%, transparent);
+}
+.sumi-seal[data-won] { color: #faf2e8; background: #c73e1d; border: none; box-shadow: inset 0 0 0 2px #c73e1d, inset 0 0 0 3.2px #faf2e8; }
+.sumi-seal-small { width: 1.35rem; height: 1.35rem; font-size: .75rem; border-radius: .2rem; color: #fffdfa; border-color: rgb(255 253 250 / .6); }
+.sumi-seal-small[data-won] { background: #fffdfa; color: #b43618; box-shadow: none; }
+
+.sumi-legend-link {
+  display: inline-flex; align-items: center; gap: .35rem; min-height: 2.75rem; font-size: .875rem; font-weight: 600;
+  color: var(--color-ink); text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--color-ink) 30%, transparent);
+  text-underline-offset: .25em;
+}
+.sumi-legend-link svg { width: 1rem; height: 1rem; }
+.sumi-legend-link:hover { text-decoration-color: currentColor; }
+@media (max-width: 1023px) {
+  .sumi-legend-link { text-shadow: 0 0 4px var(--color-washi), 0 0 8px var(--color-washi), 0 0 12px var(--color-washi); }
+}
+.sumi-legend-link[data-fresh] { color: #c73e1d; }
+.dark .sumi-legend-link[data-fresh] { color: #e98c70; }
+@media (prefers-reduced-motion: no-preference) {
+  .sumi-legend-link[data-fresh] { animation: sumi-call 1.6s ease-in-out 3; }
+}
+@keyframes sumi-call { 50% { transform: translateY(-2px); } }
+
+/* Le rouleau : papier washi entre deux baguettes d'encre ; il se déroule depuis la baguette du haut. */
+.sumi-scroll {
+  margin: auto; width: min(34rem, calc(100vw - 1.5rem)); max-height: calc(100svh - 2rem); padding: 0; border: none; background: none; overflow: visible;
+  color: var(--color-ink);
+}
+.sumi-scroll::backdrop { background: rgb(20 16 12 / .45); }
+.sumi-scroll-rod { height: .75rem; margin: 0 -.6rem; border-radius: 999px; background: #2a211b; box-shadow: inset 0 -3px 0 rgb(255 255 255 / .08); position: relative; z-index: 1; }
+.sumi-scroll-rod::before, .sumi-scroll-rod::after { content: ""; position: absolute; top: -.15rem; width: .9rem; height: 1.05rem; border-radius: .25rem; background: #c73e1d; }
+.sumi-scroll-rod::before { left: -.5rem; }
+.sumi-scroll-rod::after { right: -.5rem; }
+.sumi-scroll-paper {
+  max-height: calc(100svh - 4rem); overflow-y: auto; padding: 1.5rem 1.6rem 1.4rem;
+  background: var(--color-washi); box-shadow: 0 18px 40px rgb(0 0 0 / .25);
+  background-image: radial-gradient(circle at 20% 10%, rgb(160 130 90 / .07), transparent 40%), radial-gradient(circle at 80% 90%, rgb(160 130 90 / .08), transparent 45%);
+}
+.dark .sumi-scroll-paper { background-color: #1c1a17; }
+@media (prefers-reduced-motion: no-preference) {
+  .sumi-scroll[open] .sumi-scroll-paper { animation: sumi-unroll .7s cubic-bezier(.3, .8, .3, 1) both; }
+  .sumi-scroll[open] .sumi-fragment[data-fresh] { animation: sumi-ink-in 1.2s ease-out calc(.6s + var(--i) * .25s) both; }
+}
+@keyframes sumi-unroll { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0 0 0 0); } }
+@keyframes sumi-ink-in { from { opacity: 0; filter: blur(3px); } to { opacity: 1; filter: none; } }
+
+.sumi-fragment { display: grid; grid-template-columns: 1.6rem 1fr; gap: .5rem; font-size: .95rem; line-height: 1.55; }
+.sumi-fragment p { color: color-mix(in srgb, var(--color-ink) 82%, transparent); }
+.sumi-numeral { font-family: var(--font-display, serif); color: #c73e1d; font-weight: 700; padding-top: .1rem; }
+.sumi-fragment:not([data-known]) .sumi-numeral { color: color-mix(in srgb, var(--color-ink) 30%, transparent); }
+.sumi-fragment[data-fresh] p { color: var(--color-ink); }
+.sumi-fragment[data-fresh] .sumi-numeral { text-shadow: 0 0 10px rgb(199 62 29 / .45); }
+/* Fragment pas encore gagné : deux lignes d'encre délavées, illisibles. */
+.sumi-faded span[aria-hidden] {
+  display: block; height: 2.4em; border-radius: .2rem;
+  background: repeating-linear-gradient(to bottom, color-mix(in srgb, var(--color-ink) 12%, transparent) 0 .55em, transparent .55em 1.2em);
+  mask-image: linear-gradient(90deg, #000 60%, transparent);
+}
+.sumi-ledger { font-size: .8rem; line-height: 1.5; color: color-mix(in srgb, var(--color-ink) 70%, transparent); }
+.sumi-ledger li + li { margin-top: .3rem; }
+.sumi-ledger code { font-size: .78rem; color: #c73e1d; }
+.dark .sumi-ledger code { color: #e98c70; }
+
+/* Bonneteau : les ratés en croix d'encre. */
+.sumi-dot { border-radius: 50%; }
+.sumi-miss { font-size: .8rem; color: color-mix(in srgb, var(--color-ink) 25%, transparent); }
+.sumi-miss[data-on] { color: var(--color-ink); }
+.ink-kettles:not([data-stage="guess"]) .ink-hide { pointer-events: none; cursor: default; }
+.ink-kettle-lift { transform-box: fill-box; transform-origin: 30% 100%; transition: transform .38s cubic-bezier(.3, 1.4, .5, 1); }
+.ink-kettle-lift[data-lifted] { transform: translate(-30px, -62px) rotate(-26deg); }
+@media (prefers-reduced-motion: no-preference) {
+  .ink-kettles[data-stage="guess"] .ink-kettle-lift { animation: sumi-kettle-wait 1.4s ease-in-out calc(var(--i) * .2s) infinite; }
+}
+@keyframes sumi-kettle-wait { 50% { transform: translateY(-2px); } }
+
+/* La grue de papier : la page rendue, pliée, qui vole jusqu'au lien de retour. */
+.sumi-crane { position: fixed; left: -52px; top: -32px; z-index: 60; pointer-events: none; opacity: 0; will-change: transform; }
+.sumi-crane-body { fill: #fbf7ee; stroke: #2a211b; stroke-width: 1.1; stroke-linejoin: round; }
+.sumi-crane-fold { fill: none; stroke: #2a211b; stroke-opacity: .5; stroke-width: .8; }
+.sumi-crane-wing path { fill: #f1eadb; stroke: #2a211b; stroke-width: 1.1; stroke-linejoin: round; }
+.sumi-crane-wing-far path { fill: #ddd3c0; }
+.sumi-crane-seal { fill: #c73e1d; }
+.sumi-crane-wing { transform-box: fill-box; transform-origin: 50% 100%; animation: sumi-flap .34s ease-in-out infinite alternate; }
+.sumi-crane-wing-far { animation-delay: -.17s; }
+@keyframes sumi-flap { from { transform: scaleY(1); } to { transform: scaleY(-.55); } }
