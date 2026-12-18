@@ -83,6 +83,9 @@ export default function TigerDen({ base, ref }: { base: [number, number]; ref: R
         const fade = Math.max(0, Math.min(1, (mix - .36) / .28));
         poseA.current.style.opacity = (1 - fade).toFixed(3);
         poseB.current.style.opacity = fade.toFixed(3);
+        // La plupart du temps une seule pose se voit : l'autre ne repasse pas par ses masques.
+        poseA.current.style.display = fade < 1 ? '' : 'none';
+        poseB.current.style.display = fade > 0 ? '' : 'none';
     };
     const later = (ms: number, run: () => void) => { timers.current.push(window.setTimeout(run, ms)); };
 
