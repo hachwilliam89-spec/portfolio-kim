@@ -7,9 +7,10 @@ import { DURATION, GOAL, PENALTY, makeRound, saveBest, tellOf, type Placed, type
  * État du cache-cache de la page 404, partagé entre le décor (TanukiPassage) et le tableau de jeu (TanukiHud).
  * idle : il est assis, on clique pour jouer ; leaf : il pose sa feuille ; hunt : il est caché parmi les objets ;
  * caught : on l'a trouvé, il grimace ; peek : il se montre là où on ne l'a pas cherché (bonneteau) ;
+ * play : un défi qui choisit lui-même ses images (grimaces, un deux trois) ;
  * won / lost : fin de partie.
  */
-export type Phase = 'idle' | 'leaf' | 'hunt' | 'caught' | 'peek' | 'won' | 'lost';
+export type Phase = 'idle' | 'leaf' | 'hunt' | 'caught' | 'peek' | 'play' | 'won' | 'lost';
 /** Où se tient le tanuki : son pied, au centre, et sa hauteur (repère du décor 1440 × 900). */
 export type Place = { x: number; y: number; height: number };
 export type Puff = { x: number; y: number; size: number; run: number };
@@ -52,6 +53,7 @@ export const antics: Record<Phase, [number, number][]> = {
     caught: [[26, 150], [27, 260], [28, 180], [29, 180], [30, 130]],
     // Bonneteau : on a soulevé la mauvaise bouilloire, il sort de la sienne en se moquant.
     peek: [[17, 320], [15, 380], [9, 650]],
+    play: [],
     // Le score est celui du visiteur. Vaincu, le tanuki boude, puis finit par saluer.
     won: [[38, 440], [39, 920], [40, 440], [41, 1180], [40, 250], [29, 380], [17, 680], [11, 870], [0, 2450]],
     lost: [[30, 340], [31, 370], [32, 180], [33, 250], [34, 160], [35, 155], [36, 270], [37, 220],

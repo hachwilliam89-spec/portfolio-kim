@@ -9,7 +9,8 @@ import { saveData, spriteRoot } from '@/lib/sprite-root';
 import { pipFraming } from './pip-framing';
 import { landPip, TOUCHDOWN_MS, type Landing } from './pip-landing';
 import { transformLeaf } from './ink-hideouts';
-import { useSumi } from '@/lib/sumi';
+import { DEFIS, useSumi } from '@/lib/sumi';
+import SumiNightVisit from './SumiNightVisit';
 import './pip-relief.css';
 
 /** La feuille de Sumi (le tanuki de la 404), même dessin que dans le cache-cache. */
@@ -18,7 +19,7 @@ const SUMI_LEAF = transformLeaf(0, [0, 0]);
 type Pose = 'idle' | 'sleep' | 'eat' | 'roll' | 'wave' | 'edge' | 'run-left' | 'run-right' | 'look' | 'groom' | 'work'
     | 'travel-roll' | 'hurry' | 'stretch' | 'moon-look' | 'wake' | 'yawn' | 'doze' | 'dizzy' | 'roll-dizzy' | 'digest' | 'think' | 'work-tired' | 'rise'
     | 'laugh' | 'hide' | 'scared' | 'stow' | 'unstow' | 'suspicious' | 'portal-look' | 'winded'
-    | 'dash-left' | 'dash-right' | 'start-left' | 'start-right' | 'stop-left' | 'stop-right';
+    | 'dash-left' | 'dash-right' | 'start-left' | 'start-right' | 'stop-left' | 'stop-right' | 'grimace';
 type Spot = { x: number; y: number; size: number };
 type Phase = 'unplaced' | 'home' | 'leaving' | 'corner' | 'returning' | 'scene' | 'fleeing';
 type SceneDecoration = { kind: 'leaf' | 'star'; x: number; y: number; endX: number; endY: number };
@@ -56,6 +57,7 @@ const rollFrames = [0, 0, 1, 1, 1, 2, 2, 2, 3, 3, 3, 1, 1, 2, 2, 3, 3, 4, 4, 4];
 // Keep consecutive tumbles moving, without the crouch or the landing.
 const travelRollFrames = [1, 1, 2, 2, 3, 3, 1, 1, 2, 2, 3, 3, 1, 2, 3];
 const hold = (frame: number, count: number) => Array<number>(count).fill(frame);
+const grimaceHold = 6;
 // Climbing (kim-escalade-miroir; 13 to 16 come from Kim's transitions sheet, scripts/pip-transitions.py):
 // going up, a grip, the other paw opens above (14), reaches high, then pulls up; going down, he looks
 // for a lower hold with one foot (15). 13 takes the first low grip coming from a run, 16 lands at the bottom.
@@ -144,6 +146,9 @@ const frames: Record<Pose, number[]> = {
     'roll-dizzy': [...hold(5, 3), 6, 6, 7, 7, 6, 7, ...hold(8, 9)],
     // After a meal: pats his round tummy, a little burp (kim-ventre).
     digest: [4, 6, 7, 8, 8, 7, 9, 9, 8, 7, 9, 10, 10, 5, 5, ...hold(11, 7)],
+    // Les grimaces de Sumi (kim-grimace), apprises au miroir de la 404 : chacune tenue un instant,
+    // il en fait deux d'affilée, à partir d'une grimace tirée au hasard.
+    grimace: [0, 1, 2, 3, 4, 5].flatMap(face => hold(face, grimaceHold)),
 };
 const frameDelays: Partial<Record<Pose, number>> = {
     'run-left': 45, 'run-right': 45, 'dash-left': 36, 'dash-right': 36, 'start-left': 75, 'start-right': 75,
@@ -169,7 +174,7 @@ const dizzyDuration = 1500;
 // Every pose is one of Kim's ink drawings (public/pip-ink/kim-*, scripts/pip-kim.py), in WebP.
 const spriteDirectories: Partial<Record<Pose, string>> = {
     idle: 'kim', wave: 'kim', sleep: 'kim-nuit', doze: 'kim-nuit', rise: 'kim-nuit', wake: 'kim-nuit', yawn: 'kim-nuit',
-    work: 'kim-travail', 'work-tired': 'kim-travail', think: 'kim-travail',
+    work: 'kim-travail', 'work-tired': 'kim-travail', think: 'kim-travail', grimace: 'kim-grimace',
     look: 'kim-etire', groom: 'kim-etire', stretch: 'kim-etire', eat: 'kim-ventre', digest: 'kim-ventre', stow: 'kim-ordi', unstow: 'kim-ordi',
     // His roll is drawn heading left: the mirrored set heads right, like the run and the climb.
     roll: 'kim-roulade-miroir', 'travel-roll': 'kim-roulade-miroir', 'roll-dizzy': 'kim-roulade-miroir',
@@ -186,7 +191,7 @@ const gazeSheet: ReadonlyArray<readonly [string, number]> = [
 ];
 // Poses with the laptop on his lap, and poses with it set down beside him: between the two
 // he closes it and puts it down, or picks it back up, instead of the laptop jumping.
-const lapPoses = new Set<Pose>(['idle', 'wave', 'work', 'work-tired', 'think', 'laugh', 'hide', 'scared', 'suspicious', 'dizzy']);
+const lapPoses = new Set<Pose>(['idle', 'wave', 'work', 'work-tired', 'think', 'laugh', 'hide', 'scared', 'suspicious', 'dizzy', 'grimace']);
 const asidePoses = new Set<Pose>(['eat', 'digest', 'stretch', 'look', 'groom', 'moon-look']);
 
 // Where his eyes are (left x, y, right x, y, in the 192 × 208 frame) on every sprite where he wears his
@@ -1767,6 +1772,27 @@ export default function PipCompanion() {
         };
     }, [awake, cancelHabit, daytimeWorking, mealtime, reducedMotion, setTemporaryAction, theme, visible, width]);
 
+    // Récompense du miroir des grimaces (404) : de temps en temps, au repos, il refait une grimace de Sumi.
+    const grimaceWon = sumi.seals.grimaces !== undefined;
+    useEffect(() => {
+        if (!grimaceWon || reducedMotion || !visible || theme === 'dark') return;
+        for (let face = 0; face < 6; face++) new Image().src = spriteSource('grimace', face);
+        let timer: ReturnType<typeof setTimeout>;
+        const schedule = (first = false) => {
+            timer = setTimeout(() => {
+                const current = poseRef.current;
+                if (!actionRef.current && (current === 'idle' || current === 'work') && (phaseRef.current === 'home' || phaseRef.current === 'corner')) {
+                    const face = Math.floor(Math.random() * 6);
+                    setTemporaryAction('grimace', 2 * grimaceHold * delayFor('grimace'));
+                    setFrame({ pose: 'grimace', index: face * grimaceHold });
+                }
+                schedule();
+            }, first ? 9000 + Math.random() * 5000 : 30_000 + Math.random() * 25_000);
+        };
+        schedule(true);
+        return () => clearTimeout(timer);
+    }, [grimaceWon, reducedMotion, setTemporaryAction, theme, visible]);
+
     useEffect(() => () => {
         if (actionTimer.current) clearTimeout(actionTimer.current);
         if (returnTimer.current) clearTimeout(returnTimer.current);
@@ -1899,6 +1925,9 @@ export default function PipCompanion() {
     const sheet = pose === 'hurry' || gazing ? null : spriteDirectories[pose] ?? pose;
     const shownSprite = sheet && `${sheet}/${currentFrame}`;
     const sumiLeaf = sumi.seals.cache !== undefined;
+    // Tous les sceaux de Sumi : il vient dormir près de Pip, la nuit.
+    // Il reste quand Pip regarde la lune ou s'étire, et repart quand Pip se déplace.
+    const sumiVisits = theme === 'dark' && restingPose === 'sleep' && movingPose === null && !landing && DEFIS.every(defi => sumi.seals[defi] !== undefined);
     const glassesAnchor = shownSprite && (pose === 'work' || pose === 'work-tired' || pose === 'think' || pose === 'stow' || pose === 'unstow')
         ? eyeAnchors[shownSprite] : undefined;
     const screenLit = shownSprite !== null && screenLitSprites.has(shownSprite);
@@ -1973,6 +2002,7 @@ export default function PipCompanion() {
             initial={false}
             animate={controls}
         >
+            {sumiVisits && <SumiNightVisit side={placement.x + placement.size * 2 > window.innerWidth ? 'left' : 'right'} height={placement.size * spriteRatio * .78} />}
             {reaction && (!bubble || landing) && (
                 <motion.span key={pose} aria-hidden="true" data-pip-reaction
                     className={`pointer-events-none absolute -top-3 z-40 whitespace-nowrap font-script text-sm font-semibold italic leading-none text-vermillon dark:text-[#e8b096] ${facingLeftEdge ? 'left-1/2' : 'right-1/2'}`}

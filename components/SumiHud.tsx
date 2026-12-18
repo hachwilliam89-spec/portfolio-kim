@@ -1,9 +1,11 @@
 'use client';
 
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react';
 import BrushFill from './BrushFill';
 import { MISSES, WINS, type Bonneteau } from './useBonneteau';
-import type { Defi, SumiProgress } from '@/lib/sumi';
+import { GRIMACE_MISSES, GRIMACE_ROUNDS, type Grimaces } from './useGrimaces';
+import { PAS_CATCHES, type Pas } from './usePas';
+import { DEFIS, SEAL_KANJI, type Defi, type SumiProgress } from '@/lib/sumi';
 import type { Translations } from '@/lib/i18n/fr';
 
 /**
@@ -14,7 +16,7 @@ type NotFoundWords = Translations['notFound'];
 
 /** Petit sceau d'un défi : vermillon une fois gagné, à l'encre sinon. */
 function DefiSeal({ defi, won }: { defi: Defi; won: boolean }) {
-    return <span className="sumi-seal sumi-seal-small" data-won={won || undefined} aria-hidden="true">{defi === 'cache' ? '隠' : '釜'}</span>;
+    return <span className="sumi-seal sumi-seal-small" data-won={won || undefined} aria-hidden="true">{SEAL_KANJI[defi]}</span>;
 }
 
 export function SumiMenu({ words, trick, progress, onPick, onLegend, back }: {
@@ -26,7 +28,7 @@ export function SumiMenu({ words, trick, progress, onPick, onLegend, back }: {
             <p className="text-ink/60 text-sm italic">{trick} <span className="max-sm:hidden">{sumi.intro}</span></p>
             <p className="mt-3 text-xs font-semibold uppercase tracking-[.18em] text-ink/55 md:mt-4">{sumi.choose}</p>
             <div className="mt-2 flex flex-wrap gap-2">
-                {(['cache', 'bonneteau'] as const).map(defi => (
+                {DEFIS.map(defi => (
                     <button key={defi} type="button" onClick={() => onPick(defi)} className="ink-game-button brush-action sumi-defi" title={sumi.defiHints[defi]}>
                         <BrushFill />
                         <DefiSeal defi={defi} won={progress.seals[defi] !== undefined} />
@@ -82,6 +84,107 @@ export function BonneteauHud({ game, words, back, extra }: { game: Bonneteau; wo
                 )}
                 {phase === 'lost' && b.lost}
             </p>
+            <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-2 md:mt-3">
+                {done && <button type="button" onClick={game.start} className="ink-game-button brush-action"><BrushFill />{words.game.replay}</button>}
+                {done && extra}
+                {back}
+            </div>
+        </div>
+    );
+}
+
+/** Croix des ratés (ou des fois où il nous a vus). */
+function Misses({ count, max, label }: { count: number; max: number; label: string }) {
+    return (
+        <span className="flex items-center gap-1.5" aria-label={`${label} ${count}/${max}`}>
+            {Array.from({ length: max }, (_, index) => <span key={index} className="sumi-miss" data-on={index < count || undefined} aria-hidden="true">✕</span>)}
+        </span>
+    );
+}
+
+/** Fin de partie commune aux défis : le sceau gagné et le score, ou le mot de Sumi quand il garde la page. */
+function Outcome({ game, words, won, lost, score }: { game: { phase: string }; words: NotFoundWords; won: string; lost: string; score: string }) {
+    if (game.phase === 'won') return (
+        <span className="flex items-center gap-3">
+            <span className="ink-game-seal" aria-hidden="true">{words.game.found}</span>
+            <span>{won}<br /><span className="text-ink/55">{score}</span></span>
+        </span>
+    );
+    return game.phase === 'lost' ? <>{lost}</> : null;
+}
+
+/** Miroir des grimaces : manches, ratés, et les six vignettes pour refaire ses grimaces. */
+export function GrimacesHud({ game, words, back, extra }: { game: Grimaces; words: NotFoundWords; back: ReactNode; extra: ReactNode }) {
+    const { phase, stage } = game;
+    const g = words.grimaces;
+    const done = phase === 'won' || phase === 'lost';
+    const status = stage === 'right' ? <strong className="text-vermillon dark:text-[#e98c70]">{g.right}</strong>
+        : stage === 'wrong' ? g.wrong
+            : stage === 'repeat' ? <strong>{g.repeat}</strong>
+                : stage === 'show' ? g.watch : null;
+    return (
+        <div className="ink-game-hud mt-3" data-phase={phase}>
+            <div className="flex items-center gap-5 text-xs text-ink/60">
+                <span className="flex items-center gap-1.5" aria-label={`${g.round} ${Math.min(game.round + 1, GRIMACE_ROUNDS)}/${GRIMACE_ROUNDS}`}>
+                    {Array.from({ length: GRIMACE_ROUNDS }, (_, index) => (
+                        <span key={index} className="sumi-round" data-on={index < game.round || phase === 'won' || undefined} aria-hidden="true">{SEAL_KANJI.grimaces}</span>
+                    ))}
+                </span>
+                <Misses count={game.missed} max={GRIMACE_MISSES} label={g.misses} />
+            </div>
+            <p className="mt-2 min-h-[2.5rem] text-sm text-ink/70" aria-live="polite">
+                {done ? <Outcome game={game} words={words} won={g.won} lost={g.lost} score={words.sumi.errors(game.missed)} /> : status}
+            </p>
+            {!done && (
+                <>
+                    <div className="sumi-mirror" data-stage={stage ?? undefined}>
+                        {g.faces.map((name, index) => (
+                            <button key={name} type="button" className="sumi-mirror-face" onClick={() => game.press(index)} disabled={stage !== 'repeat'}
+                                data-lit={game.lit === index || undefined} aria-label={name} title={name}
+                                style={{ '--face': index } as CSSProperties} />
+                        ))}
+                    </div>
+                    <span className="sumi-mirror-count" aria-hidden="true">
+                        {Array.from({ length: game.length }, (_, index) => <span key={index} data-on={index < game.typed || undefined} />)}
+                    </span>
+                </>
+            )}
+            <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-2 md:mt-3">
+                {done && <button type="button" onClick={game.start} className="ink-game-button brush-action"><BrushFill />{words.game.replay}</button>}
+                {done && extra}
+                {back}
+            </div>
+        </div>
+    );
+}
+
+/** « Un, deux, trois… tanuki ! » : le bouton à maintenir pour monter, et ce que fait Sumi. */
+export function PasHud({ game, words, back, extra, score }: { game: Pas; words: NotFoundWords; back: ReactNode; extra: ReactNode; score: string }) {
+    const { phase, stage } = game;
+    const p = words.pas;
+    const done = phase === 'won' || phase === 'lost';
+    const status = stage === 'caught' ? <strong className="text-vermillon dark:text-[#e98c70]">{p.caught}</strong>
+        : stage === 'watch' ? <strong className="sumi-pas-turn">{p.turn}</strong>
+            : stage ? <span className="sumi-pas-count">{p.back}</span> : null;
+    const release = () => game.hold(false);
+    return (
+        <div className="ink-game-hud mt-3" data-phase={phase}>
+            <div className="flex items-center gap-5 text-xs text-ink/60">
+                <span className="sumi-pas-path" aria-hidden="true"><span style={{ width: `${(game.progress * 100).toFixed(1)}%` }} /></span>
+                <Misses count={game.caughtTimes} max={PAS_CATCHES} label={p.catches} />
+            </div>
+            <p className="mt-2 min-h-[2.5rem] text-sm text-ink/70" aria-live="polite">
+                {done ? <Outcome game={game} words={words} won={p.won} lost={p.lost} score={score} /> : status}
+            </p>
+            {!done && (
+                <button type="button" className="ink-game-button brush-action sumi-pas-climb" data-moving={game.moving || undefined}
+                    onPointerDown={event => { event.currentTarget.setPointerCapture(event.pointerId); game.hold(true); }}
+                    onPointerUp={release} onPointerCancel={release} onLostPointerCapture={release}
+                    onContextMenu={event => event.preventDefault()} aria-describedby="sumi-pas-hint">
+                    <BrushFill />{p.climb}
+                </button>
+            )}
+            {!done && <p id="sumi-pas-hint" className="mt-1 text-xs text-ink/50 max-sm:hidden">{p.hold}</p>}
             <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-2 md:mt-3">
                 {done && <button type="button" onClick={game.start} className="ink-game-button brush-action"><BrushFill />{words.game.replay}</button>}
                 {done && extra}

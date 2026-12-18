@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from 'react';
 import BrushFill from './BrushFill';
-import { DEFIS, FRAGMENTS, type SumiProgress } from '@/lib/sumi';
+import { DEFIS, FRAGMENTS, SEAL_KANJI, type Defi, type SumiProgress } from '@/lib/sumi';
 import type { Translations } from '@/lib/i18n/fr';
 
 /**
@@ -16,7 +16,7 @@ const NUMERALS = ['一', '二', '三', '四', '五', '六', '七', '八'];
 
 export default function SumiScroll({ open, onClose, progress, fresh, words, lang, score }: {
     open: boolean; onClose: () => void; progress: SumiProgress; fresh: number[]; words: Words; lang: string;
-    score: (defi: 'cache' | 'bonneteau', value: number) => string;
+    score: (defi: Defi, value: number) => string;
 }) {
     const dialog = useRef<HTMLDialogElement>(null);
     useEffect(() => {
@@ -53,7 +53,7 @@ export default function SumiScroll({ open, onClose, progress, fresh, words, lang
                         const best = progress.seals[defi];
                         return (
                             <div key={defi} className="flex items-center gap-2">
-                                <span className="sumi-seal" data-won={best !== undefined || undefined} aria-hidden="true">{defi === 'cache' ? '隠' : '釜'}</span>
+                                <span className="sumi-seal" data-won={best !== undefined || undefined} aria-hidden="true">{SEAL_KANJI[defi]}</span>
                                 <span className="text-sm">
                                     <span className="font-semibold text-ink">{words.defis[defi]}</span><br />
                                     <span className="text-ink/55">{best !== undefined ? score(defi, best) : '—'}</span>

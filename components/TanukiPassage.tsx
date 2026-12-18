@@ -12,6 +12,7 @@ import { MISTS, MOMIJI, PASSAGE, PETALS, RIDGES, STAIR_BANKS, STAIR_RISERS, STAI
 import { useBakedInk } from './use-baked-ink';
 import BonneteauKettles from './BonneteauKettles';
 import type { Bonneteau } from './useBonneteau';
+import { PAS_TOP, stairPoint } from './usePas';
 import './not-found.css';
 
 /**
@@ -23,11 +24,24 @@ import './not-found.css';
  * Deux cadrages du même dessin : large (le passage à droite, le texte à gauche) et étroit (téléphone).
  */
 
-/** Planches du tanuki. Les six expressions d'origine reprennent le dessin des poses récentes. */
-const STRIPS = ['/yokai/tanuki-expressions.webp', '/yokai/tanuki-farces.webp', '/yokai/tanuki-malices.webp',
-    '/yokai/tanuki-tour.webp', '/yokai/tanuki-final.webp'];
-const FRAME = [340, 360] as const;
+/**
+ * Planches du tanuki (six cases par rangée), dans l'ordre des numéros d'image : la case n est à la rangée n / 6.
+ * Les six expressions d'origine reprennent le dessin des poses récentes. Partie 2 : grimaces (42 à 47),
+ * Sumi de dos pour « un, deux, trois » (48 à 53).
+ */
+const STRIPS: [string, number][] = [['/yokai/tanuki-expressions.webp', 1], ['/yokai/tanuki-farces.webp', 1], ['/yokai/tanuki-malices.webp', 1],
+    ['/yokai/tanuki-tour.webp', 2], ['/yokai/tanuki-final.webp', 2], ['/yokai/sumi-grimaces.webp', 1], ['/yokai/sumi-dos.webp', 1]];
+export const FRAME = [340, 360] as const;
 const FACES = 6;
+/** Planche et rangée d'une case. */
+function stripOf(face: number) {
+    let row = Math.floor(face / FACES);
+    for (let sheet = 0; sheet < STRIPS.length; sheet++) {
+        if (row < STRIPS[sheet][1]) return { sheet, y: row * FRAME[1] };
+        row -= STRIPS[sheet][1];
+    }
+    return { sheet: 0, y: 0 };
+}
 
 /** Sa place au repos (une marche en bas), et celle de la fin de partie (sous le torii). */
 const sitting = (step: number, side: number): Place => {
@@ -48,10 +62,7 @@ function Tanuki({ view, game, label: playLabel }: { view: View; game: TanukiGame
     const { place, face, vanishing, phase } = game;
     const hidden = phase === 'hunt';
     const width = place.height * FRAME[0] / FRAME[1];
-    // Les trois premières bandes font six cases, les deux suivantes ont deux rangées chacune.
-    const row = Math.floor(face / FACES);
-    const sheet = row < 3 ? row : 3 + Math.floor((row - 3) / 2);
-    const y = row < 3 ? 0 : (row - 3) % 2 * FRAME[1];
+    const { sheet, y } = stripOf(face);
     const label = phase === 'idle' || phase === 'won' || phase === 'lost' ? playLabel : 'Tanuki';
     return (
         <g className="ink-tanuki" data-action={phase} data-face={face} data-tanuki={hidden ? undefined : view} data-vanishing={vanishing || hidden || undefined}
@@ -66,8 +77,9 @@ function Tanuki({ view, game, label: playLabel }: { view: View; game: TanukiGame
                     <g className="ink-tanuki-gesture">
                         <svg width={FRAME[0]} height={FRAME[1]} overflow="hidden"
                             viewBox={`${face % FACES * FRAME[0]} ${y} ${FRAME[0]} ${FRAME[1]}`}>
-                            {STRIPS.map((src, i) => (
-                                <image key={src} href={src} width={FRAME[0] * FACES} height={FRAME[1] * (i < 3 ? 1 : 2)}
+                            {/* Les planches de la partie 2 ne se chargent qu'au défi qui s'en sert. */}
+                            {STRIPS.map(([src, rows], i) => (i < 5 || sheet === i) && (
+                                <image key={src} href={src} width={FRAME[0] * FACES} height={FRAME[1] * rows}
                                     opacity={sheet === i ? 1 : 0} />
                             ))}
                         </svg>
@@ -186,9 +198,34 @@ function RestingDragon({ view }: { view: View }) {
 
 type PassageProps = { game: TanukiGame; names: Names; exit?: { label: string; onClick: MouseEventHandler<HTMLAnchorElement> };
     /** Le bonneteau, quand c'est le défi choisi : ses bouilloires passent sous le tanuki. */
-    kettles?: { game: Bonneteau; label: string } };
+    kettles?: { game: Bonneteau; label: string };
+    /** « Un, deux, trois » : les empreintes du visiteur qui monte l'escalier. */
+    climb?: { progress: number; moving: boolean } };
 
-function Scene({ view, game, names, exit, kettles }: PassageProps & { view: View }) {
+/** Empreintes de pattes à l'encre, une par demi-marche gravie, de plus en plus petites en montant. */
+function ClimbTracks({ progress, moving }: { progress: number; moving: boolean }) {
+    const count = Math.floor(progress * PAS_TOP * 2);  // environ une empreinte par demi-marche
+    return (
+        <g className="sumi-climb" data-moving={moving || undefined} aria-hidden="true">
+            {Array.from({ length: count + 1 }, (_, index) => {
+                const at = stairPoint(Math.min(progress, index / (PAS_TOP * 2)));
+                const side = index % 2 ? 1 : -1;
+                const size = 0.6 + 2.2 * at.depth;
+                return (
+                    <g key={index} data-last={index === count || undefined}
+                        transform={`translate(${(at.x + side * 11 * size).toFixed(1)} ${(at.y - 4 * size).toFixed(1)}) scale(${size.toFixed(2)}) rotate(${side * 12})`}>
+                        <ellipse cy="2.7" rx="4.3" ry="3.1" />
+                        <ellipse cx="-4" cy="-2.6" rx="1.55" ry="1.9" />
+                        <ellipse cy="-4" rx="1.55" ry="1.9" />
+                        <ellipse cx="4" cy="-2.6" rx="1.55" ry="1.9" />
+                    </g>
+                );
+            })}
+        </g>
+    );
+}
+
+function Scene({ view, game, names, exit, kettles, climb }: PassageProps & { view: View }) {
     const framing = { viewBox: VIEWS[view], preserveAspectRatio: view === 'wide' ? 'xMidYMax slice' : 'xMidYMax meet' };
     const sceneClass = `ink-404-scene ink-404-${view}`;
     // Safari et Firefox : les lavis fixes (torii, érables) deviennent des images ; sinon chaque pétale
@@ -364,13 +401,14 @@ function Scene({ view, game, names, exit, kettles }: PassageProps & { view: View
                 ))}
             </g>
             {kettles && <BonneteauKettles game={kettles.game} label={kettles.label} />}
+            {climb && <ClimbTracks {...climb} />}
             {game.puffs.map(puff => <Puff key={puff.run} puff={puff} view={view} />)}
             <Tanuki view={view} game={game} label={names.tanuki} />
         </svg>
     </>;
 }
 
-export default function TanukiPassage({ game, names, exit, kettles }: PassageProps) {
+export default function TanukiPassage({ game, names, exit, kettles, climb }: PassageProps) {
     const root = useRef<HTMLDivElement>(null);
 
     // Relief : les crêtes glissent un peu avec la souris, les lointaines moins que les proches.
@@ -408,7 +446,7 @@ export default function TanukiPassage({ game, names, exit, kettles }: PassagePro
     return (
         <div ref={root} className="ink-404-passage" aria-hidden="false">
             {(['wide', 'narrow'] as const).map(view => (
-                <Scene key={view} view={view} game={game} names={names} exit={exit} kettles={kettles} />
+                <Scene key={view} view={view} game={game} names={names} exit={exit} kettles={kettles} climb={climb} />
             ))}
         </div>
     );

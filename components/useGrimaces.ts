@@ -1,0 +1,160 @@
+'use client';
+
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useAntics, type Phase, type Place, type TanukiGame } from './useTanukiGame';
+
+/**
+ * Miroir des grimaces (troisième défi de Sumi) : il enchaîne ses grimaces (planche de Kim), il faut les refaire
+ * dans l'ordre avec les vignettes du tableau. À chaque manche réussie, il en ajoute une (3, puis 4, 5, 6) et va
+ * un peu plus vite. Une erreur : il pointe du doigt en riant et rejoue la même suite. Trois erreurs : perdu.
+ */
+
+/** Images des six grimaces dans les planches du tanuki (TanukiPassage), et sa mine neutre entre deux. */
+export const GRIMACES = [42, 43, 44, 45, 46, 47];
+const NEUTRAL = 0;
+const POINTING = 53;
+export const GRIMACE_ROUNDS = 4;
+export const GRIMACE_MISSES = 3;
+const FIRST = 3;
+
+export type GrimaceStage = 'show' | 'repeat' | 'right' | 'wrong' | null;
+export type Grimaces = TanukiGame & {
+    stage: GrimaceStage;
+    /** Longueur de la suite en cours, et combien de grimaces déjà refaites. */
+    length: number;
+    typed: number;
+    /** Grimace montrée par Sumi (pendant la démonstration) ou refaite par le visiteur. */
+    lit: number | null;
+    missed: number;
+    press: (grimace: number) => void;
+};
+
+const ms = (value: number) => window.matchMedia('(prefers-reduced-motion: reduce)').matches ? Math.min(value, 400) : value;
+const wait = (value: number) => new Promise<void>(resolve => window.setTimeout(resolve, value));
+
+function grow(sequence: number[]) {
+    let next = Math.floor(Math.random() * GRIMACES.length);
+    // Jamais deux fois la même d'affilée : la suite se lit mieux.
+    if (next === sequence.at(-1)) next = (next + 1 + Math.floor(Math.random() * (GRIMACES.length - 1))) % GRIMACES.length;
+    return [...sequence, next];
+}
+
+export function useGrimaces(home: Place, onWin?: (misses: number) => void): Grimaces {
+    const [phase, setPhase] = useState<Phase>('idle');
+    const [stage, setStage] = useState<GrimaceStage>(null);
+    const [antic] = useAntics(phase);
+    const [shown, setShown] = useState(NEUTRAL);
+    const [lit, setLit] = useState<number | null>(null);
+    const [round, setRound] = useState(0);
+    const [missed, setMissed] = useState(0);
+    const [typed, setTyped] = useState(0);
+    const sequence = useRef<number[]>([]);
+    const [length, setLength] = useState(FIRST);
+    const busy = useRef(false);
+    const alive = useRef(true);
+
+    useEffect(() => {
+        alive.current = true;
+        return () => { alive.current = false; };
+    }, []);
+
+    /** Il montre la suite, une grimace après l'autre, puis attend le visiteur. */
+    const show = useCallback(async (level: number) => {
+        busy.current = true;
+        setStage('show');
+        setTyped(0);
+        setLit(null);
+        setShown(NEUTRAL);
+        await wait(ms(700));
+        const hold = 820 - level * 90;
+        for (const grimace of sequence.current) {
+            if (!alive.current) return;
+            setShown(GRIMACES[grimace]);
+            setLit(grimace);
+            await wait(ms(hold));
+            if (!alive.current) return;
+            setShown(NEUTRAL);
+            setLit(null);
+            await wait(ms(230));
+        }
+        if (!alive.current) return;
+        setStage('repeat');
+        busy.current = false;
+    }, []);
+
+    const start = useCallback(() => {
+        if (busy.current || (phase !== 'idle' && phase !== 'won' && phase !== 'lost')) return;
+        let first: number[] = [];
+        for (let index = 0; index < FIRST; index++) first = grow(first);
+        sequence.current = first;
+        setLength(FIRST);
+        setRound(0);
+        setMissed(0);
+        setPhase('play');
+        show(0);
+    }, [phase, show]);
+
+    const press = useCallback(async (grimace: number) => {
+        if (stage !== 'repeat' || busy.current) return;
+        // Il fait la même grimace que le visiteur : c'est un miroir.
+        setShown(GRIMACES[grimace]);
+        setLit(grimace);
+        if (sequence.current[typed] === grimace) {
+            const done = typed + 1;
+            setTyped(done);
+            if (done < sequence.current.length) {
+                busy.current = true;
+                await wait(ms(260));
+                busy.current = false;
+                if (alive.current) { setShown(NEUTRAL); setLit(null); }
+                return;
+            }
+            busy.current = true;
+            setStage('right');
+            await wait(ms(1000));
+            if (!alive.current) return;
+            const next = round + 1;
+            if (next >= GRIMACE_ROUNDS) {
+                setStage(null);
+                setPhase('won');
+                busy.current = false;
+                onWin?.(missed);
+                return;
+            }
+            setRound(next);
+            sequence.current = grow(sequence.current);
+            setLength(sequence.current.length);
+            show(next);
+            return;
+        }
+        busy.current = true;
+        setStage('wrong');
+        setShown(POINTING);
+        setLit(null);
+        const misses = missed + 1;
+        setMissed(misses);
+        await wait(ms(1300));
+        if (!alive.current) return;
+        if (misses >= GRIMACE_MISSES) {
+            setStage(null);
+            setPhase('lost');
+            busy.current = false;
+            return;
+        }
+        show(round);
+    }, [stage, typed, round, missed, show, onWin]);
+
+    const reset = useCallback(() => {
+        if (busy.current) return;
+        setStage(null);
+        setPhase('idle');
+    }, []);
+
+    return {
+        phase, stage, length, typed, lit, missed, press, start, reset,
+        face: phase === 'play' ? shown : antic,
+        place: home, vanishing: false, puffs: [],
+        // Le reste du contrat du cache-cache, sans objet ici.
+        round, caught: round, tell: 'tail', objects: [], left: 0, time: 0, best: 0, shaking: [], misses: missed, pick: () => {},
+    };
+}

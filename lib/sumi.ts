@@ -8,12 +8,14 @@ import { useSyncExternalStore } from 'react';
  * et son carnet de dettes (les pages rendues). Les récompenses de l'accueil se lisent ici.
  */
 
-export type Defi = 'cache' | 'bonneteau';
-export const DEFIS: Defi[] = ['cache', 'bonneteau'];
+export type Defi = 'cache' | 'bonneteau' | 'grimaces' | 'pas';
+export const DEFIS: Defi[] = ['cache', 'bonneteau', 'grimaces', 'pas'];
+/** Le caractère gravé sur le sceau de chaque défi : cacher, bouilloire, visage, pas. */
+export const SEAL_KANJI: Record<Defi, string> = { cache: '隠', bonneteau: '釜', grimaces: '顔', pas: '歩' };
 
 export type LedgerEntry = { path: string; at: number; defi: Defi; score: number };
 export type SumiProgress = {
-    /** Meilleur score par défi gagné : temps en ms (cache-cache), erreurs (bonneteau). */
+    /** Meilleur score par défi gagné : temps en ms (cache-cache, un deux trois), erreurs (bonneteau, grimaces). */
     seals: Partial<Record<Defi, number>>;
     /** Fragments de la légende découverts (0 à 7). */
     fragments: number[];
@@ -47,16 +49,17 @@ export function readSumi(): SumiProgress {
 /**
  * Un défi gagné : le sceau (et le meilleur score), une ligne au carnet, et les fragments qu'il dévoile.
  * Première victoire : comment Sumi rend les pages (3, 4, 8). Cache-cache : ses métamorphoses (5).
- * Bonneteau : son passé de bouilloire (6). Tous les sceaux : son amitié avec Pip (7).
+ * Bonneteau : son passé de bouilloire (6). Grimaces et « un, deux, trois » : le début de la légende seulement.
+ * Tous les sceaux : son amitié avec Pip (7), et Sumi vient dormir près de Pip la nuit, sur l'accueil.
  * Renvoie les fragments nouvellement découverts.
  */
 export function recordVictory(defi: Defi, score: number, path: string) {
     const before = readSumi();
     const best = before.seals[defi];
-    // Plus petit, c'est mieux, pour les deux défis.
+    // Plus petit, c'est mieux, pour tous les défis.
     const better = best === undefined || score < best;
     const seals = { ...before.seals, [defi]: better ? score : best };
-    const unlock = [2, 3, 7, defi === 'cache' ? 4 : 5];
+    const unlock = [2, 3, 7, ...(defi === 'cache' ? [4] : defi === 'bonneteau' ? [5] : [])];
     if (DEFIS.every(name => seals[name] !== undefined)) unlock.push(6);
     const fresh = unlock.filter(index => !before.fragments.includes(index));
     const next: SumiProgress = {

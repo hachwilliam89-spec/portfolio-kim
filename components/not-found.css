@@ -375,3 +375,44 @@ main:has(.ink-404-passage) ~ .ink-footer .ink-footer-seal { display: none; }
 .sumi-crane-wing { transform-box: fill-box; transform-origin: 50% 100%; animation: sumi-flap .34s ease-in-out infinite alternate; }
 .sumi-crane-wing-far { animation-delay: -.17s; }
 @keyframes sumi-flap { from { transform: scaleY(1); } to { transform: scaleY(-.55); } }
+
+/* Partie 2 de Sumi. Miroir des grimaces : six vignettes (la tête de chaque grimace, découpée dans la planche). */
+.sumi-round { font-family: var(--font-display, serif); font-size: .85rem; line-height: 1; color: color-mix(in srgb, var(--color-ink) 28%, transparent); }
+.sumi-round[data-on] { color: #b53719; }
+.dark .sumi-round[data-on] { color: #f48964; }
+.sumi-mirror { --k: .236; display: grid; grid-template-columns: repeat(6, auto); gap: .35rem; justify-content: start; margin-top: .25rem; }
+.sumi-mirror-face {
+  width: calc(220px * var(--k)); height: calc(200px * var(--k)); border-radius: .5rem; cursor: pointer;
+  background: url(/yokai/sumi-grimaces.webp) no-repeat;
+  background-size: calc(2040px * var(--k)) calc(360px * var(--k));
+  background-position: calc((var(--face) * -340px - 60px) * var(--k)) calc(-20px * var(--k));
+  background-color: color-mix(in srgb, var(--color-washi) 70%, transparent);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--color-ink) 18%, transparent);
+  transition: transform .15s ease, box-shadow .15s ease, opacity .2s ease;
+}
+.sumi-mirror-face:disabled { cursor: default; opacity: .55; }
+.sumi-mirror-face:not(:disabled):hover, .sumi-mirror-face:focus-visible { transform: translateY(-2px); box-shadow: inset 0 0 0 1.5px #c73e1d; outline: none; }
+.sumi-mirror-face[data-lit] { opacity: 1; transform: scale(1.12); box-shadow: inset 0 0 0 2px #c73e1d, 0 0 0 3px color-mix(in srgb, #c73e1d 20%, transparent); }
+.sumi-mirror-count { display: flex; gap: .3rem; margin-top: .5rem; min-height: .5rem; }
+.sumi-mirror-count span { width: .45rem; height: .45rem; border-radius: 50%; background: color-mix(in srgb, var(--color-ink) 18%, transparent); }
+.sumi-mirror-count span[data-on] { background: #b53719; }
+.dark .sumi-mirror-count span[data-on] { background: #f48964; }
+@media (max-width: 639px) { .sumi-mirror { --k: .2; gap: .25rem; } }
+
+/* Un, deux, trois… tanuki ! : la montée (jauge à l'encre), le bouton à maintenir, les empreintes sur les marches. */
+.sumi-pas-path { position: relative; width: 8rem; height: .35rem; border-radius: 99px; background: color-mix(in srgb, var(--color-ink) 12%, transparent); overflow: hidden; }
+.sumi-pas-path span { position: absolute; inset: 0 auto 0 0; background: #b53719; border-radius: inherit; }
+.dark .sumi-pas-path span { background: #f48964; }
+.sumi-pas-climb { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; min-width: 8.5rem; }
+.sumi-pas-climb[data-moving] { transform: scale(.96); }
+.sumi-pas-turn { color: #b53719; font-size: 1.05rem; }
+.dark .sumi-pas-turn { color: #f48964; }
+.sumi-pas-count { font-style: italic; }
+.sumi-climb { fill: currentColor; pointer-events: none; }
+.sumi-climb g { opacity: .55; }
+.sumi-climb g[data-last] { opacity: .85; }
+@media (prefers-reduced-motion: no-preference) {
+  .sumi-climb[data-moving] g[data-last] { animation: sumi-print .3s ease-in-out infinite alternate; }
+  .sumi-pas-turn { display: inline-block; animation: ink-paw .3s ease-out; }
+}
+@keyframes sumi-print { to { opacity: .45; } }
