@@ -3,7 +3,7 @@ export const SITE_URL = 'https://www.wkhach.dev';
 export const SITE_NAME = 'William Kim HACH';
 export const SITE_TITLE = `${SITE_NAME} — Développeur full-stack à Mulhouse`;
 export const SITE_DESCRIPTION = 'Développeur full-stack à Mulhouse et ancien responsable logistique, je développe Trame, un outil de planification d’entrepôt. Découvrez mes projets web et mobiles.';
-export const SOCIAL_IMAGE = '/og-portfolio-washi.png';
+export const SOCIAL_IMAGE = '/og-portfolio-washi-v2.png';
 export const person = {
     '@type': 'Person',
     '@id': `${SITE_URL}/#william-kim-hach`,
