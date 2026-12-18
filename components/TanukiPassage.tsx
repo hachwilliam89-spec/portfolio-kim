@@ -13,16 +13,15 @@ import { useBakedInk } from './use-baked-ink';
 import './not-found.css';
 
 /**
- * Le passage de la page 404 (géométrie dans ink-torii.ts) et son gardien, le tanuki de Kim (planche d'expressions
- * générée par Kim, détourée par scripts/tanuki-expressions.py). Le tanuki est le farceur du folklore : c'est lui qui
- * a égaré la page. Assis sur une marche, il respire ; au clic commence le cache-cache (useTanukiGame) : il pose une
+ * Le passage de la page 404 (géométrie dans ink-torii.ts) et son gardien, le tanuki de Kim.
+ * Le tanuki est le farceur du folklore : c'est lui qui a égaré la page. Assis sur une marche, il respire ;
+ * au clic commence le cache-cache (useTanukiGame) : il pose une
  * feuille sur sa tête et se change en un des objets du passage (ink-hideouts.ts), qu'il faut retrouver.
  * Pip le suit des yeux (événement ink:bird-flight, le même que pour l'oiseau du pin).
  * Deux cadrages du même dessin : large (le passage à droite, le texte à gauche) et étroit (téléphone).
  */
 
-/** Planche d'expressions de Kim, en couleur : clin d'œil, langue tirée, éclat de rire, joues gonflées,
- *  patte devant la bouche, air narquois (scripts/tanuki-expressions.py). */
+/** Planches du tanuki. Les six expressions d'origine reprennent le dessin des poses récentes. */
 const STRIPS = ['/yokai/tanuki-expressions.webp', '/yokai/tanuki-farces.webp', '/yokai/tanuki-malices.webp',
     '/yokai/tanuki-tour.webp', '/yokai/tanuki-final.webp'];
 const FRAME = [340, 360] as const;
