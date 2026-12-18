@@ -161,6 +161,14 @@ export default function About() {
                                     <span className="mt-1 block">{t.about.awards.caption}</span>
                                 </figcaption>
                             </figure>
+                            <div className="mt-4 space-y-2 text-sm leading-6">
+                                <a href="https://hackathon-mulhouse.com/hackathon-mulhouse-2026/"
+                                    className="font-semibold text-vermillon underline decoration-vermillon/50 underline-offset-4 dark:text-[#e98c70]">
+                                    {t.about.awards.challenge}
+                                </a>
+                                <p>{t.about.awards.approach}</p>
+                                <p>{t.about.awards.goal}</p>
+                            </div>
                         </section>
                     </div>
                     <ChineseSeal />

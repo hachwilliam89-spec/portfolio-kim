@@ -61,7 +61,15 @@ export const fr = {
         all: 'Tous',
     },
     about: {
-        awards: { title: 'Distinctions', prize: '2ᵉ prix du jury · Hackathon Textile de Mulhouse 2026', caption: 'Remise du prix à notre équipe pour le défi proposé par Velcorex.', alt: 'Notre équipe devant l’écran annonçant le deuxième prix du jury pour le groupe Velcorex.' },
+        awards: {
+            title: 'Distinctions',
+            prize: '2ᵉ prix du jury · Hackathon Textile de Mulhouse 2026',
+            caption: 'Remise du prix à notre équipe pour le défi proposé par Velcorex.',
+            alt: 'Notre équipe devant l’écran annonçant le deuxième prix du jury pour le groupe Velcorex.',
+            challenge: 'Le défi Velcorex « Quels tissus chaîne et trame pour demain ? »',
+            approach: 'Notre équipe a proposé de raccorder des techniques existantes aux machines d’ennoblissement. La chaleur des séchoirs servirait à préchauffer l’eau de teinture. La boucle permettrait aussi de réutiliser une partie de l’eau des rinçages et d’en récupérer la chaleur.',
+            goal: 'La première étape serait un pilote sur une machine, avec des capteurs et le contrôle qualité existant. L’objectif serait de réduire les besoins en gaz et en eau, ainsi que les coûts et les émissions associés, en adaptant les équipements en place.',
+        },
         title: 'À propos',
         background: 'Parcours',
         skills: 'Compétences',

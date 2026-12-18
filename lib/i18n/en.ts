@@ -63,7 +63,15 @@ export const en: Translations = {
         all: 'All',
     },
     about: {
-        awards: { title: 'Awards', prize: '2nd jury prize · 2026 Mulhouse Textile Hackathon', caption: 'Our team receiving the award for the challenge set by Velcorex.', alt: 'Our team in front of a screen announcing the second jury prize for the Velcorex group.' },
+        awards: {
+            title: 'Awards',
+            prize: '2nd jury prize · 2026 Mulhouse Textile Hackathon',
+            caption: 'Our team receiving the award for the challenge set by Velcorex.',
+            alt: 'Our team in front of a screen announcing the second jury prize for the Velcorex group.',
+            challenge: 'The Velcorex challenge “What’s next for woven textiles?”',
+            approach: 'Our team proposed adapting existing technologies to the textile finishing equipment. Waste heat from the dryers would preheat water for dyeing. The loop would also allow some rinse water to be reused and its heat recovered.',
+            goal: 'The first step would be a pilot on one machine, using sensors and existing quality controls. The goal would be to reduce gas and water use, along with related costs and emissions, by adapting the existing equipment.',
+        },
         title: 'About',
         background: 'Background',
         skills: 'Skills',
