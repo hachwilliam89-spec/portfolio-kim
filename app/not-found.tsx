@@ -51,7 +51,6 @@ export default function NotFound() {
     const pas = usePas(PAS_SUMMIT, onPasWin);
     const games = { cache, bonneteau, grimaces, pas };
     const game = games[defi];
-    const { start } = cache;
     const pick = (name: Defi) => {
         if (name === 'grimaces' || name === 'pas') preload(name === 'pas' ? '/yokai/sumi-dos.webp' : '/yokai/sumi-grimaces.webp', { as: 'image' });
         setFresh([]);
@@ -107,14 +106,23 @@ export default function NotFound() {
         };
     }, []);
 
+    // Arrivée par le torii secret (?jeu=1) ou clic sur Sumi au repos : on ne lance aucun défi d'office,
+    // on désigne le rouleau « Choisis ton défi » (le visiteur choisit).
+    const showMenu = useCallback(() => {
+        const first = [...document.querySelectorAll<HTMLElement>('.sumi-defi')].find(node => node.getBoundingClientRect().width > 0);
+        if (!first) return;
+        first.focus({ preventScroll: true });
+        first.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+        first.parentElement?.animate?.([{ transform: 'translateX(0)' }, { transform: 'translateX(-4px)' }, { transform: 'translateX(4px)' }, { transform: 'translateX(0)' }], { duration: 360, easing: 'ease-in-out' });
+    }, []);
     useEffect(() => {
         if (startedFromPassage.current || new URLSearchParams(window.location.search).get('jeu') !== '1') return;
         const arrival = window.setTimeout(() => {
             startedFromPassage.current = true;
-            start();
+            showMenu();
         }, 400);
         return () => window.clearTimeout(arrival);
-    }, [start]);
+    }, [showMenu]);
 
     const playing = game.phase !== 'idle';
     const backLink = (
@@ -142,7 +150,7 @@ export default function NotFound() {
                     <feComposite in="edge" in2="dry" operator="in" />
                 </filter>
             </svg>
-            <TanukiPassage game={game} names={t.game.names} kettles={defi === 'bonneteau' ? { game: bonneteau, label: t.bonneteau.kettle } : undefined}
+            <TanukiPassage game={game.phase === 'idle' ? { ...game, start: showMenu } : game} names={t.game.names} kettles={defi === 'bonneteau' ? { game: bonneteau, label: t.bonneteau.kettle } : undefined}
                 climb={defi === 'pas' && game.phase !== 'idle' ? { progress: pas.progress, moving: pas.moving } : undefined}
                 exit={game.phase === 'won' ? { label: t.game.returnWithPip, onClick: returnHome } : undefined} />
             {returnPath && <PipToriiCrossing path={returnPath} />}
