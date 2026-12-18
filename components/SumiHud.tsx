@@ -19,6 +19,23 @@ function DefiSeal({ defi, won }: { defi: Defi; won: boolean }) {
     return <span className="sumi-seal sumi-seal-small" data-won={won || undefined} aria-hidden="true">{SEAL_KANJI[defi]}</span>;
 }
 
+/** Une vignette de la planche de Sumi pour chaque défi. */
+const portraits: Record<Defi, [string, number]> = {
+    cache: ['tanuki-malices', 1],
+    bonneteau: ['tanuki-malices', 4],
+    grimaces: ['sumi-grimaces', 1],
+    pas: ['sumi-dos', 2],
+};
+
+function Portrait({ defi }: { defi: Defi }) {
+    const [sheet, face] = portraits[defi];
+    return (
+        <svg className="sumi-portrait" viewBox={`${340 * face} 0 340 360`} overflow="hidden" aria-hidden="true">
+            <image href={`/yokai/${sheet}.webp`} width="2040" height="360" />
+        </svg>
+    );
+}
+
 export function SumiMenu({ words, trick, progress, onPick, onLegend, back }: {
     words: NotFoundWords; trick: string; progress: SumiProgress; onPick: (defi: Defi) => void; onLegend: () => void; back: ReactNode;
 }) {
@@ -27,13 +44,16 @@ export function SumiMenu({ words, trick, progress, onPick, onLegend, back }: {
         <div className="mt-1">
             <p className="text-ink/60 text-sm italic">{trick} <span className="max-sm:hidden">{sumi.intro}</span></p>
             <p className="mt-3 text-xs font-semibold uppercase tracking-[.18em] text-ink/55 md:mt-4">{sumi.choose}</p>
-            <div className="mt-2 flex flex-wrap gap-2">
+            <div className="sumi-choices">
                 {DEFIS.map(defi => (
-                    <button key={defi} type="button" onClick={() => onPick(defi)} className="ink-game-button brush-action sumi-defi" title={sumi.defiHints[defi]}>
-                        <BrushFill />
+                    <button key={defi} type="button" onClick={() => onPick(defi)} className="sumi-defi"
+                        aria-label={`${sumi.defis[defi]}. ${sumi.defiHints[defi]}${progress.seals[defi] !== undefined ? ' ✓' : ''}`}>
+                        <Portrait defi={defi} />
+                        <span>
+                            <strong className="font-display">{sumi.defisShort[defi]}</strong>
+                            <span className="sumi-objective">{sumi.defiHints[defi]}</span>
+                        </span>
                         <DefiSeal defi={defi} won={progress.seals[defi] !== undefined} />
-                        <span className="max-sm:hidden">{sumi.defis[defi]}</span>
-                        <span className="sm:hidden">{sumi.defisShort[defi]}</span>
                     </button>
                 ))}
             </div>
@@ -117,6 +137,16 @@ function Outcome({ game, words, won, lost, score }: { game: { phase: string }; w
 export function GrimacesHud({ game, words, back, extra }: { game: Grimaces; words: NotFoundWords; back: ReactNode; extra: ReactNode }) {
     const { phase, stage } = game;
     const g = words.grimaces;
+    const { press } = game;
+    useEffect(() => {
+        if (stage !== 'repeat') return;
+        const key = (event: KeyboardEvent) => {
+            if (event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
+            if (/^[1-6]$/.test(event.key)) press(Number(event.key) - 1);
+        };
+        window.addEventListener('keydown', key);
+        return () => window.removeEventListener('keydown', key);
+    }, [stage, press]);
     const done = phase === 'won' || phase === 'lost';
     const status = stage === 'right' ? <strong className="text-vermillon dark:text-[#e98c70]">{g.right}</strong>
         : stage === 'wrong' ? g.wrong
@@ -140,12 +170,12 @@ export function GrimacesHud({ game, words, back, extra }: { game: Grimaces; word
                     <div className="sumi-mirror" data-stage={stage ?? undefined}>
                         {g.faces.map((name, index) => (
                             <button key={name} type="button" className="sumi-mirror-face" onClick={() => game.press(index)} disabled={stage !== 'repeat'}
-                                data-lit={game.lit === index || undefined} aria-label={name} title={name}
-                                style={{ '--face': index } as CSSProperties} />
+                                data-lit={game.lit === index || undefined} aria-label={name} aria-keyshortcuts={String(index + 1)} title={name}
+                                style={{ '--face': index } as CSSProperties}><kbd aria-hidden="true">{index + 1}</kbd></button>
                         ))}
                     </div>
                     <span className="sumi-mirror-count" aria-hidden="true">
-                        {Array.from({ length: game.length }, (_, index) => <span key={index} data-on={index < game.typed || undefined} />)}
+                        {Array.from({ length: game.length }, (_, index) => <span key={index} data-on={index < game.typed || undefined} data-current={stage === 'repeat' && index === game.typed || undefined} />)}
                     </span>
                 </>
             )}
@@ -165,26 +195,27 @@ export function PasHud({ game, words, back, extra, score }: { game: Pas; words: 
     const done = phase === 'won' || phase === 'lost';
     const status = stage === 'caught' ? <strong className="text-vermillon dark:text-[#e98c70]">{p.caught}</strong>
         : stage === 'watch' ? <strong className="sumi-pas-turn">{p.turn}</strong>
-            : stage ? <span className="sumi-pas-count">{p.back}</span> : null;
+            : stage === 'glance' ? <strong className="sumi-pas-turn">{p.stop}</strong>
+                : stage === 'back' ? <span key={game.beat} className="sumi-pas-count">{p.beats[game.beat]}</span> : null;
     const release = () => game.hold(false);
     return (
         <div className="ink-game-hud mt-3" data-phase={phase}>
             <div className="flex items-center gap-5 text-xs text-ink/60">
-                <span className="sumi-pas-path" aria-hidden="true"><span style={{ width: `${(game.progress * 100).toFixed(1)}%` }} /></span>
+                <span className="sumi-pas-path" aria-hidden="true"><span style={{ transform: `scaleX(${game.progress})` }} /></span>
                 <Misses count={game.caughtTimes} max={PAS_CATCHES} label={p.catches} />
             </div>
             <p className="mt-2 min-h-[2.5rem] text-sm text-ink/70" aria-live="polite">
                 {done ? <Outcome game={game} words={words} won={p.won} lost={p.lost} score={score} /> : status}
             </p>
             {!done && (
-                <button type="button" className="ink-game-button brush-action sumi-pas-climb" data-moving={game.moving || undefined}
-                    onPointerDown={event => { event.currentTarget.setPointerCapture(event.pointerId); game.hold(true); }}
+                <button type="button" className="ink-game-button brush-action sumi-pas-climb" data-stage={stage} data-moving={game.moving || undefined}
+                    onPointerDown={event => { if (event.button !== 0 || !event.isPrimary) return; event.currentTarget.setPointerCapture(event.pointerId); game.hold(true); }}
                     onPointerUp={release} onPointerCancel={release} onLostPointerCapture={release}
                     onContextMenu={event => event.preventDefault()} aria-describedby="sumi-pas-hint">
                     <BrushFill />{p.climb}
                 </button>
             )}
-            {!done && <p id="sumi-pas-hint" className="mt-1 text-xs text-ink/50 max-sm:hidden">{p.hold}</p>}
+            {!done && <p id="sumi-pas-hint" className="mt-1 text-xs text-ink/70">{p.hold}</p>}
             <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-2 md:mt-3">
                 {done && <button type="button" onClick={game.start} className="ink-game-button brush-action"><BrushFill />{words.game.replay}</button>}
                 {done && extra}
@@ -213,6 +244,7 @@ export function PaperCrane({ run }: { run: number }) {
         const begin = performance.now();
         let frame = 0;
         crane.style.opacity = '1';
+        crane.dataset.flying = 'true';
         const tick = () => {
             const t = Math.min(1, (performance.now() - begin) / duration);
             const u = t * t * (3 - 2 * t);
@@ -224,10 +256,17 @@ export function PaperCrane({ run }: { run: number }) {
             crane.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) rotate(${roll.toFixed(1)}deg) scale(${size.toFixed(3)}) scaleX(${end.x < start.x ? -1 : 1})`;
             if (t > 0.88) crane.style.opacity = String(Math.max(0, (1 - t) / 0.12));
             if (t < 1) frame = requestAnimationFrame(tick);
-            else document.querySelector('.ink-404-back')?.animate?.([{ transform: 'scale(1.12)' }, { transform: 'scale(1)' }], { duration: 420, easing: 'ease-out' });
+            else {
+                delete crane.dataset.flying;
+                document.querySelector('.ink-404-back')?.animate?.([{ transform: 'scale(1.12)' }, { transform: 'scale(1)' }], { duration: 420, easing: 'ease-out' });
+            }
         };
         frame = requestAnimationFrame(tick);
-        return () => cancelAnimationFrame(frame);
+        return () => {
+            cancelAnimationFrame(frame);
+            delete crane.dataset.flying;
+            crane.style.opacity = '0';
+        };
     }, [run]);
     return (
         <div ref={node} className="sumi-crane" aria-hidden="true">

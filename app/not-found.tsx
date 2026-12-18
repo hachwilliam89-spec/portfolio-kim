@@ -56,11 +56,14 @@ export default function NotFound() {
         setFresh([]);
         setDefi(name);
         games[name].start();
+        requestAnimationFrame(() => document.querySelector<HTMLElement>('.sumi-panel h2')?.focus({ preventScroll: true }));
     };
     const toMenu = () => {
         setFresh([]);
         game.reset();
         setDefi('cache');
+        setCrane(0);
+        requestAnimationFrame(() => document.querySelector<HTMLElement>('.sumi-defi')?.focus({ preventScroll: true }));
     };
     const score = (name: Defi, value: number) => name === 'cache' || name === 'pas'
         ? `${(value / 1000).toLocaleString(lang, { minimumFractionDigits: 1, maximumFractionDigits: 1 })} ${t.game.seconds}`
@@ -112,6 +115,7 @@ export default function NotFound() {
         const first = [...document.querySelectorAll<HTMLElement>('.sumi-defi')].find(node => node.getBoundingClientRect().width > 0);
         if (!first) return;
         first.focus({ preventScroll: true });
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
         first.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
         first.parentElement?.animate?.([{ transform: 'translateX(0)' }, { transform: 'translateX(-4px)' }, { transform: 'translateX(4px)' }, { transform: 'translateX(0)' }], { duration: 360, easing: 'ease-in-out' });
     }, []);
@@ -125,7 +129,17 @@ export default function NotFound() {
     }, [showMenu]);
 
     const playing = game.phase !== 'idle';
-    const backLink = (
+    const active = playing && game.phase !== 'won' && game.phase !== 'lost';
+    // Les objets du décor précèdent les commandes dans le DOM. Au clavier, on évite un tour de page.
+    const selecting = defi === 'cache' ? cache.phase === 'hunt' : defi === 'bonneteau' && bonneteau.stage === 'guess';
+    useEffect(() => {
+        if (!selecting || (document.activeElement !== document.body && !document.activeElement?.matches('.sumi-panel h2'))) return;
+        const choices = document.querySelectorAll<SVGElement>('.ink-hide[role="button"]');
+        [...choices].find(item => item.getBoundingClientRect().width)?.focus({ preventScroll: true });
+    }, [selecting]);
+    const backLink = active ? (
+        <button type="button" className="sumi-legend-link" onClick={toMenu}>← {t.sumi.menu}</button>
+    ) : (
         <Link href="/" onClick={returnHome} className="ink-404-back inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-vermillon transition-colors hover:text-vermillon-dark dark:text-[#e98c70] dark:hover:text-[#f2a58e]">
                                 <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" />
@@ -150,19 +164,20 @@ export default function NotFound() {
                     <feComposite in="edge" in2="dry" operator="in" />
                 </filter>
             </svg>
-            <TanukiPassage game={game.phase === 'idle' ? { ...game, start: showMenu } : game} names={t.game.names} kettles={defi === 'bonneteau' ? { game: bonneteau, label: t.bonneteau.kettle } : undefined}
+            <TanukiPassage game={game.phase === 'idle' ? { ...game, start: showMenu } : game} names={playing ? { ...t.game.names, tanuki: t.game.replay } : t.game.names} kettles={defi === 'bonneteau' ? { game: bonneteau, label: t.bonneteau.kettle } : undefined}
                 climb={defi === 'pas' && game.phase !== 'idle' ? { progress: pas.progress, moving: pas.moving } : undefined}
                 exit={game.phase === 'won' ? { label: t.game.returnWithPip, onClick: returnHome } : undefined} />
             {returnPath && <PipToriiCrossing path={returnPath} />}
             {arriving && createPortal(<div className="ink-threshold-arrival" aria-hidden="true" />, document.body)}
             {/* self-start : sur téléphone, la colonne ne s’étire pas jusqu’en bas (elle couvrait le tanuki et les objets). */}
-            <div className="relative z-10 max-w-md self-start lg:self-center">
+            <div className="relative z-10 w-full max-w-md self-start lg:self-center sumi-panel" data-playing={playing || undefined}>
                 <div className="ink-404-veil" aria-hidden="true" />
                 <p className="ink-404-title font-display text-[5.5rem] leading-none font-bold text-ink md:text-[10rem]" aria-hidden="true">404</p>
                 <h1 className="mt-2 font-display md:mt-4 text-2xl font-bold text-ink md:text-3xl">{t.title}</h1>
                 <BrushRule className="mt-3" />
-                {/* Sur téléphone, pendant la partie, la phrase laisse sa place au jeu. */}
-                <p className={`mt-4 text-ink/75 md:mt-5 ${playing ? 'max-lg:hidden' : 'max-sm:hidden'}`}>{t.text}</p>
+                {playing
+                    ? <h2 tabIndex={-1} className="mt-3 font-display text-xl font-bold text-ink outline-none">{t.sumi.defis[defi]}</h2>
+                    : <p className="mt-4 text-ink/75 md:mt-5 max-sm:hidden">{t.text}</p>}
                 {/* À la fin d'une partie : la légende (avec ses nouveaux fragments) et le retour au choix des défis. */}
                 {game.phase === 'idle'
                     ? <SumiMenu words={t} trick={t.trick} progress={progress} onPick={pick} onLegend={() => setScrollOpen(true)} back={backLink} />
