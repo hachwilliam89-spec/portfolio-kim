@@ -10,6 +10,7 @@ import { pipFraming } from './pip-framing';
 import { landPip, TOUCHDOWN_MS, type Landing } from './pip-landing';
 import { transformLeaf } from './ink-hideouts';
 import { DEFIS, useSumi } from '@/lib/sumi';
+import { MIRROR_EVENT } from './useGrimaces';
 import SumiNightVisit from './SumiNightVisit';
 import './pip-relief.css';
 
@@ -19,7 +20,7 @@ const SUMI_LEAF = transformLeaf(0, [0, 0]);
 type Pose = 'idle' | 'sleep' | 'eat' | 'roll' | 'wave' | 'edge' | 'run-left' | 'run-right' | 'look' | 'groom' | 'work'
     | 'travel-roll' | 'hurry' | 'stretch' | 'moon-look' | 'wake' | 'yawn' | 'doze' | 'dizzy' | 'roll-dizzy' | 'digest' | 'think' | 'work-tired' | 'rise'
     | 'laugh' | 'hide' | 'scared' | 'stow' | 'unstow' | 'suspicious' | 'portal-look' | 'winded'
-    | 'dash-left' | 'dash-right' | 'start-left' | 'start-right' | 'stop-left' | 'stop-right' | 'grimace';
+    | 'dash-left' | 'dash-right' | 'start-left' | 'start-right' | 'stop-left' | 'stop-right' | 'grimace' | 'mirror';
 type Spot = { x: number; y: number; size: number };
 type Phase = 'unplaced' | 'home' | 'leaving' | 'corner' | 'returning' | 'scene' | 'fleeing';
 type SceneDecoration = { kind: 'leaf' | 'star'; x: number; y: number; endX: number; endY: number };
@@ -149,12 +150,14 @@ const frames: Record<Pose, number[]> = {
     // Les grimaces de Sumi (kim-grimace), apprises au miroir de la 404 : chacune tenue un instant,
     // il en fait deux d'affilée, à partir d'une grimace tirée au hasard.
     grimace: [0, 1, 2, 3, 4, 5].flatMap(face => hold(face, grimaceHold)),
+    // Miroir des grimaces (404) : ordi posé, il refait la grimace que le visiteur vient de choisir (kim-grimace-libre).
+    mirror: [0, 1, 2, 3, 4, 5],
 };
 const frameDelays: Partial<Record<Pose, number>> = {
     'run-left': 45, 'run-right': 45, 'dash-left': 36, 'dash-right': 36, 'start-left': 75, 'start-right': 75,
     'stop-left': 60, 'stop-right': 60, winded: 100, scared: 105, stow: 110, unstow: 110, laugh: 120, idle: 85, wave: 130, sleep: 520, look: 280, 'moon-look': 280,
     work: 180, 'work-tired': 200, groom: 220, wake: 90, yawn: 90, stretch: 100, doze: 90, roll: 54,
-    dizzy: 90, 'roll-dizzy': 90, digest: 140, think: 200, rise: 110,
+    dizzy: 90, 'roll-dizzy': 90, digest: 140, think: 200, rise: 110, mirror: 600_000,
 };
 const delayFor = (pose: Pose) => frameDelays[pose] ?? 180;
 // One-shot animations end just before their sequence would loop to its first frame.
@@ -174,7 +177,7 @@ const dizzyDuration = 1500;
 // Every pose is one of Kim's ink drawings (public/pip-ink/kim-*, scripts/pip-kim.py), in WebP.
 const spriteDirectories: Partial<Record<Pose, string>> = {
     idle: 'kim', wave: 'kim', sleep: 'kim-nuit', doze: 'kim-nuit', rise: 'kim-nuit', wake: 'kim-nuit', yawn: 'kim-nuit',
-    work: 'kim-travail', 'work-tired': 'kim-travail', think: 'kim-travail', grimace: 'kim-grimace',
+    work: 'kim-travail', 'work-tired': 'kim-travail', think: 'kim-travail', grimace: 'kim-grimace', mirror: 'kim-grimace-libre',
     look: 'kim-etire', groom: 'kim-etire', stretch: 'kim-etire', eat: 'kim-ventre', digest: 'kim-ventre', stow: 'kim-ordi', unstow: 'kim-ordi',
     // His roll is drawn heading left: the mirrored set heads right, like the run and the climb.
     roll: 'kim-roulade-miroir', 'travel-roll': 'kim-roulade-miroir', 'roll-dizzy': 'kim-roulade-miroir',
@@ -192,7 +195,7 @@ const gazeSheet: ReadonlyArray<readonly [string, number]> = [
 // Poses with the laptop on his lap, and poses with it set down beside him: between the two
 // he closes it and puts it down, or picks it back up, instead of the laptop jumping.
 const lapPoses = new Set<Pose>(['idle', 'wave', 'work', 'work-tired', 'think', 'laugh', 'hide', 'scared', 'suspicious', 'dizzy', 'grimace']);
-const asidePoses = new Set<Pose>(['eat', 'digest', 'stretch', 'look', 'groom', 'moon-look']);
+const asidePoses = new Set<Pose>(['eat', 'digest', 'stretch', 'look', 'groom', 'moon-look', 'mirror']);
 
 // Where his eyes are (left x, y, right x, y, in the 192 × 208 frame) on every sprite where he wears his
 // glasses: typing and thinking (kim-travail), closing and reopening the laptop (kim-ordi). The frames
@@ -359,6 +362,8 @@ export default function PipCompanion() {
     const [startle, setStartle] = useState(0);
     const [cardGaze, setCardGaze] = useState(false);
     const [frame, setFrame] = useState({ pose: 'idle' as Pose, index: 0 });
+    // Dessin du miroir des grimaces : choisi par le visiteur, pas par la boucle d'images (l'ordi posé la remet à zéro).
+    const [mirrorFace, setMirrorFace] = useState(0);
     const [offset, setOffset] = useState(0);
     const [placement, setPlacement] = useState<Spot | null>(null);
     const [movingPose, setMovingPose] = useState<Pose | null>(null);
@@ -1772,6 +1777,24 @@ export default function PipCompanion() {
         };
     }, [awake, cancelHabit, daytimeWorking, mealtime, reducedMotion, setTemporaryAction, theme, visible, width]);
 
+    // Miroir des grimaces (404) : chaque grimace choisie par le visiteur, Pip la refait, son ordi posé à côté.
+    // Grimaces de Sumi (useGrimaces) → dessins de Pip : narquois, clin d'œil langue, langue, rire, joues, rire.
+    useEffect(() => {
+        if (reducedMotion) return;
+        const faces = [2, 0, 4, 3, 1, 3];
+        for (let face = 0; face < 6; face++) new Image().src = spriteSource('mirror', face);
+        const onMirror = (event: Event) => {
+            const grimace = (event as CustomEvent<number>).detail;
+            if (actionRef.current && actionRef.current !== 'mirror') return;
+            if (poseRef.current !== 'mirror' && !lapPoses.has(poseRef.current) && !asidePoses.has(poseRef.current)) return;
+            cancelHabit();
+            setTemporaryAction('mirror', 4500);
+            setMirrorFace(grimace < 0 ? 5 : faces[grimace]);
+        };
+        window.addEventListener(MIRROR_EVENT, onMirror);
+        return () => window.removeEventListener(MIRROR_EVENT, onMirror);
+    }, [cancelHabit, reducedMotion, setTemporaryAction]);
+
     // Récompense du miroir des grimaces (404) : de temps en temps, au repos, il refait une grimace de Sumi.
     const grimaceWon = sumi.seals.grimaces !== undefined;
     useEffect(() => {
@@ -1897,7 +1920,7 @@ export default function PipCompanion() {
     }, [dust]);
 
     if (now === null || placement === null) return null;
-    const currentFrame = landing?.sprite ?? frames[pose][reducedMotion || !visible || frame.pose !== pose ? 0 : frame.index % frames[pose].length];
+    const currentFrame = pose === 'mirror' ? mirrorFace : landing?.sprite ?? frames[pose][reducedMotion || !visible || frame.pose !== pose ? 0 : frame.index % frames[pose].length];
     const still = reducedMotion || !visible;
     const walking = pose.startsWith('run-') || pose.startsWith('dash-');
     const bodyMotion = still ? { y: 0, rotate: 0, scaleX: 1, scaleY: 1 }

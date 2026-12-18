@@ -16,6 +16,12 @@ const POINTING = 53;
 export const GRIMACE_ROUNDS = 4;
 export const GRIMACE_MISSES = 3;
 const FIRST = 3;
+/**
+ * Pip, dans son coin, refait la grimace choisie par le visiteur (planche de Kim, Pip sans son ordi) :
+ * événement écouté par PipCompanion, avec l'indice de la grimace, ou -1 pour une erreur (Pip fait « oh ! »).
+ */
+export const MIRROR_EVENT = 'sumi:mirror';
+const mirror = (grimace: number) => window.dispatchEvent(new CustomEvent(MIRROR_EVENT, { detail: grimace }));
 
 export type GrimaceStage = 'show' | 'repeat' | 'right' | 'wrong' | null;
 export type Grimaces = TanukiGame & {
@@ -96,8 +102,9 @@ export function useGrimaces(home: Place, onWin?: (misses: number) => void): Grim
 
     const press = useCallback(async (grimace: number) => {
         if (stage !== 'repeat' || busy.current) return;
-        // Il fait la même grimace que le visiteur : c'est un miroir.
+        // Il fait la même grimace que le visiteur : c'est un miroir. Pip aussi.
         setShown(GRIMACES[grimace]);
+        mirror(sequence.current[typed] === grimace ? grimace : -1);
         setLit(grimace);
         if (sequence.current[typed] === grimace) {
             const done = typed + 1;
