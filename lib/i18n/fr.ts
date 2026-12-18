@@ -199,7 +199,7 @@ export const fr = {
             lost: 'Le farceur a gagné.',
             lostScore: 'attrapé',
             seconds: 's',
-            names: { toro: 'Lanterne de pierre', jizo: 'Statue jizō', kettle: 'Bouilloire', rock: 'Rocher', tanuki: 'Tanuki : jouer à cache-cache' },
+            names: { toro: 'Lanterne de pierre', jizo: 'Statue jizō', kettle: 'Bouilloire', rock: 'Rocher', tanuki: 'Sumi : choisir un défi' },
         },
     },
     footer: {

@@ -201,7 +201,7 @@ export const en: Translations = {
             lost: 'The trickster wins.',
             lostScore: 'caught',
             seconds: 's',
-            names: { toro: 'Stone lantern', jizo: 'Jizō statue', kettle: 'Kettle', rock: 'Rock', tanuki: 'Tanuki: play hide-and-seek' },
+            names: { toro: 'Stone lantern', jizo: 'Jizō statue', kettle: 'Kettle', rock: 'Rock', tanuki: 'Sumi: pick a challenge' },
         },
     },
     footer: {
