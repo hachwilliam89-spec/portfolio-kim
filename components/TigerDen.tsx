@@ -63,6 +63,8 @@ export default function TigerDen({ base, ref }: { base: [number, number]; ref: R
         if (!node || !poseA.current || !poseB.current) return;
         node.setAttribute('transform', `translate(${x.toFixed(1)} ${(home[1] - FEET + dy).toFixed(1)}) scale(${facing} 1) translate(${-WIDTH / 2} 0)`);
         node.style.opacity = opacity.toFixed(3);
+        // Caché, il ne se peint plus du tout : Safari repeignait sinon ses masques géants à chaque image de la forêt.
+        node.style.display = opacity > 0 ? '' : 'none';
         poseA.current.setAttribute('viewBox', viewOf(a));
         poseB.current.setAttribute('viewBox', viewOf(b));
         // Un passage bref évite de dédoubler les pattes pendant le pas.
@@ -226,7 +228,7 @@ export default function TigerDen({ base, ref }: { base: [number, number]; ref: R
             timers.current.forEach(clearTimeout);
             cancelAnimationFrame(frame.current);
             busy.current = false;
-            if (group.current) group.current.style.opacity = '0';
+            if (group.current) { group.current.style.opacity = '0'; group.current.style.display = 'none'; }
             setStage('hidden');
         });
         observer.observe(node);
@@ -301,7 +303,7 @@ export default function TigerDen({ base, ref }: { base: [number, number]; ref: R
             <rect ref={entrance} {...tigerHitArea(base)} fill="none" />
             {/* Yeux en amande : la lumière reste dans le creux de la roche. */}
             <g transform={`translate(${base[0]} ${base[1] - 33}) rotate(-4)`}>
-                <g className="ink-tiger-eyes" data-hidden={stage !== 'hidden' || undefined}>
+                <g className="ink-tiger-eyes" data-hidden={stage !== 'hidden' || !inView || undefined}>
                     {[-1, 1].map(side => (
                         <g key={side} transform={`scale(${side} 1)`}>
                             <ellipse cx="10" rx="14" ry="9" fill="url(#ink-tiger-glow)" />
@@ -312,7 +314,7 @@ export default function TigerDen({ base, ref }: { base: [number, number]; ref: R
                     ))}
                 </g>
             </g>
-            <g ref={group} className="ink-tiger" data-stage={inView ? stage : undefined} style={{ opacity: 0 }}>
+            <g ref={group} className="ink-tiger" data-stage={inView ? stage : undefined} style={{ opacity: 0, display: 'none' }}>
                 <svg ref={poseA} width={WIDTH} height={HEIGHT} viewBox={initialViewBox} overflow="hidden">{inkLayers}</svg>
                 <svg ref={poseB} width={WIDTH} height={HEIGHT} viewBox={initialViewBox} overflow="hidden">{inkLayers}</svg>
             </g>
