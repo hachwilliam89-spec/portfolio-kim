@@ -9,6 +9,7 @@ import { MOON, SUN } from './ink-sky';
 import type { Placed, Tell } from './tanuki-game';
 import type { Place, Puff as PuffAt, TanukiGame } from './useTanukiGame';
 import { MISTS, MOMIJI, PASSAGE, PETALS, RIDGES, STAIR_BANKS, STAIR_RISERS, STAIR_SIDES, STAIR_TREADS, STAIR_TUFTS, STEPS, TORII, TORII_TOP } from './ink-torii';
+import { useBakedInk } from './use-baked-ink';
 import './not-found.css';
 
 /**
@@ -187,6 +188,10 @@ type PassageProps = { game: TanukiGame; names: Names; exit?: { label: string; on
 function Scene({ view, game, names, exit }: PassageProps & { view: View }) {
     const framing = { viewBox: VIEWS[view], preserveAspectRatio: view === 'wide' ? 'xMidYMax slice' : 'xMidYMax meet' };
     const sceneClass = `ink-404-scene ink-404-${view}`;
+    // Safari et Firefox : les lavis fixes (torii, érables) deviennent des images ; sinon chaque pétale
+    // ou souffle du tanuki rejouait leurs filtres de turbulence à chaque image.
+    const scene = useRef<SVGSVGElement>(null);
+    useBakedInk(scene);
     return <>
         <svg className={`${sceneClass} ink-404-sky`} {...framing} fill="none" focusable="false" aria-hidden="true">
             <defs>
@@ -259,7 +264,7 @@ function Scene({ view, game, names, exit }: PassageProps & { view: View }) {
             <RestingDragon view={view} />
         </svg>
         {view === 'wide' && <GuardianDragon />}
-        <svg className={sceneClass} {...framing} fill="none" focusable="false" aria-hidden={false}>
+        <svg ref={scene} className={sceneClass} {...framing} fill="none" focusable="false" aria-hidden={false}>
 
             {/* Brume entre les crêtes et au pied du torii (le jour seulement : la nuit, elle faisait des auréoles). */}
             <g className="ink-404-mist">
@@ -278,7 +283,7 @@ function Scene({ view, game, names, exit }: PassageProps & { view: View }) {
                     <rect data-tanuki-exit x="-1" y="-90" width="2" height="2" visibility="hidden" />
                 </g>
                 <path d={TORII.feet} fill="currentColor" fillOpacity=".14" />
-                <g filter={`url(#ink-404-wash-${view})`}>
+                <g data-bake-ink="" filter={`url(#ink-404-wash-${view})`}>
                     <path d={TORII.body} className="ink-404-vermillon" />
                     <path d={TORII.streaks} className="ink-404-vermillon-dark" />
                     <g className="ink-404-roof">
@@ -326,8 +331,8 @@ function Scene({ view, game, names, exit }: PassageProps & { view: View }) {
             {/* Érables momiji le long des marches, peints comme le pin et le prunier. */}
             {MOMIJI.map((tree, index) => (
                 <g key={index} className="ink-404-momiji">
-                    <g filter={`url(#ink-404-wash-${view})`}><path d={tree.wash} className="ink-momiji-bark-wash" /></g>
-                    <g filter={`url(#ink-404-cloud-${view})`} className="ink-momiji-cloud">{tree.clouds.flatMap((c, k) => c.wash.map((d, j) => <path key={`${k}-${j}`} d={d} />))}</g>
+                    <g data-bake-ink="" filter={`url(#ink-404-wash-${view})`}><path d={tree.wash} className="ink-momiji-bark-wash" /></g>
+                    <g data-bake-ink="" filter={`url(#ink-404-cloud-${view})`} className="ink-momiji-cloud">{tree.clouds.flatMap((c, k) => c.wash.map((d, j) => <path key={`${k}-${j}`} d={d} />))}</g>
                     {tree.clouds.map((c, k) => <path key={`l${k}`} d={c.light} className="ink-momiji-light" />)}
                     <g className="ink-momiji-ink">
                         <path d={tree.dense} />
@@ -368,14 +373,19 @@ export default function TanukiPassage({ game, names, exit }: PassageProps) {
     useEffect(() => {
         const node = root.current;
         if (!node || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        const ridges = [...node.querySelectorAll<SVGGElement>('.ink-404-depth')]
+            .map(ridge => ({ node: ridge, depth: Number.parseFloat(ridge.style.getPropertyValue('--depth')) || 0 }));
         let frame = 0;
         const target = { x: 0, y: 0 };
         const current = { x: 0, y: 0 };
         const tick = () => {
             current.x += (target.x - current.x) * 0.06;
             current.y += (target.y - current.y) * 0.06;
-            node.style.setProperty('--p-x', current.x.toFixed(4));
-            node.style.setProperty('--p-y', current.y.toFixed(4));
+            // Transform posé crête par crête : une variable CSS sur la racine recalculait le style de toute la scène (Safari).
+            for (const ridge of ridges) {
+                const k = ridge.depth - 0.2;
+                ridge.node.style.transform = `translate(${(current.x * k * -18).toFixed(2)}px, ${(current.y * k * -6).toFixed(2)}px)`;
+            }
             frame = Math.abs(target.x - current.x) + Math.abs(target.y - current.y) > 0.001 ? requestAnimationFrame(tick) : 0;
         };
         const onMove = (event: PointerEvent) => {
