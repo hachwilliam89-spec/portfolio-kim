@@ -23,8 +23,6 @@ export const en: Translations = {
     hero: {
         secretPassage: 'A secret passage',
         badge: 'Full-stack developer in Mulhouse',
-        projectIntro: 'As a former logistics manager, I’m building',
-        projectOutcome: 'to generate warehouse schedules and flag understaffed shifts.',
         internship: 'Final-year internship at <highlight>ENSISA</highlight>\u00a0· Mulhouse\u00a0· January 2027',
         internshipMission: 'UHA engineering school — web tools to visualise and experiment with algorithms in lab classes.',
         discover: 'See projects',
