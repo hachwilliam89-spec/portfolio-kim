@@ -7,6 +7,7 @@ import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
 import PipCompanion from '@/components/PipCompanion';
 import { Providers } from '@/components/Providers';
+import PerfProbe from '@/components/PerfProbe';
 
 const inter = Inter({
     subsets: ['latin'],
@@ -104,6 +105,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <PipCompanion />
             <Footer />
         </Providers>
+        <PerfProbe />
         </body>
         </html>
     );
