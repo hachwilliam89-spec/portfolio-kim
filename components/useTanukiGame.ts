@@ -6,9 +6,11 @@ import { DURATION, GOAL, PENALTY, makeRound, saveBest, tellOf, type Placed, type
 /**
  * État du cache-cache de la page 404, partagé entre le décor (TanukiPassage) et le tableau de jeu (TanukiHud).
  * idle : il est assis, on clique pour jouer ; leaf : il pose sa feuille ; hunt : il est caché parmi les objets ;
- * caught : on l'a trouvé, il grimace ; won / lost : fin de partie.
+ * caught : on l'a trouvé, il grimace ; peek : il se montre là où on ne l'a pas cherché (bonneteau) ;
+ * play : un défi qui choisit lui-même ses images (grimaces, un deux trois) ;
+ * won / lost : fin de partie.
  */
-export type Phase = 'idle' | 'leaf' | 'hunt' | 'caught' | 'won' | 'lost';
+export type Phase = 'idle' | 'leaf' | 'hunt' | 'caught' | 'peek' | 'play' | 'won' | 'lost';
 /** Où se tient le tanuki : son pied, au centre, et sa hauteur (repère du décor 1440 × 900). */
 export type Place = { x: number; y: number; height: number };
 export type Puff = { x: number; y: number; size: number; run: number };
@@ -32,6 +34,8 @@ export type TanukiGame = {
     misses: number;
     start: () => void;
     pick: (item: Placed) => void;
+    /** Retour au repos, sur sa marche (pour choisir un autre défi). */
+    reset: () => void;
 };
 
 /** En mouvement réduit, les temps morts sont raccourcis. */
@@ -41,27 +45,26 @@ const wait = (ms: number) => new Promise<void>(resolve => window.setTimeout(reso
 // Première planche : expressions 0 à 5. Deuxième : surprise, cachette, clin d'œil,
 // fou rire, cabriole et révérence. Troisième : chapeau, œil qui épie, rire étouffé,
 // rire à deux mains, grimace et salut. Les pauses longues laissent respirer le dessin.
-const antics: Record<Phase, [number, number][]> = {
+export const antics: Record<Phase, [number, number][]> = {
     idle: [[0, 1700], [5, 420], [12, 240], [13, 370], [7, 540], [13, 310], [8, 820], [0, 2100], [14, 380], [15, 440], [9, 650]],
     // La feuille fait partie du dessin, jusque sur le chapeau. La première transformation dure 750 ms.
     leaf: [[18, 90], [19, 110], [20, 85], [21, 80], [22, 100], [23, 80], [24, 80], [25, 300]],
     hunt: [],
     caught: [[26, 150], [27, 260], [28, 180], [29, 180], [30, 130]],
+    // Bonneteau : on a soulevé la mauvaise bouilloire, il sort de la sienne en se moquant.
+    peek: [[17, 320], [15, 380], [9, 650]],
+    play: [],
     // Le score est celui du visiteur. Vaincu, le tanuki boude, puis finit par saluer.
     won: [[38, 440], [39, 920], [40, 440], [41, 1180], [40, 250], [29, 380], [17, 680], [11, 870], [0, 2450]],
     lost: [[30, 340], [31, 370], [32, 180], [33, 250], [34, 160], [35, 155], [36, 270], [37, 220],
         [36, 240], [37, 340], [35, 180], [34, 160], [33, 320], [32, 280], [15, 560], [8, 2050]],
 };
 
-/** home : sa place au repos (une marche), et celle de la fin (sous le torii). */
-export function useTanukiGame(home: Place, summit: Place): TanukiGame {
-    const [phase, setPhase] = useState<Phase>('idle');
-    const [round, setRound] = useState(0);
-    const [caught, setCaught] = useState(0);
-    const [objects, setShown] = useState<Placed[]>([]);
-    const shown = useRef<Placed[]>([]);
-    const setObjects = useCallback((list: Placed[]) => { shown.current = list; setShown(list); }, []);
-    const [place, setPlace] = useState(home);
+/**
+ * Les mimiques du tanuki selon la phase (planches de Kim) : renvoie l'image affichée et de quoi relancer la
+ * séquence d'une phase. Partagé par les défis (cache-cache, bonneteau).
+ */
+export function useAntics(phase: Phase) {
     const [pose, setPose] = useState({ phase, index: 0 });
     const sequence = antics[phase];
     const index = pose.phase === phase ? pose.index : 0;
@@ -73,6 +76,20 @@ export function useTanukiGame(home: Place, summit: Place): TanukiGame {
         const timer = window.setTimeout(() => setPose({ phase, index: next }), sequence[index][1]);
         return () => window.clearTimeout(timer);
     }, [phase, sequence, index]);
+    return [face, setPose] as const;
+}
+
+/** home : sa place au repos (une marche), et celle de la fin (sous le torii). */
+/** onWin : appelé une fois la partie gagnée, avec le temps mis (ms). */
+export function useTanukiGame(home: Place, summit: Place, onWin?: (time: number) => void): TanukiGame {
+    const [phase, setPhase] = useState<Phase>('idle');
+    const [round, setRound] = useState(0);
+    const [caught, setCaught] = useState(0);
+    const [objects, setShown] = useState<Placed[]>([]);
+    const shown = useRef<Placed[]>([]);
+    const setObjects = useCallback((list: Placed[]) => { shown.current = list; setShown(list); }, []);
+    const [place, setPlace] = useState(home);
+    const [face, setPose] = useAntics(phase);
     const [vanishing, setVanishing] = useState(false);
     const [puffs, setPuffs] = useState<Puff[]>([]);
     const [left, setLeft] = useState(DURATION);
@@ -118,7 +135,7 @@ export function useTanukiGame(home: Place, summit: Place): TanukiGame {
         setPhase('hunt');
         deadline.current = performance.now() + remaining.current;
         busy.current = false;
-    }, [puff, setObjects]);
+    }, [puff, setObjects, setPose]);
 
     const start = useCallback(() => {
         if (busy.current || phase === 'leaf' || phase === 'hunt' || phase === 'caught') return;
@@ -189,6 +206,7 @@ export function useTanukiGame(home: Place, summit: Place): TanukiGame {
         const spent = DURATION - remaining.current;
         setTime(spent);
         setBest(saveBest(spent));
+        onWin?.(spent);
         setVanishing(true);
         puff(at);
         await wait(ms(380));
@@ -199,7 +217,15 @@ export function useTanukiGame(home: Place, summit: Place): TanukiGame {
         setPhase('won');
         window.setTimeout(lookAt, 200);
         busy.current = false;
-    }, [phase, caught, round, hide, puff, summit, setObjects, shaking]);
+    }, [phase, caught, round, hide, puff, summit, setObjects, shaking, onWin]);
 
-    return { phase, round, caught, tell: tellOf(round), objects, place, face, vanishing, puffs, left, time, best, shaking, misses, start, pick };
+    const reset = useCallback(() => {
+        if (busy.current) return;
+        setObjects([]);
+        setPlace(home);
+        setVanishing(false);
+        setPhase('idle');
+    }, [home, setObjects]);
+
+    return { phase, round, caught, tell: tellOf(round), objects, place, face, vanishing, puffs, left, time, best, shaking, misses, start, pick, reset };
 }

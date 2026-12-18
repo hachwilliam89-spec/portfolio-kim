@@ -1,26 +1,71 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useRef, useState, type MouseEvent } from 'react';
-import { createPortal } from 'react-dom';
+import { useCallback, useEffect, useRef, useState, type MouseEvent } from 'react';
+import { createPortal, preload } from 'react-dom';
 import { decorStill } from '@/lib/decor-motion';
 import BrushRule from '@/components/BrushRule';
 import TanukiPassage, { TANUKI_HOME, TANUKI_SUMMIT } from '@/components/TanukiPassage';
 import TanukiHud from '@/components/TanukiHud';
 import PipToriiCrossing, { PIP_CROSSING_MS, notePipCrossing, pipCrossingStill, tanukiReturnPath, type CrossingPath } from '@/components/TanukiReturn';
 import { useTanukiGame } from '@/components/useTanukiGame';
+import { useBonneteau } from '@/components/useBonneteau';
+import { useGrimaces } from '@/components/useGrimaces';
+import { PAS_SUMMIT, usePas } from '@/components/usePas';
+import SumiScroll from '@/components/SumiScroll';
+import { BonneteauHud, GrimacesHud, PaperCrane, PasHud, SumiMenu } from '@/components/SumiHud';
+import { recordVictory, useSumi, type Defi } from '@/lib/sumi';
 import { useLanguage, fr, en } from '@/lib/i18n';
 
 /**
  * Page 404 : un passage mystique. Un escalier de pierre monte dans la brume jusqu'à un torii vermillon,
  * des montagnes sans fin derrière ; le tanuki farceur, assis sur les marches, est celui qui a égaré la page.
- * On peut jouer à cache-cache avec lui (useTanukiGame) : il se métamorphose en objet du passage.
+ * C'est Sumi, le gardien des pages perdues (sa légende : lib/i18n, notFound.sumi) : il ne rend la page qu'en
+ * échange d'un défi au choix : cache-cache (useTanukiGame), bonneteau des bouilloires (useBonneteau),
+ * miroir des grimaces (useGrimaces) ou « un, deux, trois… tanuki ! » (usePas).
+ * Chaque victoire appose un sceau, dévoile des fragments de sa légende et s'inscrit dans son carnet (lib/sumi).
  */
+/** Pour le miroir des grimaces, Sumi s'avance et grandit : ses mimiques doivent se lire. */
+const GRIMACE_PLACE = { ...TANUKI_HOME, height: TANUKI_HOME.height * 1.45 };
+
 export default function NotFound() {
     const { lang } = useLanguage();
     const t = (lang === 'fr' ? fr : en).notFound;
-    const game = useTanukiGame(TANUKI_HOME, TANUKI_SUMMIT);
-    const { start } = game;
+    const [defi, setDefi] = useState<Defi>('cache');
+    const [fresh, setFresh] = useState<number[]>([]);
+    const [crane, setCrane] = useState(0);
+    const [scrollOpen, setScrollOpen] = useState(false);
+    const progress = useSumi();
+    const win = useCallback((name: Defi, score: number) => {
+        const { fresh: found } = recordVictory(name, score, window.location.pathname);
+        setFresh(found);
+        setCrane(run => run + 1);
+    }, []);
+    const onCacheWin = useCallback((time: number) => win('cache', time), [win]);
+    const onBonneteauWin = useCallback((misses: number) => win('bonneteau', misses), [win]);
+    const onGrimacesWin = useCallback((misses: number) => win('grimaces', misses), [win]);
+    const onPasWin = useCallback((time: number) => win('pas', time), [win]);
+    const cache = useTanukiGame(TANUKI_HOME, TANUKI_SUMMIT, onCacheWin);
+    const bonneteau = useBonneteau(TANUKI_HOME, onBonneteauWin);
+    const grimaces = useGrimaces(GRIMACE_PLACE, onGrimacesWin);
+    const pas = usePas(PAS_SUMMIT, onPasWin);
+    const games = { cache, bonneteau, grimaces, pas };
+    const game = games[defi];
+    const { start } = cache;
+    const pick = (name: Defi) => {
+        if (name === 'grimaces' || name === 'pas') preload(name === 'pas' ? '/yokai/sumi-dos.webp' : '/yokai/sumi-grimaces.webp', { as: 'image' });
+        setFresh([]);
+        setDefi(name);
+        games[name].start();
+    };
+    const toMenu = () => {
+        setFresh([]);
+        game.reset();
+        setDefi('cache');
+    };
+    const score = (name: Defi, value: number) => name === 'cache' || name === 'pas'
+        ? `${(value / 1000).toLocaleString(lang, { minimumFractionDigits: 1, maximumFractionDigits: 1 })} ${t.game.seconds}`
+        : t.sumi.errors(value);
     const startedFromPassage = useRef(false);
     const [arriving, setArriving] = useState(false);
     const [returnPath, setReturnPath] = useState<CrossingPath | null>(null);
@@ -72,6 +117,20 @@ export default function NotFound() {
     }, [start]);
 
     const playing = game.phase !== 'idle';
+    const backLink = (
+        <Link href="/" onClick={returnHome} className="ink-404-back inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-vermillon transition-colors hover:text-vermillon-dark dark:text-[#e98c70] dark:hover:text-[#f2a58e]">
+                                <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+                                </svg>
+                                {game.phase === 'won' ? t.game.returnWithPip : t.back}
+                            </Link>
+    );
+    const endExtra = <>
+        <button type="button" onClick={() => setScrollOpen(true)} className="sumi-legend-link" data-fresh={fresh.length > 0 || undefined}>
+            {fresh.length > 0 ? t.sumi.newFragments : `${t.sumi.legend} ${progress.fragments.length}/8`}
+        </button>
+        <button type="button" onClick={toMenu} className="sumi-legend-link">{t.sumi.choose}</button>
+    </>;
     return (
         <main data-threshold-arrival={arriving || undefined} data-threshold-victory={game.phase === 'won' || undefined} data-threshold-departing={!!returnPath || undefined} className="relative isolate flex min-h-svh overflow-hidden px-6 pt-24 pb-10 lg:items-center lg:px-[6vw]">
             <svg width="0" height="0" className="absolute" aria-hidden="true" focusable="false">
@@ -83,7 +142,8 @@ export default function NotFound() {
                     <feComposite in="edge" in2="dry" operator="in" />
                 </filter>
             </svg>
-            <TanukiPassage game={game} names={t.game.names}
+            <TanukiPassage game={game} names={t.game.names} kettles={defi === 'bonneteau' ? { game: bonneteau, label: t.bonneteau.kettle } : undefined}
+                climb={defi === 'pas' && game.phase !== 'idle' ? { progress: pas.progress, moving: pas.moving } : undefined}
                 exit={game.phase === 'won' ? { label: t.game.returnWithPip, onClick: returnHome } : undefined} />
             {returnPath && <PipToriiCrossing path={returnPath} />}
             {arriving && createPortal(<div className="ink-threshold-arrival" aria-hidden="true" />, document.body)}
@@ -94,16 +154,20 @@ export default function NotFound() {
                 <h1 className="mt-2 font-display md:mt-4 text-2xl font-bold text-ink md:text-3xl">{t.title}</h1>
                 <BrushRule className="mt-3" />
                 {/* Sur téléphone, pendant la partie, la phrase laisse sa place au jeu. */}
-                <p className={`mt-4 text-ink/75 md:mt-5 ${playing ? 'max-lg:hidden' : ''}`}>{t.text}</p>
-                <TanukiHud game={game} words={t.game} trick={t.trick} lang={lang} locked={!!returnPath} back={(
-                    <Link href="/" onClick={returnHome} className="ink-404-back inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-vermillon transition-colors hover:text-vermillon-dark dark:text-[#e98c70] dark:hover:text-[#f2a58e]">
-                        <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" />
-                        </svg>
-                        {game.phase === 'won' ? t.game.returnWithPip : t.back}
-                    </Link>
-                )} />
+                <p className={`mt-4 text-ink/75 md:mt-5 ${playing ? 'max-lg:hidden' : 'max-sm:hidden'}`}>{t.text}</p>
+                {/* À la fin d'une partie : la légende (avec ses nouveaux fragments) et le retour au choix des défis. */}
+                {game.phase === 'idle'
+                    ? <SumiMenu words={t} trick={t.trick} progress={progress} onPick={pick} onLegend={() => setScrollOpen(true)} back={backLink} />
+                    : defi === 'bonneteau'
+                        ? <BonneteauHud game={bonneteau} words={t} back={backLink} extra={endExtra} />
+                        : defi === 'grimaces'
+                            ? <GrimacesHud game={grimaces} words={t} back={backLink} extra={endExtra} />
+                            : defi === 'pas'
+                                ? <PasHud game={pas} words={t} back={backLink} extra={endExtra} score={score('pas', pas.time)} />
+                                : <TanukiHud game={cache} words={t.game} trick={t.trick} lang={lang} locked={!!returnPath} back={backLink} extra={endExtra} />}
             </div>
+            <SumiScroll open={scrollOpen} onClose={() => setScrollOpen(false)} progress={progress} fresh={fresh} words={t.sumi} lang={lang} score={score} />
+            <PaperCrane run={crane} />
         </main>
     );
 }

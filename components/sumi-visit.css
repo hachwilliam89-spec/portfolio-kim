@@ -1,0 +1,16 @@
+/* Sumi (le tanuki de la 404) vient dormir près de Pip la nuit, quand tous ses sceaux sont gagnés (SumiNightVisit). */
+.sumi-visit { z-index: -1; }
+.sumi-visit-sprite {
+  display: block; width: 100%; height: 100%;
+  background: url(/yokai/sumi-nuit.webp) no-repeat 0 0 / 600% 100%;
+  filter: brightness(.82) saturate(.85);
+}
+.sumi-visit[data-arriving] { animation: sumi-visit-trot 1.7s cubic-bezier(.25, .7, .4, 1) both; }
+.sumi-visit[data-arriving] .sumi-visit-sprite { animation: sumi-visit-bob .24s ease-in-out infinite alternate; }
+.sumi-visit[data-sumi-visit="5"] .sumi-visit-sprite { transform-origin: 50% 100%; animation: sumi-visit-breathe 4.2s ease-in-out infinite; }
+@keyframes sumi-visit-trot { from { translate: calc(var(--dir) * 160%) 0; opacity: 0; } 20% { opacity: 1; } }
+@keyframes sumi-visit-bob { to { translate: 0 -4%; } }
+@keyframes sumi-visit-breathe { 50% { scale: 1.015 1.03; } }
+@media (prefers-reduced-motion: reduce), (max-width: 767px) {
+  .sumi-visit .sumi-visit-sprite, .sumi-visit { animation: none !important; }
+}
