@@ -48,7 +48,7 @@ main:has(.ink-404-passage) ~ .ink-footer .ink-footer-seal { display: none; }
 }
 @media (min-width: 1024px) and (prefers-reduced-motion: no-preference) {
   .ink-404-wide .ink-404-dragon { transition: opacity .25s ease-out; }
-  [data-dragon-ready] .ink-404-wide .ink-404-dragon { opacity: 0; }
+  [data-dragon-ready] .ink-404-wide .ink-404-dragon { opacity: 0; visibility: hidden; animation-play-state: paused; transition: opacity .25s ease-out, visibility 0s .25s; }
   [data-dragon-ready] .ink-404-dragon-flight { visibility: visible; }
 }
 
@@ -87,6 +87,9 @@ main:has(.ink-404-passage) ~ .ink-footer .ink-footer-seal { display: none; }
 
 /* « 404 » : le trait du pinceau mange un peu les bords des chiffres. */
 .ink-404-title { filter: url(#ink-404-brush); }
+/* Safari et Firefox : le « 404 » sur son propre calque, peint une fois. Sinon le filtre de turbulence
+   repassait sur les chiffres à chaque image du décor (24 img/s dans Safari, 60 sans le filtre). */
+[data-ink-lite] .ink-404-title { will-change: transform; }
 
 /* Un voile de papier derrière le texte : les crêtes s'y perdent, le texte reste lisible. */
 .ink-404-veil { position: absolute; z-index: -1; inset: -4rem -6rem; pointer-events: none;

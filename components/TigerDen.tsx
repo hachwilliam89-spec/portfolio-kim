@@ -20,11 +20,23 @@ const STANDING_TURN = [7, 8, 9] as const;
 const RESTING_TURN = [10, 11, 12] as const;
 // Deux rangées de six dessins sous la bande d'origine. Le dos se tend puis les épaules amortissent.
 const BOND = POSES;
-function viewOf(pose: number) {
+function originOf(pose: number) {
     const k = pose - BOND;
     const column = k < 0 ? pose : k % 6;
     const row = k < 0 ? 0 : 1 + Math.floor(k / 6);
-    return `${column * FRAME[0]} ${row * FRAME[1]} ${FRAME[0]} ${FRAME[1]}`;
+    return [column * FRAME[0], row * FRAME[1]] as const;
+}
+/**
+ * Cadre la planche sur la pose : la fenêtre (viewBox) et les deux calques masqués, réduits à cette seule case.
+ * Masquer toute la planche (7220 × 690) obligeait Safari à recalculer ces masques géants à chaque image du pas.
+ */
+function showPose(svg: SVGSVGElement, pose: number) {
+    const [x, y] = originOf(pose);
+    svg.setAttribute('viewBox', `${x} ${y} ${FRAME[0]} ${FRAME[1]}`);
+    for (const layer of svg.children) {
+        layer.setAttribute('x', String(x));
+        layer.setAttribute('y', String(y));
+    }
 }
 const GROUND = 214;
 /** Taille du tigre dans la forêt (unités) et pas de marche. */
@@ -65,12 +77,15 @@ export default function TigerDen({ base, ref }: { base: [number, number]; ref: R
         node.style.opacity = opacity.toFixed(3);
         // Caché, il ne se peint plus du tout : Safari repeignait sinon ses masques géants à chaque image de la forêt.
         node.style.display = opacity > 0 ? '' : 'none';
-        poseA.current.setAttribute('viewBox', viewOf(a));
-        poseB.current.setAttribute('viewBox', viewOf(b));
+        showPose(poseA.current, a);
+        showPose(poseB.current, b);
         // Un passage bref évite de dédoubler les pattes pendant le pas.
         const fade = Math.max(0, Math.min(1, (mix - .36) / .28));
         poseA.current.style.opacity = (1 - fade).toFixed(3);
         poseB.current.style.opacity = fade.toFixed(3);
+        // La plupart du temps une seule pose se voit : l'autre ne repasse pas par ses masques.
+        poseA.current.style.display = fade < 1 ? '' : 'none';
+        poseB.current.style.display = fade > 0 ? '' : 'none';
     };
     const later = (ms: number, run: () => void) => { timers.current.push(window.setTimeout(run, ms)); };
 
@@ -272,8 +287,8 @@ export default function TigerDen({ base, ref }: { base: [number, number]; ref: R
     const initialViewBox = `0 0 ${FRAME[0]} ${FRAME[1]}`;
     const inkLayers = (
         <>
-            <rect width={FRAME[0] * POSES} height={FRAME[1] * 3} mask="url(#ink-tiger-fill)" className="ink-tiger-fill" />
-            <rect width={FRAME[0] * POSES} height={FRAME[1] * 3} mask="url(#ink-tiger-ink)" fill="currentColor" />
+            <rect width={FRAME[0]} height={FRAME[1]} mask="url(#ink-tiger-fill)" className="ink-tiger-fill" />
+            <rect width={FRAME[0]} height={FRAME[1]} mask="url(#ink-tiger-ink)" fill="currentColor" />
         </>
     );
 
