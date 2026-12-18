@@ -29,7 +29,6 @@ export type Grimaces = TanukiGame & {
     press: (grimace: number) => void;
 };
 
-const ms = (value: number) => window.matchMedia('(prefers-reduced-motion: reduce)').matches ? Math.min(value, 400) : value;
 const wait = (value: number) => new Promise<void>(resolve => window.setTimeout(resolve, value));
 
 function grow(sequence: number[]) {
@@ -42,7 +41,7 @@ function grow(sequence: number[]) {
 export function useGrimaces(home: Place, onWin?: (misses: number) => void): Grimaces {
     const [phase, setPhase] = useState<Phase>('idle');
     const [stage, setStage] = useState<GrimaceStage>(null);
-    const [antic] = useAntics(phase);
+    const [antic] = useAntics(phase, false);
     const [shown, setShown] = useState(NEUTRAL);
     const [lit, setLit] = useState<number | null>(null);
     const [round, setRound] = useState(0);
@@ -50,34 +49,38 @@ export function useGrimaces(home: Place, onWin?: (misses: number) => void): Grim
     const [typed, setTyped] = useState(0);
     const sequence = useRef<number[]>([]);
     const [length, setLength] = useState(FIRST);
+    const flash = useRef<number | undefined>(undefined);
     const busy = useRef(false);
+    // Un retour au menu invalide les séquences encore en attente.
+    const session = useRef(0);
     const alive = useRef(true);
 
     useEffect(() => {
         alive.current = true;
-        return () => { alive.current = false; };
+        return () => { alive.current = false; window.clearTimeout(flash.current); };
     }, []);
 
     /** Il montre la suite, une grimace après l'autre, puis attend le visiteur. */
     const show = useCallback(async (level: number) => {
+        const ticket = session.current;
         busy.current = true;
         setStage('show');
         setTyped(0);
         setLit(null);
         setShown(NEUTRAL);
-        await wait(ms(700));
+        await wait(700);
         const hold = 820 - level * 90;
         for (const grimace of sequence.current) {
-            if (!alive.current) return;
+            if (!alive.current || ticket !== session.current) return;
             setShown(GRIMACES[grimace]);
             setLit(grimace);
-            await wait(ms(hold));
-            if (!alive.current) return;
+            await wait(hold);
+            if (!alive.current || ticket !== session.current) return;
             setShown(NEUTRAL);
             setLit(null);
-            await wait(ms(230));
+            await wait(230);
         }
-        if (!alive.current) return;
+        if (!alive.current || ticket !== session.current) return;
         setStage('repeat');
         busy.current = false;
     }, []);
@@ -95,24 +98,27 @@ export function useGrimaces(home: Place, onWin?: (misses: number) => void): Grim
     }, [phase, show]);
 
     const press = useCallback(async (grimace: number) => {
+        const ticket = session.current;
         if (stage !== 'repeat' || busy.current) return;
         // Il fait la même grimace que le visiteur : c'est un miroir.
+        window.clearTimeout(flash.current);
         setShown(GRIMACES[grimace]);
         setLit(grimace);
         if (sequence.current[typed] === grimace) {
             const done = typed + 1;
             setTyped(done);
             if (done < sequence.current.length) {
-                busy.current = true;
-                await wait(ms(260));
-                busy.current = false;
-                if (alive.current) { setShown(NEUTRAL); setLit(null); }
+                // Le reflet reste visible, mais la touche suivante répond immédiatement.
+                flash.current = window.setTimeout(() => {
+                    setShown(NEUTRAL);
+                    setLit(null);
+                }, 260);
                 return;
             }
             busy.current = true;
             setStage('right');
-            await wait(ms(1000));
-            if (!alive.current) return;
+            await wait(1000);
+            if (!alive.current || ticket !== session.current) return;
             const next = round + 1;
             if (next >= GRIMACE_ROUNDS) {
                 setStage(null);
@@ -130,11 +136,10 @@ export function useGrimaces(home: Place, onWin?: (misses: number) => void): Grim
         busy.current = true;
         setStage('wrong');
         setShown(POINTING);
-        setLit(null);
         const misses = missed + 1;
         setMissed(misses);
-        await wait(ms(1300));
-        if (!alive.current) return;
+        await wait(1300);
+        if (!alive.current || ticket !== session.current) return;
         if (misses >= GRIMACE_MISSES) {
             setStage(null);
             setPhase('lost');
@@ -145,7 +150,9 @@ export function useGrimaces(home: Place, onWin?: (misses: number) => void): Grim
     }, [stage, typed, round, missed, show, onWin]);
 
     const reset = useCallback(() => {
-        if (busy.current) return;
+        session.current++;
+        busy.current = false;
+        window.clearTimeout(flash.current);
         setStage(null);
         setPhase('idle');
     }, []);

@@ -64,18 +64,19 @@ export const antics: Record<Phase, [number, number][]> = {
  * Les mimiques du tanuki selon la phase (planches de Kim) : renvoie l'image affichée et de quoi relancer la
  * séquence d'une phase. Partagé par les défis (cache-cache, bonneteau).
  */
-export function useAntics(phase: Phase) {
+export function useAntics(phase: Phase, animateIdle = true) {
     const [pose, setPose] = useState({ phase, index: 0 });
     const sequence = antics[phase];
     const index = pose.phase === phase ? pose.index : 0;
     const face = sequence[index]?.[0] ?? 0;
     useEffect(() => {
+        if (phase === 'idle' && !animateIdle) return;
         if (!sequence.length || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
         const next = (index + 1) % sequence.length;
         if (!next && phase !== 'idle' && phase !== 'lost') return;
         const timer = window.setTimeout(() => setPose({ phase, index: next }), sequence[index][1]);
         return () => window.clearTimeout(timer);
-    }, [phase, sequence, index]);
+    }, [phase, sequence, index, animateIdle]);
     return [face, setPose] as const;
 }
 
@@ -101,6 +102,8 @@ export function useTanukiGame(home: Place, summit: Place, onWin?: (time: number)
     const remaining = useRef(DURATION);
     const deadline = useRef(0);
     const busy = useRef(false);
+    // Un retour au menu invalide les séquences encore en attente.
+    const session = useRef(0);
     const alive = useRef(true);
 
     useEffect(() => {
@@ -122,15 +125,16 @@ export function useTanukiGame(home: Place, summit: Place, onWin?: (time: number)
 
     /** Il pose la feuille sur sa tête, disparaît dans une bouffée d'encre et devient un des objets. */
     const hide = useCallback(async (from: Place, next: number) => {
+        const ticket = session.current;
+        setRound(next);
         setPose({ phase: 'leaf', index: 0 });
         setPhase('leaf');
         await wait(ms(750));
-        if (!alive.current) return;
+        if (!alive.current || ticket !== session.current) return;
         setVanishing(true);
         puff(from);
         await wait(ms(380));
-        if (!alive.current) return;
-        setRound(next);
+        if (!alive.current || ticket !== session.current) return;
         setObjects(makeRound(next));
         setPhase('hunt');
         deadline.current = performance.now() + remaining.current;
@@ -174,6 +178,7 @@ export function useTanukiGame(home: Place, summit: Place, onWin?: (time: number)
     }, [phase, puff, setObjects]);
 
     const pick = useCallback(async (item: Placed) => {
+        const ticket = session.current;
         if (phase !== 'hunt' || busy.current) return;
         if (deadline.current <= performance.now() || shaking.includes(item.id)) return;
         if (!item.tanuki) {
@@ -181,7 +186,7 @@ export function useTanukiGame(home: Place, summit: Place, onWin?: (time: number)
             deadline.current -= PENALTY;
             setMisses(n => n + 1);
             setShaking(list => [...list, item.id]);
-            window.setTimeout(() => alive.current && setShaking(list => list.filter(id => id !== item.id)), 500);
+            window.setTimeout(() => alive.current && ticket === session.current && setShaking(list => list.filter(id => id !== item.id)), 500);
             return;
         }
         busy.current = true;
@@ -197,7 +202,7 @@ export function useTanukiGame(home: Place, summit: Place, onWin?: (time: number)
         setPhase('caught');
         window.setTimeout(lookAt, 120);
         await wait(ms(900));
-        if (!alive.current) return;
+        if (!alive.current || ticket !== session.current) return;
         if (count < GOAL) {
             hide(at, round + 1);
             return;
@@ -205,12 +210,12 @@ export function useTanukiGame(home: Place, summit: Place, onWin?: (time: number)
         // Gagné : il rend la page et remonte bouder sous le torii.
         const spent = DURATION - remaining.current;
         setTime(spent);
-        setBest(saveBest(spent));
-        onWin?.(spent);
         setVanishing(true);
         puff(at);
         await wait(ms(380));
-        if (!alive.current) return;
+        if (!alive.current || ticket !== session.current) return;
+        setBest(saveBest(spent));
+        onWin?.(spent);
         setPlace(summit);
         puff(summit);
         setVanishing(false);
@@ -220,7 +225,10 @@ export function useTanukiGame(home: Place, summit: Place, onWin?: (time: number)
     }, [phase, caught, round, hide, puff, summit, setObjects, shaking, onWin]);
 
     const reset = useCallback(() => {
-        if (busy.current) return;
+        session.current++;
+        busy.current = false;
+        setShaking([]);
+        setPuffs([]);
         setObjects([]);
         setPlace(home);
         setVanishing(false);

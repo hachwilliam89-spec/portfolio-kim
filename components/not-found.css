@@ -7,7 +7,7 @@ main:has(.ink-404-passage) ~ .ink-footer .ink-footer-seal { display: none; }
 .ink-404-narrow { display: none; }
 @media (max-width: 1023px) {
   .ink-404-wide { display: none; }
-  .ink-404-narrow { display: block; top: auto; height: max(16rem, calc(100% - 23rem)); }
+  .ink-404-narrow { display: block; top: auto; height: 100%; }
 }
 
 .ink-404-depth {
@@ -54,6 +54,7 @@ main:has(.ink-404-passage) ~ .ink-footer .ink-footer-seal { display: none; }
 
 /* Le tanuki : il respire ; il change de grimace pendant qu'il a disparu. */
 .ink-tanuki-button { pointer-events: auto; cursor: pointer; outline: none; }
+.ink-tanuki-button[role="img"] { pointer-events: none; cursor: default; }
 .ink-tanuki-button:focus-visible .ink-tanuki-body { filter: drop-shadow(0 0 6px rgb(199 62 29 / .55)); }
 .ink-tanuki-body { transform-box: fill-box; transform-origin: 50% 100%; transition: transform .35s ease, opacity .3s ease; }
 @media (prefers-reduced-motion: no-preference) {
@@ -285,7 +286,26 @@ main:has(.ink-404-passage) ~ .ink-footer .ink-footer-seal { display: none; }
 
 /* ——— Sumi, gardien des pages perdues : défis, rouleau de la légende, bonneteau, grue de papier ——— */
 
-.sumi-defi { gap: .45rem; }
+/* Quatre vignettes du carnet, chacune marquée de son sceau après la victoire. */
+.sumi-panel { pointer-events: none; }
+.sumi-panel :is(button, a) { pointer-events: auto; }
+.sumi-choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; margin-block: .6rem; }
+.sumi-defi {
+  position: relative; display: flex; align-items: center; gap: .45rem; padding: .65rem .55rem;
+  text-align: left; cursor: pointer; color: var(--color-ink);
+  border: 1px solid color-mix(in srgb, currentColor 19%, transparent); border-radius: .4rem;
+  background: linear-gradient(115deg, rgb(192 131 66 / .12), transparent 65%), color-mix(in srgb, var(--color-washi) 88%, transparent);
+}
+.sumi-defi strong { display: block; font-size: 1.05rem; line-height: 1.3; }
+.sumi-portrait { width: 3.25rem; flex: none; }
+.sumi-objective { display: block; margin-top: .2rem; opacity: .76; font-size: .81rem; line-height: 1.3; }
+.sumi-defi:is(:hover, :focus-visible) { border-color: #c73e1d; background-color: rgb(199 62 29 / .08); }
+.sumi-defi:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+@media (prefers-reduced-motion: no-preference) {
+  .sumi-portrait { transition: transform .26s cubic-bezier(.2, 1.6, .5, 1); }
+  .sumi-defi:is(:hover, :focus-visible) .sumi-portrait { transform: translateY(-3px) rotate(-7deg) scale(1.09); }
+  .sumi-defi:active .sumi-portrait { transform: scale(.94); }
+}
 .sumi-seal {
   display: inline-grid; place-items: center; width: 2.6rem; height: 2.6rem; border-radius: .3rem;
   font-family: var(--font-display, serif); font-size: 1.3rem; line-height: 1; rotate: -4deg;
@@ -293,8 +313,14 @@ main:has(.ink-404-passage) ~ .ink-footer .ink-footer-seal { display: none; }
   border: 1.5px dashed color-mix(in srgb, var(--color-ink) 35%, transparent);
 }
 .sumi-seal[data-won] { color: #faf2e8; background: #c73e1d; border: none; box-shadow: inset 0 0 0 2px #c73e1d, inset 0 0 0 3.2px #faf2e8; }
-.sumi-seal-small { width: 1.35rem; height: 1.35rem; font-size: .75rem; border-radius: .2rem; color: #fffdfa; border-color: rgb(255 253 250 / .6); }
-.sumi-seal-small[data-won] { background: #fffdfa; color: #b43618; box-shadow: none; }
+.sumi-seal-small { position: absolute; top: .36rem; right: .38rem; width: 1.25rem; height: 1.25rem; font-size: .75rem; border-radius: .2rem; }
+.sumi-clock { font-size: .875rem; font-weight: 600; font-variant-numeric: tabular-nums; min-width: 3ch; }
+.sumi-clock[data-low] { color: #b53719; }
+.dark .sumi-clock[data-low] { color: #f48964; }
+.ink-kettles[data-stage="guess"] .ink-hide:is(:hover, :focus-visible) .ink-hide-ground {
+  fill: #e85e32; fill-opacity: .85; stroke: #e85e32; stroke-width: 2px;
+}
+.sumi-crane:not([data-flying]) .sumi-crane-wing { animation: none; }
 
 .sumi-legend-link {
   display: inline-flex; align-items: center; gap: .35rem; min-height: 2.75rem; font-size: .875rem; font-weight: 600;
@@ -397,17 +423,57 @@ main:has(.ink-404-passage) ~ .ink-footer .ink-footer-seal { display: none; }
 .sumi-mirror-count span { width: .45rem; height: .45rem; border-radius: 50%; background: color-mix(in srgb, var(--color-ink) 18%, transparent); }
 .sumi-mirror-count span[data-on] { background: #b53719; }
 .dark .sumi-mirror-count span[data-on] { background: #f48964; }
-@media (max-width: 639px) { .sumi-mirror { --k: .2; gap: .25rem; } }
+.sumi-mirror-face { position: relative; }
+.sumi-mirror[data-stage="show"] .sumi-mirror-face:disabled:not([data-lit]) { opacity: .36; }
+.sumi-mirror-face kbd, .sumi-mirror-face[data-lit]::after {
+  position: absolute; bottom: -.25rem; right: -.1rem; border-radius: 50%; width: 1rem; line-height: 1rem;
+  color: var(--color-washi); background: var(--color-ink); font-size: .7rem; font-weight: 700;
+}
+.sumi-mirror:not([data-stage="show"]) .sumi-mirror-face[data-lit]::after { content: '✓'; background: #38644c; color: white; }
+.sumi-mirror[data-stage="wrong"] .sumi-mirror-face[data-lit]::after { content: '×'; background: #b53719; font-size: 1rem; }
+.sumi-mirror-count span[data-current] { outline: 1px solid currentColor; outline-offset: 1px; }
+@media (pointer: coarse) { .sumi-mirror-face kbd { display: none; } }
+@media (max-width: 639px) {
+  .sumi-mirror { --k: .2; gap: .25rem; }
+  .sumi-mirror-face { height: 44px; }
+}
+@media (max-width: 339px) { .sumi-mirror { grid-template-columns: repeat(3, auto); } }
+@media (max-width: 1023px) {
+  /* La scène occupe la place libre sous les commandes, même si le texte revient à la ligne. */
+  main:has(.sumi-panel) { flex-direction: column; padding-bottom: 0; }
+  .ink-404-passage { position: relative; order: 1; flex: 1 0 17rem; margin: .5rem -1.5rem 0; }
+  .sumi-panel .ink-game-hud > p:first-of-type { min-height: 2.5rem; }
+  .sumi-panel .ink-404-title { font-size: 4rem; }
+  .sumi-panel[data-playing] .ink-404-title { display: none; }
+  .sumi-panel[data-playing] h1 { font-size: 1rem; line-height: 1.1; margin: 0; }
+  .sumi-panel[data-playing] .ink-game-hud > p:not(:first-of-type) { min-height: 1.6rem; }
+  .sumi-panel:not([data-playing]) > p:not(.ink-404-title) { display: none; }
+  .sumi-panel .sumi-choices { gap: .4rem; }
+  .sumi-defi { padding: .38rem .3rem; min-height: 3.25rem; gap: .25rem; }
+  .sumi-defi strong { font-size: .9rem; }
+  .sumi-portrait { width: clamp(2rem, 10vw, 2.75rem); }
+  .sumi-objective { display: none; }
+  .sumi-seal-small { top: -.25rem; right: -.15rem; }
+  .sumi-seal-small:not([data-won]) { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sumi-mirror-face, .ink-kettle-lift, .ink-game-sand span { transition: none; }
+}
 
 /* Un, deux, trois… tanuki ! : la montée (jauge à l'encre), le bouton à maintenir, les empreintes sur les marches. */
 .sumi-pas-path { position: relative; width: 8rem; height: .35rem; border-radius: 99px; background: color-mix(in srgb, var(--color-ink) 12%, transparent); overflow: hidden; }
-.sumi-pas-path span { position: absolute; inset: 0 auto 0 0; background: #b53719; border-radius: inherit; }
+.sumi-pas-path span { position: absolute; inset: 0; transform-origin: left; background: #b53719; border-radius: inherit; }
 .dark .sumi-pas-path span { background: #f48964; }
 .sumi-pas-climb { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; min-width: 8.5rem; }
 .sumi-pas-climb[data-moving] { transform: scale(.96); }
 .sumi-pas-turn { color: #b53719; font-size: 1.05rem; }
 .dark .sumi-pas-turn { color: #f48964; }
-.sumi-pas-count { font-style: italic; }
+.sumi-pas-count { font-family: var(--font-display, serif); font-weight: 700; font-size: 1.25rem; line-height: 1; }
+.sumi-pas-climb:is([data-stage="glance"], [data-stage="watch"], [data-stage="caught"]) { opacity: .72; }
+@media (prefers-reduced-motion: no-preference) {
+  .sumi-pas-count { display: inline-block; animation: ink-paw .24s ease-out; }
+  .sumi-pas-path span { transition: transform .1s linear; }
+}
 .sumi-climb { fill: currentColor; pointer-events: none; }
 .sumi-climb g { opacity: .55; }
 .sumi-climb g[data-last] { opacity: .85; }

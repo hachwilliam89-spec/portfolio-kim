@@ -12,7 +12,7 @@ import { KETTLE_SCALE, SLOTS, type Bonneteau, type Shuffle } from './useBonnetea
  */
 
 const KETTLE = HIDEOUTS.kettle[0];
-const ARC = 16;
+const ARC = 42;
 
 /** Position (x, y) de chaque bouilloire à l'instant t (ms) d'un mélange. */
 function positions({ from, swaps, ms }: Shuffle, t: number) {
@@ -22,21 +22,26 @@ function positions({ from, swaps, ms }: Shuffle, t: number) {
         const [a, b] = swaps[k];
         [order[a], order[b]] = [order[b], order[a]];
     }
-    const at = order.map((_, kettle) => ({ ...SLOTS[order.indexOf(kettle)] }));
+    const at = order.map((_, kettle) => ({ ...SLOTS[order.indexOf(kettle)], size: 1 }));
     if (index < swaps.length) {
         const [a, b] = swaps[index];
         const u = (t - index * ms) / ms;
         const ease = u * u * (3 - 2 * u);
-        const lift = Math.sin(u * Math.PI) * ARC;
-        const first = order[a];
-        const second = order[b];
-        at[first] = { x: SLOTS[a].x + (SLOTS[b].x - SLOTS[a].x) * ease, y: SLOTS[a].y - lift };
-        at[second] = { x: SLOTS[b].x + (SLOTS[a].x - SLOTS[b].x) * ease, y: SLOTS[b].y + lift * 0.35 };
+        const arc = Math.sin(u * Math.PI);
+        // Le dernier groupe peint passe au premier plan, même si les places sont inversées.
+        for (const [start, end] of [[a, b], [b, a]]) {
+            const near = order[start] > order[end];
+            at[order[start]] = {
+                x: SLOTS[start].x + (SLOTS[end].x - SLOTS[start].x) * ease,
+                y: SLOTS[start].y + ARC * arc * (near ? 0.53 : -1),
+                size: 1 + arc * (near ? 0.06 : -0.1),
+            };
+        }
     }
     return at;
 }
 
-const place = ({ x, y }: { x: number; y: number }) => `translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${KETTLE_SCALE})`;
+const place = ({ x, y, size = 1 }: { x: number; y: number; size?: number }) => `translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${KETTLE_SCALE * size})`;
 
 export default function BonneteauKettles({ game, label }: { game: Bonneteau; label: string }) {
     const nodes = useRef<(SVGGElement | null)[]>([]);
@@ -62,10 +67,10 @@ export default function BonneteauKettles({ game, label }: { game: Bonneteau; lab
     const start = shuffle ? shuffle.from : game.order;
     return (
         <g className="ink-kettles" data-stage={game.stage ?? undefined}>
-            {[0, 1, 2].map(kettle => (
+            {(guessing ? game.order : [0, 1, 2]).map(kettle => (
                 <g key={kettle} ref={node => { nodes.current[kettle] = node; }} transform={place(SLOTS[start.indexOf(kettle)])}
                     data-dev-inside={process.env.NODE_ENV !== 'production' && game.inside === kettle ? '' : undefined}
-                    className="ink-hide" role={guessing ? 'button' : undefined} tabIndex={guessing ? 0 : -1} aria-label={guessing ? `${label} ${kettle + 1}` : undefined}
+                    className="ink-hide" role={guessing ? 'button' : undefined} tabIndex={guessing ? 0 : -1} aria-label={guessing ? `${label} ${start.indexOf(kettle) + 1}` : undefined}
                     onClick={() => game.choose(kettle)}
                     onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); game.choose(kettle); } }}>
                     <ellipse cx="0" cy="-1" rx={KETTLE.half * 1.05} ry="4" className="ink-hide-ground" />

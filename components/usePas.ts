@@ -30,6 +30,7 @@ export type Pas = TanukiGame & {
     stage: PasStage;
     /** Avancée dans l'escalier, de 0 (en bas) à 1 (sous le torii). */
     progress: number;
+    beat: number;
     moving: boolean;
     caughtTimes: number;
     hold: (on: boolean) => void;
@@ -50,9 +51,10 @@ export function stairPoint(progress: number) {
 export function usePas(summit: Place = PAS_SUMMIT, onWin?: (time: number) => void): Pas {
     const [phase, setPhase] = useState<Phase>('idle');
     const [stage, setStage] = useState<PasStage>(null);
-    const [antic] = useAntics(phase);
+    const [antic] = useAntics(phase, false);
     const [shown, setShown] = useState(BACK);
     const [progress, setProgress] = useState(0);
+    const [beat, setBeat] = useState(0);
     const [moving, setMoving] = useState(false);
     const [caughtTimes, setCaughtTimes] = useState(0);
     const [time, setTime] = useState(0);
@@ -92,19 +94,23 @@ export function usePas(summit: Place = PAS_SUMMIT, onWin?: (time: number) => voi
     const cycle = useCallback(async (id: number) => {
         while (alive.current && run.current === id) {
             enter('back');
-            setShown(Math.random() < 0.3 ? GOURD : BACK);
-            // Plus on approche, plus il se retourne vite.
-            await wait(between(1300, 3000) * (1 - 0.35 * at.current));
-            if (run.current !== id) return;
+            // Une pulsation par mot, plus vive à mesure qu’on approche.
+            const interval = between(510, 940) * (1 - 0.3 * at.current);
+            for (const [index, pose] of [BACK, GOURD, BACK].entries()) {
+                setBeat(index);
+                setShown(pose);
+                await wait(interval);
+                if (!alive.current || run.current !== id) return;
+            }
             enter('glance');
             setShown(GLANCE);
             await wait(between(380, 520));
-            if (run.current !== id) return;
+            if (!alive.current || run.current !== id) return;
             enter('watch');
             watchSince.current = performance.now();
             setShown(TURNED);
             await wait(200);
-            if (run.current !== id) return;
+            if (!alive.current || run.current !== id) return;
             setShown(SCRUTINY);
             // Pendant qu'il scrute, la boucle d'images (plus bas) vérifie si l'on bouge.
             await wait(between(1100, 1700));
@@ -135,16 +141,21 @@ export function usePas(summit: Place = PAS_SUMMIT, onWin?: (time: number) => voi
         if (phase !== 'play') return;
         let frame = 0;
         let last = performance.now();
+        let painted = last;
         const tick = (now: number) => {
             const dt = Math.min(64, now - last);
             last = now;
             const stage = stageRef.current;
             if (holding.current && stage !== 'caught') {
-                if (stage === 'watch' && now - watchSince.current > GRACE) {
-                    caught();
+                if (stage === 'watch') {
+                    if (now - watchSince.current > GRACE) caught();
                 } else {
                     at.current = Math.min(1, at.current + dt / CLIMB_MS);
-                    setProgress(at.current);
+                    // La jauge interpole entre deux mesures. Inutile de redessiner le décor à chaque image.
+                    if (now - painted >= 80 || at.current === 1) {
+                        setProgress(at.current);
+                        painted = now;
+                    }
                     if (at.current >= 1) { finish(true); return; }
                 }
             }
@@ -156,6 +167,7 @@ export function usePas(summit: Place = PAS_SUMMIT, onWin?: (time: number) => voi
 
     const hold = useCallback((on: boolean) => {
         if (phase !== 'play' || stageRef.current === 'caught') on = false;
+        if (!on) setProgress(at.current);
         holding.current = on;
         setMoving(on);
     }, [phase]);
@@ -164,9 +176,10 @@ export function usePas(summit: Place = PAS_SUMMIT, onWin?: (time: number) => voi
     useEffect(() => {
         if (phase !== 'play') return;
         const down = (event: KeyboardEvent) => {
-            if (event.code !== 'Space' || event.repeat) return;
+            if (event.code !== 'Space') return;
+            if (event.target instanceof Element && event.target.closest('button:not(.sumi-pas-climb), input, textarea, a')) return;
             event.preventDefault();
-            hold(true);
+            if (!event.repeat) hold(true);
         };
         const up = (event: KeyboardEvent) => { if (event.code === 'Space') hold(false); };
         const blur = () => hold(false);
@@ -203,7 +216,7 @@ export function usePas(summit: Place = PAS_SUMMIT, onWin?: (time: number) => voi
     }, [enter]);
 
     return {
-        phase, stage, progress, moving, caughtTimes, hold, start, reset, time,
+        phase, stage, progress, beat, moving, caughtTimes, hold, start, reset, time,
         face: phase === 'play' ? shown : antic,
         place: summit, vanishing: false, puffs: [],
         // Le reste du contrat du cache-cache, sans objet ici.

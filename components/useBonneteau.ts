@@ -48,13 +48,12 @@ export type Bonneteau = TanukiGame & {
     inside: number;
 };
 
-const ms = (value: number) => window.matchMedia('(prefers-reduced-motion: reduce)').matches ? Math.min(value, 160) : value;
 const wait = (value: number) => new Promise<void>(resolve => window.setTimeout(resolve, value));
 
 export function useBonneteau(home: Place, onWin?: (misses: number) => void): Bonneteau {
     const [phase, setPhase] = useState<Phase>('idle');
     const [stage, setStage] = useState<Stage>(null);
-    const [face, setPose] = useAntics(phase);
+    const [face, setPose] = useAntics(phase, false);
     const [place, setPlace] = useState(home);
     const [vanishing, setVanishing] = useState(false);
     const [puffs, setPuffs] = useState<Puff[]>([]);
@@ -68,6 +67,8 @@ export function useBonneteau(home: Place, onWin?: (misses: number) => void): Bon
     const [inside, setInside] = useState(1);
     const orderRef = useRef([0, 1, 2]);
     const busy = useRef(false);
+    // Un retour au menu invalide les séquences encore en attente.
+    const session = useRef(0);
     const alive = useRef(true);
     const run = useRef(0);
 
@@ -84,6 +85,7 @@ export function useBonneteau(home: Place, onWin?: (misses: number) => void): Bon
 
     /** Il grimpe sur sa bouilloire, pose la feuille, saute dedans ; puis les bouilloires se mélangent. */
     const hideAndShuffle = useCallback(async (round: number) => {
+        const ticket = session.current;
         const slot = orderRef.current.indexOf(hidden.current);
         setLifted([]);
         setPlace(onLid(slot));
@@ -91,19 +93,22 @@ export function useBonneteau(home: Place, onWin?: (misses: number) => void): Bon
         setPose({ phase: 'leaf', index: 0 });
         setPhase('leaf');
         setStage(null);
-        await wait(ms(900));
-        if (!alive.current) return;
+        await wait(900);
+        if (!alive.current || ticket !== session.current) return;
         setVanishing(true);
         puff(onLid(slot));
-        await wait(ms(420));
-        if (!alive.current) return;
+        await wait(420);
+        if (!alive.current || ticket !== session.current) return;
         const { swaps: count, ms: speed } = ROUNDS[Math.min(round, ROUNDS.length - 1)];
         const swaps: [number, number][] = [];
         const next = [...orderRef.current];
+        // Sumi bouge dès le départ. Aucun aller-retour immédiat.
+        const pairs: [number, number][] = [[0, 1], [1, 2], [0, 2]];
         for (let index = 0; index < count; index++) {
-            const a = Math.floor(Math.random() * 3);
-            const b = (a + 1 + Math.floor(Math.random() * 2)) % 3;
-            swaps.push([a, b]);
+            const choices = pairs.filter(pair => index ? pair !== swaps[index - 1] : pair.includes(slot));
+            const pair = choices[Math.floor(Math.random() * choices.length)];
+            const [a, b] = pair;
+            swaps.push(pair);
             [next[a], next[b]] = [next[b], next[a]];
         }
         setShuffle({ run: run.current, from: orderRef.current, swaps, ms: speed });
@@ -112,7 +117,7 @@ export function useBonneteau(home: Place, onWin?: (misses: number) => void): Bon
         setPhase('hunt');
         setStage('shuffle');
         await wait(count * speed + 150);
-        if (!alive.current) return;
+        if (!alive.current || ticket !== session.current) return;
         setShuffle(null);
         setStage('guess');
         busy.current = false;
@@ -129,6 +134,7 @@ export function useBonneteau(home: Place, onWin?: (misses: number) => void): Bon
     }, [phase, hideAndShuffle]);
 
     const choose = useCallback(async (kettle: number) => {
+        const ticket = session.current;
         if (stage !== 'guess' || busy.current) return;
         busy.current = true;
         setStage('reveal');
@@ -143,8 +149,8 @@ export function useBonneteau(home: Place, onWin?: (misses: number) => void): Bon
             score = { wins: wins + 1, missed };
             setWins(score.wins);
         } else {
-            await wait(ms(550));
-            if (!alive.current) return;
+            await wait(550);
+            if (!alive.current || ticket !== session.current) return;
             setLifted([kettle, hidden.current]);
             setPlace(onGround(slot));
             setVanishing(false);
@@ -152,8 +158,8 @@ export function useBonneteau(home: Place, onWin?: (misses: number) => void): Bon
             score = { wins, missed: missed + 1 };
             setMissed(score.missed);
         }
-        await wait(ms(1300));
-        if (!alive.current) return;
+        await wait(1300);
+        if (!alive.current || ticket !== session.current) return;
         if (score.wins >= WINS || score.missed >= MISSES) {
             setStage(null);
             setPhase(score.wins >= WINS ? 'won' : 'lost');
@@ -165,7 +171,10 @@ export function useBonneteau(home: Place, onWin?: (misses: number) => void): Bon
     }, [stage, wins, missed, hideAndShuffle, onWin]);
 
     const reset = useCallback(() => {
-        if (busy.current) return;
+        session.current++;
+        busy.current = false;
+        setShuffle(null);
+        setPuffs([]);
         setLifted([]);
         setStage(null);
         setPlace(home);

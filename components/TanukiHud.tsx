@@ -53,6 +53,9 @@ export default function TanukiHud({ game, words, trick, lang, back, locked, extr
                         <span style={{ transform: `scaleX(${share.toFixed(3)})` }} />
                     </div>
                 )}
+                {playing && <span className="sumi-clock" data-low={game.left < 10_000 || undefined}>
+                    {Math.ceil(game.left / 1000)} {words.seconds}
+                </span>}
             </div>
             {phase === 'hunt' && game.shaking.length > 0 && (
                 <span key={game.misses} className="ink-game-miss" role="status">

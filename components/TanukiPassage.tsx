@@ -63,13 +63,14 @@ function Tanuki({ view, game, label: playLabel }: { view: View; game: TanukiGame
     const hidden = phase === 'hunt';
     const width = place.height * FRAME[0] / FRAME[1];
     const { sheet, y } = stripOf(face);
-    const label = phase === 'idle' || phase === 'won' || phase === 'lost' ? playLabel : 'Tanuki';
+    const interactive = !vanishing && (phase === 'idle' || phase === 'won' || phase === 'lost');
     return (
         <g className="ink-tanuki" data-action={phase} data-face={face} data-tanuki={hidden ? undefined : view} data-vanishing={vanishing || hidden || undefined}
             transform={`translate(${(place.x - width / 2).toFixed(1)} ${(place.y - place.height).toFixed(1)})`}>
             <svg width={width} height={place.height} viewBox={`0 0 ${FRAME[0]} ${FRAME[1]}`} overflow="visible"
-                role="button" tabIndex={vanishing || hidden ? -1 : 0} aria-hidden={vanishing || hidden} aria-label={label} className="ink-tanuki-button" onClick={game.start}
-                onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); game.start(); } }}>
+                role={interactive ? 'button' : 'img'} tabIndex={interactive ? 0 : -1} aria-hidden={vanishing || hidden}
+                aria-label={interactive ? playLabel : 'Sumi'} className="ink-tanuki-button" onClick={interactive ? game.start : undefined}
+                onKeyDown={event => { if (interactive && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); game.start(); } }}>
                 {/* Zone de clic : tout le cadre, même là où il n'y a que du papier. */}
                 <rect width={FRAME[0]} height={FRAME[1]} fill="transparent" />
                 <g className="ink-tanuki-body">
