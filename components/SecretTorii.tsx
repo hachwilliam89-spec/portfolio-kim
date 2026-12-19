@@ -8,6 +8,7 @@ import { dryStroke, seeded, type Point } from './ink-brush';
 import { TORII, TORII_TOP } from './ink-torii';
 import PipToriiCrossing, { PIP_CROSSING_MS, notePipCrossing, pipCrossingPath, pipCrossingStill, type CrossingPath } from './TanukiReturn';
 import ToriiThreshold from './ToriiThreshold';
+import { sfx } from '@/lib/sound';
 
 const DESTINATION = '/passage-du-tanuki?jeu=1';
 // Sur le versant de la dernière crête, entre le col (1345, 736) et la montée à droite.
@@ -151,6 +152,7 @@ export default function SecretTorii() {
         if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || pipCrossingStill()) return;
         event.preventDefault();
         if (diveTimer.current !== undefined) return;
+        sfx('bell');
         const { left, top, width, height } = event.currentTarget.getBoundingClientRect();
         setDive(pipCrossingPath(left + width / 2, top + height / 2));
         diveTimer.current = window.setTimeout(() => {
