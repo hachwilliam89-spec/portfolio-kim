@@ -67,8 +67,8 @@ const PIP_POSES = {
 } as const;
 type PipPose = keyof typeof PIP_POSES;
 /** Sa vertèbre (juste derrière la crinière) et sa taille dans le monde, au départ. */
-const PIP_VERTEBRA = 15;
-const PIP_HEIGHT = 54;
+const PIP_VERTEBRA = 13;
+const PIP_HEIGHT = 27;
 
 type Mountain = { x: number; y: number; r: number; h: number; lean: number; cx: number; cy: number; cr: number; seed: number };
 type Pearl = { x: number; y: number; born: number; gold: boolean; bob: number };
