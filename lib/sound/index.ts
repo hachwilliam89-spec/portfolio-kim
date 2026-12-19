@@ -1,5 +1,6 @@
 /**
- * Ambiance sonore du site : coupée par défaut, activée par le sceau 音 de la barre de navigation.
+ * Ambiance sonore du site : allumée par défaut (choix de Kim), le visiteur la coupe avec le sceau 音 de la barre.
+ * Les navigateurs interdisent le son avant un geste : la musique démarre au premier clic, toucher ou touche.
  * « lofi » : la piste lo-fi de Kim (Stable Audio, licence commerciale de l'offre gratuite), en boucle après
  * son intro, avec la nature très bas dessous (oiseaux et ruisseau le jour, grillons la nuit).
  * Rien n'est chargé tant que le son reste coupé ; tout se tait quand l'onglet passe en arrière-plan.
@@ -23,7 +24,7 @@ const KOTO_DAY = [50, 55, 57, 58, 62, 63, 67, 69, 70, 74];
 
 type Layer = { source: AudioBufferSourceNode; gain: GainNode };
 
-let mode: SoundMode = 'off';
+let mode: SoundMode = 'lofi';
 let loaded = false;
 const listeners = new Set<() => void>();
 
@@ -40,9 +41,9 @@ const isNight = () => typeof document !== 'undefined' && document.documentElemen
 function readStored(): SoundMode {
     try {
         const value = localStorage.getItem(STORAGE_KEY);
-        // L'ancien mode « zen » (retiré) vaut lo-fi.
-        return value === 'zen' ? 'lofi' : MODES.includes(value as SoundMode) ? value as SoundMode : 'off';
-    } catch { return 'off'; }
+        // Musique par défaut ; seul un « off » choisi par le visiteur la coupe (l'ancien « zen » vaut lo-fi).
+        return value === 'off' ? 'off' : 'lofi';
+    } catch { return 'lofi'; }
 }
 
 function emit() { listeners.forEach(listener => listener()); }
@@ -58,7 +59,7 @@ export function subscribeSound(listener: () => void) {
     return () => { listeners.delete(listener); };
 }
 export const getSoundMode = () => mode;
-export const getServerSoundMode = (): SoundMode => 'off';
+export const getServerSoundMode = (): SoundMode => 'lofi';
 
 /** Allume ou coupe la musique. À appeler depuis un clic (geste requis). */
 export function cycleSoundMode() {
@@ -79,11 +80,13 @@ function armFirstGesture() {
     const go = () => {
         window.removeEventListener('pointerdown', go, true);
         window.removeEventListener('keydown', go, true);
+        window.removeEventListener('touchend', go, true);
         armed = false;
         if (mode !== 'off') start();
     };
     window.addEventListener('pointerdown', go, true);
     window.addEventListener('keydown', go, true);
+    window.addEventListener('touchend', go, true);
 }
 
 function ensureContext() {
@@ -139,7 +142,7 @@ function start() {
     const audio = ensureContext();
     if (!audio) return;
     if (audio.state !== 'running') audio.resume().catch(() => {});
-    fade(master.gain, 0.22, 1.5); // -30 % à la demande de Kim (0.32 avant)
+    fade(master.gain, 0.16, 1.5); // -50 % à la demande de Kim (0.32 avant)
     updateNature();
     startLofi();
 }
