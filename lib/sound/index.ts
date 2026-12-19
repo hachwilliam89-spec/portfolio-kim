@@ -74,19 +74,25 @@ export function setSoundMode(next: SoundMode) {
     start();
 }
 
+const GESTURES = ['pointerdown', 'mousedown', 'touchend', 'click', 'keydown'] as const;
+/**
+ * Attend un geste qui autorise le son. Tous les gestes ne comptent pas partout (Safari ignore pointerdown) :
+ * on réessaie à chaque geste jusqu'à ce que le contexte audio tourne vraiment, puis on se retire.
+ */
 function armFirstGesture() {
     if (armed) return;
     armed = true;
     const go = () => {
-        window.removeEventListener('pointerdown', go, true);
-        window.removeEventListener('keydown', go, true);
-        window.removeEventListener('touchend', go, true);
-        armed = false;
-        if (mode !== 'off') start();
+        if (mode === 'off') { disarm(); return; }
+        start();
+        if (ctx?.state === 'running') disarm();
+        else ctx?.resume().then(() => { if (ctx?.state === 'running') disarm(); }).catch(() => {});
     };
-    window.addEventListener('pointerdown', go, true);
-    window.addEventListener('keydown', go, true);
-    window.addEventListener('touchend', go, true);
+    const disarm = () => {
+        GESTURES.forEach(name => window.removeEventListener(name, go, true));
+        armed = false;
+    };
+    GESTURES.forEach(name => window.addEventListener(name, go, true));
 }
 
 function ensureContext() {
