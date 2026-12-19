@@ -1,0 +1,39 @@
+/* Trophées de la 404 gardés par Pip (PipTreasures) : la perle du Dragon céleste et la bouilloire de Sumi. */
+.pip-pearl, .pip-kettle { color: var(--color-ink); opacity: 0; transition: opacity .6s ease; }
+.pip-pearl[data-shown], .pip-kettle[data-shown] { opacity: 1; }
+.pip-kettle { transition-duration: .9s; }
+
+.pip-pearl-core { fill: #e7ad45; stroke: #8a5212; stroke-opacity: .7; stroke-width: 1; vector-effect: non-scaling-stroke; }
+.pip-pearl-flames path { fill: #d9822b; fill-opacity: .55; transform-box: fill-box; transform-origin: 50% 100%; }
+.pip-pearl-glow { opacity: .3; transform-box: fill-box; transform-origin: center; }
+/* La nuit, la perle devient sa lanterne : plus claire, halo plus large. */
+.dark .pip-pearl-core { fill: #f2bd55; }
+.dark .pip-pearl-glow { opacity: .75; transform: scale(1.9); }
+
+.pip-kettle-iron { fill: #2a2622; }
+.pip-kettle-iron-light { fill: #6a625a; fill-opacity: .55; }
+.pip-kettle-ink { fill: currentColor; fill-opacity: .85; }
+.pip-kettle-dry { fill: currentColor; fill-opacity: .4; }
+.dark .pip-kettle-iron { fill: #2b2621; }
+.dark .pip-kettle-iron-light { fill: #6f665c; }
+.pip-kettle-steam path { stroke-opacity: 0; transform-box: fill-box; transform-origin: 50% 100%; }
+
+@media (prefers-reduced-motion: no-preference) and (min-width: 768px) {
+  .pip-pearl svg { animation: pip-pearl-float 4.2s ease-in-out infinite; }
+  .pip-pearl-flames path { animation: pip-pearl-flame 2.2s ease-in-out infinite; }
+  .pip-pearl-glow { animation: pip-pearl-glow 3.6s ease-in-out infinite; }
+  .dark .pip-pearl-glow { animation-name: pip-pearl-lantern; }
+  .pip-kettle-steam path { animation: pip-kettle-steam 3.3s ease-in-out infinite; }
+}
+@media (prefers-reduced-motion: reduce), (max-width: 767px) {
+  .pip-kettle-steam path { stroke-opacity: .18; }
+}
+@keyframes pip-pearl-float { 50% { transform: translateY(-9%) rotate(-3deg); } }
+@keyframes pip-pearl-flame { 50% { transform: scale(1.08, .9) skewX(-6deg); } }
+@keyframes pip-pearl-glow { 50% { opacity: .55; } }
+@keyframes pip-pearl-lantern { 0%, 100% { opacity: .7; transform: scale(1.8); } 50% { opacity: .9; transform: scale(2.1); } }
+@keyframes pip-kettle-steam {
+  0% { stroke-opacity: 0; transform: translateY(6px) scaleY(.6); }
+  35% { stroke-opacity: .3; }
+  100% { stroke-opacity: 0; transform: translateY(-10px) scaleY(1.15) skewX(8deg); }
+}

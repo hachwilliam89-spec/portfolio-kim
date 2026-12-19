@@ -729,40 +729,6 @@
   100% { opacity: 0; transform: translate(var(--dx), var(--dy)) rotate(var(--spin)); }
 }
 
-/* Souvenir du bonneteau (SumiKettle) : bouilloire de fonte et vapeur qui monte. */
-.sumi-kettle { color: var(--color-ink); }
-.sumi-kettle-iron { fill: #2a2622; }
-.sumi-kettle-iron-light { fill: #6a625a; fill-opacity: .55; }
-.sumi-kettle-ink { fill: currentColor; fill-opacity: .85; }
-.sumi-kettle-dry { fill: currentColor; fill-opacity: .4; }
-.dark .sumi-kettle-iron { fill: #15120f; }
-.dark .sumi-kettle-iron-light { fill: #5a524a; }
-.sumi-steam path { stroke-opacity: 0; transform-box: fill-box; transform-origin: 50% 100%; }
-@media (prefers-reduced-motion: no-preference) and (min-width: 768px) {
-  .sumi-steam path { animation: sumi-steam 3.3s ease-in-out infinite; }
-}
-@media (prefers-reduced-motion: reduce), (max-width: 767px) {
-  .sumi-steam path { stroke-opacity: .18; }
-}
-@keyframes sumi-steam {
-  0% { stroke-opacity: 0; transform: translateY(6px) scaleY(.6); }
-  35% { stroke-opacity: .3; }
-  100% { stroke-opacity: 0; transform: translateY(-10px) scaleY(1.15) skewX(8deg); }
-}
-
-/* Souvenir du Dragon céleste (DragonTreasure) : la perle flamboyante, sa lueur plus forte la nuit. */
-.dragon-treasure { color: var(--color-ink); }
-.dragon-treasure-pearl { fill: #e7ad45; stroke: #8a5212; stroke-opacity: .7; stroke-width: 1; vector-effect: non-scaling-stroke; }
-.dragon-treasure-flames path { fill: #d9822b; fill-opacity: .55; transform-box: fill-box; transform-origin: 50% 100%; }
-.dragon-treasure-glow { opacity: .3; }
-.dark .dragon-treasure-glow { opacity: .6; }
-.dark .dragon-treasure-pearl { fill: #f2bd55; }
-@media (prefers-reduced-motion: no-preference) and (min-width: 768px) {
-  .dragon-treasure-flames path { animation: dragon-flame 2.2s ease-in-out infinite; }
-  .dragon-treasure-glow { animation: dragon-glow 3.6s ease-in-out infinite; }
-}
-@keyframes dragon-flame { 50% { transform: scale(1.08, .9) skewX(-6deg); } }
-@keyframes dragon-glow { 50% { opacity: .55; } }
 /* La perle que le dragon du ciel garde dans sa serre (sceau du Dragon céleste). */
 .ink-dragon-pearl { position: absolute; left: 0; top: 0; width: 0; height: 0; opacity: 0; pointer-events: none; }
 .ink-dragon-pearl span { position: absolute; left: -.45rem; top: -.45rem; width: .9rem; height: .9rem; border-radius: 50%;
