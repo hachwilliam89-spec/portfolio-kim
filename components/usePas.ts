@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { STEPS } from './ink-torii';
 import { useAntics, type Phase, type Place, type TanukiGame } from './useTanukiGame';
+import { sfx } from '@/lib/sound';
 
 /**
  * « Un, deux, trois… tanuki ! » (quatrième défi de Sumi) : il se tient sous le torii, de dos (planche de Kim).
@@ -83,6 +84,7 @@ export function usePas(summit: Place = PAS_SUMMIT, onWin?: (time: number) => voi
         setMoving(false);
         enter(null);
         setPhase(won ? 'won' : 'lost');
+        if (!won) sfx('lose');
         if (won) {
             const spent = Math.round(performance.now() - began.current);
             setTime(spent);
@@ -98,6 +100,8 @@ export function usePas(summit: Place = PAS_SUMMIT, onWin?: (time: number) => voi
             const interval = between(510, 940) * (1 - 0.3 * at.current);
             for (const [index, pose] of [BACK, GOURD, BACK].entries()) {
                 setBeat(index);
+                // Un coup de taiko par mot, plus fort à mesure qu'on approche.
+                sfx('step', at.current);
                 setShown(pose);
                 await wait(interval);
                 if (!alive.current || run.current !== id) return;
@@ -107,6 +111,7 @@ export function usePas(summit: Place = PAS_SUMMIT, onWin?: (time: number) => voi
             await wait(between(380, 520));
             if (!alive.current || run.current !== id) return;
             enter('watch');
+            sfx('turn');
             watchSince.current = performance.now();
             setShown(TURNED);
             await wait(200);
@@ -124,6 +129,7 @@ export function usePas(summit: Place = PAS_SUMMIT, onWin?: (time: number) => voi
         const id = ++run.current;
         enter('caught');
         setShown(POINTING);
+        sfx('miss');
         holding.current = false;
         setMoving(false);
         catches.current++;

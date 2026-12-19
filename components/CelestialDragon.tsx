@@ -6,6 +6,7 @@ import BrushFill from './BrushFill';
 import { celestialDragon, DIVE_EVENT, type DiveDetail, type DragonEvent, type DragonGame, type DragonHud } from './celestial-dragon';
 import type { Phase } from './useTanukiGame';
 import type { Translations } from '@/lib/i18n/fr';
+import { sfx } from '@/lib/sound';
 
 /**
  * « Le Dragon céleste », cinquième défi de Sumi. Au choix du défi, le dragon gardien de la 404 plonge vers
@@ -218,6 +219,12 @@ export default function CelestialDragon({ game, words, onQuit }: { game: Dragon;
                     }
                 },
                 onEvent: event => {
+                    // Une note de koto qui monte à chaque perle, accord clair pour la perle dorée, souffle grave au choc.
+                    if (event === 'pearl') sfx('pearl', hudRef.current.pearls / DRAGON_GOAL);
+                    else if (event === 'gold') sfx('golden');
+                    else if (event === 'golden-pearl') sfx('bell');
+                    else if (event === 'crash' || event === 'tail') sfx('hit');
+                    else if (event === 'lost') sfx('lose');
                     const line = LINE_OF[event];
                     if (line) speak(line, event === 'won' || event === 'lost' || event === 'crash' || event === 'tail' || event === 'gold');
                     if (event === 'won' || event === 'lost') {

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { DURATION, GOAL, PENALTY, makeRound, saveBest, tellOf, type Placed, type Tell } from './tanuki-game';
+import { sfx } from '@/lib/sound';
 
 /**
  * État du cache-cache de la page 404, partagé entre le décor (TanukiPassage) et le tableau de jeu (TanukiHud).
@@ -171,6 +172,7 @@ export function useTanukiGame(home: Place, summit: Place, onWin?: (time: number)
             setObjects([]);
             setVanishing(false);
             setPhase('lost');
+            sfx('lose');
             window.setTimeout(lookAt, 300);
             busy.current = false;
         }, 100);
@@ -185,6 +187,7 @@ export function useTanukiGame(home: Place, summit: Place, onWin?: (time: number)
             // Une vraie lanterne : toc ! Elle tremble et le sablier perd quelques secondes.
             deadline.current -= PENALTY;
             setMisses(n => n + 1);
+            sfx('miss');
             setShaking(list => [...list, item.id]);
             window.setTimeout(() => alive.current && ticket === session.current && setShaking(list => list.filter(id => id !== item.id)), 500);
             return;
@@ -197,6 +200,7 @@ export function useTanukiGame(home: Place, summit: Place, onWin?: (time: number)
         setObjects([]);
         setPlace(at);
         setVanishing(false);
+        sfx('found');
         const count = caught + 1;
         setCaught(count);
         setPhase('caught');

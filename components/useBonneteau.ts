@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { HIDEOUTS } from './ink-hideouts';
 import { STEPS, PASSAGE } from './ink-torii';
 import { useAntics, type Phase, type Place, type Puff, type TanukiGame } from './useTanukiGame';
+import { sfx } from '@/lib/sound';
 
 /**
  * Bonneteau des bouilloires (deuxième défi de Sumi) : clin d'œil à son passé de bouilloire de temple.
@@ -116,6 +117,8 @@ export function useBonneteau(home: Place, onWin?: (misses: number) => void): Bon
         setOrder(next);
         setPhase('hunt');
         setStage('shuffle');
+        // Les bouilloires tintent à chaque échange.
+        swaps.forEach((_, index) => window.setTimeout(() => alive.current && sfx('clink'), index * speed + speed * 0.4));
         await wait(count * speed + 150);
         if (!alive.current || ticket !== session.current) return;
         setShuffle(null);
@@ -139,6 +142,7 @@ export function useBonneteau(home: Place, onWin?: (misses: number) => void): Bon
         busy.current = true;
         setStage('reveal');
         setLifted([kettle]);
+        sfx('clink');
         const slot = orderRef.current.indexOf(hidden.current);
         const right = kettle === hidden.current;
         let score = { wins, missed };
@@ -147,6 +151,7 @@ export function useBonneteau(home: Place, onWin?: (misses: number) => void): Bon
             setVanishing(false);
             setPhase('caught');
             score = { wins: wins + 1, missed };
+            sfx('found');
             setWins(score.wins);
         } else {
             await wait(550);
@@ -156,6 +161,7 @@ export function useBonneteau(home: Place, onWin?: (misses: number) => void): Bon
             setVanishing(false);
             setPhase('peek');
             score = { wins, missed: missed + 1 };
+            sfx('miss');
             setMissed(score.missed);
         }
         await wait(1300);
@@ -164,6 +170,7 @@ export function useBonneteau(home: Place, onWin?: (misses: number) => void): Bon
             setStage(null);
             setPhase(score.wins >= WINS ? 'won' : 'lost');
             if (score.wins >= WINS) onWin?.(score.missed);
+            else sfx('lose');
             busy.current = false;
             return;
         }

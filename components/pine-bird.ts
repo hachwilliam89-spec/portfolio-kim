@@ -5,6 +5,7 @@ import type { Point } from './ink-brush';
 import { CRANE } from './ink-birds';
 import { inspectBranch } from './crane-look';
 import { cranePaper } from './ink-paper';
+import { sfx } from '@/lib/sound';
 
 /**
  * La grue de Kim, posée sur le pin : au clic (ou au toucher) sur elle ou sur le feuillage, elle déploie les ailes,
@@ -347,6 +348,9 @@ export function usePineBird(ref: RefObject<SVGSVGElement | null>, pads: Point[],
 
         const onClick = (event: MouseEvent) => {
             if (motion.matches || interactive(event.target) || !perchedHere() || !onPine(event.clientX, event.clientY)) return;
+            // Les aiguilles du pin bruissent, puis les ailes de la grue battent.
+            sfx('leaves');
+            window.setTimeout(() => sfx('wings'), 250);
             if (inspection) inspection.rise(takeOff);
             else takeOff();
         };

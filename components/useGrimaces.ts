@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useAntics, type Phase, type Place, type TanukiGame } from './useTanukiGame';
+import { sfx } from '@/lib/sound';
 
 /**
  * Miroir des grimaces (troisième défi de Sumi) : il enchaîne ses grimaces (planche de Kim), il faut les refaire
@@ -80,6 +81,7 @@ export function useGrimaces(home: Place, onWin?: (misses: number) => void): Grim
             if (!alive.current || ticket !== session.current) return;
             setShown(GRIMACES[grimace]);
             setLit(grimace);
+            sfx('wood');
             await wait(hold);
             if (!alive.current || ticket !== session.current) return;
             setShown(NEUTRAL);
@@ -112,6 +114,7 @@ export function useGrimaces(home: Place, onWin?: (misses: number) => void): Grim
         mirror(sequence.current[typed] === grimace ? grimace : -1);
         setLit(grimace);
         if (sequence.current[typed] === grimace) {
+            sfx('wood');
             const done = typed + 1;
             setTyped(done);
             if (done < sequence.current.length) {
@@ -124,6 +127,7 @@ export function useGrimaces(home: Place, onWin?: (misses: number) => void): Grim
             }
             busy.current = true;
             setStage('right');
+            sfx('bell');
             await wait(1000);
             if (!alive.current || ticket !== session.current) return;
             const next = round + 1;
@@ -142,6 +146,7 @@ export function useGrimaces(home: Place, onWin?: (misses: number) => void): Grim
         }
         busy.current = true;
         setStage('wrong');
+        sfx('miss');
         setShown(POINTING);
         const misses = missed + 1;
         setMissed(misses);
@@ -150,6 +155,7 @@ export function useGrimaces(home: Place, onWin?: (misses: number) => void): Grim
         if (misses >= GRIMACE_MISSES) {
             setStage(null);
             setPhase('lost');
+            sfx('lose');
             busy.current = false;
             return;
         }

@@ -7,6 +7,7 @@ import { HiSun, HiMoon } from 'react-icons/hi2';
 import { useLanguage, fr, en } from '@/lib/i18n';
 import { useTheme } from './ThemeProvider';
 import CvFlag from './CvFlag';
+import SoundToggle from './SoundToggle';
 import BrushRule from './BrushRule';
 import { LogoSeal } from './InkSeal';
 import Link from 'next/link';
@@ -253,6 +254,9 @@ export default function Navbar() {
                             {/* Séparateur */}
                             <div className="w-px h-6 bg-gold/30 mx-1" aria-hidden="true" />
 
+                            {/* Ambiance sonore : coupée par défaut */}
+                            <SoundToggle />
+
                             {/* Toggle Dark/Light */}
                             <button
                                 onClick={toggleTheme}
@@ -274,6 +278,7 @@ export default function Navbar() {
 
                         {/* Contrôles mobile : thème + langue + burger */}
                         <div className="md:hidden flex items-center gap-1">
+                            <SoundToggle />
                             <button
                                 onClick={toggleTheme}
                                 className="ink-nav-control grid h-11 w-11 place-items-center"

@@ -17,6 +17,9 @@ export const fr = {
         cvFrSub: 'Format français',
         cvUs: 'CV anglais',
         cvUsSub: 'Format international',
+        soundOff: 'Son coupé : activer l’ambiance zen (nature et koto)',
+        soundZen: 'Ambiance zen : passer à la musique lo-fi',
+        soundLofi: 'Musique lo-fi : couper le son',
     },
     hero: {
         secretPassage: 'Un passage secret',

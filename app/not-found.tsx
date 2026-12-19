@@ -16,6 +16,7 @@ import SumiScroll from '@/components/SumiScroll';
 import { BonneteauHud, DragonPanel, GrimacesHud, PaperCrane, PasHud, SumiMenu } from '@/components/SumiHud';
 import CelestialDragon, { useDragon } from '@/components/CelestialDragon';
 import { recordVictory, useSumi, type Defi } from '@/lib/sumi';
+import { sfx } from '@/lib/sound';
 import { useLanguage, fr, en } from '@/lib/i18n';
 
 /**
@@ -40,6 +41,8 @@ export default function NotFound() {
     const progress = useSumi();
     const win = useCallback((name: Defi, score: number) => {
         const { fresh: found } = recordVictory(name, score, window.location.pathname);
+        // Victoire : gong, puis la grue de papier s'envole sur deux notes de shakuhachi.
+        sfx('victory');
         setFresh(found);
         setCrane(run => run + 1);
     }, []);
