@@ -6,6 +6,9 @@
 .pip-pearl-core { fill: #e7ad45; stroke: #8a5212; stroke-opacity: .7; stroke-width: 1; vector-effect: non-scaling-stroke; }
 .pip-pearl-flames path { fill: #d9822b; fill-opacity: .55; transform-box: fill-box; transform-origin: 50% 100%; }
 .pip-pearl-glow { opacity: .3; transform-box: fill-box; transform-origin: center; }
+.pip-cloud-paper { fill: var(--color-washi); }
+.pip-pearl-drift, .pip-pearl-bob, .pip-cloud { transform-box: fill-box; transform-origin: 50% 80%; }
+.pip-cloud-trail path { transform-box: fill-box; transform-origin: 100% 50%; }
 /* La nuit, la perle devient sa lanterne : plus claire, halo plus large. */
 .dark .pip-pearl-core { fill: #f2bd55; }
 .dark .pip-pearl-glow { opacity: .75; transform: scale(1.9); }
@@ -19,7 +22,12 @@
 .pip-kettle-steam path { stroke-opacity: 0; transform-box: fill-box; transform-origin: 50% 100%; }
 
 @media (prefers-reduced-motion: no-preference) and (min-width: 768px) {
-  .pip-pearl svg { animation: pip-pearl-float 4.2s ease-in-out infinite; }
+  /* Il flotte : le nuage dérive et tangue lentement, sa traîne ondule, la perle danse un peu au-dessus, à son rythme. */
+  .pip-pearl-drift { animation: pip-pearl-drift 7.4s ease-in-out infinite; }
+  .pip-cloud { animation: pip-cloud-sway 5.2s ease-in-out infinite; }
+  .pip-cloud-trail path { animation: pip-cloud-trail 3.4s ease-in-out infinite; }
+  .pip-cloud-trail path + path { animation-duration: 4.1s; animation-delay: -1.3s; }
+  .pip-pearl-bob { animation: pip-pearl-bob 3.1s ease-in-out infinite; }
   .pip-pearl-flames path { animation: pip-pearl-flame 2.2s ease-in-out infinite; }
   .pip-pearl-glow { animation: pip-pearl-glow 3.6s ease-in-out infinite; }
   .dark .pip-pearl-glow { animation-name: pip-pearl-lantern; }
@@ -28,7 +36,15 @@
 @media (prefers-reduced-motion: reduce), (max-width: 767px) {
   .pip-kettle-steam path { stroke-opacity: .18; }
 }
-@keyframes pip-pearl-float { 50% { transform: translateY(-9%) rotate(-3deg); } }
+@keyframes pip-pearl-drift {
+  0%, 100% { transform: translate(0, 0); }
+  25% { transform: translate(5%, -14%); }
+  50% { transform: translate(8%, -4%); }
+  75% { transform: translate(2%, -17%); }
+}
+@keyframes pip-cloud-sway { 0%, 100% { transform: rotate(-2.5deg); } 50% { transform: rotate(3deg) translateY(-5%); } }
+@keyframes pip-cloud-trail { 0%, 100% { transform: scaleX(1) skewY(0); opacity: 1; } 50% { transform: scaleX(1.18) skewY(-6deg); opacity: .6; } }
+@keyframes pip-pearl-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-16%); } }
 @keyframes pip-pearl-flame { 50% { transform: scale(1.08, .9) skewX(-6deg); } }
 @keyframes pip-pearl-glow { 50% { opacity: .55; } }
 @keyframes pip-pearl-lantern { 0%, 100% { opacity: .7; transform: scale(1.8); } 50% { opacity: .9; transform: scale(2.1); } }

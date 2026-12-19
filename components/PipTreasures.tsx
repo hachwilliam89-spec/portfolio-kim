@@ -13,6 +13,27 @@ import './pip-treasures.css';
  */
 const KETTLE = HIDEOUTS.kettle[1];
 
+/** Une volute de nuage : spirale qui part du bord du lobe, passe par-dessus et s'enroule vers son cœur. */
+function curl(cx: number, cy: number, radius: number, turns: number, start: number, direction: 1 | -1) {
+    const points: string[] = [];
+    for (let i = 0; i <= 40; i++) {
+        const t = i / 40;
+        const angle = start + direction * turns * 2 * Math.PI * t;
+        const r = radius * (1 - .86 * t ** .85);
+        points.push(`${(cx + r * Math.cos(angle)).toFixed(1)} ${(cy + r * Math.sin(angle)).toFixed(1)}`);
+    }
+    return `M${points.join(' L')}`;
+}
+
+/** Le nuage ruyi (xiangyun) de la perle : trois lobes [x, y, rayon], leurs volutes, le trait du dessous et la traîne. */
+const CLOUD = {
+    lobes: [[-14, -6, 7.3], [0, -9, 9.8], [15, -6, 7.3]] as const,
+    curls: [curl(-14, -6, 7.5, 1.35, Math.PI * .92, 1), curl(0, -9, 10, 1.3, Math.PI * .95, 1), curl(15, -6, 7.5, 1.35, Math.PI * .08, -1)],
+    base: 'M-22 1.2C-14 2.4 -6 1.6 1 1.9C9 2.2 16 1.6 23 .4',
+    trail: 'M-20 0C-30 1 -38 -3 -50 -1C-41 -6 -30 -4 -21 -3Z',
+    trail2: 'M-18 1.5C-27 4 -35 3 -44 6C-36 1 -27 1 -18 0Z',
+};
+
 export default function PipTreasures({ side, height, settled, coding }: {
     side: 'left' | 'right';
     /** Hauteur du dessin de Pip, en pixels. */
@@ -31,26 +52,41 @@ export default function PipTreasures({ side, height, settled, coding }: {
         <>
             {pearl && (
                 <span aria-hidden="true" data-pip-pearl data-shown={settled || undefined}
-                    className={`pip-pearl pointer-events-none absolute top-[-6%] ${side === 'left' ? 'right-[80%]' : 'left-[80%]'}`}
-                    style={{ width: height * .4, height: height * .4 * 56 / 64 }}>
-                    <svg viewBox="-32 -54 64 56" className="h-full w-full overflow-visible">
+                    className={`pip-pearl pointer-events-none absolute top-[-8%] ${side === 'left' ? 'right-[86%]' : 'left-[86%]'}`}
+                    style={{ width: height * .6, height: height * .6 * 60 / 84, transform: side === 'right' ? 'scaleX(-1)' : undefined }}>
+                    <svg viewBox="-54 -56 84 60" className="h-full w-full overflow-visible">
                         <defs>
                             <radialGradient id="pip-pearl-halo">
                                 <stop offset="0" stopColor="#ffd27a" stopOpacity="1" />
                                 <stop offset="1" stopColor="#ffd27a" stopOpacity="0" />
                             </radialGradient>
                         </defs>
-                        <circle className="pip-pearl-glow" cx="0" cy="-22" r="30" fill="url(#pip-pearl-halo)" />
-                        {/* Le nuage ruyi : deux volutes au pinceau, un lavis pâle dessous. */}
-                        <path d="M-24 0Q-30 -8 -21 -11Q-17 -18 -9 -13Q-2 -19 5 -13Q14 -18 18 -10Q28 -9 24 0Z" fill="currentColor" fillOpacity=".12" />
-                        <path d="M-24 0Q-31 -8 -21 -11Q-18 -17 -11 -14M-9 -13Q-2 -19 5 -13M5 -13Q14 -19 18 -10Q27 -9 24 0M-14 -5Q-9 -9 -5 -5Q-1 -1 3 -5"
-                            fill="none" stroke="currentColor" strokeOpacity=".8" strokeWidth="1.4" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
-                        <g className="pip-pearl-flames">
-                            <path d="M-8 -20Q-15 -34 -6 -46Q-8 -36 -2 -32Q-1 -42 6 -50Q4 -38 9 -33Q15 -38 13 -46Q20 -32 9 -20Z" />
+                        <g className="pip-pearl-drift">
+                            <circle className="pip-pearl-glow" cx="0" cy="-24" r="30" fill="url(#pip-pearl-halo)" />
+                            {/* Le nuage xiangyun : trois volutes qui s'enroulent, un lavis pâle, deux filets de traîne. */}
+                            <g className="pip-cloud">
+                                <g className="pip-cloud-trail" fill="currentColor">
+                                    <path d={CLOUD.trail} fillOpacity=".45" />
+                                    <path d={CLOUD.trail2} fillOpacity=".28" />
+                                </g>
+                                <g className="pip-cloud-paper">{CLOUD.lobes.map(([x, y, r]) => <circle key={x} cx={x} cy={y} r={r} />)}<rect x="-21" y="-6" width="43" height="7.4" rx="3" /></g>
+                                <g fill="currentColor" opacity=".09">{CLOUD.lobes.map(([x, y, r]) => <circle key={x} cx={x} cy={y} r={r} />)}<rect x="-21" y="-6" width="43" height="7.4" rx="3" /></g>
+                                <g fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke">
+                                    {CLOUD.curls.map((d, index) => (
+                                        <path key={index} d={d} strokeWidth={index === 1 ? 1.5 : 1.3} strokeOpacity=".85" vectorEffect="non-scaling-stroke" />
+                                    ))}
+                                    <path d={CLOUD.base} strokeWidth="1" strokeOpacity=".5" vectorEffect="non-scaling-stroke" />
+                                </g>
+                            </g>
+                            <g className="pip-pearl-bob">
+                                <g className="pip-pearl-flames">
+                                    <path d="M-8 -22Q-15 -36 -6 -48Q-8 -38 -2 -34Q-1 -44 6 -52Q4 -40 9 -35Q15 -40 13 -48Q20 -34 9 -22Z" />
+                                </g>
+                                <circle className="pip-pearl-core" cx="0" cy="-24" r="9" />
+                                <circle cx="-3" cy="-27.5" r="2.6" fill="#fffbe9" fillOpacity=".9" />
+                                <path d="M-6 -17Q0 -14 6 -18" fill="none" stroke="#8a5212" strokeOpacity=".55" strokeWidth="1" vectorEffect="non-scaling-stroke" />
+                            </g>
                         </g>
-                        <circle className="pip-pearl-core" cx="0" cy="-22" r="9" />
-                        <circle cx="-3" cy="-25.5" r="2.6" fill="#fffbe9" fillOpacity=".9" />
-                        <path d="M-6 -15Q0 -12 6 -16" fill="none" stroke="#8a5212" strokeOpacity=".55" strokeWidth="1" vectorEffect="non-scaling-stroke" />
                     </svg>
                 </span>
             )}
