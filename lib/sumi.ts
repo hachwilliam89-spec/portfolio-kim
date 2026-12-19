@@ -8,14 +8,19 @@ import { useSyncExternalStore } from 'react';
  * et son carnet de dettes (les pages rendues). Les récompenses de l'accueil se lisent ici.
  */
 
-export type Defi = 'cache' | 'bonneteau' | 'grimaces' | 'pas';
-export const DEFIS: Defi[] = ['cache', 'bonneteau', 'grimaces', 'pas'];
-/** Le caractère gravé sur le sceau de chaque défi : cacher, bouilloire, visage, pas. */
-export const SEAL_KANJI: Record<Defi, string> = { cache: '隠', bonneteau: '釜', grimaces: '顔', pas: '歩' };
+export type Defi = 'cache' | 'bonneteau' | 'grimaces' | 'pas' | 'dragon';
+export const DEFIS: Defi[] = ['cache', 'bonneteau', 'grimaces', 'pas', 'dragon'];
+/**
+ * Les quatre défis du tanuki lui-même : les gagner tous scelle son amitié (fragment 7, visite nocturne près de Pip).
+ * Le Dragon céleste, ajouté ensuite, n'est pas exigé : un visiteur qui avait les quatre sceaux les garde.
+ */
+export const FRIENDSHIP: Defi[] = ['cache', 'bonneteau', 'grimaces', 'pas'];
+/** Le caractère gravé sur le sceau de chaque défi : cacher, bouilloire, visage, pas, dragon. */
+export const SEAL_KANJI: Record<Defi, string> = { cache: '隠', bonneteau: '釜', grimaces: '顔', pas: '歩', dragon: '龍' };
 
 export type LedgerEntry = { path: string; at: number; defi: Defi; score: number };
 export type SumiProgress = {
-    /** Meilleur score par défi gagné : temps en ms (cache-cache, un deux trois), erreurs (bonneteau, grimaces). */
+    /** Meilleur score par défi gagné : temps en ms (cache-cache, un deux trois, dragon), erreurs (bonneteau, grimaces). */
     seals: Partial<Record<Defi, number>>;
     /** Fragments de la légende découverts (0 à 7). */
     fragments: number[];
@@ -60,7 +65,7 @@ export function recordVictory(defi: Defi, score: number, path: string) {
     const better = best === undefined || score < best;
     const seals = { ...before.seals, [defi]: better ? score : best };
     const unlock = [2, 3, 7, ...(defi === 'cache' ? [4] : defi === 'bonneteau' ? [5] : [])];
-    if (DEFIS.every(name => seals[name] !== undefined)) unlock.push(6);
+    if (FRIENDSHIP.every(name => seals[name] !== undefined)) unlock.push(6);
     const fresh = unlock.filter(index => !before.fragments.includes(index));
     const next: SumiProgress = {
         seals,

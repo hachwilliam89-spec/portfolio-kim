@@ -3,6 +3,7 @@
 import { useEffect, useRef } from 'react';
 import { body, type DragonBody } from './dragon-mesh';
 import { crest, face, wind } from './guardian-ink';
+import { DIVE_EVENT, type DiveDetail } from './celestial-dragon';
 
 const FLIGHT_QUERY = '(min-width: 1024px) and (prefers-reduced-motion: no-preference)';
 const SKY_TOP = 84;
@@ -45,6 +46,8 @@ export default function GuardianDragon() {
         }
         function release() { cursor = null; }
         let nestY = NEST.y;
+        /** Dernière position de la tête dessinée (repère du ciel), pour le plongeon du Dragon céleste. */
+        const last = { x: NEST.x, y: NEST.y, scale: NEST.scale };
         const surface = document.createElement('canvas');
 
         const motion = window.matchMedia(FLIGHT_QUERY);
@@ -110,6 +113,9 @@ export default function GuardianDragon() {
             const grip = returning ? 0 : (1 - recede) * (stir * .64 + approach * (.5 + .45 * Math.sin(ms / 460)));
             body.draw(pose, night ? NIGHT_INK : DAY_INK, 1, 0, stir, grip);
 
+            last.x = x;
+            last.y = y;
+            last.scale = scale;
             paint.clearRect(0, 0, SKY_WIDTH, SKY_HEIGHT);
             paint.save();
             paint.translate(0, -SKY_TOP);
@@ -200,6 +206,54 @@ export default function GuardianDragon() {
                 drawAt(dragon, 0);
             }
         }
+        // Le Dragon céleste : le gardien plonge vers l'écran, la gueule la première, et l'encre part de sa tête.
+        let dive: Animation | undefined;
+        function plunge(event: Event) {
+            const detail = (event as CustomEvent<DiveDetail>).detail;
+            const rect = canvas.getBoundingClientRect();
+            if (!rect.width || !scene.hasAttribute('data-dragon-ready')) return;
+            const box = scene.getBoundingClientRect();
+            const k = rect.width / SKY_WIDTH;
+            const hx = rect.left + last.x * k, hy = rect.top + (last.y - SKY_TOP) * (rect.height / SKY_HEIGHT);
+            // L'encre jaillit de la gueule, là où la tête se trouve quand elle touche l'écran.
+            detail.origin = motion.matches
+                ? { x: hx + (window.innerWidth / 2 - hx) * .4, y: hy + (window.innerHeight * .55 - hy) * .4 }
+                : { x: hx, y: hy };
+            if (!motion.matches) return;
+            rest();
+            scene.setAttribute('data-dragon-ready', '');
+            const from = canvas.style.transform;
+            const x = hx - box.left, y = hy - box.top;
+            const toward = `translate(${(window.innerWidth / 2 - hx) * .4}px, ${(window.innerHeight * .55 - hy) * .4}px)`;
+            canvas.style.maskImage = 'none';
+            dive?.cancel();
+            const at = (k: number, turn = 0, shift = '') => `${shift} translate(${x}px, ${y}px) rotate(${turn}deg) scale(${k}) translate(${-x}px, ${-y}px) ${from}`;
+            // Il se ramasse un instant (le museau recule), puis fond sur l'écran.
+            dive = canvas.animate([
+                { transform: at(1), opacity: .96 },
+                { transform: at(.9, -4, 'translate(0, -14px)'), opacity: 1, offset: .28, easing: 'cubic-bezier(.6, 0, .9, .5)' },
+                { transform: at(2.4, 2, toward), opacity: 1, offset: .62, easing: 'cubic-bezier(.4, 0, 1, 1)' },
+                { transform: at(11, 10, `${toward} ${toward}`), opacity: 1 },
+            ], { duration: 1050, fill: 'forwards' });
+            if (!dragon) return;
+            const guardian = dragon;
+            const begin = performance.now();
+            const writhe = (now: number) => {
+                const t = now - begin;
+                drawAt(guardian, Math.min(900, t * .8));
+                if (t < 1150) frame = requestAnimationFrame(writhe);
+            };
+            frame = requestAnimationFrame(writhe);
+            // Sous l'encre, le gardien reprend sa place : il sera là au retour.
+            window.setTimeout(() => {
+                dive?.cancel();
+                canvas.style.maskImage = '';
+                cancelAnimationFrame(frame);
+                drawAt(guardian, 0);
+                schedule(16_000);
+            }, 2600);
+        }
+        window.addEventListener(DIVE_EVENT, plunge);
         const theme = new MutationObserver(refreshRest);
         theme.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
         const resize = new ResizeObserver(() => {
@@ -217,6 +271,8 @@ export default function GuardianDragon() {
             theme.disconnect();
             motion.removeEventListener('change', reset);
             window.removeEventListener('pointermove', follow);
+            window.removeEventListener(DIVE_EVENT, plunge);
+            dive?.cancel();
             document.removeEventListener('pointerleave', release);
         };
     }, []);
