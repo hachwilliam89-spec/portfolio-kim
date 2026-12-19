@@ -52,8 +52,12 @@ export function subscribeSound(listener: () => void) {
     if (!loaded && typeof window !== 'undefined') {
         loaded = true;
         mode = readStored();
-        // Choix retenu d'une visite à l'autre ; les navigateurs exigent un geste avant tout son.
-        if (mode !== 'off') armFirstGesture();
+        // Choix retenu d'une visite à l'autre. On tente la musique dès l'arrivée ; si le navigateur la bloque
+        // (pas de geste), elle part au premier clic, toucher ou touche.
+        if (mode !== 'off') {
+            armFirstGesture();
+            tryAutoplay();
+        }
     }
     listeners.add(listener);
     return () => { listeners.delete(listener); };
@@ -93,6 +97,19 @@ function armFirstGesture() {
         armed = false;
     };
     GESTURES.forEach(name => window.addEventListener(name, go, true));
+}
+
+/**
+ * Lecture dès l'arrivée, quand le navigateur l'autorise (Chrome pour un habitué du site, Safari ou Firefox réglés
+ * pour). Rien n'est téléchargé tant que le contexte audio n'a pas réellement démarré.
+ */
+function tryAutoplay() {
+    const audio = ensureContext();
+    if (!audio) return;
+    audio.resume().catch(() => {});
+    window.setTimeout(() => {
+        if (mode !== 'off' && audio.state === 'running') start();
+    }, 250);
 }
 
 function ensureContext() {
