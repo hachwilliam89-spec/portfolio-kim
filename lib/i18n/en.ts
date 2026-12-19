@@ -19,8 +19,7 @@ export const en: Translations = {
         cvFrSub: 'French format',
         cvUs: 'English CV',
         cvUsSub: 'International format',
-        soundOff: 'Sound off: turn on the zen ambience (nature and koto)',
-        soundZen: 'Zen ambience: switch to lo-fi music',
+        soundOff: 'Sound off: play the lo-fi music',
         soundLofi: 'Lo-fi music: turn the sound off',
     },
     hero: {
