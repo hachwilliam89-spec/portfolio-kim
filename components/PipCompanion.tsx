@@ -12,6 +12,7 @@ import { transformLeaf } from './ink-hideouts';
 import { FRIENDSHIP, useSumi } from '@/lib/sumi';
 import { MIRROR_EVENT } from './useGrimaces';
 import SumiNightVisit from './SumiNightVisit';
+import PipTreasures from './PipTreasures';
 import './pip-relief.css';
 
 /** La feuille de Sumi (le tanuki de la 404), même dessin que dans le cache-cache. */
@@ -1951,6 +1952,11 @@ export default function PipCompanion() {
     // Tous les sceaux de Sumi : il vient dormir près de Pip, la nuit.
     // Il reste quand Pip regarde la lune ou s'étire, et repart quand Pip se déplace.
     const sumiVisits = theme === 'dark' && restingPose === 'sleep' && movingPose === null && !landing && FRIENDSHIP.every(defi => sumi.seals[defi] !== undefined);
+    // Ses trophées se rangent du côté extérieur de la page (loin du texte du hero), sans sortir de l'écran.
+    const treasureCenter = placement.x + placement.size / 2;
+    const treasureSide = treasureCenter < width / 2
+        ? (placement.x > placement.size * .6 ? 'left' : 'right')
+        : (placement.x + placement.size * 1.6 < width ? 'right' : 'left');
     const glassesAnchor = shownSprite && (pose === 'work' || pose === 'work-tired' || pose === 'think' || pose === 'stow' || pose === 'unstow')
         ? eyeAnchors[shownSprite] : undefined;
     const screenLit = shownSprite !== null && screenLitSprites.has(shownSprite);
@@ -2025,6 +2031,9 @@ export default function PipCompanion() {
             initial={false}
             animate={controls}
         >
+            {/* Les trophées de la 404 restent avec lui : la perle du dragon flotte à côté de sa tête, la bouilloire de Sumi fume quand il code. */}
+            <PipTreasures side={treasureSide} height={placement.size * spriteRatio} settled={grounded && !landing}
+                coding={grounded && !landing && (pose === 'idle' || pose === 'work' || pose === 'work-tired' || pose === 'think')} />
             {sumiVisits && <SumiNightVisit side={placement.x + placement.size * 2 > window.innerWidth ? 'left' : 'right'} height={placement.size * spriteRatio * .78} />}
             {reaction && (!bubble || landing) && (
                 <motion.span key={pose} aria-hidden="true" data-pip-reaction
