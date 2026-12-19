@@ -41,7 +41,7 @@ export function wind(paint: CanvasRenderingContext2D) {
 type Brush = CanvasRenderingContext2D;
 
 /** La crête sèche s'effile vers la queue et ondule avec le dos. */
-export function crest(p: Brush, spine: Float32Array, ms: number) {
+export function crest(p: Brush, spine: Float32Array, ms: number, roll = 1) {
     p.save();
     p.globalAlpha *= .76;
     for (let k = 10; k < spine.length / 2 - 9; k++) {
@@ -53,6 +53,7 @@ export function crest(p: Brush, spine: Float32Array, ms: number) {
         p.save();
         p.translate(x, y);
         p.rotate(a);
+        if (roll !== 1) p.scale(1, roll);
         p.beginPath();
         p.moveTo(-5, -r + 4);
         p.quadraticCurveTo(2, -r - h, 17 + h, -r - h * 1.3);

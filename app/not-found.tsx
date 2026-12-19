@@ -8,12 +8,13 @@ import BrushRule from '@/components/BrushRule';
 import TanukiPassage, { TANUKI_HOME, TANUKI_SUMMIT } from '@/components/TanukiPassage';
 import TanukiHud from '@/components/TanukiHud';
 import PipToriiCrossing, { PIP_CROSSING_MS, notePipCrossing, pipCrossingStill, tanukiReturnPath, type CrossingPath } from '@/components/TanukiReturn';
-import { useTanukiGame } from '@/components/useTanukiGame';
+import { useTanukiGame, type TanukiGame } from '@/components/useTanukiGame';
 import { useBonneteau } from '@/components/useBonneteau';
 import { useGrimaces } from '@/components/useGrimaces';
 import { PAS_SUMMIT, usePas } from '@/components/usePas';
 import SumiScroll from '@/components/SumiScroll';
-import { BonneteauHud, GrimacesHud, PaperCrane, PasHud, SumiMenu } from '@/components/SumiHud';
+import { BonneteauHud, DragonPanel, GrimacesHud, PaperCrane, PasHud, SumiMenu } from '@/components/SumiHud';
+import CelestialDragon, { useDragon } from '@/components/CelestialDragon';
 import { recordVictory, useSumi, type Defi } from '@/lib/sumi';
 import { useLanguage, fr, en } from '@/lib/i18n';
 
@@ -22,7 +23,8 @@ import { useLanguage, fr, en } from '@/lib/i18n';
  * des montagnes sans fin derrière ; le tanuki farceur, assis sur les marches, est celui qui a égaré la page.
  * C'est Sumi, le gardien des pages perdues (sa légende : lib/i18n, notFound.sumi) : il ne rend la page qu'en
  * échange d'un défi au choix : cache-cache (useTanukiGame), bonneteau des bouilloires (useBonneteau),
- * miroir des grimaces (useGrimaces) ou « un, deux, trois… tanuki ! » (usePas).
+ * miroir des grimaces (useGrimaces), « un, deux, trois… tanuki ! » (usePas) ou le Dragon céleste, un jeu d'arcade
+ * où l'on prend les commandes du dragon gardien (CelestialDragon).
  * Chaque victoire appose un sceau, dévoile des fragments de sa légende et s'inscrit dans son carnet (lib/sumi).
  */
 /** Pour le miroir des grimaces, Sumi s'avance et grandit : ses mimiques doivent se lire. */
@@ -45,12 +47,16 @@ export default function NotFound() {
     const onBonneteauWin = useCallback((misses: number) => win('bonneteau', misses), [win]);
     const onGrimacesWin = useCallback((misses: number) => win('grimaces', misses), [win]);
     const onPasWin = useCallback((time: number) => win('pas', time), [win]);
+    const onDragonWin = useCallback((time: number) => win('dragon', time), [win]);
     const cache = useTanukiGame(TANUKI_HOME, TANUKI_SUMMIT, onCacheWin);
     const bonneteau = useBonneteau(TANUKI_HOME, onBonneteauWin);
     const grimaces = useGrimaces(GRIMACE_PLACE, onGrimacesWin);
     const pas = usePas(PAS_SUMMIT, onPasWin);
-    const games = { cache, bonneteau, grimaces, pas };
+    const dragon = useDragon(onDragonWin);
+    const games = { cache, bonneteau, grimaces, pas, dragon };
     const game = games[defi];
+    // Pendant le Dragon céleste, Sumi reste au repos sur ses marches (il regarde la partie depuis sa crête).
+    const passageGame = defi === 'dragon' ? cache : game as TanukiGame;
     const pick = (name: Defi) => {
         if (name === 'grimaces' || name === 'pas') preload(name === 'pas' ? '/yokai/sumi-dos.webp' : '/yokai/sumi-grimaces.webp', { as: 'image' });
         setFresh([]);
@@ -65,7 +71,7 @@ export default function NotFound() {
         setCrane(0);
         requestAnimationFrame(() => document.querySelector<HTMLElement>('.sumi-defi')?.focus({ preventScroll: true }));
     };
-    const score = (name: Defi, value: number) => name === 'cache' || name === 'pas'
+    const score = (name: Defi, value: number) => name === 'cache' || name === 'pas' || name === 'dragon'
         ? `${(value / 1000).toLocaleString(lang, { minimumFractionDigits: 1, maximumFractionDigits: 1 })} ${t.game.seconds}`
         : t.sumi.errors(value);
     const startedFromPassage = useRef(false);
@@ -164,7 +170,7 @@ export default function NotFound() {
                     <feComposite in="edge" in2="dry" operator="in" />
                 </filter>
             </svg>
-            <TanukiPassage game={game.phase === 'idle' ? { ...game, start: showMenu } : game} names={playing ? { ...t.game.names, tanuki: t.game.replay } : t.game.names} kettles={defi === 'bonneteau' ? { game: bonneteau, label: t.bonneteau.kettle } : undefined}
+            <TanukiPassage game={passageGame.phase === 'idle' ? { ...passageGame, start: showMenu } : passageGame} names={playing ? { ...t.game.names, tanuki: t.game.replay } : t.game.names} kettles={defi === 'bonneteau' ? { game: bonneteau, label: t.bonneteau.kettle } : undefined}
                 climb={defi === 'pas' && game.phase !== 'idle' ? { progress: pas.progress, moving: pas.moving } : undefined}
                 exit={game.phase === 'won' ? { label: t.game.returnWithPip, onClick: returnHome } : undefined} />
             {returnPath && <PipToriiCrossing path={returnPath} />}
@@ -185,12 +191,15 @@ export default function NotFound() {
                         ? <BonneteauHud game={bonneteau} words={t} back={backLink} extra={endExtra} />
                         : defi === 'grimaces'
                             ? <GrimacesHud game={grimaces} words={t} back={backLink} extra={endExtra} />
+                            : defi === 'dragon'
+                                ? <DragonPanel game={dragon} words={t} back={backLink} extra={endExtra} score={score('dragon', dragon.time)} />
                             : defi === 'pas'
                                 ? <PasHud game={pas} words={t} back={backLink} extra={endExtra} score={score('pas', pas.time)} />
                                 : <TanukiHud game={cache} words={t.game} trick={t.trick} lang={lang} locked={!!returnPath} back={backLink} extra={endExtra} />}
             </div>
             <SumiScroll open={scrollOpen} onClose={() => setScrollOpen(false)} progress={progress} fresh={fresh} words={t.sumi} lang={lang} score={score} />
             <PaperCrane run={crane} />
+            <CelestialDragon game={dragon} words={t} onQuit={toMenu} />
         </main>
     );
 }

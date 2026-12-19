@@ -9,7 +9,7 @@ import { saveData, spriteRoot } from '@/lib/sprite-root';
 import { pipFraming } from './pip-framing';
 import { landPip, TOUCHDOWN_MS, type Landing } from './pip-landing';
 import { transformLeaf } from './ink-hideouts';
-import { DEFIS, useSumi } from '@/lib/sumi';
+import { FRIENDSHIP, useSumi } from '@/lib/sumi';
 import { MIRROR_EVENT } from './useGrimaces';
 import SumiNightVisit from './SumiNightVisit';
 import './pip-relief.css';
@@ -1950,7 +1950,7 @@ export default function PipCompanion() {
     const sumiLeaf = sumi.seals.cache !== undefined;
     // Tous les sceaux de Sumi : il vient dormir près de Pip, la nuit.
     // Il reste quand Pip regarde la lune ou s'étire, et repart quand Pip se déplace.
-    const sumiVisits = theme === 'dark' && restingPose === 'sleep' && movingPose === null && !landing && DEFIS.every(defi => sumi.seals[defi] !== undefined);
+    const sumiVisits = theme === 'dark' && restingPose === 'sleep' && movingPose === null && !landing && FRIENDSHIP.every(defi => sumi.seals[defi] !== undefined);
     const glassesAnchor = shownSprite && (pose === 'work' || pose === 'work-tired' || pose === 'think' || pose === 'stow' || pose === 'unstow')
         ? eyeAnchors[shownSprite] : undefined;
     const screenLit = shownSprite !== null && screenLitSprites.has(shownSprite);

@@ -36,6 +36,9 @@ const REACH = 92;
 const ROWS = 10;
 const COLUMNS = BEFORE + SEGMENTS + 1 + AFTER;
 
+/** La colonne pour le défi du Dragon céleste (components/celestial-dragon.ts) : il la plie lui-même le long de sa trajectoire. */
+export const SPINE = { segments: SEGMENTS, step: STEP, before: BEFORE, columns: COLUMNS, anchor: [AX, AY] as const, head: HEAD, source: SOURCE, reach: REACH };
+
 /** La durée du déploiement, pour la trajectoire. */
 export const UNFOLD = DEPLOY_TIME;
 
@@ -101,8 +104,11 @@ function keys() {
     return out;
 }
 
-/** La colonne, en points (x, y) : un segment avant le museau, le corps, puis le prolongement de la queue. */
-function trace(angles: ArrayLike<number>, points: Float32Array) {
+/**
+ * La colonne, en points (x, y) : un segment avant le museau, le corps, puis le prolongement de la queue.
+ * steps (une longueur par colonne) allonge certaines tranches : le dragon du jeu grandit sans déformer la tête ni les pattes.
+ */
+function trace(angles: ArrayLike<number>, points: Float32Array, steps?: ArrayLike<number>) {
     const at = (i: number) => angles[Math.min(SEGMENTS - 1, Math.max(0, i))];
     let x = AX - Math.cos(at(0)) * STEP * BEFORE;
     let y = AY - Math.sin(at(0)) * STEP * BEFORE;
@@ -110,21 +116,22 @@ function trace(angles: ArrayLike<number>, points: Float32Array) {
         points[c * 2] = x;
         points[c * 2 + 1] = y;
         const angle = at(c - BEFORE);
-        x += Math.cos(angle) * STEP;
-        y += Math.sin(angle) * STEP;
+        const step = steps ? steps[c] : STEP;
+        x += Math.cos(angle) * step;
+        y += Math.sin(angle) * step;
     }
 }
 
 /** Les sommets du maillage : chaque point de la colonne, étiré le long de la normale du corps à cet endroit. */
-function stretch(angles: ArrayLike<number>, points: Float32Array, out: Float32Array) {
-    trace(angles, points);
+function stretch(angles: ArrayLike<number>, points: Float32Array, out: Float32Array, steps?: ArrayLike<number>, roll = 1) {
+    trace(angles, points, steps);
     const at = (i: number) => angles[Math.min(SEGMENTS - 1, Math.max(0, i))];
     for (let c = 0; c < COLUMNS; c++) {
         const angle = (at(c - BEFORE - 1) + at(c - BEFORE)) / 2;
         const nx = -Math.sin(angle);
         const ny = Math.cos(angle);
         for (let r = 0; r <= ROWS; r++) {
-            const d = (r / ROWS * 2 - 1) * REACH;
+            const d = (r / ROWS * 2 - 1) * REACH * roll;
             const v = (c * (ROWS + 1) + r) * 2;
             out[v] = points[c * 2] + nx * d;
             out[v + 1] = points[c * 2 + 1] + ny * d;
@@ -218,6 +225,11 @@ export type DragonBody = {
      * (rien) à 1 (trait net), vanish de 0 (là) à 1 (dissous).
      */
     draw: (elapsed: number, ink: [number, number, number], reveal: number, vanish: number, stir?: number, grip?: number) => void;
+    /**
+     * Le défi du Dragon céleste : le corps plié selon des angles libres (un par segment, du museau vers la queue),
+     * des longueurs par colonne, et un cadre (gauche, haut, largeur, hauteur) en pixels du dessin.
+     */
+    bend: (angles: ArrayLike<number>, steps: ArrayLike<number>, ink: [number, number, number], frame: [number, number, number, number], reveal: number, vanish: number, roll?: number) => void;
     /** Repères de la dernière pose, dans le dessin avant cadrage, du museau au bout de la queue. */
     spine: Float32Array;
     /** Le cadre du maillage, à donner à la taille du canvas. */
@@ -293,7 +305,8 @@ export function body(gl: WebGLRenderingContext, art: HTMLImageElement): DragonBo
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-    gl.uniform4f(gl.getUniformLocation(program, 'u_frame'), frame.left, frame.top, frame.width, frame.height);
+    const frameLocation = gl.getUniformLocation(program, 'u_frame');
+    gl.uniform4f(frameLocation, frame.left, frame.top, frame.width, frame.height);
     const inkLocation = gl.getUniformLocation(program, 'u_ink');
     const revealLocation = gl.getUniformLocation(program, 'u_reveal');
     const vanishLocation = gl.getUniformLocation(program, 'u_vanish');
@@ -352,6 +365,9 @@ export function body(gl: WebGLRenderingContext, art: HTMLImageElement): DragonBo
                 vertices[v + 1] += curl * (5 * Math.sin(angle) - 7 * Math.cos(angle));
             }
         }
+        paint(ink, reveal, vanish);
+    };
+    const paint = (ink: [number, number, number], reveal: number, vanish: number) => {
         gl.bindBuffer(gl.ARRAY_BUFFER, positions);
         gl.bufferSubData(gl.ARRAY_BUFFER, 0, vertices);
         gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);
@@ -362,5 +378,13 @@ export function body(gl: WebGLRenderingContext, art: HTMLImageElement): DragonBo
         gl.uniform1f(vanishLocation, vanish);
         gl.drawElements(gl.TRIANGLES, indices.length, gl.UNSIGNED_SHORT, 0);
     };
-    return { draw, frame, spine: points.subarray(2 * BEFORE, 2 * (BEFORE + SEGMENTS + 1)) };
+    const bend = (free: ArrayLike<number>, steps: ArrayLike<number>, ink: [number, number, number], box: [number, number, number, number], reveal: number, vanish: number, roll = 1) => {
+        for (let i = 0; i < SEGMENTS; i++) angles[i] = free[i];
+        const turn = angles[head] - SOURCE[head];
+        for (let i = 0; i < head; i++) angles[i] = SOURCE[i] + turn;
+        stretch(angles, points, vertices, steps, roll);
+        gl.uniform4f(frameLocation, box[0], box[1], box[2], box[3]);
+        paint(ink, reveal, vanish);
+    };
+    return { draw, bend, frame, spine: points.subarray(2 * BEFORE, 2 * (BEFORE + SEGMENTS + 1)) };
 }

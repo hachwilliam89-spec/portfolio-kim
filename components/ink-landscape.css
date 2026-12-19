@@ -749,3 +749,22 @@
   35% { stroke-opacity: .3; }
   100% { stroke-opacity: 0; transform: translateY(-10px) scaleY(1.15) skewX(8deg); }
 }
+
+/* Souvenir du Dragon céleste (DragonTreasure) : la perle flamboyante, sa lueur plus forte la nuit. */
+.dragon-treasure { color: var(--color-ink); }
+.dragon-treasure-pearl { fill: #e7ad45; stroke: #8a5212; stroke-opacity: .7; stroke-width: 1; vector-effect: non-scaling-stroke; }
+.dragon-treasure-flames path { fill: #d9822b; fill-opacity: .55; transform-box: fill-box; transform-origin: 50% 100%; }
+.dragon-treasure-glow { opacity: .3; }
+.dark .dragon-treasure-glow { opacity: .6; }
+.dark .dragon-treasure-pearl { fill: #f2bd55; }
+@media (prefers-reduced-motion: no-preference) and (min-width: 768px) {
+  .dragon-treasure-flames path { animation: dragon-flame 2.2s ease-in-out infinite; }
+  .dragon-treasure-glow { animation: dragon-glow 3.6s ease-in-out infinite; }
+}
+@keyframes dragon-flame { 50% { transform: scale(1.08, .9) skewX(-6deg); } }
+@keyframes dragon-glow { 50% { opacity: .55; } }
+/* La perle que le dragon du ciel garde dans sa serre (sceau du Dragon céleste). */
+.ink-dragon-pearl { position: absolute; left: 0; top: 0; width: 0; height: 0; opacity: 0; pointer-events: none; }
+.ink-dragon-pearl span { position: absolute; left: -.45rem; top: -.45rem; width: .9rem; height: .9rem; border-radius: 50%;
+  background: radial-gradient(circle at 35% 32%, #fff6d6, #f0b84e 55%, #a8641a); box-shadow: 0 0 .9rem .25rem rgb(255 196 84 / .45); }
+@media (max-width: 767px), (prefers-reduced-motion: reduce) { .ink-dragon-pearl { display: none; } }

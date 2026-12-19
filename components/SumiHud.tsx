@@ -20,7 +20,7 @@ function DefiSeal({ defi, won }: { defi: Defi; won: boolean }) {
 }
 
 /** Une vignette de la planche de Sumi pour chaque défi. */
-const portraits: Record<Defi, [string, number]> = {
+const portraits: Record<Exclude<Defi, 'dragon'>, [string, number]> = {
     cache: ['tanuki-malices', 1],
     bonneteau: ['tanuki-malices', 4],
     grimaces: ['sumi-grimaces', 1],
@@ -28,6 +28,13 @@ const portraits: Record<Defi, [string, number]> = {
 };
 
 function Portrait({ defi }: { defi: Defi }) {
+    // Le Dragon céleste : la tête et la crinière du dragon du ciel.
+    if (defi === 'dragon') return (
+        <svg className="sumi-portrait" viewBox="0 8 330 140" overflow="hidden" aria-hidden="true" style={{ color: 'currentColor' }}>
+            <defs><mask id="sumi-dragon-mask" style={{ maskType: 'alpha' }}><image href="/yokai/dragon-vol.webp" width="856" height="156" /></mask></defs>
+            <rect width="856" height="156" fill="currentColor" mask="url(#sumi-dragon-mask)" />
+        </svg>
+    );
     const [sheet, face] = portraits[defi];
     return (
         <svg className="sumi-portrait" viewBox={`${340 * face} 0 340 360`} overflow="hidden" aria-hidden="true">
@@ -46,11 +53,11 @@ export function SumiMenu({ words, trick, progress, onPick, onLegend, back }: {
             <p className="mt-3 text-xs font-semibold uppercase tracking-[.18em] text-ink/55 md:mt-4">{sumi.choose}</p>
             <div className="sumi-choices">
                 {DEFIS.map(defi => (
-                    <button key={defi} type="button" onClick={() => onPick(defi)} className="sumi-defi"
+                    <button key={defi} type="button" onClick={() => onPick(defi)} className={defi === 'dragon' ? 'sumi-defi sumi-defi-arcade' : 'sumi-defi'}
                         aria-label={`${sumi.defis[defi]}. ${sumi.defiHints[defi]}${progress.seals[defi] !== undefined ? ' ✓' : ''}`}>
                         <Portrait defi={defi} />
                         <span>
-                            <strong className="font-display">{sumi.defisShort[defi]}</strong>
+                            <strong className="font-display">{sumi.defisShort[defi]}{defi === 'dragon' && <span className="sumi-arcade-tag">{words.dragon.arcade}</span>}</strong>
                             <span className="sumi-objective">{sumi.defiHints[defi]}</span>
                         </span>
                         <DefiSeal defi={defi} won={progress.seals[defi] !== undefined} />
@@ -181,6 +188,23 @@ export function GrimacesHud({ game, words, back, extra }: { game: Grimaces; word
             )}
             <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-2 md:mt-3">
                 {done && <button type="button" onClick={game.start} className="ink-game-button brush-action"><BrushFill />{words.game.replay}</button>}
+                {done && extra}
+                {back}
+            </div>
+        </div>
+    );
+}
+
+/** Le Dragon céleste, une fois le jeu refermé : le résultat et de quoi rejouer. */
+export function DragonPanel({ game, words, back, extra, score }: { game: { phase: string; start: () => void }; words: NotFoundWords; back: ReactNode; extra: ReactNode; score: string }) {
+    const done = game.phase === 'won' || game.phase === 'lost';
+    return (
+        <div className="ink-game-hud mt-3" data-phase={game.phase}>
+            <p className="mt-2 min-h-[2.5rem] text-sm text-ink/70" aria-live="polite">
+                {done ? <Outcome game={game} words={words} won={words.dragon.won} lost={words.dragon.lost} score={score} /> : words.dragon.goal(12)}
+            </p>
+            <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-2 md:mt-3">
+                {done && <button type="button" onClick={game.start} className="ink-game-button brush-action"><BrushFill />{words.dragon.replay}</button>}
                 {done && extra}
                 {back}
             </div>
