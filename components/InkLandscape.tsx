@@ -284,8 +284,8 @@ function BambooLayer() {
                     <circle data-pip-bamboo-rest cx={PIP_BAMBOO_REST[0]} cy={PIP_BAMBOO_REST[1]} r="1" fill="transparent" />
                     {/* Souvenir du bonneteau de la 404 : la bouilloire de Sumi, pendue à un rameau près de la place de Pip. */}
                     <SumiKettle at={[PIP_BAMBOO_REST[0] + 44, PIP_BAMBOO_REST[1] - 8]} scale={0.8} />
-                    {/* Souvenir du Dragon céleste : la perle flamboyante du dragon, confiée à Pip. */}
-                    <DragonTreasure at={[PIP_BAMBOO_REST[0] - 50, PIP_BAMBOO_REST[1] - 4]} scale={1.05} />
+                    {/* Souvenir du Dragon céleste : la perle flamboyante, posée au sol à côté de la bouilloire, dans la clairière à droite des tiges (plus cachée par les feuilles). */}
+                    <DragonTreasure at={[PIP_BAMBOO_REST[0] + 105, PIP_BAMBOO_REST[1] - 2]} scale={1.05} />
                 </Plane>
                 <Plane view={BAMBOO_VIEW} depth={(DEPTH.bambooMid + DEPTH.bambooFront) / 2}><ForestMist id="ink-forest-mist-veil" mist={FOREST_MIST_IMAGES.veil} /></Plane>
                 <Plane view={BAMBOO_VIEW} depth={DEPTH.bambooFront}>
