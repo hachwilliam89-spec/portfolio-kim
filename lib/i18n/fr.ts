@@ -123,7 +123,7 @@ export const fr = {
             defis: { cache: 'Cache-cache', bonneteau: 'Bonneteau des bouilloires', grimaces: 'Miroir des grimaces', pas: 'Un, deux, trois… tanuki !', dragon: 'Le Dragon céleste' },
             defisShort: { cache: 'Cache-cache', bonneteau: 'Bouilloires', grimaces: 'Grimaces', pas: '1, 2, 3…', dragon: 'Le Dragon céleste' },
             menu: 'Changer de défi',
-            defiHints: { cache: 'Démasque Sumi parmi les objets.', bonneteau: 'Suis la bouilloire où il se cache.', grimaces: 'Imite Sumi dans le bon ordre.', pas: 'Monte quand il tourne le dos.', dragon: 'Prends les commandes du gardien de la montagne.' },
+            defiHints: { cache: 'Démasque Sumi parmi les objets.', bonneteau: 'Suis la bouilloire où il se cache.', grimaces: 'Imite Sumi dans le bon ordre.', pas: 'Monte quand il tourne le dos.', dragon: 'Aide le dragon céleste à récupérer ses trésors.' },
             legend: 'Légende',
             legendTitle: 'La légende de Sumi',
             close: 'Refermer le rouleau',

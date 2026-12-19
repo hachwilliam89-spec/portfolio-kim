@@ -125,7 +125,7 @@ export const en: Translations = {
             defis: { cache: 'Hide-and-seek', bonneteau: 'The kettle shuffle', grimaces: 'Mirror of faces', pas: 'One, two, three… tanuki!', dragon: 'The Celestial Dragon' },
             defisShort: { cache: 'Hide-and-seek', bonneteau: 'Kettles', grimaces: 'Faces', pas: '1, 2, 3…', dragon: 'The Celestial Dragon' },
             menu: 'Switch games',
-            defiHints: { cache: 'Spot Sumi among the objects.', bonneteau: 'Follow the kettle he hides in.', grimaces: 'Copy his faces in order.', pas: 'Climb when he turns away.', dragon: 'Take control of the mountain guardian.' },
+            defiHints: { cache: 'Spot Sumi among the objects.', bonneteau: 'Follow the kettle he hides in.', grimaces: 'Copy his faces in order.', pas: 'Climb when he turns away.', dragon: 'Help the celestial dragon win back his treasures.' },
             legend: 'Legend',
             legendTitle: 'The legend of Sumi',
             close: 'Roll the scroll back up',

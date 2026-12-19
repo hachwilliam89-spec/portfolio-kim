@@ -56,6 +56,20 @@ const DAY_INK: [number, number, number] = [0.16, 0.13, 0.11];
 const NIGHT_INK: [number, number, number] = [0.86, 0.79, 0.68];
 const GOLD_INK: [number, number, number] = [0.80, 0.55, 0.16];
 
+/** Pip à cheval sur le dragon : ses planches (384 × 416), selon ce qui arrive. */
+const PIP_POSES = {
+    ride: '/pip-ink/kim/00.webp',
+    cheer: '/pip-ink/kim-elan/10.webp',
+    gold: '/pip-ink/kim-elan/00.webp',
+    fright: '/pip-ink/kim-bonus/03.webp',
+    dizzy: '/pip-ink/kim-bonus/00.webp',
+    win: '/pip-ink/kim-expr3/11.webp',
+} as const;
+type PipPose = keyof typeof PIP_POSES;
+/** Sa vertèbre (juste derrière la crinière) et sa taille dans le monde, au départ. */
+const PIP_VERTEBRA = 15;
+const PIP_HEIGHT = 54;
+
 type Mountain = { x: number; y: number; r: number; h: number; lean: number; cx: number; cy: number; cr: number; seed: number };
 type Pearl = { x: number; y: number; born: number; gold: boolean; bob: number };
 type Drop = { x: number; y: number; vx: number; vy: number; r: number; life: number; age: number; stain: boolean };
@@ -310,18 +324,41 @@ export function celestialDragon(
     options: DragonOptions,
 ): DragonGame {
     const { ground, flesh, air } = layers;
+    const REACTIONS: Partial<Record<DragonEvent, [PipPose, number]>> = {
+        pearl: ['cheer', 900], gold: ['gold', 1800], 'spirit-end': ['fright', 900], 'close-call': ['fright', 900],
+        reform: ['dizzy', 2600], won: ['win', 60_000],
+    };
+    const emit = (event: DragonEvent) => {
+        const reaction = REACTIONS[event];
+        if (reaction) react(reaction[0], reaction[1]);
+        options.onEvent(event);
+    };
     const g = ground.getContext('2d', { alpha: false })!;
     const a = air.getContext('2d')!;
     const gl = flesh.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: true });
 
     let dragon: DragonBody | null = null;
     let art: Promise<void> | null = null;
+    const pip: Partial<Record<PipPose, HTMLImageElement>> = {};
+    let pipPose: PipPose = 'ride';
+    let pipUntil = 0;
     const loadArt = () => art ??= (async () => {
         const image = new Image();
         image.src = '/yokai/dragon-vol.webp';
+        // Les poses de Pip arrivent à leur rythme : il monte en selle dès que la sienne est là.
+        for (const [pose, src] of Object.entries(PIP_POSES)) {
+            const sprite = new Image();
+            sprite.src = src;
+            sprite.decode().then(() => { pip[pose as PipPose] = sprite; }).catch(() => {});
+        }
         await image.decode();
         if (gl) dragon = body(gl, image);
     })();
+    /** Pip réagit un moment, puis se remet en selle. */
+    const react = (pose: PipPose, ms: number) => {
+        pipPose = pose;
+        pipUntil = clock + ms;
+    };
 
     // Écran : zoom (le monde paraît plus petit sur téléphone), densité de pixels plafonnée pour Safari et Firefox.
     let vw = 0, vh = 0, dpr = 1, zoom = 1, landScale = 1;
@@ -637,10 +674,10 @@ export function celestialDragon(
             if (clock - stateAt > 1500) {
                 if (lives > 0) {
                     reform();
-                    options.onEvent('reform');
+                    emit('reform');
                 } else if (state === 'scattered') {
                     state = 'lost';
-                    options.onEvent('lost');
+                    emit('lost');
                 }
             }
             return;
@@ -665,7 +702,7 @@ export function celestialDragon(
         pushTrail();
         pose();
         if (spirit) ink.push({ x: spineX[2], y: spineY[2], at: clock });
-        if (spirit && clock > spiritUntil - dt) options.onEvent('spirit-end');
+        if (spirit && clock > spiritUntil - dt) emit('spirit-end');
 
         if (state === 'won') return;
         // Perles.
@@ -678,14 +715,14 @@ export function celestialDragon(
             if (pearl.gold) {
                 spiritUntil = clock + SPIRIT_MS;
                 goldenEaten = clock;
-                options.onEvent('gold');
+                emit('gold');
             } else {
                 eaten++;
-                options.onEvent('pearl');
+                emit('pearl');
                 if (eaten >= options.goal) {
                     state = 'won';
                     stateAt = clock;
-                    options.onEvent('won');
+                    emit('won');
                 }
             }
         }
@@ -695,7 +732,7 @@ export function celestialDragon(
             goldenDue += 4;
             const spot = freeSpot(60, { x: head.x, y: head.y, d: 300 });
             pearls.push({ ...spot, born: clock, gold: true, bob: 0 });
-            options.onEvent('golden-pearl');
+            emit('golden-pearl');
         }
         if (state !== 'flying' || clock < shieldUntil || spirit) return;
         // Chocs : les montagnes (là où on voit leur masse), les bords du pays, sa propre queue.
@@ -706,7 +743,7 @@ export function celestialDragon(
             if (d < hit) {
                 lives--;
                 scatter();
-                options.onEvent('crash');
+                emit('crash');
                 return;
             }
             if (d < hit + 26) close = true;
@@ -714,7 +751,7 @@ export function celestialDragon(
         if (head.x < 20 || head.y < 20 || head.x > WORLD_W - 20 || head.y > WORLD_H - 20) {
             lives--;
             scatter();
-            options.onEvent('crash');
+            emit('crash');
             return;
         }
         const thick = 15 * s * 1.15 + 5;
@@ -722,13 +759,13 @@ export function celestialDragon(
             if (Math.hypot(spineX[i] - head.x, spineY[i] - head.y) < thick) {
                 lives--;
                 scatter();
-                options.onEvent('tail');
+                emit('tail');
                 return;
             }
         }
         if (close && clock - lastClose > 2500) {
             lastClose = clock;
-            options.onEvent('close-call');
+            emit('close-call');
         }
     }
     let lastClose = 0;
@@ -886,6 +923,27 @@ export function celestialDragon(
             const flash = clock - goldenEaten < 900 ? 4310 + (clock - goldenEaten) : 500 + (clock % 3000);
             face(a, dragon.spine, clock, 1, night > 0.5, 0, flash);
             a.restore();
+            // Pip à cheval, juste derrière la crinière : il reste droit, se balance avec le corps.
+            const pose = clock < pipUntil ? pipPose : 'ride';
+            const sprite = pip[pose] ?? pip.ride;
+            if (sprite) {
+                const i = PIP_VERTEBRA;
+                const along = Math.atan2(spineY[i + 1] - spineY[i], spineX[i + 1] - spineX[i]);
+                const height = PIP_HEIGHT * s / BASE_SCALE;
+                const width = height * sprite.width / sprite.height;
+                const bob = Math.sin(clock / 170) * 1.4 + (pose === 'cheer' || pose === 'win' ? -3 * Math.abs(Math.sin(clock / 120)) : 0);
+                a.save();
+                a.globalAlpha = born;
+                a.translate(spineX[i], spineY[i] + bob);
+                a.rotate(Math.max(-0.3, Math.min(0.3, Math.sin(along) * Math.cos(along) * 0.6)) + (pose === 'dizzy' ? Math.sin(clock / 140) * 0.15 : 0));
+                // Ombre douce sous lui, sur le dos du dragon.
+                a.fillStyle = 'rgba(0,0,0,.18)';
+                a.beginPath();
+                a.ellipse(0, 0, width * 0.34, height * 0.08, 0, 0, Math.PI * 2);
+                a.fill();
+                a.drawImage(sprite, -width / 2, -height * 0.86, width, height);
+                a.restore();
+            }
             if (spirit) {
                 // Halo doré autour de la tête.
                 const glow = a.createRadialGradient(head.x, head.y, 0, head.x, head.y, 80 * s + 30);
@@ -981,6 +1039,7 @@ export function celestialDragon(
             spiritUntil = -1;
             goldenEaten = -Infinity;
             goldenDue = 4;
+            pipUntil = 0;
             drops = [];
             ink = [];
             pearls = [];

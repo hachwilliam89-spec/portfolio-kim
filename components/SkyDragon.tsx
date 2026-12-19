@@ -4,6 +4,7 @@ import { useEffect, useRef } from 'react';
 
 import { body, type DragonBody } from './dragon-mesh';
 import DRAGON from './dragon-spine';
+import { useSumi } from '@/lib/sumi';
 
 /**
  * Le dragon de Kim : un easter egg du ciel de l'accueil. Un clic sur le soleil (ou la lune) le réveille : il monte
@@ -51,8 +52,17 @@ async function loadStrip() {
     return image;
 }
 
+/** La perle gardée (sceau du Dragon céleste) : dans la serre avant, sous la colonne (repère du dessin). */
+const CLAW_VERTEBRA = 21;
+const CLAW_DEPTH = 36;
+
 export default function SkyDragon() {
     const ref = useRef<HTMLCanvasElement>(null);
+    const pearlRef = useRef<HTMLDivElement>(null);
+    // Récompense du Dragon céleste (404) : il a récupéré son trésor et garde sa perle dorée dans la serre.
+    const keepsPearl = useSumi().seals.dragon !== undefined;
+    const keeps = useRef(keepsPearl);
+    useEffect(() => { keeps.current = keepsPearl; }, [keepsPearl]);
 
     useEffect(() => {
         const canvas = ref.current;
@@ -153,7 +163,19 @@ export default function SkyDragon() {
                 draw(elapsed, ink, reveal, vanish, .38 * rise, grip);
                 canvas.style.opacity = '1';
                 canvas.style.transform = `translate(${(x - pivot[0]).toFixed(1)}px, ${(y - pivot[1]).toFixed(1)}px) rotate(${tilt.toFixed(2)}deg)`;
+                const pearl = pearlRef.current;
+                if (pearl && keeps.current && dragon) {
+                    const spine = dragon.spine;
+                    const i = CLAW_VERTEBRA * 2;
+                    const angle = Math.atan2(spine[i + 3] - spine[i + 1], spine[i + 2] - spine[i]);
+                    const px = spine[i] - Math.sin(angle) * CLAW_DEPTH, py = spine[i + 1] + Math.cos(angle) * CLAW_DEPTH;
+                    pearl.style.transformOrigin = canvas.style.transformOrigin;
+                    pearl.style.transform = canvas.style.transform;
+                    pearl.style.opacity = String(reveal * (1 - vanish));
+                    (pearl.firstElementChild as HTMLElement).style.translate = `${((px - room.left) * k).toFixed(1)}px ${((py - room.top) * k).toFixed(1)}px`;
+                }
                 if (t >= 1) {
+                    if (pearl) pearl.style.opacity = '0';
                     canvas.style.opacity = '0';
                     flying = false;
                     return;
@@ -186,5 +208,10 @@ export default function SkyDragon() {
         };
     }, []);
 
-    return <canvas ref={ref} className="ink-dragon" aria-hidden="true" />;
+    return (
+        <>
+            <canvas ref={ref} className="ink-dragon" aria-hidden="true" />
+            <div ref={pearlRef} className="ink-dragon-pearl" aria-hidden="true"><span /></div>
+        </>
+    );
 }
