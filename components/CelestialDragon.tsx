@@ -2,10 +2,12 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import SoundToggle from './SoundToggle';
 import BrushFill from './BrushFill';
 import { celestialDragon, DIVE_EVENT, type DiveDetail, type DragonEvent, type DragonGame, type DragonHud } from './celestial-dragon';
 import type { Phase } from './useTanukiGame';
 import type { Translations } from '@/lib/i18n/fr';
+import { useLanguage } from '@/lib/i18n';
 import { sfx } from '@/lib/sound';
 
 /**
@@ -150,7 +152,7 @@ function inkSplash(canvas: HTMLCanvasElement, from: { x: number; y: number }, mo
                 }
                 p.globalCompositeOperation = 'source-over';
             }
-            if (t < 1) requestAnimationFrame(step);
+            if (t < 1 && canvas.isConnected) requestAnimationFrame(step);
             else resolve();
         };
         requestAnimationFrame(step);
@@ -159,13 +161,17 @@ function inkSplash(canvas: HTMLCanvasElement, from: { x: number; y: number }, mo
 
 export default function CelestialDragon({ game, words, onQuit }: { game: Dragon; words: Words; onQuit: () => void }) {
     const d = words.dragon;
+    const { lang } = useLanguage();
+    const dialog = useRef<HTMLDialogElement>(null);
+    const leaving = useRef(false);
+    const [paused, setPaused] = useState(false);
     const ground = useRef<HTMLCanvasElement>(null);
     const flesh = useRef<HTMLCanvasElement>(null);
     const air = useRef<HTMLCanvasElement>(null);
     const veil = useRef<HTMLCanvasElement>(null);
     const engine = useRef<DragonGame | null>(null);
     const [hud, setHud] = useState<DragonHud>({ pearls: 0, lives: DRAGON_LIVES, spirit: 0, time: 0, night: 0 });
-    const [stage, setStage] = useState<'intro' | 'play' | 'over' | 'outro'>('intro');
+    const [stage, setStage] = useState<'intro' | 'reveal' | 'play' | 'over' | 'outro'>('intro');
     const [ended, setEnded] = useState<'won' | 'lost' | null>(null);
     const [say, setSay] = useState<{ text: string; mood: keyof typeof MOODS; at: number }>({ text: '', mood: 'watch', at: 0 });
     const hudRef = useRef(hud);
@@ -191,6 +197,9 @@ export default function CelestialDragon({ game, words, onQuit }: { game: Dragon;
     // Ouverture : plongeon du gardien, l'encre couvre, la partie se prépare dessous, l'encre se retire.
     useEffect(() => {
         if (!game.open) return;
+        leaving.current = false;
+        const modal = dialog.current!;
+        modal.showModal();
         const layers = { ground: ground.current!, flesh: flesh.current!, air: air.current! };
         const cover = veil.current!;
         let alive = true;
@@ -201,12 +210,13 @@ export default function CelestialDragon({ game, words, onQuit }: { game: Dragon;
         const origin = detail.origin ?? { x: window.innerWidth / 2, y: window.innerHeight * 0.4 };
         const color = inkColor();
         const run = async () => {
+            setPaused(false);
             setStage('intro');
             setEnded(null);
             if (!still) await new Promise(resolve => window.setTimeout(resolve, detail.origin ? 560 : 120));
-            if (!alive) return;
+            if (!alive || leaving.current) return;
             await inkSplash(cover, origin, 'cover', still ? 1 : 760, color);
-            if (!alive) return;
+            if (!alive || leaving.current) return;
             const created = engine.current ?? celestialDragon(layers, {
                 dark, goal: DRAGON_GOAL, lives: DRAGON_LIVES,
                 onHud: next => {
@@ -236,27 +246,35 @@ export default function CelestialDragon({ game, words, onQuit }: { game: Dragon;
             });
             engine.current = created;
             nightSaid.current = false;
-            created.start();
             created.pause(true);
-            setStage('play');
-            speak('start', true);
+            await created.start();
+            if (!alive || leaving.current) return;
+            setStage('reveal');
             await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-            if (!alive) return;
+            if (!alive || leaving.current) return;
             await inkSplash(cover, created.spawnPoint(), 'reveal', still ? 1 : 900, color);
-            if (!alive) return;
+            if (!alive || leaving.current) return;
             const p = cover.getContext('2d');
             p?.clearRect(0, 0, cover.width, cover.height);
-            created.pause(false);
+            setStage('play');
+            speak('start', true);
+            setPaused(document.hidden);
+            created.pause(document.hidden);
             air.current?.focus({ preventScroll: true });
         };
         run();
-        return () => { alive = false; };
+        return () => {
+            alive = false;
+            modal.close();
+            engine.current?.destroy();
+            engine.current = null;
+        };
     }, [game.open, speak]);
-
-    useEffect(() => () => engine.current?.destroy(), []);
 
     // Fin : on laisse savourer, puis l'encre referme le jeu (victoire), ou l'on propose de rejouer.
     const leave = useCallback(async (then: () => void) => {
+        if (leaving.current) return;
+        leaving.current = true;
         const cover = veil.current;
         setStage('outro');
         engine.current?.pause(true);
@@ -273,14 +291,42 @@ export default function CelestialDragon({ game, words, onQuit }: { game: Dragon;
         return () => window.clearTimeout(timer);
     }, [ended, leave]);
 
+    const freeze = useCallback((on: boolean) => {
+        if (stage !== 'play' || leaving.current) return;
+        engine.current?.pause(on);
+        setPaused(on);
+        if (!on) air.current?.focus({ preventScroll: true });
+    }, [stage]);
+
     useEffect(() => {
-        if (!game.open) return;
+        if (!game.open || stage !== 'play') return;
         const key = (event: KeyboardEvent) => {
-            if (event.key === 'Escape') leave(onQuit);
+            if (event.ctrlKey || event.altKey || event.metaKey || event.repeat) return;
+            if (event.code === 'Space' && event.target instanceof HTMLButtonElement) return;
+            if (event.code !== 'Space' && event.key.toLowerCase() !== 'p') return;
+            event.preventDefault();
+            freeze(!paused);
         };
+        const blur = () => freeze(true);
+        const visibility = () => { if (document.hidden) blur(); };
         window.addEventListener('keydown', key);
-        return () => window.removeEventListener('keydown', key);
-    }, [game.open, leave, onQuit]);
+        window.addEventListener('blur', blur);
+        document.addEventListener('visibilitychange', visibility);
+        return () => {
+            window.removeEventListener('keydown', key);
+            window.removeEventListener('blur', blur);
+            document.removeEventListener('visibilitychange', visibility);
+        };
+    }, [game.open, stage, freeze, paused]);
+
+    const quit = () => {
+        if (stage === 'intro' || stage === 'reveal') {
+            leaving.current = true;
+            onQuit();
+            return;
+        }
+        leave(ended === 'won' ? gameRef.current.close : onQuit);
+    };
 
     const replay = () => {
         setEnded(null);
@@ -288,20 +334,23 @@ export default function CelestialDragon({ game, words, onQuit }: { game: Dragon;
         gameRef.current.start();
         hudRef.current = { ...hudRef.current, pearls: 0, lives: DRAGON_LIVES, time: 0 };
         nightSaid.current = false;
-        engine.current?.start();
+        void engine.current?.start();
+        air.current?.focus({ preventScroll: true });
         speak('start', true);
     };
 
     if (!game.open) return null;
     const [sheet, col, row] = MOODS[say.mood];
     const rows = sheet === 'tanuki-tour' || sheet === 'tanuki-final' ? 2 : 1;
-    const nightUi = hud.night > 0.55;
+    const nightUi = hud.night > 0.64;
+    const time = (hud.time / 1000).toFixed(1);
+    const clock = lang === 'fr' ? time.replace('.', ',') : time;
     return createPortal(
-        <div className="dragon-game" data-stage={stage} data-night={nightUi || undefined} role="application" aria-label={words.sumi.defis.dragon}>
+        <dialog ref={dialog} onCancel={event => { event.preventDefault(); quit(); }} className="dragon-game" data-stage={stage} data-night={nightUi || undefined} aria-label={words.sumi.defis.dragon}>
             <canvas ref={ground} className="dragon-layer" aria-hidden="true" />
             <canvas ref={flesh} className="dragon-layer" aria-hidden="true" />
-            <canvas ref={air} className="dragon-layer dragon-air" tabIndex={-1} aria-hidden="true" />
-            <div className="dragon-hud" aria-live="polite">
+            <canvas ref={air} className="dragon-layer dragon-air" tabIndex={-1} aria-label={d.controls} />
+            <div className="dragon-hud">
                 <div className="dragon-title">
                     <span className="sumi-seal sumi-seal-small dragon-seal" aria-hidden="true">龍</span>
                     <span><strong className="font-display">{words.sumi.defis.dragon}</strong><small>{d.arcade}</small></span>
@@ -313,14 +362,33 @@ export default function CelestialDragon({ game, words, onQuit }: { game: Dragon;
                     {Array.from({ length: DRAGON_LIVES }, (_, i) => <span key={i} data-on={i < hud.lives || undefined} aria-hidden="true">息</span>)}
                 </div>
                 {hud.spirit > 0 && <div className="dragon-spirit" aria-label={d.spirit}><span style={{ transform: `scaleX(${hud.spirit})` }} /></div>}
-                <span className="dragon-time" aria-hidden="true">{(hud.time / 1000).toFixed(1)} s</span>
-                <button type="button" className="dragon-quit" onClick={() => leave(onQuit)}>✕ <span>{d.quit}</span></button>
+                <span className="dragon-time" aria-hidden="true">{clock} s</span>
+                <div className="dragon-tools">
+                    <SoundToggle />
+                    {stage === 'play' && <button type="button" className="dragon-quit" onClick={() => freeze(!paused)}
+                        aria-label={paused ? d.resume : d.pause} title={paused ? d.resume : d.pause}>
+                        <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
+                            <path d={paused ? 'M6 3L21 12L6 21Z' : 'M5 4H10V20H5ZM14 4H19V20H14Z'} />
+                        </svg>
+                    </button>}
+                    <button type="button" className="dragon-quit" aria-label={d.quit} title={d.quit} onClick={quit}>✕</button>
+                </div>
             </div>
-            {stage === 'play' && hud.time < 4000 && hud.pearls === 0 && (
-                <p className="dragon-help">{d.goal(DRAGON_GOAL)}<br /><small>{d.controls}</small></p>
+            {stage === 'play' && !paused && hud.time < 4000 && hud.pearls === 0 && (
+                <p className="dragon-help">{d.goal(DRAGON_GOAL)}
+                    <small className="dragon-pointer">{d.steer}</small>
+                    <small className="dragon-touch">{d.glide}</small>
+                </p>
+            )}
+            {paused && stage === 'play' && (
+                <div className="dragon-end dragon-break">
+                    <h2 className="font-display text-2xl font-bold">{d.pause}</h2>
+                    <p>{d.goal(DRAGON_GOAL)}<br /><small>{d.controls}</small></p>
+                    <button type="button" className="ink-game-button brush-action" onClick={() => freeze(false)}><BrushFill />{d.resume}</button>
+                </div>
             )}
             {/* Sumi, sur sa crête, regarde la partie. */}
-            <div className="dragon-sumi" aria-hidden="true">
+            <div className="dragon-sumi" hidden={paused} aria-hidden="true">
                 {say.text && <p key={say.at} className="dragon-bubble">{say.text}</p>}
                 <svg className="dragon-sumi-face" viewBox={`${340 * col} ${360 * row} 340 360`} overflow="hidden">
                     <image href={`/yokai/${sheet}.webp`} width="2040" height={360 * rows} />
@@ -333,10 +401,10 @@ export default function CelestialDragon({ game, words, onQuit }: { game: Dragon;
             {stage === 'over' && ended && (
                 <div className="dragon-end" data-ended={ended}>
                     {ended === 'won' ? (
-                        <p><span className="ink-game-seal" aria-hidden="true">龍</span>{d.won}<br /><small>{(hud.time / 1000).toFixed(1)} s</small></p>
+                        <p><span className="ink-game-seal" aria-hidden="true">龍</span>{d.won}<br /><small>{clock} s</small></p>
                     ) : (
                         <>
-                            <p>{d.lost}</p>
+                            <p><strong className="font-display text-xl">{hud.pearls} / {DRAGON_GOAL} · {d.pearls}</strong><br />{d.lost}</p>
                             <div className="flex flex-wrap items-center justify-center gap-3">
                                 <button type="button" className="ink-game-button brush-action" onClick={replay}><BrushFill />{d.replay}</button>
                                 <button type="button" className="sumi-legend-link" onClick={() => leave(onQuit)}>{words.sumi.choose}</button>
@@ -346,7 +414,7 @@ export default function CelestialDragon({ game, words, onQuit }: { game: Dragon;
                 </div>
             )}
             <canvas ref={veil} className="dragon-veil" aria-hidden="true" />
-        </div>,
+        </dialog>,
         document.body,
     );
 }

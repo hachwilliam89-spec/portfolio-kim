@@ -491,7 +491,9 @@ main:has(.ink-404-passage) ~ .ink-footer .ink-footer-seal { display: none; }
 .dark .sumi-defi-arcade { background: linear-gradient(100deg, rgb(240 237 232 / .1), rgb(199 62 29 / .35)); color: var(--color-ink); border-color: rgb(240 237 232 / .25); }
 @media (max-width: 639px) { .sumi-defi-arcade .sumi-portrait { width: 5.5rem; } }
 
-.dragon-game { position: fixed; inset: 0; z-index: 70; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; color: #2a211b; }
+body:has(.dragon-game[open]) { overflow: hidden; }
+.dragon-game::backdrop { background: transparent; }
+.dragon-game { margin: 0; padding: 0; border: 0; background: transparent; width: 100%; height: 100%; max-height: none; max-width: none; position: fixed; inset: 0; z-index: 70; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; color: #2a211b; }
 .dragon-game[data-night] { color: #efe6d4; }
 .dragon-layer { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .dragon-air { outline: none; cursor: crosshair; }
@@ -499,7 +501,15 @@ main:has(.ink-404-passage) ~ .ink-footer .ink-footer-seal { display: none; }
 .dragon-game[data-stage="intro"] > :not(.dragon-veil) { visibility: hidden; }
 .dragon-game[data-stage="intro"] { pointer-events: none; }
 .dragon-hud { position: absolute; top: max(.75rem, env(safe-area-inset-top)); left: .75rem; right: .75rem; display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1.1rem; pointer-events: none; font-size: .85rem; }
-.dragon-hud > * { pointer-events: auto; }
+.dragon-tools { display: flex; margin-left: auto; align-items: center; gap: .25rem; pointer-events: auto; }
+.dragon-tools .ink-sound-toggle { color: inherit; }
+.dragon-tools button:focus-visible { outline: 2px solid currentColor; outline-offset: 1px; }
+.dragon-game[data-stage="reveal"] .dragon-tools { pointer-events: none; }
+.dragon-game[data-night] .dragon-end { background: #211d1a; color: #f3ead8; }
+.dragon-game .dragon-break { box-shadow: 0 0 0 100vmax #140f0b52; }
+.dragon-break h2 { margin-bottom: .6rem; }
+.dragon-game .dragon-seal { display: grid; border: 1px solid currentColor; color: #bc421f; }
+.dragon-game[data-night] :is(.dragon-seal,.dragon-lives span[data-on]) { color: #ff9774; }
 .dragon-title { display: flex; align-items: center; gap: .55rem; }
 .dragon-title strong { display: block; color: inherit; font-size: 1.15rem; line-height: 1.1; }
 .dragon-title small { display: block; font-size: .62rem; letter-spacing: .22em; text-transform: uppercase; opacity: .65; }
@@ -513,7 +523,7 @@ main:has(.ink-404-passage) ~ .ink-footer .ink-footer-seal { display: none; }
 .dragon-spirit { width: 6rem; height: .35rem; border-radius: 999px; background: rgb(214 150 40 / .25); overflow: hidden; }
 .dragon-spirit span { display: block; height: 100%; background: #e2a23a; transform-origin: left; }
 .dragon-time { font-variant-numeric: tabular-nums; opacity: .7; }
-.dragon-quit { margin-left: auto; min-height: 2.5rem; padding: 0 .9rem; border-radius: 999px; border: 1px solid color-mix(in srgb, currentColor 35%, transparent); background: color-mix(in srgb, #f3ead8 70%, transparent); color: #2a211b; font-weight: 600; cursor: pointer; }
+.dragon-quit { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 999px; border: 1px solid color-mix(in srgb, currentColor 35%, transparent); background: color-mix(in srgb, #f3ead8 70%, transparent); color: #2a211b; font-weight: 600; cursor: pointer; }
 .dragon-game[data-night] .dragon-quit { background: rgb(20 18 24 / .6); color: #efe6d4; }
 .dragon-help { position: absolute; left: 50%; bottom: 12%; translate: -50% 0; width: min(34rem, calc(100% - 2rem)); text-align: center; font-size: .95rem; line-height: 1.45; padding: .6rem .9rem; border-radius: .5rem; background: color-mix(in srgb, #f3ead8 72%, transparent); color: #2a211b; pointer-events: none; animation: dragon-fade 4s ease-in forwards; }
 .dragon-help small { opacity: .7; font-size: .78rem; }
@@ -538,6 +548,59 @@ main:has(.ink-404-passage) ~ .ink-footer .ink-footer-seal { display: none; }
 @media (max-width: 639px) {
   .dragon-title strong { font-size: .95rem; }
   .dragon-title small, .dragon-time { display: none; }
-  .dragon-quit span { display: none; }
+  .dragon-hud { gap: .25rem .55rem; top: max(.4rem, env(safe-area-inset-top)); }
+  .dragon-title { display: none; }
+  .dragon-tools { gap: 0; }
+  .dragon-pearls { gap: .14rem; }
+  .dragon-lives { gap: .12rem; font-size: .75rem; }
+  .dragon-spirit { position: absolute; top: 100%; left: 0; }
+  .dragon-help { bottom: auto; top: 13%; font-size: .85rem; }
+  .dragon-sumi { width: 7rem; }
+  .dragon-bubble { font-size: .76rem; bottom: 50%; }
   .dragon-pearls span { width: .55rem; height: .55rem; }
+}
+
+@media (max-width: 359px) {
+  .dragon-hud { left: .25rem; right: .25rem; gap: .25rem; }
+  .dragon-pearls span { width: .47rem; height: .47rem; }
+}
+@media (max-height: 480px) {
+  .dragon-title, .dragon-sumi { display: none; }
+  .dragon-help { bottom: 2%; }
+}
+
+.dragon-help .dragon-pointer { display: block; }
+.dragon-help .dragon-touch { display: none; }
+.dragon-game[data-night] :is(.dragon-help, .dragon-bubble) {
+  color: #fff3dc; background: rgb(32 28 26 / .9); border: 1px solid #d5b37559;
+}
+.dragon-game .dragon-help small { margin-top: .2rem; opacity: .88; }
+.dragon-game .dragon-spirit span { transition: transform .12s linear; }
+@media (pointer: coarse) {
+  .dragon-help .dragon-pointer { display: none; }
+  .dragon-help .dragon-touch { display: block; }
+}
+@media (min-width: 640px) and (max-width: 970px) {
+  .dragon-title { display: none; }
+}
+@media (min-width: 640px) and (max-width: 1399px) and (min-height: 481px) {
+  .dragon-help { left: 1.25rem; bottom: 1.25rem; translate: none; width: min(46vw, 26rem); text-align: left; }
+  .dragon-game:has(.dragon-help) .dragon-bubble { max-width: 29vw; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dragon-bubble, .dragon-help, .dragon-end[data-ended="won"] { animation-name: dragon-fade; }
+}
+
+/* Lavis léger derrière les compteurs, même quand les crêtes défilent tout en haut. */
+.dragon-hud::before {
+  content: ''; position: absolute; z-index: -1; inset: -2rem -1rem -1.6rem;
+  background: linear-gradient(#f6efdf 15%, rgb(246 239 223 / .84) 52%, transparent);
+}
+.dragon-hud { isolation: isolate; }
+.dragon-game[data-night] .dragon-hud::before { background: linear-gradient(#111015 15%, rgb(17 16 21 / .82) 52%, transparent); }
+.dragon-pearls span[data-on] { border-color: #9c743d; }
+.sumi-defi-arcade .sumi-seal-small { right: .35rem; top: .35rem; }
+.sumi-defi-arcade { padding-right: 1.65rem; }
+@media (max-width: 380px) {
+  .sumi-defi-arcade .sumi-arcade-tag { display: none; }
 }

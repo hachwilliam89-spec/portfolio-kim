@@ -65,14 +65,14 @@ export default function NotFound() {
         setFresh([]);
         setDefi(name);
         games[name].start();
-        requestAnimationFrame(() => document.querySelector<HTMLElement>('.sumi-panel h2')?.focus({ preventScroll: true }));
+        if (name !== 'dragon') requestAnimationFrame(() => document.querySelector<HTMLElement>('.sumi-panel h2')?.focus({ preventScroll: true }));
     };
     const toMenu = () => {
         setFresh([]);
         game.reset();
         setDefi('cache');
         setCrane(0);
-        requestAnimationFrame(() => document.querySelector<HTMLElement>('.sumi-defi')?.focus({ preventScroll: true }));
+        requestAnimationFrame(() => document.querySelector<HTMLElement>(`.sumi-defi[data-defi=${defi}]`)?.focus({ preventScroll: true }));
     };
     const score = (name: Defi, value: number) => name === 'cache' || name === 'pas' || name === 'dragon'
         ? `${(value / 1000).toLocaleString(lang, { minimumFractionDigits: 1, maximumFractionDigits: 1 })} ${t.game.seconds}`

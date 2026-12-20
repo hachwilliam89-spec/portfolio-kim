@@ -33,7 +33,7 @@ export type DragonOptions = {
 };
 export type DragonGame = {
     /** Démarre (ou redémarre) une partie. */
-    start: () => void;
+    start: () => Promise<void>;
     /** Le dragon cesse d'obéir (partie gagnée, menu ouvert). */
     pause: (on: boolean) => void;
     destroy: () => void;
@@ -331,6 +331,7 @@ export function celestialDragon(
     const emit = (event: DragonEvent) => {
         const reaction = REACTIONS[event];
         if (reaction) react(reaction[0], reaction[1]);
+        if (event === 'won' || event === 'lost') publish();
         options.onEvent(event);
     };
     const g = ground.getContext('2d', { alpha: false })!;
@@ -434,6 +435,7 @@ export function celestialDragon(
     // La colonne du moment : longueurs des tranches, angles, points dans le monde.
     const steps = new Float32Array(COLUMNS);
     const angles = new Float32Array(SEGMENTS);
+    const brush = new Float32Array(2 * (SEGMENTS + 1));
     const spineX = new Float32Array(SEGMENTS + 1);
     const spineY = new Float32Array(SEGMENTS + 1);
     const growth = () => Math.min(1, eaten / options.goal);
@@ -480,7 +482,13 @@ export function celestialDragon(
     const keys = new Set<string>();
     let pointer: { x: number; y: number } | null = null;
     let stick: { id: number; x: number; y: number; dx: number; dy: number } | null = null;
+    function clearInput() {
+        keys.clear();
+        pointer = null;
+        stick = null;
+    }
     const onKey = (event: KeyboardEvent) => {
+        if (paused || event.metaKey || event.ctrlKey || event.altKey) return;
         const key = event.key.toLowerCase();
         if (!['arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'w', 'a', 's', 'd', 'z', 'q'].includes(key)) return;
         if (event.type === 'keydown') {
@@ -490,11 +498,13 @@ export function celestialDragon(
         } else keys.delete(key);
     };
     const onDown = (event: PointerEvent) => {
-        if (event.pointerType === 'mouse') return;
+        if (paused || !event.isPrimary || event.pointerType === 'mouse') return;
+        pointer = null;
         air.setPointerCapture(event.pointerId);
         stick = { id: event.pointerId, x: event.clientX, y: event.clientY, dx: 0, dy: 0 };
     };
     const onMove = (event: PointerEvent) => {
+        if (paused) return;
         if (event.pointerType === 'mouse') {
             pointer = { x: event.clientX, y: event.clientY };
             return;
@@ -580,6 +590,7 @@ export function celestialDragon(
             const x = 180 + random() * (WORLD_W - 360);
             const y = 200 + random() * (WORLD_H - 380);
             if (peaks.some(m => Math.hypot(m.cx - x, m.cy - y) < m.cr + margin)) continue;
+            if (pearls.some(p => Math.hypot(p.x - x, p.y - y) < 150)) continue;
             if (avoid && Math.hypot(avoid.x - x, avoid.y - y) < avoid.d) continue;
             return { x, y };
         }
@@ -695,6 +706,13 @@ export function celestialDragon(
             * BASE_SPEED * (1 + 0.012 * eaten) * (spirit ? 1.2 : 1) * (state === 'won' ? 0.8 : 1);
         head.x += Math.cos(heading) * speed * dt / 1000;
         head.y += Math.sin(heading) * speed * dt / 1000;
+        // L’esprit traverse les crêtes, mais rebondit au bord du rouleau.
+        if (spirit || clock < shieldUntil) {
+            if (head.x < 22 || head.x > WORLD_W - 22) heading = Math.PI - heading;
+            if (head.y < 22 || head.y > WORLD_H - 22) heading = -heading;
+            head.x = Math.max(22, Math.min(WORLD_W - 22, head.x));
+            head.y = Math.max(22, Math.min(WORLD_H - 22, head.y));
+        }
         // Il roule sur lui-même pour garder les pattes vers le bas de l'écran.
         const cos = Math.cos(heading);
         const want = cos > 0.3 ? -1 : cos < -0.3 ? 1 : Math.sign(roll) || 1;
@@ -702,7 +720,7 @@ export function celestialDragon(
         pushTrail();
         pose();
         if (spirit) ink.push({ x: spineX[2], y: spineY[2], at: clock });
-        if (spirit && clock > spiritUntil - dt) emit('spirit-end');
+        if (clock - dt < spiritUntil - 1300 && clock >= spiritUntil - 1300) emit('spirit-end');
 
         if (state === 'won') return;
         // Perles.
@@ -723,12 +741,13 @@ export function celestialDragon(
                     state = 'won';
                     stateAt = clock;
                     emit('won');
+                    break;
                 }
             }
         }
         pearls = pearls.filter(p => p.born >= 0 && (!p.gold || clock - p.born < GOLDEN_MS));
         if (state !== 'won') scatterPearls();
-        if (eaten >= goldenDue && !pearls.some(p => p.gold)) {
+        if (state !== 'won' && eaten >= goldenDue && !pearls.some(p => p.gold)) {
             goldenDue += 4;
             const spot = freeSpot(60, { x: head.x, y: head.y, d: 300 });
             pearls.push({ ...spot, born: clock, gold: true, bob: 0 });
@@ -776,7 +795,7 @@ export function celestialDragon(
         return options.dark ? 1 - t * 0.72 : t;
     }
 
-    function render() {
+    function render(dt = 0) {
         const n = cycle();
         const night = smooth((n - 0.45) / 0.4);
         const paper = paperAt(n);
@@ -792,8 +811,9 @@ export function celestialDragon(
         const goalY = head.y + Math.sin(heading) * lead - viewH / 2;
         const clampX = (x: number) => viewW >= WORLD_W ? (WORLD_W - viewW) / 2 : Math.max(0, Math.min(WORLD_W - viewW, x));
         const clampY = (y: number) => viewH >= WORLD_H ? (WORLD_H - viewH) / 2 : Math.max(0, Math.min(WORLD_H - viewH, y));
-        cam.x += (clampX(goalX) - cam.x) * 0.08;
-        cam.y += (clampY(goalY) - cam.y) * 0.08;
+        const follow = 1 - 0.92 ** (dt * 0.06);
+        cam.x += (clampX(goalX) - cam.x) * follow;
+        cam.y += (clampY(goalY) - cam.y) * follow;
         const R = zoom * dpr;
 
         // Sol.
@@ -902,14 +922,33 @@ export function celestialDragon(
         a.setTransform(1, 0, 0, 1, 0, 0);
         a.clearRect(0, 0, air.width, air.height);
         a.setTransform(R, 0, 0, R, -cam.x * R, -cam.y * R);
-        if (dragon && visible) {
+        if (visible) {
+            // Sans WebGL, même colonne vertébrale, même crinière et même cavalier.
+            const spine = dragon?.spine ?? brush;
+            if (!dragon) {
+                a.save();
+                a.strokeStyle = css(tint);
+                a.globalAlpha = born;
+                a.lineCap = 'round';
+                for (let i = 0; i <= SEGMENTS; i++) {
+                    brush[i * 2] = SPINE.anchor[0] + (spineX[i] - head.x) / s;
+                    brush[i * 2 + 1] = SPINE.anchor[1] + (spineY[i] - head.y) / s;
+                    if (!i) continue;
+                    a.lineWidth = (4 + 26 * (1 - (i / SEGMENTS) ** 3)) * s;
+                    a.beginPath();
+                    a.moveTo(spineX[i - 1], spineY[i - 1]);
+                    a.lineTo(spineX[i], spineY[i]);
+                    a.stroke();
+                }
+                a.restore();
+            }
             const r = roll < 0 ? Math.min(-0.12, roll) : Math.max(0.12, roll);
             g.save();
             g.translate(head.x, head.y);
             g.scale(s, s);
             g.globalAlpha = 0.9 * born;
             g.fillStyle = css(tint);
-            crest(g, dragon.spine, clock, r);
+            crest(g, spine, clock, r);
             g.restore();
             a.save();
             a.translate(head.x, head.y);
@@ -921,7 +960,7 @@ export function celestialDragon(
             a.scale(1, r);
             a.rotate(-turn);
             const flash = clock - goldenEaten < 900 ? 4310 + (clock - goldenEaten) : 500 + (clock % 3000);
-            face(a, dragon.spine, clock, 1, night > 0.5, 0, flash);
+            face(a, spine, clock, 1, night > 0.5, 0, flash);
             a.restore();
             // Pip à cheval, juste derrière la crinière : il reste droit, se balance avec le corps.
             const pose = clock < pipUntil ? pipPose : 'ride';
@@ -1008,28 +1047,86 @@ export function celestialDragon(
         light.addColorStop(1, night > 0.5 ? `rgba(4,6,18,${0.5 * night})` : `rgba(${Math.round(120 + 80 * dusk)},${Math.round(60 + 20 * dusk)},40,${0.12 + 0.18 * dusk})`);
         a.fillStyle = light;
         a.fillRect(0, 0, W, H);
+
+        // Une perle et deux traits de pinceau indiquent la cible la plus proche hors champ.
+        if (state === 'flying' || state === 'reforming') {
+            a.setTransform(dpr, 0, 0, dpr, 0, 0);
+            let nearest: Pearl | undefined;
+            let distance = Infinity;
+            for (const pearl of pearls) {
+                const d = Math.hypot(pearl.x - head.x, pearl.y - head.y);
+                if (d < distance) { distance = d; nearest = pearl; }
+            }
+            if (nearest) {
+                const dx = (nearest.x - cam.x) * zoom - vw / 2;
+                const dy = (nearest.y - cam.y) * zoom - vh / 2;
+                const k = Math.min((vw / 2 - 30) / Math.abs(dx), (vh / 2 - 78) / Math.abs(dy));
+                if (k > 0 && (Math.abs(dx) > vw / 2 - 12 || Math.abs(dy) > vh / 2 - 12)) {
+                    a.save();
+                    a.translate(vw / 2 + dx * k, vh / 2 + dy * k);
+                    a.rotate(Math.atan2(dy, dx));
+                    a.fillStyle = nearest.gold ? '#edaf38' : '#fff5db';
+                    a.strokeStyle = '#533823';
+                    a.lineWidth = 1.4;
+                    a.beginPath();
+                    a.arc(0, 0, 5, 0, Math.PI * 2);
+                    a.fill();
+                    a.stroke();
+                    a.fillStyle = css(inkTone);
+                    a.beginPath();
+                    a.moveTo(6, -8); a.lineTo(17, 0); a.lineTo(6, 8); a.lineTo(11, 0);
+                    a.fill();
+                    a.restore();
+                }
+            }
+            if (stick) {
+                a.strokeStyle = css(inkTone, .5);
+                a.lineWidth = 2;
+                a.beginPath();
+                a.arc(stick.x, stick.y, 36, 0, Math.PI * 2);
+                a.stroke();
+                const k = Math.min(1, 34 / (Math.hypot(stick.dx, stick.dy) || 1));
+                a.beginPath();
+                a.arc(stick.x + k * stick.dx, stick.y + k * stick.dy, 9, 0, Math.PI * 2);
+                a.fillStyle = '#ce502b';
+                a.fill();
+            }
+        }
     }
 
     let frame = 0;
+    let ready = false;
+    let generation = 0;
     let last = 0;
     let lastHud = 0;
+    function publish() {
+        options.onHud({ pearls: eaten, lives, spirit: Math.max(0, (spiritUntil - clock) / SPIRIT_MS), time: playTime, night: cycle() });
+    }
     function tick(now: number) {
         const dt = Math.min(50, Math.max(0, now - (last || now)));
         last = now;
         update(dt);
-        render();
+        render(dt);
         if (now - lastHud > 120) {
             lastHud = now;
-            options.onHud({ pearls: eaten, lives, spirit: clock < spiritUntil ? (spiritUntil - clock) / SPIRIT_MS : 0, time: playTime, night: cycle() });
+            publish();
         }
-        frame = requestAnimationFrame(tick);
+        if (!paused && state !== 'lost') frame = requestAnimationFrame(tick);
     }
 
-    const onResize = () => measure();
+    const onResize = () => {
+        measure();
+        cam.x = head.x - vw / (2 * zoom);
+        cam.y = head.y - vh / (2 * zoom);
+        if (ready && (paused || state === 'lost')) render();
+    };
     window.addEventListener('resize', onResize);
 
     return {
         start() {
+            const id = ++generation;
+            ready = false;
+            clearInput();
             measure();
             build();
             eaten = 0;
@@ -1038,6 +1135,7 @@ export function celestialDragon(
             clock = 0;
             spiritUntil = -1;
             goldenEaten = -Infinity;
+            lastClose = 0;
             goldenDue = 4;
             pipUntil = 0;
             drops = [];
@@ -1051,7 +1149,7 @@ export function celestialDragon(
             resetTrail();
             pose();
             state = 'reforming';
-            stateAt = 0;
+            stateAt = -REFORM_MS * .4;
             shieldUntil = REFORM_MS + SHIELD_MS;
             const viewW = vw / zoom, viewH = vh / zoom;
             cam.x = Math.max(0, Math.min(WORLD_W - viewW, head.x - viewW / 2));
@@ -1059,19 +1157,32 @@ export function celestialDragon(
             scatterPearls();
             cancelAnimationFrame(frame);
             last = 0;
-            loadArt().then(() => {
-                frame = requestAnimationFrame(tick);
-            }).catch(() => { /* sans dessin, pas de partie */ });
+            publish();
+            return loadArt().catch(() => { /* Le tracé au pinceau prend le relais. */ }).then(() => {
+                if (generation !== id) return;
+                ready = true;
+                render();
+                if (!paused) frame = requestAnimationFrame(tick);
+            });
         },
         pause(on: boolean) {
+            if (paused === on) return;
             paused = on;
+            clearInput();
+            last = 0;
+            cancelAnimationFrame(frame);
+            if (!paused && ready) frame = requestAnimationFrame(tick);
         },
         spawnPoint() {
             const rect = air.getBoundingClientRect();
             return { x: rect.left + (head.x - cam.x) * zoom, y: rect.top + (head.y - cam.y) * zoom };
         },
         destroy() {
+            generation++;
+            ready = false;
+            paused = true;
             cancelAnimationFrame(frame);
+            if (process.env.NODE_ENV !== 'production') delete (window as unknown as { __celestial?: object }).__celestial;
             window.removeEventListener('keydown', onKey);
             window.removeEventListener('keyup', onKey);
             window.removeEventListener('resize', onResize);

@@ -30,7 +30,7 @@ const portraits: Record<Exclude<Defi, 'dragon'>, [string, number]> = {
 function Portrait({ defi }: { defi: Defi }) {
     // Le Dragon céleste : la tête et la crinière du dragon du ciel.
     if (defi === 'dragon') return (
-        <svg className="sumi-portrait" viewBox="0 8 330 140" overflow="hidden" aria-hidden="true" style={{ color: 'currentColor' }}>
+        <svg className="sumi-portrait" viewBox="0 8 330 140" overflow="hidden" aria-hidden="true" style={{ maskImage: 'linear-gradient(to right, black 62%, transparent)' }}>
             <defs><mask id="sumi-dragon-mask" style={{ maskType: 'alpha' }}><image href="/yokai/dragon-vol.webp" width="856" height="156" /></mask></defs>
             <rect width="856" height="156" fill="currentColor" mask="url(#sumi-dragon-mask)" />
         </svg>
@@ -53,7 +53,7 @@ export function SumiMenu({ words, trick, progress, onPick, onLegend, back }: {
             <p className="mt-3 text-xs font-semibold uppercase tracking-[.18em] text-ink/55 md:mt-4">{sumi.choose}</p>
             <div className="sumi-choices">
                 {DEFIS.map(defi => (
-                    <button key={defi} type="button" onClick={() => onPick(defi)} className={defi === 'dragon' ? 'sumi-defi sumi-defi-arcade' : 'sumi-defi'}
+                    <button key={defi} data-defi={defi} type="button" onClick={() => onPick(defi)} className={defi === 'dragon' ? 'sumi-defi sumi-defi-arcade' : 'sumi-defi'}
                         aria-label={`${sumi.defis[defi]}. ${sumi.defiHints[defi]}${progress.seals[defi] !== undefined ? ' ✓' : ''}`}>
                         <Portrait defi={defi} />
                         <span>

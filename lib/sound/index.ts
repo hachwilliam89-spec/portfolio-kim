@@ -32,6 +32,7 @@ let ctx: AudioContext | null = null;
 let master: GainNode, natureBus: GainNode, sfxBus: GainNode, reverb: ConvolverNode;
 const buffers = new Map<string, Promise<AudioBuffer | null>>();
 let natureLayers: Layer[] = [];
+let natureVersion = 0;
 let natureKind: 'day' | 'night' | null = null;
 let lofiLayer: Layer | null = null;
 let armed = false;
@@ -86,7 +87,8 @@ const GESTURES = ['pointerdown', 'mousedown', 'touchend', 'click', 'keydown'] as
 function armFirstGesture() {
     if (armed) return;
     armed = true;
-    const go = () => {
+    const go = (event: Event) => {
+        if (event.target instanceof Element && event.target.closest('.ink-sound-toggle')) return;
         if (mode === 'off') { disarm(); return; }
         start();
         if (ctx?.state === 'running') disarm();
@@ -133,8 +135,8 @@ function ensureContext() {
     noiseBuffer(ctx);
     document.addEventListener('visibilitychange', () => {
         if (!ctx) return;
-        if (document.hidden) ctx.suspend();
-        else if (mode !== 'off') ctx.resume();
+        if (document.hidden) ctx.suspend().catch(() => {});
+        else if (mode !== 'off') ctx.resume().catch(() => {});
     });
     // Le jour et la nuit changent la nature qu'on entend.
     new MutationObserver(() => { if (mode !== 'off') updateNature(); })
@@ -171,13 +173,15 @@ function start() {
 }
 
 function silence() {
-    fade(master.gain, 0, 1.2);
+    natureVersion++;
+    natureKind = null;
+    fade(master.gain, 0, 0.12);
     window.setTimeout(() => {
         if (mode !== 'off' || !ctx) return;
         stopLofi();
         stopNature();
-        ctx.suspend();
-    }, 1300);
+        ctx.suspend().catch(() => {});
+    }, 160);
 }
 
 function playLoop(buffer: AudioBuffer, bus: AudioNode, level: number, fadeIn: number, loop?: { start: number; end: number }) {
@@ -204,22 +208,25 @@ function stopLayer(layer: Layer, seconds = 2) {
     layer.source.stop(ctx!.currentTime + seconds + 0.1);
 }
 
-async function updateNature() {
+function updateNature() {
     const kind = isNight() ? 'night' : 'day';
     // En lo-fi, la nature reste un souffle lointain sous la musique.
     fade(natureBus.gain, 0.35, 2);
     if (kind === natureKind) return;
     natureKind = kind;
     stopNature();
-    const layers = await Promise.all(NATURE[kind].map(async ([name, level]) => {
-        const buffer = await load(name);
-        return buffer && natureKind === kind && mode !== 'off' ? playLoop(buffer, natureBus, level, 4) : null;
-    }));
-    natureLayers.push(...layers.filter((layer): layer is Layer => layer !== null));
+    // Un changement de thème pendant le décodage ne doit pas empiler deux paysages sonores.
+    const version = ++natureVersion;
+    for (const [name, level] of NATURE[kind]) {
+        load(name).then(buffer => {
+            if (!buffer || version !== natureVersion || mode === 'off') return;
+            natureLayers.push(playLoop(buffer, natureBus, level, 4));
+        });
+    }
 }
 
 function stopNature() {
-    natureLayers.forEach(layer => stopLayer(layer, 2.5));
+    natureLayers.forEach(layer => stopLayer(layer, mode === 'off' ? 0 : 2.5));
     natureLayers = [];
     if (mode === 'off') natureKind = null;
 }
@@ -234,7 +241,7 @@ async function startLofi() {
 
 function stopLofi() {
     if (!lofiLayer) return;
-    stopLayer(lofiLayer, 2);
+    stopLayer(lofiLayer, 0);
     lofiLayer = null;
 }
 

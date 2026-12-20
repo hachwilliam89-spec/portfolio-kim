@@ -150,6 +150,11 @@ export default function GuardianDragon() {
         }
 
         async function fly() {
+            // Le gardien est déjà sur le terrain. Inutile de le dessiner aussi derrière le jeu.
+            if (document.querySelector('.dragon-game[open]')) {
+                schedule(3000);
+                return;
+            }
             const pass = generation;
             try {
                 strip ??= prepare();
@@ -245,7 +250,7 @@ export default function GuardianDragon() {
             };
             frame = requestAnimationFrame(writhe);
             // Sous l'encre, le gardien reprend sa place : il sera là au retour.
-            window.setTimeout(() => {
+            timer = window.setTimeout(() => {
                 dive?.cancel();
                 canvas.style.maskImage = '';
                 cancelAnimationFrame(frame);

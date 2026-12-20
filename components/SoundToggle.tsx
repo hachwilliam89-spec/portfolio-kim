@@ -20,6 +20,7 @@ export default function SoundToggle({ className = '' }: { className?: string }) 
             onClick={cycleSoundMode}
             className={`ink-nav-control ink-sound-toggle relative grid h-11 w-11 place-items-center ${className}`}
             aria-label={label}
+            aria-pressed={on}
             title={label}
             data-mode={mode}
         >

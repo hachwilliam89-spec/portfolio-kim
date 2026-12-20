@@ -53,3 +53,6 @@
   35% { stroke-opacity: .3; }
   100% { stroke-opacity: 0; transform: translateY(-10px) scaleY(1.15) skewX(8deg); }
 }
+
+/* Les trophées rangés ne font pas tourner les animations du nuage et de la vapeur. */
+:is(.pip-pearl, .pip-kettle):not([data-shown]) * { animation-play-state: paused; }

@@ -48,12 +48,12 @@ export default function SumiScroll({ open, onClose, progress, fresh, words, lang
                     })}
                 </ol>
 
-                <div className="mt-6 flex flex-wrap gap-4" aria-label={words.sealOf}>
+                <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2" aria-label={words.sealOf}>
                     {DEFIS.map(defi => {
                         const best = progress.seals[defi];
                         return (
-                            <div key={defi} className="flex items-center gap-2">
-                                <span className="sumi-seal" data-won={best !== undefined || undefined} aria-hidden="true">{SEAL_KANJI[defi]}</span>
+                            <div key={defi} className="flex items-center gap-3">
+                                <span className="sumi-seal shrink-0" data-won={best !== undefined || undefined} aria-hidden="true">{SEAL_KANJI[defi]}</span>
                                 <span className="text-sm">
                                     <span className="font-semibold text-ink">{words.defis[defi]}</span><br />
                                     <span className="text-ink/55">{best !== undefined ? score(defi, best) : '—'}</span>
