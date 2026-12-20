@@ -8,7 +8,7 @@ import { celestialDragon, DIVE_EVENT, type DiveDetail, type DragonEvent, type Dr
 import type { Phase } from './useTanukiGame';
 import type { Translations } from '@/lib/i18n/fr';
 import { useLanguage } from '@/lib/i18n';
-import { sfx } from '@/lib/sound';
+import { finishDragonMusic, pauseDragonMusic, sfx } from '@/lib/sound';
 
 /**
  * « Le Dragon céleste », cinquième défi de Sumi. Au choix du défi, le dragon gardien de la 404 plonge vers
@@ -235,6 +235,7 @@ export default function CelestialDragon({ game, words, onQuit }: { game: Dragon;
                     else if (event === 'golden-pearl') sfx('bell');
                     else if (event === 'crash' || event === 'tail') sfx('hit');
                     else if (event === 'lost') sfx('lose');
+                    else if (event === 'won') finishDragonMusic();
                     const line = LINE_OF[event];
                     if (line) speak(line, event === 'won' || event === 'lost' || event === 'crash' || event === 'tail' || event === 'gold');
                     if (event === 'won' || event === 'lost') {
@@ -260,6 +261,7 @@ export default function CelestialDragon({ game, words, onQuit }: { game: Dragon;
             speak('start', true);
             setPaused(document.hidden);
             created.pause(document.hidden);
+            pauseDragonMusic(document.hidden);
             air.current?.focus({ preventScroll: true });
         };
         run();
@@ -294,6 +296,7 @@ export default function CelestialDragon({ game, words, onQuit }: { game: Dragon;
     const freeze = useCallback((on: boolean) => {
         if (stage !== 'play' || leaving.current) return;
         engine.current?.pause(on);
+        pauseDragonMusic(on);
         setPaused(on);
         if (!on) air.current?.focus({ preventScroll: true });
     }, [stage]);

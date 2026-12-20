@@ -19,8 +19,8 @@ export const en: Translations = {
         cvFrSub: 'French format',
         cvUs: 'English CV',
         cvUsSub: 'International format',
-        soundOff: 'Sound off: play the lo-fi music',
-        soundLofi: 'Lo-fi music: turn the sound off',
+        soundOff: 'Turn sound on',
+        soundLofi: 'Mute sound',
     },
     hero: {
         secretPassage: 'A secret passage',

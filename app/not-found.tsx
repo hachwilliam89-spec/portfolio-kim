@@ -16,7 +16,7 @@ import SumiScroll from '@/components/SumiScroll';
 import { BonneteauHud, DragonPanel, GrimacesHud, PaperCrane, PasHud, SumiMenu } from '@/components/SumiHud';
 import CelestialDragon, { useDragon } from '@/components/CelestialDragon';
 import { recordVictory, useSumi, type Defi } from '@/lib/sumi';
-import { sfx } from '@/lib/sound';
+import { setMusicScene, sfx } from '@/lib/sound';
 import { useLanguage, fr, en } from '@/lib/i18n';
 
 /**
@@ -56,6 +56,11 @@ export default function NotFound() {
     const grimaces = useGrimaces(GRIMACE_PLACE, onGrimacesWin);
     const pas = usePas(PAS_SUMMIT, onPasWin);
     const dragon = useDragon(onDragonWin);
+    useEffect(() => {
+        setMusicScene(dragon.open ? 'dragon' : 'sumi');
+    }, [dragon.open]);
+    useEffect(() => () => setMusicScene('garden'), []);
+
     const games = { cache, bonneteau, grimaces, pas, dragon };
     const game = games[defi];
     // Pendant le Dragon céleste, Sumi reste au repos sur ses marches (il regarde la partie depuis sa crête).

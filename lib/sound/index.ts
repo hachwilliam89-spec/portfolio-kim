@@ -1,8 +1,8 @@
 /**
  * Ambiance sonore du site : allumée par défaut (choix de Kim), le visiteur la coupe avec le sceau 音 de la barre.
  * Les navigateurs interdisent le son avant un geste : la musique démarre au premier clic, toucher ou touche.
- * « lofi » : la piste lo-fi de Kim (Stable Audio, licence commerciale de l'offre gratuite), en boucle après
- * son intro, avec la nature très bas dessous (oiseaux et ruisseau le jour, grillons la nuit).
+ * Un seul sceau pour le jardin, le sanctuaire de Sumi et le vol du dragon. Chaque lieu garde son thème,
+ * avec la nature très bas dessous (oiseaux et ruisseau le jour, grillons la nuit).
  * Rien n'est chargé tant que le son reste coupé ; tout se tait quand l'onglet passe en arrière-plan.
  * Les jeux et le décor appellent sfx(...) : sans effet quand le son est coupé.
  */
@@ -16,8 +16,13 @@ const NATURE = {
     day: [['vent-bambou', 0.55], ['ruisseau', 0.32], ['oiseaux', 0.4]],
     night: [['grillons', 0.45], ['vent-nuit', 0.35]],
 } as const;
-/** La piste lo-fi : l'intro ne joue qu'une fois, puis 96 s calées sur la mesure tournent en boucle. */
-const LOFI = { file: 'lofi', loopStart: 10.71, loopEnd: 106.71 };
+// Repères en secondes. Tanuki San tourne sur 32 mesures à 105 BPM, Dragon Snake sur 72 à 110 BPM.
+const MUSIC = {
+    garden: { file: 'lofi', offset: 0, start: 10.71, end: 106.71, level: .9 },
+    sumi: { file: 'tanuki-san', offset: 0, start: 4 * 240 / 105, end: 36 * 240 / 105, level: .56 },
+    dragon: { file: 'dragon-snake', offset: 15.3, start: 8 * 240 / 110, end: 80 * 240 / 110, level: .6 },
+};
+type Scene = keyof typeof MUSIC;
 
 // Gamme hirajoshi sur ré : les notes de koto des perles du dragon.
 const KOTO_DAY = [50, 55, 57, 58, 62, 63, 67, 69, 70, 74];
@@ -34,7 +39,11 @@ const buffers = new Map<string, Promise<AudioBuffer | null>>();
 let natureLayers: Layer[] = [];
 let natureVersion = 0;
 let natureKind: 'day' | 'night' | null = null;
-let lofiLayer: Layer | null = null;
+let scene: Scene = 'garden';
+let music: (Layer & { scene: Scene; origin: number }) | null = null;
+let dragonPaused = false;
+let musicEnabled = false;
+let sumiPosition = 0;
 let armed = false;
 
 const isNight = () => typeof document !== 'undefined' && document.documentElement.classList.contains('dark');
@@ -169,22 +178,24 @@ function start() {
     if (audio.state !== 'running') audio.resume().catch(() => {});
     fade(master.gain, 0.16, 1.5); // -50 % à la demande de Kim (0.32 avant)
     updateNature();
-    startLofi();
+    musicEnabled = true;
+    syncMusic();
 }
 
 function silence() {
+    musicEnabled = false;
     natureVersion++;
     natureKind = null;
     fade(master.gain, 0, 0.12);
     window.setTimeout(() => {
         if (mode !== 'off' || !ctx) return;
-        stopLofi();
+        stopMusic(0);
         stopNature();
         ctx.suspend().catch(() => {});
     }, 160);
 }
 
-function playLoop(buffer: AudioBuffer, bus: AudioNode, level: number, fadeIn: number, loop?: { start: number; end: number }) {
+function playLoop(buffer: AudioBuffer, bus: AudioNode, level: number, fadeIn: number, loop?: { start: number; end: number; offset: number }) {
     const audio = ctx!;
     const source = audio.createBufferSource();
     source.buffer = buffer;
@@ -198,7 +209,7 @@ function playLoop(buffer: AudioBuffer, bus: AudioNode, level: number, fadeIn: nu
     source.connect(gain);
     gain.connect(bus);
     // Les boucles de nature démarrent à un endroit au hasard : jamais deux fois le même départ.
-    source.start(audio.currentTime + 0.05, loop ? 0 : Math.random() * buffer.duration);
+    source.start(audio.currentTime + 0.05, loop ? loop.offset : Math.random() * buffer.duration);
     fade(gain.gain, level, fadeIn);
     return { source, gain };
 }
@@ -211,7 +222,7 @@ function stopLayer(layer: Layer, seconds = 2) {
 function updateNature() {
     const kind = isNight() ? 'night' : 'day';
     // En lo-fi, la nature reste un souffle lointain sous la musique.
-    fade(natureBus.gain, 0.35, 2);
+    fade(natureBus.gain, scene === 'dragon' ? .06 : .35, 1.2);
     if (kind === natureKind) return;
     natureKind = kind;
     stopNature();
@@ -231,18 +242,66 @@ function stopNature() {
     if (mode === 'off') natureKind = null;
 }
 
-async function startLofi() {
-    if (lofiLayer) return;
-    const buffer = await load(LOFI.file);
-    if (!buffer || mode !== 'lofi' || lofiLayer) return;
-    // Pas de réverbération de jardin sur la piste : elle est déjà mixée.
-    lofiLayer = playLoop(buffer, master, 0.9, 2.5, { start: LOFI.loopStart, end: LOFI.loopEnd });
+/** Le choix du défi ne coupe pas la musique du sanctuaire. Seul le vol change de piste. */
+export function setMusicScene(next: Scene) {
+    if (scene === next) return;
+    scene = next;
+    if (next === 'garden') sumiPosition = 0;
+    if (next !== 'dragon') dragonPaused = false;
+    if (!musicEnabled) return;
+    updateNature();
+    syncMusic();
 }
 
-function stopLofi() {
-    if (!lofiLayer) return;
-    stopLayer(lofiLayer, 0);
-    lofiLayer = null;
+function stopMusic(seconds: number) {
+    if (!music || !ctx) return;
+    if (music.scene === 'sumi' && scene !== 'garden') {
+        const { start, end } = MUSIC.sumi;
+        const t = Math.max(0, ctx.currentTime - music.origin + seconds);
+        sumiPosition = t < end ? t : start + (t - start) % (end - start);
+    }
+    // Libérer les longues pistes décodées après le fondu. Le navigateur garde le MP3 en cache.
+    const previous = music.scene;
+    window.setTimeout(() => {
+        if (scene !== previous || !musicEnabled) buffers.delete(MUSIC[previous].file);
+    }, 15_000);
+    stopLayer(music, seconds);
+    music = null;
+}
+
+async function syncMusic() {
+    const target = scene;
+    if (!musicEnabled || music?.scene === target) return;
+    const track = MUSIC[target];
+    const pending = load(track.file);
+    const buffer = await pending;
+    if ((target !== scene || !musicEnabled) && buffers.get(track.file) === pending) buffers.delete(track.file);
+    // Le visiteur a pu quitter le jeu ou couper le son pendant le téléchargement.
+    if (!ctx || !musicEnabled || scene !== target || music?.scene === target) return;
+    if (!buffer) return;
+    stopMusic(1);
+    const offset = target === 'sumi' ? sumiPosition : track.offset;
+    const level = target === 'dragon' && dragonPaused ? .12 : track.level;
+    const layer = playLoop(buffer, master, level, target === 'garden' ? 2 : .85, { ...track, offset });
+    music = { ...layer, scene: target, origin: ctx.currentTime + .05 - offset };
+}
+
+export function pauseDragonMusic(paused: boolean) {
+    dragonPaused = paused;
+    if (music?.scene === 'dragon') fade(music.gain.gain, paused ? .12 : MUSIC.dragon.level, .32);
+}
+
+/** À la victoire, laisser résonner la dernière note, hors de la boucle du vol. */
+export function finishDragonMusic() {
+    if (!ctx || !musicEnabled || music?.scene !== 'dragon' || !music.source.buffer) return;
+    const source = ctx.createBufferSource();
+    source.buffer = music.source.buffer;
+    const gain = ctx.createGain();
+    gain.gain.value = MUSIC.dragon.level;
+    source.connect(gain).connect(master);
+    stopMusic(.22);
+    source.start(ctx.currentTime, MUSIC.dragon.end);
+    music = { source, gain, scene: 'dragon', origin: ctx.currentTime };
 }
 
 /* ---------- Petits bruits du décor et des jeux ---------- */
@@ -269,7 +328,13 @@ export function sfx(name: Sfx, level = 0) {
         case 'turn': taiko(audio, out, at, 0.5, 80); bambooKnock(audio, out, at + 0.02, 0.2, 760); break;
         case 'pearl': koto(audio, out, KOTO_DAY[Math.min(KOTO_DAY.length - 1, Math.round(level * (KOTO_DAY.length - 1)))] + 12, at, 0.14); break;
         case 'golden': [74, 79, 81, 86].forEach((note, i) => koto(audio, out, note, at + i * 0.07, 0.12)); bell(audio, out, at + 0.3, 0.08, 1760); break;
-        case 'hit': whoosh(audio, out, at); break;
+        case 'hit':
+            whoosh(audio, out, at);
+            if (music?.scene === 'dragon' && !dragonPaused) {
+                fade(music.gain.gain, .15, .12);
+                music.gain.gain.linearRampToValueAtTime(MUSIC.dragon.level, at + 1.45);
+            }
+            break;
         case 'victory': gong(audio, out, at, 0.16, 220); shakuhachi(audio, out, 69, at + 0.4, 1.2, 0.09); shakuhachi(audio, out, 74, at + 1.5, 2.2, 0.09); break;
         case 'lose': gong(audio, out, at, 0.14, 120); break;
     }
