@@ -144,69 +144,107 @@
   100% { opacity: 0; transform: rotate(-6deg); }
 }
 
-.ink-nav-label, .ink-nav-control, .ink-nav-option {
-  font-family: var(--font-reading);
-}
-.ink-nav-label, .ink-nav-option {
-  font-size: 1rem;
-  font-weight: 500;
-}
-.ink-nav-label:not(.ink-nav-cv):is(:hover, :focus-visible, [aria-current]) {
-  color: var(--nav-accent);
-}
+/* Barre de navigation : mêmes caractères et empreintes que les titres et les actions des projets. */
 .ink-navbar, .ink-nav-drawer {
-  --nav-accent: var(--color-vermillon);
+  --nav-accent: var(--color-vermillon-dark);
   --nav-edge: color-mix(in srgb, var(--color-gold) 54%, transparent);
 }
-.dark :is(.ink-navbar, .ink-nav-drawer) {
-  --nav-accent: #ed977b;
+.dark :is(.ink-navbar, .ink-nav-drawer) { --nav-accent: #ed977b; }
+.ink-nav-label, .ink-nav-lang {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1.0625rem;
+  white-space: nowrap;
 }
-.ink-nav-cv {
-  border: 1px solid var(--nav-edge);
-  border-radius: .36rem .24rem .42rem .28rem / .24rem .38rem .25rem .4rem;
-  background-color: color-mix(in srgb, var(--color-washi) 80%, var(--color-gold) 5%);
+.ink-nav-lang { font-size: .9375rem; letter-spacing: .04em; }
+.ink-nav-section:is(:hover, :focus-visible, [aria-current]),
+.ink-nav-cv:is(:hover, :focus-visible, [aria-expanded="true"]) { color: var(--nav-accent); }
+.ink-nav-section .ink-nav-line {
+  position: absolute;
+  left: -5%;
+  bottom: -.45rem;
+  width: 110%;
+  height: .42rem;
+  color: inherit;
+  clip-path: inset(-15% 100% -15% 0);
 }
-.ink-nav-cv:is(:hover, :focus-visible, [aria-expanded="true"]) {
-  border-color: var(--nav-accent);
+.ink-nav-section:is(:hover, :focus-visible, [aria-current]) .ink-nav-line { clip-path: inset(-15% 0); }
+
+/* Lavis léger pour le CV, encre pleine pour le contact. */
+.ink-nav-cv { position: relative; isolation: isolate; }
+.ink-nav-cv > svg:first-child { color: var(--color-gold); opacity: .18; }
+.ink-nav-cv:is(:hover, :focus-visible, [aria-expanded="true"]) > svg:first-child { opacity: .32; }
+.ink-nav-option { font-family: var(--font-reading); font-size: 1rem; }
+.ink-nav-option + .ink-nav-option::before {
+  content: ''; position: absolute; inset: 0 .85rem auto; height: 2px;
+  background: var(--nav-edge);
+  clip-path: polygon(0 60%, 97% 0, 100% 30%, 6% 96%);
+}
+.ink-nav-option .ink-nav-download { color: var(--nav-accent); }
+.ink-nav-option:is(:hover, :focus-visible) {
+  background-color: color-mix(in srgb, var(--color-gold) 13%, transparent);
   color: var(--nav-accent);
 }
-.ink-nav-option:is(:hover, :focus-visible) {
-  background-color: color-mix(in srgb, var(--color-ink) 6%, transparent);
+.ink-nav-contact:is(:hover, :focus-visible, [aria-current]) > svg:first-child { color: #962910; }
+.ink-nav-contact[aria-current] { text-decoration: underline; text-underline-offset: .22em; }
+.ink-nav-divider {
+  height: 1.7rem; width: 3px; margin-inline: .5rem .85rem;
+  background: var(--nav-edge);
+  clip-path: polygon(52% 0, 94% 7%, 62% 55%, 80% 47%, 22% 100%, 5% 90%);
 }
 .ink-nav-control {
-  color: color-mix(in srgb, var(--color-ink) 76%, transparent);
+  color: color-mix(in srgb, var(--color-ink) 82%, transparent);
   border-radius: 50%;
 }
 .ink-nav-control:is(:hover, :focus-visible) { color: var(--nav-accent); }
+/* Le menu reste défilable sur un petit écran, la page derrière lui reste en place. */
+@media (width < 48rem) {
+  html:has(.ink-nav-drawer) { overflow: hidden; }
+}
+.ink-nav-drawer .ink-nav-title-line { width: 100%; height: .4rem; margin-top: .25rem; color: var(--nav-accent); }
+.ink-nav-drawer .ink-nav-section + .ink-nav-cv { margin-top: 1.5rem; }
 .ink-nav-drawer {
   border-inline-start: 1px solid var(--nav-edge);
   box-shadow: -16px 0 32px rgb(21 17 14 / .15);
 }
-.ink-nav-contact {
-  color: var(--nav-accent);
-  font-weight: 600;
-}
-.ink-nav-contact-label { position: relative; display: inline-block; }
-.ink-nav-contact-label .ink-nav-contact-stroke {
-  position: absolute;
-  inset: auto 0 -.3rem;
-  width: 100%;
-  height: .3rem;
-  color: inherit;
-  opacity: 0;
-}
-.ink-nav-contact:is(:hover, :focus-visible) .ink-nav-contact-stroke { opacity: 1; }
 :is(.ink-navbar, .ink-nav-drawer) :is(a, button):focus-visible {
-  outline: 2px solid currentColor;
-  outline-offset: 2px;
+  outline: 2px solid var(--color-ink);
+  outline-offset: 3px;
 }
 .ink-nav-cv-menu .ink-nav-option:focus-visible { outline-offset: -3px; }
-
-@media (prefers-reduced-motion: no-preference) {
-  .ink-nav-label, .ink-nav-contact, .ink-nav-control, .ink-nav-option {
-    transition: color .18s ease, border-color .18s ease, background-color .18s ease;
+/* Le trait devient plus épais au clavier, même sur la rubrique déjà active. */
+@media (forced-colors: none) {
+  :is(.ink-navbar, .ink-nav-drawer) :is(.ink-nav-section, .ink-nav-option, .ink-nav-cv, .ink-nav-contact):focus-visible {
+    outline: none;
   }
-  .ink-nav-contact-stroke { transition: opacity .18s ease; }
+  .ink-nav-option:focus-visible::after, :is(.ink-nav-cv, .ink-nav-contact):focus-visible::after {
+    content: ''; position: absolute; pointer-events: none; background: var(--nav-accent);
+  }
+  .ink-nav-option:focus-visible::after {
+    inset: 9% auto 9% .18rem; width: .32rem;
+    clip-path: polygon(15% 2%, 94% 0, 79% 63%, 100% 52%, 54% 99%, 4% 96%);
+  }
+  :is(.ink-nav-cv, .ink-nav-contact):focus-visible::after {
+    inset: auto 3% -.34rem; height: .3rem;
+    clip-path: polygon(0 26%, 92% 0, 86% 20%, 100% 25%, 97% 60%, 2% 100%);
+  }
+  .ink-nav-section:focus-visible .ink-nav-line { transform: scale(1.09, 1.65); }
+  .ink-nav-section:focus-visible .ink-nav-line g { opacity: 1; }
+}
+@media (min-width: 48rem) and (max-width: 55rem) {
+  .ink-nav-links { gap: .25rem; }
+  .ink-nav-links .ink-nav-label { padding-inline: .85rem; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ink-nav-section, .ink-nav-cv, .ink-nav-control, .ink-nav-option {
+    transition: color .18s ease, background-color .18s ease;
+  }
+  .ink-nav-line { transition: clip-path .26s cubic-bezier(.2,.72,.24,1); }
+  .ink-nav-download path:first-child, .ink-nav-theme svg { transition: transform .25s ease-out; }
+  .ink-nav-theme:is(:hover, :focus-visible) svg { transform: rotate(-14deg); }
+  :is(.ink-nav-cv, .ink-nav-option):is(:hover, :focus-visible) .ink-nav-download path:first-child { transform: translateY(1.5px); }
+  .ink-nav-cv > svg:first-child { transition: opacity .2s ease; }
+  .ink-nav-contact:hover > svg:first-child { transform: scale(1.035, 1.05) rotate(-.6deg); }
 }
 
 /* Sceau 音 : en lo-fi, trois petites ondes battent doucement à côté. */
