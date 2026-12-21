@@ -25,23 +25,20 @@ import './not-found.css';
  */
 
 /**
- * Planches du tanuki (six cases par rangée), dans l'ordre des numéros d'image : la case n est à la rangée n / 6.
+ * Planches du tanuki, six cases par rangée. Les gestes 6 à 11 gardent leurs numéros mais changent de planche.
  * Les six expressions d'origine reprennent le dessin des poses récentes. Partie 2 : grimaces (42 à 47),
  * Sumi de dos pour « un, deux, trois » (48 à 53).
  */
-const STRIPS: [string, number][] = [['/yokai/tanuki-expressions.webp', 1], ['/yokai/tanuki-farces.webp', 1], ['/yokai/tanuki-malices.webp', 1],
-    ['/yokai/tanuki-tour.webp', 2], ['/yokai/tanuki-final.webp', 2], ['/yokai/sumi-grimaces.webp', 1], ['/yokai/sumi-dos.webp', 1]];
+const STRIPS = [
+    { start: 0, src: 'tanuki-expressions', rows: 1 },
+    { start: 12, src: 'tanuki-malices', rows: 1 },
+    { start: 18, src: 'tanuki-tour', rows: 2 },
+    { start: 30, src: 'tanuki-final', rows: 2 },
+    { start: 42, src: 'sumi-grimaces', rows: 1 },
+    { start: 48, src: 'sumi-dos', rows: 1 },
+];
 export const FRAME = [340, 360] as const;
 const FACES = 6;
-/** Planche et rangée d'une case. */
-function stripOf(face: number) {
-    let row = Math.floor(face / FACES);
-    for (let sheet = 0; sheet < STRIPS.length; sheet++) {
-        if (row < STRIPS[sheet][1]) return { sheet, y: row * FRAME[1] };
-        row -= STRIPS[sheet][1];
-    }
-    return { sheet: 0, y: 0 };
-}
 
 /** Sa place au repos (une marche en bas), et celle de la fin de partie (sous le torii). */
 const sitting = (step: number, side: number): Place => {
@@ -58,11 +55,16 @@ const VIEWS = {
 
 type View = keyof typeof VIEWS;
 
+const MATCHED: Partial<Record<number, number>> = { 6: 26, 7: 28, 8: 30, 9: 15, 10: 17, 11: 29, 16: 44, 27: 17 };
+
 function Tanuki({ view, game, label: playLabel }: { view: View; game: TanukiGame; label: string }) {
     const { place, face, vanishing, phase } = game;
     const hidden = phase === 'hunt';
     const width = place.height * FRAME[0] / FRAME[1];
-    const { sheet, y } = stripOf(face);
+    // On conserve les numéros pour les gestes CSS, mais on écarte les anciens museaux et le chapeau qui saute.
+    const drawing = MATCHED[face] ?? face;
+    const sheet = STRIPS.find(({ start, rows }) => drawing >= start && drawing < start + rows * FACES) ?? STRIPS[0];
+    const y = Math.floor((drawing - sheet.start) / FACES) * FRAME[1];
     const interactive = !vanishing && (phase === 'idle' || phase === 'won' || phase === 'lost');
     return (
         <g className="ink-tanuki" data-action={phase} data-face={face} data-tanuki={hidden ? undefined : view} data-vanishing={vanishing || hidden || undefined}
@@ -77,11 +79,11 @@ function Tanuki({ view, game, label: playLabel }: { view: View; game: TanukiGame
                     <ellipse cx="170" cy="351" rx="117" ry="9" className="ink-hide-ground" />
                     <g className="ink-tanuki-gesture">
                         <svg width={FRAME[0]} height={FRAME[1]} overflow="hidden"
-                            viewBox={`${face % FACES * FRAME[0]} ${y} ${FRAME[0]} ${FRAME[1]}`}>
-                            {/* Les planches de la partie 2 ne se chargent qu'au défi qui s'en sert. */}
-                            {STRIPS.map(([src, rows], i) => (i < 5 || sheet === i) && (
-                                <image key={src} href={src} width={FRAME[0] * FACES} height={FRAME[1] * rows}
-                                    opacity={sheet === i ? 1 : 0} />
+                            viewBox={`${drawing % FACES * FRAME[0]} ${y} ${FRAME[0]} ${FRAME[1]}`}>
+                            {/* Les deux dernières planches servent aussi aux vignettes du menu. */}
+                            {STRIPS.map(({ src, rows }) => (
+                                <image key={src} href={`/yokai/${src}.webp`} width={FRAME[0] * FACES} height={FRAME[1] * rows}
+                                    opacity={sheet.src === src ? 1 : 0} />
                             ))}
                         </svg>
                         {(face === 6 || face === 26) && <path className="ink-tanuki-surprise" d="M66 70L8 49L16 34ZM83 52L46 1L62 -5ZM106 34L93 -20L110 -18Z" />}

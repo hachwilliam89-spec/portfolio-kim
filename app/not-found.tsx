@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState, type MouseEvent } from 'react';
-import { createPortal, preload } from 'react-dom';
+import { createPortal } from 'react-dom';
 import { decorStill } from '@/lib/decor-motion';
 import BrushRule from '@/components/BrushRule';
 import TanukiPassage, { TANUKI_HOME, TANUKI_SUMMIT } from '@/components/TanukiPassage';
@@ -15,7 +15,7 @@ import { PAS_SUMMIT, usePas } from '@/components/usePas';
 import SumiScroll from '@/components/SumiScroll';
 import { BonneteauHud, DragonPanel, GrimacesHud, PaperCrane, PasHud, SumiMenu } from '@/components/SumiHud';
 import CelestialDragon, { useDragon } from '@/components/CelestialDragon';
-import { recordVictory, useSumi, type Defi } from '@/lib/sumi';
+import { SEAL_KANJI, recordVictory, useSumi, type Defi } from '@/lib/sumi';
 import { setMusicScene, sfx } from '@/lib/sound';
 import { useLanguage, fr, en } from '@/lib/i18n';
 
@@ -31,6 +31,30 @@ import { useLanguage, fr, en } from '@/lib/i18n';
 /** Pour le miroir des grimaces, Sumi s'avance et grandit : ses mimiques doivent se lire. */
 const GRIMACE_PLACE = { ...TANUKI_HOME, height: TANUKI_HOME.height * 1.45 };
 
+// Repères en millisecondes : gestes rapides, petite hésitation avant la chute.
+const PREVIEWS: Record<Defi | 'record' | 'seal', [number, number][]> = {
+    cache: [[0, 12], [180, 13], [415, 28], [790, 13]],
+    bonneteau: [[0, 14], [285, 15], [665, 30]],
+    grimaces: [[0, 42], [170, 44], [390, 46], [710, 43]],
+    pas: [[0, 48], [250, 49], [420, 48], [725, 50]],
+    dragon: [[0, 20], [155, 21], [300, 22], [480, 23], [740, 24]],
+    record: [[0, 38], [290, 26], [685, 14], [940, 15], [1250, 17], [1960, 30]],
+    seal: [[0, 29], [310, 17], [815, 15], [1220, 30], [1840, 0]],
+};
+
+function usePreview(name: keyof typeof PREVIEWS | null, inMenu: boolean) {
+    const [frame, setFrame] = useState<number>();
+    useEffect(() => {
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        // On garde la pose pendant la traversée de l’espace entre deux boutons.
+        const timers = name ? PREVIEWS[name].map(([at, face]) =>
+            window.setTimeout(() => setFrame(face), at + (inMenu ? 90 : 0)))
+            : [window.setTimeout(() => setFrame(undefined), inMenu ? 110 : 0)];
+        return () => timers.forEach(clearTimeout);
+    }, [name, inMenu]);
+    return inMenu || name ? frame : undefined;
+}
+
 export default function NotFound() {
     const { lang } = useLanguage();
     const t = (lang === 'fr' ? fr : en).notFound;
@@ -39,10 +63,13 @@ export default function NotFound() {
     const [crane, setCrane] = useState(0);
     const [scrollOpen, setScrollOpen] = useState(false);
     const progress = useSumi();
+    const [preview, setPreview] = useState<Defi | null>(null);
+    const [award, setAward] = useState<'seal' | 'record' | null>(null);
     const win = useCallback((name: Defi, score: number) => {
-        const { fresh: found } = recordVictory(name, score, window.location.pathname);
+        const { fresh: found, firstSeal, record } = recordVictory(name, score, window.location.pathname);
         // Victoire : gong, puis la grue de papier s'envole sur deux notes de shakuhachi.
         sfx('victory');
+        setAward(firstSeal ? 'seal' : record ? 'record' : null);
         setFresh(found);
         setCrane(run => run + 1);
     }, []);
@@ -65,8 +92,10 @@ export default function NotFound() {
     const game = games[defi];
     // Pendant le Dragon céleste, Sumi reste au repos sur ses marches (il regarde la partie depuis sa crête).
     const passageGame = defi === 'dragon' ? cache : game as TanukiGame;
+    const inMenu = game.phase === 'idle' && !scrollOpen;
+    const face = usePreview(inMenu ? preview : game.phase === 'won' ? award : null, inMenu);
     const pick = (name: Defi) => {
-        if (name === 'grimaces' || name === 'pas') preload(name === 'pas' ? '/yokai/sumi-dos.webp' : '/yokai/sumi-grimaces.webp', { as: 'image' });
+        setPreview(null);
         setFresh([]);
         setDefi(name);
         games[name].start();
@@ -178,7 +207,7 @@ export default function NotFound() {
                     <feComposite in="edge" in2="dry" operator="in" />
                 </filter>
             </svg>
-            <TanukiPassage game={passageGame.phase === 'idle' ? { ...passageGame, start: showMenu } : passageGame} names={playing ? { ...t.game.names, tanuki: t.game.replay } : t.game.names} kettles={defi === 'bonneteau' ? { game: bonneteau, label: t.bonneteau.kettle } : undefined}
+            <TanukiPassage game={{ ...passageGame, face: face ?? passageGame.face, start: passageGame.phase === 'idle' ? showMenu : passageGame.start }} names={playing ? { ...t.game.names, tanuki: t.game.replay } : t.game.names} kettles={defi === 'bonneteau' ? { game: bonneteau, label: t.bonneteau.kettle } : undefined}
                 climb={defi === 'pas' && game.phase !== 'idle' ? { progress: pas.progress, moving: pas.moving } : undefined}
                 exit={game.phase === 'won' ? { label: t.game.returnWithPip, onClick: returnHome } : undefined} />
             {returnPath && <PipToriiCrossing path={returnPath} />}
@@ -193,8 +222,14 @@ export default function NotFound() {
                     ? <h2 tabIndex={-1} className="mt-3 font-display text-xl font-bold text-ink outline-none">{t.sumi.defis[defi]}</h2>
                     : <p className="mt-4 text-ink/75 md:mt-5 max-sm:hidden">{t.text}</p>}
                 {/* À la fin d'une partie : la légende (avec ses nouveaux fragments) et le retour au choix des défis. */}
+                {game.phase === 'won' && award && (
+                    <div className="sumi-honour" role="status">
+                        {award === 'seal' && <span className="sumi-seal" data-won aria-hidden="true">{SEAL_KANJI[defi]}</span>}
+                        {award === 'seal' ? t.sumi.newSeal : t.sumi.newRecord}
+                    </div>
+                )}
                 {game.phase === 'idle'
-                    ? <SumiMenu words={t} trick={t.trick} progress={progress} onPick={pick} onLegend={() => setScrollOpen(true)} back={backLink} />
+                    ? <SumiMenu words={t} trick={t.trick} progress={progress} onPick={pick} onPreview={setPreview} onLegend={() => setScrollOpen(true)} back={backLink} />
                     : defi === 'bonneteau'
                         ? <BonneteauHud game={bonneteau} words={t} back={backLink} extra={endExtra} />
                         : defi === 'grimaces'

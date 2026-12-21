@@ -3,6 +3,7 @@
 import { useId } from 'react';
 import { useLanguage, fr, en } from '@/lib/i18n';
 import { polygon, seeded, type Point } from './ink-brush';
+import './footer.css';
 import InkSeal from './InkSeal';
 
 /**
@@ -57,7 +58,7 @@ export default function Footer() {
     const id = useId().replace(/:/g, '');
 
     return (
-        <footer className="ink-footer relative overflow-x-clip pt-14 pb-7 text-center text-sm text-ink/75">
+        <footer className="ink-footer relative overflow-clip pt-14 pb-7 text-center text-sm text-ink/75">
             <svg aria-hidden="true" focusable="false" viewBox="0 0 1200 200" preserveAspectRatio="none"
                 className="pointer-events-none absolute inset-0 h-full w-full">
                 <defs>

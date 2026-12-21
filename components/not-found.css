@@ -604,3 +604,35 @@ body:has(.dragon-game[open]) { overflow: hidden; }
 @media (max-width: 380px) {
   .sumi-defi-arcade .sumi-arcade-tag { display: none; }
 }
+
+/* Le sceau tombe sur le papier puis laisse filer un trait sous la légende. */
+.sumi-honour {
+  display: flex; align-items: center; gap: .75rem; width: fit-content; position: relative;
+  color: var(--color-vermillon); font-family: var(--font-display), serif; font-weight: 700;
+  margin-block: .6rem; padding-bottom: .35rem;
+}
+/* Le sceau du défi prend la place du tampon générique. */
+.sumi-panel:has(.sumi-honour .sumi-seal) .ink-game-seal { display: none; }
+.dark .sumi-honour { color: #ef987e; }
+.sumi-honour::after {
+  content: ""; position: absolute; inset: auto -6% 0 0; height: 5px; background: currentColor;
+  clip-path: polygon(0 28%, 48% 0, 98% 43%, 75% 48%, 100% 79%, 61% 65%, 3% 96%);
+  transform-origin: left;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sumi-honour .sumi-seal { animation: sumi-imprint .55s both; }
+  .sumi-honour::after { animation: sumi-sign .42s .35s ease-out backwards; }
+  /* La victoire se lit en haut du ciel pour laisser toute la spirale visible. */
+  .dragon-end[data-ended="won"] { top: max(4.5rem, 12%); translate: -50% 0; padding: .65rem; }
+  .dragon-end[data-ended="won"] .ink-game-seal { width: 2rem; height: 2rem; }
+  @media (max-height: 500px) {
+    .dragon-end[data-ended="won"] { top: 3.75rem; width: 30%; left: 1rem; translate: 0; font-size: .78rem; }
+  }
+  .dragon-end[data-ended="won"] p { margin: 0; }
+}
+@keyframes sumi-imprint {
+  0% { opacity: 0; transform: scale(1.7) rotate(12deg); }
+  60% { opacity: 1; transform: scale(.9); }
+  80% { transform: scale(1.05); }
+}
+@keyframes sumi-sign { from { transform: scaleX(0); } }

@@ -132,6 +132,8 @@ export const en: Translations = {
             legendTitle: 'The legend of Sumi',
             close: 'Roll the scroll back up',
             locked: 'Win a challenge to earn this fragment.',
+            newSeal: 'New seal',
+            newRecord: 'New personal best!',
             newFragments: 'New fragment of the legend',
             ledgerTitle: 'Sumi’s ledger',
             ledgerEmpty: 'No page given back yet.',

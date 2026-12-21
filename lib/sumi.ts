@@ -76,7 +76,7 @@ export function recordVictory(defi: Defi, score: number, path: string) {
         localStorage.setItem(KEY, JSON.stringify(next));
         window.dispatchEvent(new Event(EVENT));
     } catch { /* sans stockage, la victoire compte pour cette visite seulement */ }
-    return { progress: next, fresh, record: better && best !== undefined };
+    return { progress: next, fresh, firstSeal: best === undefined, record: better && best !== undefined };
 }
 
 const subscribe = (onChange: () => void) => {

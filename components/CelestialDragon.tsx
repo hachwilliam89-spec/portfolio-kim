@@ -58,6 +58,7 @@ export function useDragon(onWin?: (time: number) => void): Dragon {
     const close = useCallback(() => {
         setOpen(false);
         const done = result.current;
+        result.current = null;
         if (!done?.won) return;
         setTime(done.time);
         setPhase('won');
@@ -73,9 +74,9 @@ type Line = keyof Words['dragon']['sumi'];
 const MOODS: Record<string, [string, number, number]> = {
     watch: ['tanuki-expressions', 0, 0],
     start: ['tanuki-malices', 5, 0],
-    cheer: ['tanuki-tour', 3, 1],
+    cheer: ['tanuki-malices', 5, 0],
     wow: ['tanuki-tour', 2, 1],
-    fright: ['tanuki-farces', 0, 0],
+    fright: ['tanuki-tour', 2, 1],
     shock: ['tanuki-final', 2, 1],
     laugh: ['tanuki-final', 3, 0],
     smug: ['tanuki-final', 3, 1],
@@ -288,10 +289,11 @@ export default function CelestialDragon({ game, words, onQuit }: { game: Dragon;
         then();
     }, []);
     useEffect(() => {
-        if (ended !== 'won') return;
-        const timer = window.setTimeout(() => leave(() => gameRef.current.close()), 3600);
+        if (!game.open || ended !== 'won') return;
+        const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const timer = window.setTimeout(() => leave(() => gameRef.current.close()), still ? 1500 : 3600);
         return () => window.clearTimeout(timer);
-    }, [ended, leave]);
+    }, [ended, game.open, leave]);
 
     const freeze = useCallback((on: boolean) => {
         if (stage !== 'play' || leaving.current) return;
@@ -332,6 +334,7 @@ export default function CelestialDragon({ game, words, onQuit }: { game: Dragon;
     };
 
     const replay = () => {
+        if (leaving.current) return;
         setEnded(null);
         setStage('play');
         gameRef.current.start();

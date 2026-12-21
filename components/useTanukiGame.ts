@@ -43,17 +43,16 @@ export type TanukiGame = {
 const ms = (value: number) => window.matchMedia('(prefers-reduced-motion: reduce)').matches ? Math.min(value, 120) : value;
 const wait = (ms: number) => new Promise<void>(resolve => window.setTimeout(resolve, ms));
 
-// Première planche : expressions 0 à 5. Deuxième : surprise, cachette, clin d'œil,
-// fou rire, cabriole et révérence. Troisième : chapeau, œil qui épie, rire étouffé,
-// rire à deux mains, grimace et salut. Les pauses longues laissent respirer le dessin.
+// Les gestes gardent leur numéro même quand le dessin change de planche (TanukiPassage).
+// Il épie sous le chapeau, marque une pause, puis laisse échapper un rire.
 export const antics: Record<Phase, [number, number][]> = {
-    idle: [[0, 1700], [5, 420], [12, 240], [13, 370], [7, 540], [13, 310], [8, 820], [0, 2100], [14, 380], [15, 440], [9, 650]],
+    idle: [[0, 1700], [5, 420], [12, 240], [13, 370], [7, 540], [13, 310], [8, 820], [0, 2100], [14, 380], [15, 280], [4, 195], [9, 650], [30, 530]],
     // La feuille fait partie du dessin, jusque sur le chapeau. La première transformation dure 750 ms.
     leaf: [[18, 90], [19, 110], [20, 85], [21, 80], [22, 100], [23, 80], [24, 80], [25, 300]],
     hunt: [],
     caught: [[26, 150], [27, 260], [28, 180], [29, 180], [30, 130]],
     // Bonneteau : on a soulevé la mauvaise bouilloire, il sort de la sienne en se moquant.
-    peek: [[17, 320], [15, 380], [9, 650]],
+    peek: [[17, 320], [14, 270], [9, 650]],
     play: [],
     // Le score est celui du visiteur. Vaincu, le tanuki boude, puis finit par saluer.
     won: [[38, 440], [39, 920], [40, 440], [41, 1180], [40, 250], [29, 380], [17, 680], [11, 870], [0, 2450]],

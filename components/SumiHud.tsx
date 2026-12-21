@@ -22,7 +22,7 @@ function DefiSeal({ defi, won }: { defi: Defi; won: boolean }) {
 /** Une vignette de la planche de Sumi pour chaque défi. */
 const portraits: Record<Exclude<Defi, 'dragon'>, [string, number]> = {
     cache: ['tanuki-malices', 1],
-    bonneteau: ['tanuki-malices', 4],
+    bonneteau: ['tanuki-malices', 2],
     grimaces: ['sumi-grimaces', 1],
     pas: ['sumi-dos', 2],
 };
@@ -43,8 +43,9 @@ function Portrait({ defi }: { defi: Defi }) {
     );
 }
 
-export function SumiMenu({ words, trick, progress, onPick, onLegend, back }: {
-    words: NotFoundWords; trick: string; progress: SumiProgress; onPick: (defi: Defi) => void; onLegend: () => void; back: ReactNode;
+export function SumiMenu({ words, trick, progress, onPick, onPreview, onLegend, back }: {
+    words: NotFoundWords; onPreview: (name: Defi | null) => void;
+    trick: string; progress: SumiProgress; onPick: (defi: Defi) => void; onLegend: () => void; back: ReactNode;
 }) {
     const { sumi } = words;
     return (
@@ -53,7 +54,9 @@ export function SumiMenu({ words, trick, progress, onPick, onLegend, back }: {
             <p className="mt-3 text-xs font-semibold uppercase tracking-[.18em] text-ink/55 md:mt-4">{sumi.choose}</p>
             <div className="sumi-choices">
                 {DEFIS.map(defi => (
-                    <button key={defi} data-defi={defi} type="button" onClick={() => onPick(defi)} className={defi === 'dragon' ? 'sumi-defi sumi-defi-arcade' : 'sumi-defi'}
+                    <button key={defi} data-defi={defi} type="button" onPointerEnter={event => { if (event.pointerType === 'mouse') onPreview(defi); }}
+                        onPointerLeave={() => onPreview(null)} onFocus={() => onPreview(defi)} onBlur={() => onPreview(null)}
+                        onClick={() => onPick(defi)} className={defi === 'dragon' ? 'sumi-defi sumi-defi-arcade' : 'sumi-defi'}
                         aria-label={`${sumi.defis[defi]}. ${sumi.defiHints[defi]}${progress.seals[defi] !== undefined ? ' ✓' : ''}`}>
                         <Portrait defi={defi} />
                         <span>

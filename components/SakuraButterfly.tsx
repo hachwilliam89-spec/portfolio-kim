@@ -270,6 +270,7 @@ export function SakuraButterfly({ svgRef, spots, view }: { svgRef: RefObject<SVG
             const a = airBox();
             const radius = Math.max(0, Math.min(size * .83, (a.right - a.left) / 3, (a.bottom - a.top) / 2));
             const below = (state.y + flowerAt(flower)[1]) / 2 < (a.top + a.bottom) / 2;
+            window.dispatchEvent(new CustomEvent('ink:bird-flight', { detail: { bird: el, duration: 1660, quiet: true } }));
             loop = { start: performance.now(), x: state.x, y: state.y, radius: below ? -radius : radius, flower };
             state.mode = 'flying';
         };

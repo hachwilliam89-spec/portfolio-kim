@@ -130,6 +130,8 @@ export const fr = {
             legendTitle: 'La légende de Sumi',
             close: 'Refermer le rouleau',
             locked: 'Ce fragment se gagne en relevant un défi.',
+            newSeal: 'Nouveau sceau',
+            newRecord: 'Nouveau record !',
             newFragments: 'Nouveau fragment de la légende',
             ledgerTitle: 'Le carnet de Sumi',
             ledgerEmpty: 'Aucune page rendue pour l’instant.',

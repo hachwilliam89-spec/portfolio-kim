@@ -133,8 +133,8 @@ const frames: Record<Pose, number[]> = {
     // Closes the laptop and sets it down beside him, then picks it back up and opens it (kim-ordi).
     // Narrowed eyes, one brow up: he does not trust what Batman just said (kim-expr2).
     suspicious: [5, 6, 6, ...hold(7, 5), 8, 8, 5, 5],
-    stow: [0, 6, 7, 8],
-    unstow: [9, 10, 11, 5],
+    stow: [0, 6, 7, 8, 2],
+    unstow: [2, 9, 10, 11, 5],
     // Il se redresse sur l'ordinateur, se frotte l'œil, étire ses bras et cherche du regard.
     wake: [...hold(2, 3), 18, 8, 9, 10, ...hold(38, 3), ...hold(39, 4), ...hold(40, 5), ...hold(41, 4), 0, 0],
     // Falling asleep: eyelids grow heavy, a big yawn, heavy eyes again, then he lies down on the laptop.
@@ -195,7 +195,7 @@ const gazeSheet: ReadonlyArray<readonly [string, number]> = [
 ];
 // Poses with the laptop on his lap, and poses with it set down beside him: between the two
 // he closes it and puts it down, or picks it back up, instead of the laptop jumping.
-const lapPoses = new Set<Pose>(['idle', 'wave', 'work', 'work-tired', 'think', 'laugh', 'hide', 'scared', 'suspicious', 'dizzy', 'grimace']);
+const lapPoses = new Set<Pose>(['idle', 'yawn', 'wave', 'work', 'work-tired', 'think', 'laugh', 'hide', 'scared', 'suspicious', 'dizzy', 'grimace']);
 const asidePoses = new Set<Pose>(['eat', 'digest', 'stretch', 'look', 'groom', 'moon-look', 'mirror']);
 
 // Where his eyes are (left x, y, right x, y, in the 192 × 208 frame) on every sprite where he wears his
@@ -1465,6 +1465,8 @@ export default function PipCompanion() {
         else {
             later(9000, 'work-tired', 4200);
             later(13_200, 'yawn', yawnDuration);
+            // Il pose le portable après le bâillement, puis le reprend une fois les bras redescendus.
+            later(13_300 + yawnDuration, 'stretch', stretchDuration + playTime('stow'));
         }
         return () => timers.forEach(clearTimeout);
     }, [daytimeWorking, setTemporaryAction]);
@@ -1626,18 +1628,22 @@ export default function PipCompanion() {
             }, 200);
         };
         window.addEventListener('batman:say', onBatman);
-        // Un oiseau s'envole du pin : Pip sursaute, puis le suit des yeux jusqu'aux montagnes.
+        // Un bond ou un envol attire son regard. Le papillon ne le fait pas sursauter.
+        let surprise: number | undefined;
+        let pursuit: number | undefined;
         const onBirdFlight = (event: Event) => {
-            const { bird, duration } = (event as CustomEvent<{ bird: Element; duration: number }>).detail;
+            const { bird, duration, quiet } = (event as CustomEvent<{ bird: Element; duration: number; quiet?: boolean }>).detail;
             const rect = buttonRef.current?.getBoundingClientRect();
             if (!rect || rect.width === 0 || rect.bottom < 0 || rect.top > window.innerHeight) return;
-            window.setTimeout(() => setStartle(count => count + 1), 140);
+            clearTimeout(surprise);
+            clearTimeout(pursuit);
+            if (!quiet) surprise = window.setTimeout(() => setStartle(count => count + 1), 140);
             clearTimeout(attention);
             watchedCard = null;
             watchCard(false);
             cancelAnimationFrame(following);
             following = 0;
-            window.setTimeout(() => follow(bird, duration), 200);
+            pursuit = window.setTimeout(() => follow(bird, duration), 200);
         };
         window.addEventListener('ink:bird-flight', onBirdFlight);
         // Le tigre gronde : la fuite de Pip (grimper le long du bord, la page remonte avec lui) se joue plus haut.
@@ -1683,6 +1689,8 @@ export default function PipCompanion() {
         return () => {
             reset();
             cancelAnimationFrame(following);
+            clearTimeout(surprise);
+            clearTimeout(pursuit);
             clearInterval(fireflyWatch);
             window.removeEventListener('ink:leaf', onLeafFalling);
             window.removeEventListener('batman:say', onBatman);
@@ -1705,7 +1713,7 @@ export default function PipCompanion() {
             timer = setTimeout(() => {
                 setWorkPhase(working);
                 alternate(!working);
-            }, working ? 20_000 : 15_000);
+            }, working ? 20_000 : 22_000);
         };
         alternate(true);
         return () => {
@@ -1728,7 +1736,7 @@ export default function PipCompanion() {
     useEffect(() => {
         if (reducedMotion || !visible || pose === 'travel-roll' || pose === 'edge' || pose === 'portal-look') return;
         const delay = delayFor(pose);
-        const transition = pose === 'wake' || pose === 'winded' || pose.startsWith('start-') || pose.startsWith('stop-');
+        const transition = pose === 'stow' || pose === 'unstow' || pose === 'wake' || pose === 'winded' || pose.startsWith('start-') || pose.startsWith('stop-');
         const firstStep = transition || pose.startsWith('run-') || pose.startsWith('dash-') ? 1 : 0;
         const interval = window.setInterval(() => setFrame(previous => {
             const step = previous.pose === pose ? previous.index + 1 : firstStep;
@@ -1765,7 +1773,7 @@ export default function PipCompanion() {
                         }, 850));
                     } else {
                         const habitPose: Pose = ['look', 'groom', 'stretch', 'look', 'look'][habit] as Pose;
-                        setTemporaryAction(habitPose, habitPose === 'stretch' ? stretchDuration : habitPose === 'groom' ? 2420 : 3080);
+                        setTemporaryAction(habitPose, playTime('stow') + playTime(habitPose));
                     }
                 }
                 schedule();
@@ -2033,7 +2041,7 @@ export default function PipCompanion() {
         >
             {/* Les trophées de la 404 restent avec lui : la perle du dragon flotte à côté de sa tête, la bouilloire de Sumi fume quand il code. */}
             <PipTreasures side={treasureSide} height={placement.size * spriteRatio} settled={grounded && !landing}
-                coding={grounded && !landing && (pose === 'idle' || pose === 'work' || pose === 'work-tired' || pose === 'think')} />
+                reaching={pose === 'stretch'} watching={pose === 'look'} coding={grounded && !landing && (pose === 'idle' || pose === 'work' || pose === 'work-tired' || pose === 'think')} />
             {sumiVisits && <SumiNightVisit side={placement.x + placement.size * 2 > window.innerWidth ? 'left' : 'right'} height={placement.size * spriteRatio * .78} />}
             {reaction && (!bubble || landing) && (
                 <motion.span key={pose} aria-hidden="true" data-pip-reaction

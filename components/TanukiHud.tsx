@@ -59,7 +59,7 @@ export default function TanukiHud({ game, words, trick, lang, back, locked, extr
             </div>
             {phase === 'hunt' && game.shaking.length > 0 && (
                 <span key={game.misses} className="ink-game-miss" role="status">
-                    <svg width="32" height="34" viewBox={`${[2, 4, 3][(game.misses - 1) % 3] * 340} 0 340 360`} overflow="hidden" aria-hidden="true">
+                    <svg width="32" height="34" viewBox={`${[2, 5, 3][(game.misses - 1) % 3] * 340} 0 340 360`} overflow="hidden" aria-hidden="true">
                         <image href="/yokai/tanuki-malices.webp" width="2040" height="360" />
                     </svg>
                     −{PENALTY / 1000} {words.seconds}

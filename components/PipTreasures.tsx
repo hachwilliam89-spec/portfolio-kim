@@ -34,7 +34,9 @@ const CLOUD = {
     trail2: 'M-18 1.5C-27 4 -35 3 -44 6C-36 1 -27 1 -18 0Z',
 };
 
-export default function PipTreasures({ side, height, settled, coding }: {
+export default function PipTreasures({ side, height, settled, coding, reaching, watching }: {
+    reaching: boolean;
+    watching: boolean;
     side: 'left' | 'right';
     /** Hauteur du dessin de Pip, en pixels. */
     height: number;
@@ -51,7 +53,7 @@ export default function PipTreasures({ side, height, settled, coding }: {
     return (
         <>
             {pearl && (
-                <span aria-hidden="true" data-pip-pearl data-shown={settled || undefined}
+                <span aria-hidden="true" data-pip-pearl data-reach={reaching || undefined} data-shown={settled || undefined}
                     className={`pip-pearl pointer-events-none absolute top-[-8%] ${side === 'left' ? 'right-[86%]' : 'left-[86%]'}`}
                     style={{ width: height * .6, height: height * .6 * 60 / 84, transform: side === 'right' ? 'scaleX(-1)' : undefined }}>
                     <svg viewBox="-54 -56 84 60" className="h-full w-full overflow-visible">
@@ -91,7 +93,7 @@ export default function PipTreasures({ side, height, settled, coding }: {
                 </span>
             )}
             {kettle && (
-                <span aria-hidden="true" data-pip-kettle data-shown={coding || undefined}
+                <span aria-hidden="true" data-pip-kettle data-watch={watching || undefined} data-shown={watching || coding || undefined}
                     className={`pip-kettle pointer-events-none absolute bottom-[2%] ${outside}`}
                     style={{ width: height * .3, height: height * .3 * 94 / 64 }}>
                     <svg viewBox="-32 -92 64 94" className="h-full w-full overflow-visible">

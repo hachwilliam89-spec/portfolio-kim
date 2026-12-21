@@ -56,3 +56,16 @@
 
 /* Les trophées rangés ne font pas tourner les animations du nuage et de la vapeur. */
 :is(.pip-pearl, .pip-kettle):not([data-shown]) * { animation-play-state: paused; }
+
+/* La perle vient effleurer la patte levée puis rebondit. Le nuage reste à sa place. */
+@media (prefers-reduced-motion: no-preference) and (min-width: 768px) {
+  .pip-pearl[data-reach] .pip-pearl-bob { animation: pip-pearl-catch 2.8s ease-in-out; }
+  .pip-kettle[data-watch] { transform-origin: 50% 95%; animation: pip-kettle-tip 1.8s .45s ease-in-out; }
+}
+@keyframes pip-pearl-catch {
+  0%, 100% { transform: translateY(0); }
+  43% { transform: translate(60%, 52%); }
+  57% { transform: translate(48%, -24%); }
+  71% { transform: translate(36%, 8%); }
+}
+@keyframes pip-kettle-tip { 30% { transform: rotate(9deg); } 55% { transform: rotate(-5deg); } }
