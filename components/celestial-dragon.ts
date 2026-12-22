@@ -1,13 +1,12 @@
+import { paintParticles, paintPearls, pointToPearl, type Cloud, type Drop } from '@/features/dragon/effects';
 import { body, SPINE, type DragonBody } from './dragon-mesh';
 import { crest, face } from './guardian-ink';
-import { dryArc, seeded } from './ink-brush';
-import { MOON, SUN } from './ink-sky';
-
-type Random = () => number;
-
-/** Le plongeon du gardien vers la caméra : GuardianDragon l'écoute et indique d'où part l'encre. */
-export const DIVE_EVENT = 'sumi:dragon-dive';
-export type DiveDetail = { origin?: { x: number; y: number } };
+import { seeded } from './ink-brush';
+import {
+    WORLD_W, WORLD_H, TURN, angleTo, smooth, lay, collision, steer, flightSpeed, type Mountain, type Random,
+    GOLDEN_MS, pearlY, type Pearl,
+} from '@/features/dragon/simulation';
+import { mix, mixInk, css, paperAt, paintLand, paintCloud, victoryArt } from '@/features/dragon/landscape';
 
 /**
  * « Le Dragon céleste », cinquième défi de Sumi : un jeu d'arcade en Canvas 2D (plus le corps en WebGL).
@@ -42,15 +41,10 @@ export type DragonGame = {
     spawnPoint: () => { x: number; y: number };
 };
 
-const WORLD_W = 2200;
-const WORLD_H = 1500;
 /** Taille du dragon au départ (le dessin fait 864 px de long) et vitesse (px du monde par seconde). */
 const BASE_SCALE = 0.28;
-const BASE_SPEED = 205;
-const TURN = 3.4;
 /** Durée de l'esprit doré, de la vie d'une perle dorée, et de la renaissance après un choc. */
 const SPIRIT_MS = 6500;
-const GOLDEN_MS = 9000;
 const REFORM_MS = 1500;
 const SHIELD_MS = 1300;
 const DAY_INK: [number, number, number] = [0.16, 0.13, 0.11];
@@ -70,297 +64,6 @@ type PipPose = keyof typeof PIP_POSES;
 /** Sa vertèbre (juste derrière la crinière) et sa taille dans le monde, au départ. */
 const PIP_VERTEBRA = 13;
 const PIP_HEIGHT = 31;
-
-type Mountain = { x: number; y: number; r: number; h: number; lean: number; cx: number; cy: number; cr: number; seed: number };
-type Pearl = { x: number; y: number; born: number; gold: boolean; bob: number };
-type Drop = { x: number; y: number; vx: number; vy: number; r: number; life: number; age: number; stain: boolean };
-type Cloud = { x: number; y: number; w: number; h: number; drift: number; seed: number };
-
-const smooth = (t: number) => {
-    const n = Math.min(1, Math.max(0, t));
-    return n * n * (3 - 2 * n);
-};
-const mix = (a: number, b: number, t: number) => a + (b - a) * t;
-const mixInk = (a: readonly number[], b: readonly number[], t: number): [number, number, number] => [mix(a[0], b[0], t), mix(a[1], b[1], t), mix(a[2], b[2], t)];
-const css = ([r, g, b]: readonly number[], alpha = 1) => `rgba(${Math.round(r * 255)},${Math.round(g * 255)},${Math.round(b * 255)},${alpha})`;
-const angleTo = (from: number, to: number) => {
-    let d = to - from;
-    while (d > Math.PI) d -= 2 * Math.PI;
-    while (d < -Math.PI) d += 2 * Math.PI;
-    return d;
-};
-
-/** Le papier : du jour (washi chaud) au crépuscule (lavis vermillon pâle), puis à la nuit (encre bleutée). */
-const PAPER = [
-    [0.955, 0.925, 0.868],
-    [0.905, 0.800, 0.690],
-    [0.420, 0.330, 0.330],
-    [0.085, 0.082, 0.098],
-];
-function paperAt(n: number) {
-    const k = Math.min(PAPER.length - 1.001, Math.max(0, n * (PAPER.length - 1)));
-    const i = Math.floor(k);
-    return mixInk(PAPER[i], PAPER[i + 1], smooth(k - i));
-}
-
-// --- Le pays des montagnes (calculé une fois par partie, peint une fois en deux encres) ---
-
-function lay(random: Random): Mountain[] {
-    const peaks: Mountain[] = [];
-    const add = (x: number, y: number, r: number) => {
-        const h = 0.85 + random() * 0.7;
-        const lean = (random() - 0.5) * 0.5;
-        // La masse visible monte au-dessus du pied : on la heurte là où on la voit.
-        peaks.push({ x, y, r, h, lean, cx: x + lean * r * 0.35, cy: y - r * h * 0.36, cr: r * 0.6, seed: Math.floor(random() * 1e6) });
-    };
-    // Les chaînes du pourtour ferment le pays.
-    for (let x = -40; x < WORLD_W + 80; x += 95 + random() * 60) {
-        add(x, 70 + random() * 40, 95 + random() * 55);
-        add(x + 40, WORLD_H + 10 + random() * 30, 110 + random() * 60);
-    }
-    for (let y = 120; y < WORLD_H; y += 100 + random() * 60) {
-        add(10 + random() * 40, y, 95 + random() * 55);
-        add(WORLD_W - 10 - random() * 40, y, 95 + random() * 55);
-    }
-    // Les massifs de l'intérieur, jamais au centre (le dragon y naît) ni collés les uns aux autres.
-    let tries = 0;
-    const inner: Mountain[] = [];
-    while (inner.length < 20 && tries++ < 900) {
-        const r = 55 + random() ** 1.6 * 115;
-        const x = 200 + random() * (WORLD_W - 400);
-        const y = 240 + random() * (WORLD_H - 400);
-        if (Math.hypot(x - WORLD_W / 2, y - WORLD_H / 2) < 260) continue;
-        if (inner.some(m => Math.hypot(m.x - x, m.y - y) < (m.r + r) * 0.95 + 110)) continue;
-        add(x, y, r);
-        inner.push(peaks[peaks.length - 1]);
-        // Un contrefort, parfois : les massifs se lisent en chaînes.
-        if (random() < 0.45) {
-            const a = random() * Math.PI * 2;
-            add(x + Math.cos(a) * r * 0.9, y + Math.sin(a) * r * 0.45 + 10, r * (0.45 + random() * 0.25));
-        }
-    }
-    return peaks.sort((a, b) => a.y - b.y);
-}
-
-/** Une montagne au lavis : pic de biais, ombre sur un flanc, rides au pinceau sec, points de mousse, brume au pied. */
-function paintMountain(p: CanvasRenderingContext2D, m: Mountain, ink: readonly number[], night: boolean) {
-    const random = seeded(m.seed);
-    const { x, y, r, h, lean } = m;
-    const top = { x: x + lean * r, y: y - r * h };
-    // Silhouette : épaules irrégulières de part et d'autre du pic.
-    const left: [number, number][] = [];
-    const right: [number, number][] = [];
-    const steps = 7;
-    for (let i = 1; i < steps; i++) {
-        const t = i / steps;
-        const bump = (random() - 0.35) * r * 0.16;
-        left.push([mix(top.x, x - r, t) - bump * 0.4, mix(top.y, y, t ** 0.8) - bump]);
-        const bump2 = (random() - 0.35) * r * 0.16;
-        right.push([mix(top.x, x + r, t) + bump2 * 0.4, mix(top.y, y, t ** 0.8) - bump2]);
-    }
-    const shape = new Path2D();
-    shape.moveTo(x - r, y);
-    for (let i = left.length - 1; i >= 0; i--) shape.lineTo(left[i][0], left[i][1]);
-    shape.lineTo(top.x, top.y);
-    for (const point of right) shape.lineTo(point[0], point[1]);
-    shape.lineTo(x + r, y);
-    shape.ellipse(x, y, r, r * 0.28, 0, 0, Math.PI);
-    shape.closePath();
-
-    p.save();
-    // Lavis : dense au sommet, qui se perd dans la brume au pied.
-    const wash = p.createLinearGradient(0, top.y, 0, y + r * 0.12);
-    wash.addColorStop(0, css(ink, night ? 0.5 : 0.62));
-    wash.addColorStop(0.45, css(ink, night ? 0.26 : 0.32));
-    wash.addColorStop(0.8, css(ink, 0.07));
-    wash.addColorStop(1, css(ink, 0));
-    p.fillStyle = wash;
-    p.fill(shape);
-    // Le flanc à l'ombre (la lumière vient de gauche, en haut).
-    p.clip(shape);
-    const shade = new Path2D();
-    shade.moveTo(top.x, top.y);
-    for (const point of right) shade.lineTo(point[0], point[1]);
-    shade.lineTo(x + r, y + r * 0.3);
-    shade.lineTo(top.x + r * 0.1, y + r * 0.3);
-    shade.closePath();
-    const dark = p.createLinearGradient(0, top.y, 0, y);
-    dark.addColorStop(0, css(ink, night ? 0.28 : 0.38));
-    dark.addColorStop(1, css(ink, 0));
-    p.fillStyle = dark;
-    p.fill(shade);
-    p.restore();
-
-    // Rides au pinceau sec, du sommet vers le pied.
-    const strength = p.globalAlpha;
-    p.save();
-    p.strokeStyle = css(ink, night ? 0.5 : 0.62);
-    p.lineCap = 'round';
-    const ridges = 3 + Math.floor(random() * 3);
-    for (let k = 0; k < ridges; k++) {
-        const side = k === 0 ? 0.15 : (random() - 0.4) * 1.5;
-        let px = top.x + side * r * 0.08, py = top.y + 2;
-        const tx = x + side * r * 0.7, ty = y - r * 0.08 - random() * r * 0.2;
-        const parts = 6;
-        for (let i = 1; i <= parts; i++) {
-            const t = i / parts;
-            const nx = mix(top.x, tx, t) + (random() - 0.5) * r * 0.09;
-            const ny = mix(top.y, ty, t) + (random() - 0.5) * r * 0.05;
-            p.lineWidth = Math.max(0.5, (1 - t) * (2.4 + r / 70) * (0.5 + random()));
-            p.globalAlpha = strength * (0.35 + random() * 0.65);
-            p.beginPath();
-            p.moveTo(px, py);
-            p.lineTo(nx, ny);
-            p.stroke();
-            px = nx;
-            py = ny;
-        }
-    }
-    // Le contour, interrompu : on ne trace que des morceaux, comme un pinceau qui se lève.
-    p.globalAlpha = strength;
-    const outline = [...[...left].reverse(), [top.x, top.y] as [number, number], ...right];
-    for (let i = 0; i < outline.length - 1; i++) {
-        if (random() < 0.3) continue;
-        p.lineWidth = 0.8 + random() * 2.2;
-        p.strokeStyle = css(ink, (night ? 0.45 : 0.55) * (0.5 + random() * 0.5));
-        p.beginPath();
-        p.moveTo(outline[i][0], outline[i][1]);
-        p.lineTo(outline[i + 1][0], outline[i + 1][1]);
-        p.stroke();
-    }
-    // Points de mousse sur les crêtes.
-    p.fillStyle = css(ink, night ? 0.55 : 0.7);
-    const dots = 5 + Math.floor(random() * 8);
-    for (let i = 0; i < dots; i++) {
-        const t = random() * 0.6;
-        const side = random() < 0.5 ? left : right;
-        const point = side[Math.floor(t * side.length)] ?? [top.x, top.y];
-        p.beginPath();
-        p.ellipse(point[0] + (random() - 0.5) * 8, point[1] + random() * 6, 1 + random() * 2.2, 0.8 + random() * 1.4, random() * 3, 0, Math.PI * 2);
-        p.fill();
-    }
-    p.restore();
-}
-
-/** Le papier du pays : grain, quelques lavis d'eau et de champs, puis les montagnes, dans une encre. */
-function paintLand(peaks: Mountain[], ink: readonly number[], night: boolean, scale: number, random: Random) {
-    const canvas = document.createElement('canvas');
-    canvas.width = Math.ceil(WORLD_W * scale);
-    canvas.height = Math.ceil(WORLD_H * scale);
-    const p = canvas.getContext('2d')!;
-    p.scale(scale, scale);
-    // Grandes taches de lavis pâle : vallées, lacs.
-    for (let i = 0; i < 16; i++) {
-        const x = random() * WORLD_W, y = random() * WORLD_H, r = 120 + random() * 260;
-        const g = p.createRadialGradient(x, y, 0, x, y, r);
-        g.addColorStop(0, css(ink, night ? 0.05 : 0.055));
-        g.addColorStop(1, css(ink, 0));
-        p.fillStyle = g;
-        p.beginPath();
-        p.ellipse(x, y, r, r * 0.55, random() * 0.6 - 0.3, 0, Math.PI * 2);
-        p.fill();
-    }
-    // Un fleuve qui serpente, en un trait mouillé.
-    p.strokeStyle = css(ink, 0.06);
-    p.lineCap = 'round';
-    p.lineWidth = 34;
-    p.beginPath();
-    let rx = 0, ry = WORLD_H * (0.3 + random() * 0.4);
-    p.moveTo(rx, ry);
-    while (rx < WORLD_W) {
-        rx += 180;
-        ry += (random() - 0.5) * 220;
-        p.quadraticCurveTo(rx - 90, ry + (random() - 0.5) * 200, rx, ry);
-    }
-    p.stroke();
-    p.lineWidth = 70;
-    p.strokeStyle = css(ink, 0.025);
-    p.stroke();
-    // Les contreforts pâles et leur brume restent dans le décor précalculé, hors des collisions.
-    for (const m of peaks) {
-        p.save();
-        p.translate(m.x, m.y);
-        const wash = seeded(m.seed + 27);
-        for (const side of [-1, 1]) {
-            p.globalAlpha = .12 + wash() * .1;
-            paintMountain(p, {
-                ...m, x: side * m.r * (.49 + .29 * wash()), y: -.22 * m.r,
-                r: m.r * (.48 + .3 * wash()), h: .8 + wash() * .45,
-                lean: wash() * .7 - .35, seed: m.seed + side,
-            }, ink, night);
-        }
-        p.globalAlpha = 1;
-        const veil = p.createLinearGradient(0, -m.r, 0, 0);
-        veil.addColorStop(0, css(ink, 0));
-        veil.addColorStop(.7, css(ink, .06));
-        veil.addColorStop(1, css(ink, 0));
-        p.fillStyle = veil;
-        p.beginPath();
-        p.ellipse(0, -m.r * .4, m.r * 1.6, m.r * .28, -.08, 0, Math.PI * 2);
-        p.fill();
-        p.restore();
-    }
-    for (const m of peaks) paintMountain(p, m, ink, night);
-    return canvas;
-}
-
-/** Une brume : quelques bouffées de lavis, peintes une fois. */
-function paintCloud(w: number, h: number, seed: number) {
-    const random = seeded(seed);
-    const canvas = document.createElement('canvas');
-    canvas.width = w;
-    canvas.height = h;
-    const p = canvas.getContext('2d')!;
-    for (let i = 0; i < 9; i++) {
-        const x = w * (0.2 + random() * 0.6), y = h * (0.3 + random() * 0.4), r = h * (0.25 + random() * 0.3);
-        const g = p.createRadialGradient(x, y, 0, x, y, r);
-        g.addColorStop(0, 'rgba(255,255,255,.55)');
-        g.addColorStop(1, 'rgba(255,255,255,0)');
-        p.fillStyle = g;
-        p.fillRect(0, 0, w, h);
-    }
-    return canvas;
-}
-
-/** Le même papier et les mêmes réserves que dans le ciel du portfolio.
- * On peint une fois les deux calques : l’astre reste fixe, le pinceau suit le sens de la spirale. */
-function victoryArt(moon: boolean) {
-    const layer = () => {
-        const canvas = document.createElement('canvas');
-        canvas.width = canvas.height = 384;
-        const ctx = canvas.getContext('2d')!;
-        ctx.translate(192, 192);
-        ctx.scale(2, 2);
-        return ctx;
-    };
-    const sky = layer();
-    sky.scale(.61, .61);
-    sky.translate(-1180, -230);
-    const fill = (path: string, color: string) => {
-        sky.fillStyle = color;
-        sky.fill(new Path2D(path));
-    };
-    const disc = sky.createLinearGradient(1150, 156, 1200, 306);
-    disc.addColorStop(0, moon ? '#655245' : '#f78b59');
-    disc.addColorStop(1, moon ? '#352b2e' : '#aa2c16');
-    sky.fillStyle = disc;
-    sky.fill(new Path2D(SUN.disc));
-    fill(SUN.pools, moon ? '#ffebbd22' : '#8a241055');
-    fill(SUN.grains, '#8a241033');
-    SUN.grain.forEach((group, i) => fill(group, ['#fff8df75', '#fff8df54', '#fff8df31'][i]));
-    if (moon) fill(MOON, '#fff1cb');
-
-    const ring = layer();
-    const strokes = dryArc(seeded(20261221), [0, 0], 0, 352,
-        t => 61 + 1.6 * Math.sin(t * 11), t => 9 * (1 - .85 * t), {
-            bristle: 1.25, dryness: t => .06 + .66 * t * t, streaks: 3, steps: 100,
-        });
-    for (const [i, stroke] of strokes.entries()) {
-        ring.fillStyle = i % 2 ? '#f5bc62be' : '#bd7734ce';
-        ring.fill(new Path2D(stroke.d));
-    }
-    return { sky: sky.canvas, ring: ring.canvas };
-}
 
 // --- La colonne : quelles tranches du dessin s'allongent quand il grandit ---
 
@@ -622,7 +325,7 @@ export function celestialDragon(
             golden: () => { goldenDue = eaten; },
         };
     }
-    function steer() {
+    function autopilotTarget() {
         const gold = pearls.find(p => p.gold);
         const target = gold ?? pearls.reduce<Pearl | null>((best, p) => !best || Math.hypot(p.x - head.x, p.y - head.y) < Math.hypot(best.x - head.x, best.y - head.y) ? p : best, null);
         const aim = target ? Math.atan2(target.y - head.y, target.x - head.x) : heading;
@@ -649,7 +352,7 @@ export function celestialDragon(
     }
 
     function wanted(): number | null {
-        if (autopilot) return steer();
+        if (autopilot) return autopilotTarget();
         let kx = 0, ky = 0;
         if (keys.has('arrowleft') || keys.has('a') || keys.has('q')) kx -= 1;
         if (keys.has('arrowright') || keys.has('d')) kx += 1;
@@ -702,7 +405,7 @@ export function celestialDragon(
         state = 'scattered';
         stateAt = clock;
         const s = scale();
-        const speed = BASE_SPEED * (1 + 0.012 * eaten);
+        const speed = flightSpeed(eaten);
         const vx = Math.cos(heading) * speed * 0.35, vy = Math.sin(heading) * speed * 0.35;
         for (let i = 0; i <= SEGMENTS; i++) {
             const nxa = i < SEGMENTS ? angles[i] : angles[SEGMENTS - 1];
@@ -780,13 +483,9 @@ export function celestialDragon(
         const spirit = clock < spiritUntil;
         // Pilotage : on vise une direction, le dragon y tourne avec un peu d'inertie.
         const target = paused || state === 'won' ? null : wanted();
-        const desired = target === null ? 0 : Math.max(-TURN, Math.min(TURN, angleTo(heading, target) * 5));
-        spin += (desired - spin) * Math.min(1, dt / 150);
-        // Il relâche sa prise plus tard qu’il ne la serre, sans alterner de pose à chaque correction.
-        gripping = Math.abs(spin) > TURN * (gripping ? .53 : .71);
-        heading += spin * dt / 1000;
+        ({ spin, gripping, heading } = steer(heading, spin, gripping, target, dt));
         const speed = (state === 'reforming' ? 0.35 + 0.65 * smooth((clock - stateAt) / REFORM_MS) : 1)
-            * BASE_SPEED * (1 + 0.012 * eaten) * (spirit ? 1.2 : 1);
+            * flightSpeed(eaten, spirit);
         if (state === 'won') {
             if (reduced.matches) return;
             const elapsed = clock - stateAt;
@@ -820,7 +519,7 @@ export function celestialDragon(
         const s = scale();
         const reach = 30 * s + 16;
         for (const pearl of pearls) {
-            const px = pearl.x, py = pearl.y + Math.sin(clock / 500 + pearl.bob) * 4;
+            const px = pearl.x, py = pearlY(pearl, clock);
             if (Math.hypot(px - head.x, py - head.y) > reach) continue;
             pearl.born = -1;
             if (pearl.gold) {
@@ -848,35 +547,14 @@ export function celestialDragon(
             emit('golden-pearl');
         }
         if (state !== 'flying' || clock < shieldUntil || spirit) return;
-        // Chocs : les montagnes (là où on voit leur masse), les bords du pays, sa propre queue.
-        const hit = 9 * (1 + s);
-        let close = false;
-        for (const m of peaks) {
-            const d = Math.hypot(m.cx - head.x, m.cy - head.y) - m.cr;
-            if (d < hit) {
-                lives--;
-                scatter();
-                emit('crash');
-                return;
-            }
-            if (d < hit + 26) close = true;
-        }
-        if (head.x < 20 || head.y < 20 || head.x > WORLD_W - 20 || head.y > WORLD_H - 20) {
+        const contact = collision(head, s, peaks, spineX, spineY);
+        if (contact === 'crash' || contact === 'tail') {
             lives--;
             scatter();
-            emit('crash');
+            emit(contact);
             return;
         }
-        const thick = 15 * s * 1.15 + 5;
-        for (let i = Math.round(SEGMENTS * 0.22); i < SEGMENTS - 6; i++) {
-            if (Math.hypot(spineX[i] - head.x, spineY[i] - head.y) < thick) {
-                lives--;
-                scatter();
-                emit('tail');
-                return;
-            }
-        }
-        if (close && clock - lastClose > 2500) {
+        if (contact === 'close-call' && clock - lastClose > 2500) {
             lastClose = clock;
             emit('close-call');
         }
@@ -1008,45 +686,7 @@ export function celestialDragon(
                 g.stroke();
             }
         }
-        // Perles.
-        for (const pearl of pearls) {
-            const y = pearl.y + Math.sin(clock / 500 + pearl.bob) * 4;
-            const appear = smooth((clock - pearl.born) / 500);
-            const fading = pearl.gold ? 1 - smooth((clock - pearl.born - GOLDEN_MS + 1600) / 1600) : 1;
-            const r = (pearl.gold ? 12 : 10) * appear;
-            const halo = g.createRadialGradient(pearl.x, y, 0, pearl.x, y, r * (3.4 + night * 1.6));
-            halo.addColorStop(0, pearl.gold ? `rgba(255,196,84,${0.6 * fading})` : night > 0.5 ? `rgba(255,246,214,${0.8 * fading})` : `rgba(255,255,255,${0.9 * fading})`);
-            halo.addColorStop(1, 'rgba(255,240,200,0)');
-            g.fillStyle = halo;
-            g.beginPath();
-            g.arc(pearl.x, y, r * 5, 0, Math.PI * 2);
-            g.fill();
-            const body = g.createRadialGradient(pearl.x - r * 0.35, y - r * 0.4, r * 0.1, pearl.x, y, r);
-            body.addColorStop(0, pearl.gold ? '#fff3c4' : '#fffdf4');
-            body.addColorStop(0.6, pearl.gold ? '#e8a73a' : '#eee3c8');
-            body.addColorStop(1, pearl.gold ? '#a8641a' : '#c4b28c');
-            g.globalAlpha = fading;
-            g.fillStyle = body;
-            g.beginPath();
-            g.arc(pearl.x, y, r, 0, Math.PI * 2);
-            g.fill();
-            g.strokeStyle = css(inkTone, 0.5);
-            g.lineWidth = 1;
-            g.stroke();
-            if (pearl.gold) {
-                // Rayons au pinceau qui tournent lentement.
-                g.strokeStyle = 'rgba(214,150,40,.8)';
-                g.lineWidth = 1.6;
-                for (let k = 0; k < 6; k++) {
-                    const t = clock / 900 + k * Math.PI / 3;
-                    g.beginPath();
-                    g.moveTo(pearl.x + Math.cos(t) * r * 1.5, y + Math.sin(t) * r * 1.5);
-                    g.lineTo(pearl.x + Math.cos(t) * r * 2.3, y + Math.sin(t) * r * 2.3);
-                    g.stroke();
-                }
-            }
-            g.globalAlpha = 1;
-        }
+        paintPearls(g, pearls, clock, night, inkTone);
         // Ombre portée du dragon : on le voit voler au-dessus du pays.
         if (visible && born > 0.2) {
             g.save();
@@ -1181,35 +821,7 @@ export function celestialDragon(
                 a.globalAlpha = 1;
             }
         }
-        // Gouttelettes d'encre.
-        for (const d of drops) {
-            const life = d.stain ? 7 : d.life;
-            const t = d.age / life;
-            a.globalAlpha = d.stain ? 0.55 * (1 - smooth((t - 0.6) / 0.4)) : (1 - t) ** 0.7;
-            a.fillStyle = css(inkTone);
-            a.beginPath();
-            const stretch = Math.min(3, 1 + Math.hypot(d.vx, d.vy) / 140);
-            a.ellipse(d.x, d.y, d.r * stretch * (d.stain ? 1.4 : 1), d.r * (d.stain ? 1.2 : 1), Math.atan2(d.vy, d.vx), 0, Math.PI * 2);
-            a.fill();
-        }
-        a.globalAlpha = 1;
-        // Lucioles, la nuit.
-        if (night > 0.05) {
-            for (const fly of flies) {
-                const t = clock / 1000 + fly.phase;
-                const x = fly.x + Math.sin(t * 0.6) * 30, y = fly.y + Math.cos(t * 0.43) * 24;
-                const glow = (0.5 + 0.5 * Math.sin(t * 2.1)) * night;
-                if (glow < 0.05) continue;
-                a.fillStyle = `rgba(255,214,120,${0.75 * glow})`;
-                a.beginPath();
-                a.arc(x, y, 1.8, 0, Math.PI * 2);
-                a.fill();
-                a.fillStyle = `rgba(255,200,90,${0.15 * glow})`;
-                a.beginPath();
-                a.arc(x, y, 7, 0, Math.PI * 2);
-                a.fill();
-            }
-        }
+        paintParticles(a, drops, flies, clock, night, inkTone);
         // Brumes qui passent au-dessus du dragon (plus proches de l'œil : elles glissent plus vite).
         a.setTransform(R, 0, 0, R, -cam.x * R * 1.25, -cam.y * R * 1.25);
         for (const cloud of clouds) {
@@ -1231,34 +843,7 @@ export function celestialDragon(
         // Une perle et deux traits de pinceau indiquent la cible la plus proche hors champ.
         if (state === 'flying' || state === 'reforming') {
             a.setTransform(dpr, 0, 0, dpr, 0, 0);
-            let nearest: Pearl | undefined;
-            let distance = Infinity;
-            for (const pearl of pearls) {
-                const d = Math.hypot(pearl.x - head.x, pearl.y - head.y);
-                if (d < distance) { distance = d; nearest = pearl; }
-            }
-            if (nearest) {
-                const dx = (nearest.x - cam.x) * zoom - vw / 2;
-                const dy = (nearest.y - cam.y) * zoom - vh / 2;
-                const k = Math.min((vw / 2 - 30) / Math.abs(dx), (vh / 2 - 78) / Math.abs(dy));
-                if (k > 0 && (Math.abs(dx) > vw / 2 - 12 || Math.abs(dy) > vh / 2 - 12)) {
-                    a.save();
-                    a.translate(vw / 2 + dx * k, vh / 2 + dy * k);
-                    a.rotate(Math.atan2(dy, dx));
-                    a.fillStyle = nearest.gold ? '#edaf38' : '#fff5db';
-                    a.strokeStyle = '#533823';
-                    a.lineWidth = 1.4;
-                    a.beginPath();
-                    a.arc(0, 0, 5, 0, Math.PI * 2);
-                    a.fill();
-                    a.stroke();
-                    a.fillStyle = css(inkTone);
-                    a.beginPath();
-                    a.moveTo(6, -8); a.lineTo(17, 0); a.lineTo(6, 8); a.lineTo(11, 0);
-                    a.fill();
-                    a.restore();
-                }
-            }
+            pointToPearl(a, pearls, head, cam, zoom, vw, vh, inkTone);
             if (stick) {
                 a.strokeStyle = css(inkTone, .5);
                 a.lineWidth = 2;

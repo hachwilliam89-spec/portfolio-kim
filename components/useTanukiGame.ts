@@ -1,5 +1,6 @@
 'use client';
 
+import { announceFlight } from '@/lib/scene-events';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { DURATION, GOAL, PENALTY, makeRound, saveBest, tellOf, type Placed, type Tell } from './tanuki-game';
 import { sfx } from '@/lib/sound';
@@ -120,7 +121,7 @@ export function useTanukiGame(home: Place, summit: Place, onWin?: (time: number)
     /** Pip sursaute et le cherche des yeux (même événement que l'oiseau du pin). */
     const lookAt = () => {
         const tanuki = [...document.querySelectorAll('[data-tanuki]')].find(node => node.getBoundingClientRect().width > 0);
-        if (tanuki) window.dispatchEvent(new CustomEvent('ink:bird-flight', { detail: { bird: tanuki, duration: 1600 } }));
+        if (tanuki) announceFlight({ source: 'tanuki', bird: tanuki, duration: 1600 });
     };
 
     /** Il pose la feuille sur sa tête, disparaît dans une bouffée d'encre et devient un des objets. */

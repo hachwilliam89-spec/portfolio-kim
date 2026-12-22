@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from 'react';
 import BrushFill from './BrushFill';
-import { DEFIS, FRAGMENTS, SEAL_KANJI, type Defi, type SumiProgress } from '@/lib/sumi';
+import { DEFIS, FRAGMENTS, CHALLENGES, type Defi, type SumiProgress } from '@/lib/sumi';
 import type { Translations } from '@/lib/i18n/fr';
 
 /**
@@ -53,7 +53,7 @@ export default function SumiScroll({ open, onClose, progress, fresh, words, lang
                         const best = progress.seals[defi];
                         return (
                             <div key={defi} className="flex items-center gap-3">
-                                <span className="sumi-seal shrink-0" data-won={best !== undefined || undefined} aria-hidden="true">{SEAL_KANJI[defi]}</span>
+                                <span className="sumi-seal shrink-0" data-won={best !== undefined || undefined} aria-hidden="true">{CHALLENGES[defi].seal}</span>
                                 <span className="text-sm">
                                     <span className="font-semibold text-ink">{words.defis[defi]}</span><br />
                                     <span className="text-ink/55">{best !== undefined ? score(defi, best) : '—'}</span>

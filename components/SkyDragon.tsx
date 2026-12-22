@@ -1,5 +1,6 @@
 'use client';
 
+import { announceFlight } from '@/lib/scene-events';
 import { useEffect, useRef } from 'react';
 
 import { body, type DragonBody } from './dragon-mesh';
@@ -182,7 +183,7 @@ export default function SkyDragon() {
                 }
                 frame = requestAnimationFrame(step);
             };
-            window.dispatchEvent(new CustomEvent('ink:bird-flight', { detail: { bird: canvas, duration: DURATION } }));
+            announceFlight({ source: 'dragon', bird: canvas, duration: DURATION });
             frame = requestAnimationFrame(step);
         };
 

@@ -4,7 +4,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import SoundToggle from './SoundToggle';
 import BrushFill from './BrushFill';
-import { celestialDragon, DIVE_EVENT, type DiveDetail, type DragonEvent, type DragonGame, type DragonHud } from './celestial-dragon';
+import { emitScene, DIVE_EVENT, type DiveDetail } from '@/lib/scene-events';
+import type { DragonEvent, DragonGame, DragonHud } from './celestial-dragon';
 import type { Phase } from './useTanukiGame';
 import type { Translations } from '@/lib/i18n/fr';
 import { useLanguage } from '@/lib/i18n';
@@ -207,10 +208,11 @@ export default function CelestialDragon({ game, words, onQuit }: { game: Dragon;
         const dark = document.documentElement.classList.contains('dark');
         const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         const detail: DiveDetail = {};
-        window.dispatchEvent(new CustomEvent(DIVE_EVENT, { detail }));
+        emitScene(DIVE_EVENT, detail);
         const origin = detail.origin ?? { x: window.innerWidth / 2, y: window.innerHeight * 0.4 };
         const color = inkColor();
         const run = async () => {
+            const loadingEngine = import('./celestial-dragon').catch(() => null);
             setPaused(false);
             setStage('intro');
             setEnded(null);
@@ -218,7 +220,13 @@ export default function CelestialDragon({ game, words, onQuit }: { game: Dragon;
             if (!alive || leaving.current) return;
             await inkSplash(cover, origin, 'cover', still ? 1 : 760, color);
             if (!alive || leaving.current) return;
-            const created = engine.current ?? celestialDragon(layers, {
+            const engineModule = await loadingEngine;
+            if (!alive || leaving.current) return;
+            if (!engineModule) {
+                gameRef.current.reset();
+                return;
+            }
+            const created = engine.current ?? engineModule.celestialDragon(layers, {
                 dark, goal: DRAGON_GOAL, lives: DRAGON_LIVES,
                 onHud: next => {
                     const before = hudRef.current;

@@ -19,8 +19,8 @@ Mon **stage de fin d’études est prévu à l’ENSISA**, à Mulhouse, à parti
 |---|---|
 | Framework | Next.js 16 (App Router), React 19, TypeScript |
 | Styles | Tailwind CSS 4, design tokens (encre, papier washi, vermillon, or) |
-| Animations | Framer Motion, CSS, Lottie (panda) |
-| Typographie | Playfair Display, Inter, Ma Shan Zheng via `next/font` |
+| Animations | Framer Motion, CSS, SVG, sprites, Canvas 2D et WebGL |
+| Typographie | Playfair Display, Cormorant Garamond, Inter et Source Sans 3 via `next/font` |
 | Email | Mailjet (route API `app/api/contact`) |
 | Hébergement | Vercel |
 
@@ -38,10 +38,12 @@ Mon **stage de fin d’études est prévu à l’ENSISA**, à Mulhouse, à parti
 
 ## Lancer le projet
 
+Utiliser Node 24 ou supérieur et npm. Le build télécharge les polices Google utilisées par `next/font`.
+
 ```bash
-npm install
+npm ci
 npm run dev      # http://localhost:3002
-npm run lint
+npm run check    # TypeScript strict, ESLint et tests Node
 npm run build
 ```
 
@@ -57,10 +59,30 @@ MAILJET_SECRET_KEY=...
 ```
 app/            pages, layout, métadonnées, route API contact, sitemap, robots
 components/     sections (Hero, Projects, About, Contact), paysage SVG, lanternes, fiches projet
-lib/i18n/       textes français et anglais
+features/pip/       poses, transitions, regard, déplacements et séquences de Pip
+features/sumi/      passage de la 404, défis et règles de progression
+features/dragon/    simulation, paysage et effets du Dragon céleste
+features/projects/  icônes des technologies et animations de la modale
+lib/                textes FR/EN, son, stockage de Sumi et événements de scène
+tests/              scénarios node:test sur les transitions, la progression et le vol
 cv/             sources HTML/CSS des CV (voir cv/README.md)
-public/         images des projets, CV en PDF, animations Lottie, icônes
+public/         images des projets, CV en PDF, sprites et pistes audio, icônes
 ```
+
+## Repères pour modifier le site
+
+- **Pip** assemble les gestes dans [PipCompanion](components/PipCompanion.tsx). Les [transitions](features/pip/transitions.ts) donnent la priorité à l’arrivée du torii, au déplacement, puis au geste temporaire. [Les séquences](features/pip/usePipSequence.ts) annulent les gestes différés quand Pip repart.
+- **Sumi** reste sur la [page 404](app/not-found.tsx). [Le registre des défis](features/sumi/progress.ts) définit les sceaux, le type de score, les fragments et les quatre défis nécessaires à l’amitié. [Le stockage](lib/sumi.ts) garde la progression en mémoire si l’écriture échoue et réessaie à la victoire suivante.
+- **Dragon** charge son moteur à l’ouverture du jeu. [La simulation](features/dragon/simulation.ts) calcule la trajectoire, les crêtes et les collisions sans Canvas. [Le moteur](components/celestial-dragon.ts) coordonne les commandes, les images et le rendu.
+- **Projets** conserve les URL directes des fiches. La grille charge [la modale](components/ProjectModal.tsx) à la première ouverture. La carte et la modale partagent les mêmes icônes.
+
+## Vérifications
+
+`npm test` exécute les scénarios sans navigateur. La [CI](.github/workflows/ci.yml) lance les contrôles et le build sur les demandes de fusion et les envois vers `main`.
+
+Après un build, `node scripts/measure-bundles.mjs` additionne la taille gzip des scripts référencés dans le HTML de l’accueil, de Trame et de la 404. Pour comparer deux révisions, conserver la même version de Node, les mêmes dépendances et le même moteur de build. Les chargements différés et le cache du navigateur peuvent modifier le volume réellement transféré.
+
+Voir [AGENTS.md](AGENTS.md) pour les conventions et les parcours à vérifier manuellement.
 
 ## Contact
 

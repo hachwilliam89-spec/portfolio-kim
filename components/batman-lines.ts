@@ -1,3 +1,4 @@
+import { emitScene } from '@/lib/scene-events';
 /**
  * Les répliques de Batman, le chat d'un ami : râleur (surtout le matin), paresseux, très fort en code.
  * Il adore C#, PHP, le backend et LeetCode ; il déteste Java et JavaScript ; le front l'ennuie.
@@ -159,7 +160,7 @@ export function pickWeighted<K extends string>(weights: Record<K, number>): K {
 }
 
 /** Prévient Pip de ce que dit Batman (Pip réagit dans PipCompanion). */
-export type BatmanTone = 'arrive' | 'jab' | 'nice' | 'dumbledore' | 'leave';
+export type BatmanTone = WindowEventMap['batman:say']['detail'];
 export function tellPip(tone: BatmanTone) {
-    window.dispatchEvent(new CustomEvent('batman:say', { detail: tone }));
+    emitScene('batman:say', tone);
 }

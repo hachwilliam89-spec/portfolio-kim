@@ -1,5 +1,6 @@
 'use client';
 
+import { emitScene } from '@/lib/scene-events';
 import { useEffect, type RefObject } from 'react';
 import { onBreeze } from './scene-wind';
 import { LEAF_SPOTS } from './ink-bamboo';
@@ -68,7 +69,7 @@ export function useInkWind(ref: RefObject<HTMLDivElement | null>, painted: boole
             outer.append(fall);
             litter.append(outer);
             // Pip suit des yeux la feuille qui tombe près de lui (PipCompanion).
-            window.dispatchEvent(new CustomEvent('ink:leaf', { detail: { leaf: outer } }));
+            emitScene('ink:leaf', { leaf: outer });
 
             const height = Math.max(40, look.ground - y);
             const lands = Math.random() < 0.5;
@@ -154,8 +155,8 @@ export function useInkWind(ref: RefObject<HTMLDivElement | null>, painted: boole
         window.addEventListener('pointermove', onPointerMove, { passive: true });
 
         // Pip se pose près de la forêt : les éventails à portée frissonnent, et l'un d'eux lâche parfois une feuille.
-        const onRustle = (event: Event) => {
-            const { x, y } = (event as CustomEvent<{ x: number; y: number }>).detail;
+        const onRustle = (event: WindowEventMap['ink:rustle']) => {
+            const { x, y } = event.detail;
             if (reduced.matches || document.hidden) return;
             let dropped = false;
             for (const spray of sprays) {

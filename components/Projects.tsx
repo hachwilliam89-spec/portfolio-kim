@@ -7,17 +7,8 @@ import { Fragment, useEffect, useRef, useState, type MouseEvent, type PointerEve
 import BatmanSprite from './BatmanSprite';
 import { projects, currentProjects, projectPath } from '@/lib/projects';
 import { motion } from 'framer-motion';
-import { FaCss3Alt } from 'react-icons/fa';
-import type { IconType } from 'react-icons';
-import {
-    SiJavascript, SiPhp, SiHtml5, SiNextdotjs, SiPrisma,
-    SiDocker, SiTailwindcss, SiReact, SiThreedotjs, SiNodedotjs, SiNestjs,
-    SiPostgresql, SiMysql, SiSwagger, SiSpring, SiMariadb,
-    SiTypescript, SiLeaflet,
-    SiOpenjdk, SiPython,
-    SiAngular, SiRabbitmq, SiNx, SiKeycloak, SiGithubactions,
-} from 'react-icons/si';
-import ProjectModal from './ProjectModal';
+import dynamic from 'next/dynamic';
+import { techIcons } from '@/features/projects/tech-icons';
 import ProjectCover, { ProjectPreview } from './ProjectCover';
 import SectionTitle from './SectionTitle';
 import LanternHeading from './LanternHeading';
@@ -30,58 +21,7 @@ import { batmanFrameDelay, batmanFrames } from './batman-sprites';
 import { phoneSprites } from '@/lib/sprite-root';
 import './tilt-card.css';
 
-type TechIconMap = Record<string, IconType | null>;
-
-const techIcons: TechIconMap = {
-    'Javascript': SiJavascript,
-    'PHP': SiPhp,
-    'HTML': SiHtml5,
-    'CSS': FaCss3Alt,
-    'Next.js': SiNextdotjs,
-    'Prisma': SiPrisma,
-    'Docker': SiDocker,
-    'Tailwind CSS': SiTailwindcss,
-    'React': SiReact,
-    'Three.js': SiThreedotjs,
-    'React Native': SiReact,
-    'Node.js': SiNodedotjs,
-    'NestJS': SiNestjs,
-    'PostgreSQL': SiPostgresql,
-    'Prisma ORM': SiPrisma,
-    'MySQL': SiMysql,
-    'Swagger': SiSwagger,
-    'API REST': null,
-    'shadcn/ui': null,
-    'Spring Boot': SiSpring,
-    'Java': SiOpenjdk,
-    'Python': SiPython,
-    'Angular': SiAngular,
-    'RabbitMQ': SiRabbitmq,
-    'Nx': SiNx,
-    'Keycloak': SiKeycloak,
-    'GitHub Actions': SiGithubactions,
-    'OR-Tools CP-SAT': null,
-    'Playwright': null,
-    'WebSocket': null,
-    'MariaDB': SiMariadb,
-    'TypeScript': SiTypescript,
-    'Leaflet': SiLeaflet,
-    'Phaser': null,
-    'CI/CD': null,
-    'Architecture hexagonale': null,
-    'OSRM': null,
-    'VRPTW': null,
-    'Drizzle ORM': null,
-    'Zod': null,
-    'n8n': null,
-    'Nextcloud': null,
-    'Odoo': null,
-    'OpenAI': null,
-    'Anthropic': null,
-    'React PDF': null,
-    'Vitest': null,
-    'XML-RPC': null,
-};
+const ProjectModal = dynamic(() => import('./ProjectModal'));
 
 const FILTERS = [
     { label: 'Tous', value: 'all' },
@@ -411,13 +351,15 @@ export default function Projects() {
                 </div>
             </section>
 
-            <ProjectModal
-                project={selectedProject}
-                initialShot={initialShot}
-                relatedProject={relatedProject}
-                onSelectProject={next => { setInitialShot(0); setSelectedProject(next); }}
-                onClose={() => setSelectedProject(null)}
-            />
+            {selectedProject && (
+                <ProjectModal
+                    project={selectedProject}
+                    initialShot={initialShot}
+                    relatedProject={relatedProject}
+                    onSelectProject={next => { setInitialShot(0); setSelectedProject(next); }}
+                    onClose={() => setSelectedProject(null)}
+                />
+            )}
         </>
     );
 }

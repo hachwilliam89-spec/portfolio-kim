@@ -1,5 +1,6 @@
 'use client';
 
+import { announceFlight } from '@/lib/scene-events';
 import { useEffect, type RefObject } from 'react';
 import type { Point } from './ink-brush';
 import { CRANE } from './ink-birds';
@@ -342,7 +343,7 @@ export function usePineBird(ref: RefObject<SVGSVGElement | null>, pads: Point[],
                 flyer.style.transform = `translate(${(x - CRANE.anchor[0]).toFixed(1)}px, ${(y - CRANE.anchor[1]).toFixed(1)}px) rotate(${bank.toFixed(2)}deg) scale(${(size * facing).toFixed(3)}, ${size.toFixed(3)})`;
                 frame = requestAnimationFrame(step);
             };
-            window.dispatchEvent(new CustomEvent('ink:bird-flight', { detail: { bird: flyer, duration: duration + lift } }));
+            announceFlight({ source: 'crane', bird: flyer, duration: duration + lift });
             frame = requestAnimationFrame(step);
         };
 

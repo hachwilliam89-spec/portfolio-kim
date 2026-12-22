@@ -1,5 +1,6 @@
 'use client';
 
+import { emitScene } from '@/lib/scene-events';
 import InkSeal from './InkSeal';
 import BrushFill from './BrushFill';
 
@@ -86,7 +87,7 @@ export default function Contact() {
         try {
             await navigator.clipboard.writeText(EMAIL);
             setCopied(true);
-            window.dispatchEvent(new Event('pip:celebrate'));
+            emitScene('pip:celebrate', null);
             setTimeout(() => setCopied(false), 2000);
         } catch {
             showToast(t.contact.copyError, 'error');
@@ -112,7 +113,7 @@ export default function Contact() {
             if (response.ok) {
                 setSent(true);
                 showToast(t.contact.successMsg, 'success');
-                window.dispatchEvent(new CustomEvent('pip:celebrate', { detail: 'message-sent' }));
+                emitScene('pip:celebrate', 'message-sent');
                 setFormData({ name: '', email: '', message: '' });
             } else {
                 showToast(data.error || t.contact.errorMsg, 'error');

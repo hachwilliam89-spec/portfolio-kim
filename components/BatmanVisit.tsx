@@ -254,9 +254,9 @@ export default function BatmanVisit({ theme, lang }: { theme: 'light' | 'dark'; 
             if (!start(kind)) manualInviteUntil = Date.now() + 15_000;
         };
         // Le passage jour/nuit le fait sursauter : il râle et file avant la fin de la goutte d'encre.
-        const onDrop = (event: Event) => {
+        const onDrop = (event: WindowEventMap['ink:drop']) => {
             if (!visiting) return;
-            const { duration } = (event as CustomEvent<{ duration: number }>).detail;
+            const { duration } = event.detail;
             const id = ++run;
             update({ pose: 'startle' });
             setHop(count => count + 1);

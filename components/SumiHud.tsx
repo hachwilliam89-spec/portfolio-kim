@@ -5,7 +5,7 @@ import BrushFill from './BrushFill';
 import { MISSES, WINS, type Bonneteau } from './useBonneteau';
 import { GRIMACE_MISSES, GRIMACE_ROUNDS, type Grimaces } from './useGrimaces';
 import { PAS_CATCHES, type Pas } from './usePas';
-import { DEFIS, SEAL_KANJI, type Defi, type SumiProgress } from '@/lib/sumi';
+import { DEFIS, FRAGMENTS, CHALLENGES, type Defi, type SumiProgress } from '@/lib/sumi';
 import type { Translations } from '@/lib/i18n/fr';
 
 /**
@@ -16,7 +16,7 @@ type NotFoundWords = Translations['notFound'];
 
 /** Petit sceau d'un défi : vermillon une fois gagné, à l'encre sinon. */
 function DefiSeal({ defi, won }: { defi: Defi; won: boolean }) {
-    return <span className="sumi-seal sumi-seal-small" data-won={won || undefined} aria-hidden="true">{SEAL_KANJI[defi]}</span>;
+    return <span className="sumi-seal sumi-seal-small" data-won={won || undefined} aria-hidden="true">{CHALLENGES[defi].seal}</span>;
 }
 
 /** Une vignette de la planche de Sumi pour chaque défi. */
@@ -70,7 +70,7 @@ export function SumiMenu({ words, trick, progress, onPick, onPreview, onLegend, 
             <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1">
                 <button type="button" onClick={onLegend} className="sumi-legend-link">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h12a2 2 0 0 1 0 4H7M5 4a2 2 0 0 0 0 4h2v10a2 2 0 0 0 2 2h10a2 2 0 0 0 0-4h-2V8" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
-                    {sumi.legend} {progress.fragments.length}/8
+                    {sumi.legend} {progress.fragments.length}/{FRAGMENTS}
                 </button>
                 {back}
             </div>
@@ -167,7 +167,7 @@ export function GrimacesHud({ game, words, back, extra }: { game: Grimaces; word
             <div className="flex items-center gap-5 text-xs text-ink/60">
                 <span className="flex items-center gap-1.5" aria-label={`${g.round} ${Math.min(game.round + 1, GRIMACE_ROUNDS)}/${GRIMACE_ROUNDS}`}>
                     {Array.from({ length: GRIMACE_ROUNDS }, (_, index) => (
-                        <span key={index} className="sumi-round" data-on={index < game.round || phase === 'won' || undefined} aria-hidden="true">{SEAL_KANJI.grimaces}</span>
+                        <span key={index} className="sumi-round" data-on={index < game.round || phase === 'won' || undefined} aria-hidden="true">{CHALLENGES.grimaces.seal}</span>
                     ))}
                 </span>
                 <Misses count={game.missed} max={GRIMACE_MISSES} label={g.misses} />

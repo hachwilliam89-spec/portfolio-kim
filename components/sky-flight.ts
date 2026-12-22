@@ -1,5 +1,6 @@
 'use client';
 
+import { FLIGHT_EVENT, type FlightDetail } from '@/lib/scene-events';
 import { useEffect, type RefObject } from 'react';
 import { decorStill } from '@/lib/decor-motion';
 
@@ -135,13 +136,13 @@ export function useSkyFlight(ref: RefObject<HTMLElement | null>, painted: boolea
         });
         let dragonStart = -Infinity;
         let duration = 1;
-        const onFlight = (event: Event) => {
-            const detail = (event as CustomEvent<{ bird: Element; duration: number }>).detail;
-            if (!detail.bird.classList.contains('ink-dragon')) return;
+        const onFlight = (event: CustomEvent<FlightDetail>) => {
+            const detail = event.detail;
+            if (detail.source !== 'dragon') return;
             dragonStart = performance.now();
             duration = detail.duration;
         };
-        window.addEventListener('ink:bird-flight', onFlight);
+        window.addEventListener(FLIGHT_EVENT, onFlight);
         const near = paths.near;
         let nextPass = (.25 - near.phase) * near.cycle;
         const tick = (now: number) => {
@@ -180,7 +181,7 @@ export function useSkyFlight(ref: RefObject<HTMLElement | null>, painted: boolea
         return () => {
             active = false;
             cancelAnimationFrame(frame);
-            window.removeEventListener('ink:bird-flight', onFlight);
+            window.removeEventListener(FLIGHT_EVENT, onFlight);
             visibility.disconnect();
             narrow.removeEventListener('change', updateViewport);
             motion.removeEventListener('change', sync);

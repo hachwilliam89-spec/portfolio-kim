@@ -1,5 +1,6 @@
 'use client';
 
+import { emitScene } from '@/lib/scene-events';
 import { createContext, useCallback, useContext, useSyncExternalStore } from 'react';
 
 type Theme = 'light' | 'dark';
@@ -42,7 +43,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
             root.classList.toggle('dark', next === 'dark');
             try { localStorage.setItem('theme', next); } catch { /* stockage indisponible : le thème reste actif pour la session */ }
             // Signale un changement volontaire (clic), pour animer le lever/coucher du soleil et de la lune
-            window.dispatchEvent(new CustomEvent('theme-switch', { detail: next }));
+            emitScene('theme-switch', next);
         };
         // Goutte d'encre : la nuit se répand depuis le bouton comme une encre qui bave dans le papier ;
         // au retour du jour, l'eau lave l'encre depuis le même point. Sans View Transitions ou en
@@ -61,7 +62,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
         root.style.setProperty('--ink-drop-mask', next === 'dark' ? "url('/ink-blot.svg')" : "url('/ink-wash.svg')");
         root.style.setProperty('--ink-drop-duration', next === 'dark' ? '1.15s' : '1.3s');
         // Pip sursaute quand l'encre l'atteint : on lui dit d'où part la goutte et combien de temps elle s'étend.
-        window.dispatchEvent(new CustomEvent('ink:drop', { detail: { x, y, duration: next === 'dark' ? 1150 : 1300 } }));
+        emitScene('ink:drop', { x, y, duration: next === 'dark' ? 1150 : 1300 });
         root.style.setProperty('--ink-drop-ease', next === 'dark' ? 'cubic-bezier(.6, 0, .3, 1)' : 'cubic-bezier(.45, 0, .25, 1)');
         const done = transition.call(document, async () => {
             apply();

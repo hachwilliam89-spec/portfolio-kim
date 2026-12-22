@@ -1,5 +1,6 @@
 'use client';
 
+import { announceFlight } from '@/lib/scene-events';
 import { useEffect, useId, useRef } from 'react';
 import { useLanguage } from '@/lib/i18n';
 import { decorStill } from '@/lib/decor-motion';
@@ -452,7 +453,7 @@ export function RedPanda() {
                 flightPath = [origin, landing];
                 const drop = launch ? Math.max(0, landing.y - origin.y) : 0;
                 const flightMs = 760 + drop * 1.65;
-                window.dispatchEvent(new CustomEvent('ink:bird-flight', { detail: { bird: button, duration: flightMs + 1250 } }));
+                announceFlight({ source: 'red-panda', bird: button, duration: flightMs + 1250 });
                 const startTime = performance.now();
                 let landed = false;
                 const chase = (now: number) => {

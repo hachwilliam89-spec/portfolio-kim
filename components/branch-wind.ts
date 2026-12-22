@@ -1,5 +1,6 @@
 'use client';
 
+import { emitScene } from '@/lib/scene-events';
 import { useEffect, type RefObject } from 'react';
 import { onBreeze } from './scene-wind';
 import type { Point } from './ink-brush';
@@ -96,7 +97,7 @@ export function useBranchWind(ref: RefObject<SVGSVGElement | null>, kind: Kind, 
                 const count = (kind === 'sakura' ? 2 : 1) + Math.floor(Math.random() * 3);
                 for (let k = 0; k < count; k++) later(() => drop(), between(400, kind !== 'pine' ? 3200 : 1600));
                 // Pip, s'il est dans le coin, peut recevoir une aiguille ou un pétale emporté par cette rafale.
-                if (spots.length) window.dispatchEvent(new CustomEvent('ink:branch-gust', { detail: { kind, from: spotOnScreen() } }));
+                if (spots.length) emitScene('ink:branch-gust', { kind, from: spotOnScreen() });
             }
         };
 
@@ -122,8 +123,8 @@ export function useBranchWind(ref: RefObject<SVGSVGElement | null>, kind: Kind, 
         };
 
         // Message envoyé : une petite pluie de pétales salue l'envoi.
-        const onCelebrate = (event: Event) => {
-            if (kind !== 'plum' || (event as CustomEvent<string>).detail !== 'message-sent' || motion.matches || !visible) return;
+        const onCelebrate = (event: WindowEventMap['pip:celebrate']) => {
+            if (kind !== 'plum' || event.detail !== 'message-sent' || motion.matches || !visible) return;
             for (let k = 0; k < 9; k++) later(() => drop(16), k * 160 + between(0, 120));
         };
         // L'oiseau caché s'envole : le coussin qu'il quitte lâche une poignée d'aiguilles, en quelques instants.

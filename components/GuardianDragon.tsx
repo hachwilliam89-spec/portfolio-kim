@@ -3,7 +3,7 @@
 import { useEffect, useRef } from 'react';
 import { body, type DragonBody } from './dragon-mesh';
 import { crest, face, wind } from './guardian-ink';
-import { DIVE_EVENT, type DiveDetail } from './celestial-dragon';
+import { DIVE_EVENT, type DiveDetail } from '@/lib/scene-events';
 
 const FLIGHT_QUERY = '(min-width: 1024px) and (prefers-reduced-motion: no-preference)';
 const SKY_TOP = 84;
@@ -213,8 +213,8 @@ export default function GuardianDragon() {
         }
         // Le Dragon céleste : le gardien plonge vers l'écran, la gueule la première, et l'encre part de sa tête.
         let dive: Animation | undefined;
-        function plunge(event: Event) {
-            const detail = (event as CustomEvent<DiveDetail>).detail;
+        function plunge(event: CustomEvent<DiveDetail>) {
+            const detail = event.detail;
             const rect = canvas.getBoundingClientRect();
             if (!rect.width || !scene.hasAttribute('data-dragon-ready')) return;
             const box = scene.getBoundingClientRect();

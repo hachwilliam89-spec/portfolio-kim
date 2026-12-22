@@ -1,5 +1,6 @@
 'use client';
 
+import { emitScene, MIRROR_EVENT } from '@/lib/scene-events';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useAntics, type Phase, type Place, type TanukiGame } from './useTanukiGame';
 import { sfx } from '@/lib/sound';
@@ -21,8 +22,7 @@ const FIRST = 3;
  * Pip, dans son coin, refait la grimace choisie par le visiteur (planche de Kim, Pip sans son ordi) :
  * événement écouté par PipCompanion, avec l'indice de la grimace, ou -1 pour une erreur (Pip fait « oh ! »).
  */
-export const MIRROR_EVENT = 'sumi:mirror';
-const mirror = (grimace: number) => window.dispatchEvent(new CustomEvent(MIRROR_EVENT, { detail: grimace }));
+const mirror = (grimace: number) => emitScene(MIRROR_EVENT, grimace);
 
 export type GrimaceStage = 'show' | 'repeat' | 'right' | 'wrong' | null;
 export type Grimaces = TanukiGame & {

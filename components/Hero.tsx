@@ -44,13 +44,13 @@ export default function Hero() {
     // Lever / coucher animé : uniquement sur un clic du bouton de thème, jamais au chargement
     useEffect(() => {
         let timer: ReturnType<typeof setTimeout>;
-        const onSwitch = (event: Event) => {
+        const onSwitch = (event: WindowEventMap['theme-switch']) => {
             const section = sectionRef.current;
             if (!section) return;
             clearTimeout(timer);
             delete section.dataset.switch;
             void section.offsetWidth; // relance l'animation si on reclique pendant qu'elle tourne
-            section.dataset.switch = (event as CustomEvent<string>).detail;
+            section.dataset.switch = event.detail;
             timer = setTimeout(() => { delete section.dataset.switch; }, 3000);
         };
         window.addEventListener('theme-switch', onSwitch);
