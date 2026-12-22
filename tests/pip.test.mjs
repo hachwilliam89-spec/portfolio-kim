@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { initialPose, changePose, requestedPose, settlePose, isMealTime } from '../features/pip/transitions.ts';
+import { initialPose, changePose, requestedPose, settlePose, isMealTime } from '../features/pip/animation/transitions.ts';
 
 test('la traversée du torii puis le déplacement priment sur un geste de Pip', () => {
     assert.equal(requestedPose('sleep', 'yawn', 'edge', true), 'portal-look');
@@ -36,8 +36,8 @@ test('le repas se termine à 13 h locales', () => {
 });
 
 test('la prise de départ dure plus longtemps, puis Pip peut inverser sa marche', async () => {
-    const { gripCycle } = await import('../features/pip/climbing.ts');
-    const { climbUp, climbDown, climbGrab } = await import('../features/pip/poses.ts');
+    const { gripCycle } = await import('../features/pip/movement/climbing.ts');
+    const { climbUp, climbDown, climbGrab } = await import('../features/pip/animation/poses.ts');
     const grip = gripCycle(60, true, true);
     assert.equal(grip.first, climbGrab);
     assert.equal(grip.advance(14, 0), null);

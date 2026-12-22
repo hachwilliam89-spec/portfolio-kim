@@ -26,12 +26,12 @@ Mon **stage de fin d’études est prévu à l’ENSISA**, à Mulhouse, à parti
 
 ## Choix de conception
 
-- **Paysage à l'encre en SVG** (`components/InkLandscape.tsx`) : le dessin est statique, seules des couches entières
+- **Paysage à l'encre en SVG** (`features/landscape/InkLandscape.tsx`) : le dessin est statique, seules des couches entières
   sont animées en CSS (bambous, nuages, brume, oiseaux, étoiles, feuilles qui tombent). Les animations se mettent
   en pause quand le hero sort de l'écran ou que l'onglet est masqué.
 - **Thème clair / sombre** sans flash : un script pose la classe `.dark` avant l'hydratation, et l'état React s'y abonne
   (`useSyncExternalStore`). Changer de thème déclenche un lever / coucher animé du soleil et de la lune.
-- **Bilingue FR / EN** : dictionnaires typés dans `lib/i18n`, préférence mémorisée.
+- **Bilingue FR / EN** : adresses françaises historiques et variantes sous `/en`. Les fiches sont générées dans les deux langues. Le passage de Sumi reprend la langue mémorisée et permet de la changer sans quitter une partie.
 - **Accessibilité** : le réglage « réduire les animations » du système est respecté partout (Framer Motion, CSS,
   défilement), contrastes vérifiés en mode sombre, libellés ARIA traduits.
 - **SEO** : métadonnées Open Graph, sitemap et robots générés par Next.js.
@@ -57,30 +57,39 @@ MAILJET_SECRET_KEY=...
 ## Structure
 
 ```
-app/            pages, layout, métadonnées, route API contact, sitemap, robots
-components/     sections (Hero, Projects, About, Contact), paysage SVG, lanternes, fiches projet
-features/pip/       poses, transitions, regard, déplacements et séquences de Pip
-features/sumi/      passage de la 404, défis et règles de progression
-features/dragon/    simulation, paysage et effets du Dragon céleste
-features/projects/  icônes des technologies et animations de la modale
-lib/                textes FR/EN, son, stockage de Sumi et événements de scène
-tests/              scénarios node:test sur les transitions, la progression et le vol
-cv/             sources HTML/CSS des CV (voir cv/README.md)
-public/         images des projets, CV en PDF, sprites et pistes audio, icônes
+app/                        routes FR et EN, métadonnées, API contact et projets, styles globaux
+components/layout/          navigation, pied de page et fournisseurs de contexte
+components/ui/              composants partagés, titres, sceaux et traits de pinceau
+features/home/              Hero, À propos et Contact
+features/projects/          grille, galerie, fiche, modal/ et data/
+features/landscape/         bambous, branches, oiseaux, tigre et panda roux
+features/pip/               compagnon, trésors, animation/ et movement/
+features/batman/            visites du chat, dialogues et sprites
+features/torii/             passage secret et transitions aller-retour
+features/sumi/              scène 404, progression et jeux du tanuki dans games/
+features/dragon/            dragon du ciel, gardien de la 404 et jeu dans game/
+lib/ink/                    pinceau, lavis et fonctions de dessin partagées
+lib/                        langues, son, préférences, événements et SEO
+tests/                      scénarios node:test
+scripts/                    génération des sprites et mesure du JavaScript
+cv/                         sources HTML/CSS des CV
+public/                     images, sprites, PDF et pistes audio
 ```
+
+Les deux layouts racines utilisent [SiteDocument](app/SiteDocument.tsx). Les composants serveur [Home](app/Home.tsx) et [ProjectPage](app/ProjectPage.tsx) partagent le contenu des deux langues. Next utilise l’option expérimentale `globalNotFound` pour servir la même 404 avec ces deux layouts.
 
 ## Repères pour modifier le site
 
-- **Pip** assemble les gestes dans [PipCompanion](components/PipCompanion.tsx). Les [transitions](features/pip/transitions.ts) donnent la priorité à l’arrivée du torii, au déplacement, puis au geste temporaire. [Les séquences](features/pip/usePipSequence.ts) annulent les gestes différés quand Pip repart.
-- **Sumi** reste sur la [page 404](app/not-found.tsx). [Le registre des défis](features/sumi/progress.ts) définit les sceaux, le type de score, les fragments et les quatre défis nécessaires à l’amitié. [Le stockage](lib/sumi.ts) garde la progression en mémoire si l’écriture échoue et réessaie à la victoire suivante.
-- **Dragon** charge son moteur à l’ouverture du jeu. [La simulation](features/dragon/simulation.ts) calcule la trajectoire, les crêtes et les collisions sans Canvas. [Le moteur](components/celestial-dragon.ts) coordonne les commandes, les images et le rendu.
-- **Projets** conserve les URL directes des fiches. La grille charge [la modale](components/ProjectModal.tsx) à la première ouverture. La carte et la modale partagent les mêmes icônes.
+- **Pip** assemble les gestes dans [PipCompanion](features/pip/PipCompanion.tsx). Les [transitions](features/pip/animation/transitions.ts) donnent la priorité à l’arrivée du torii, au déplacement, puis au geste temporaire. [Les séquences](features/pip/animation/usePipSequence.ts) annulent les gestes différés quand Pip repart.
+- **Sumi** reste sur la [page 404](app/global-not-found.tsx). [Le registre des défis](features/sumi/progress.ts) définit les sceaux, le type de score, les fragments et les quatre défis nécessaires à l’amitié. [Le stockage](features/sumi/storage.ts) garde la progression en mémoire si l’écriture échoue et réessaie à la victoire suivante.
+- **Dragon** charge son moteur à l’ouverture du jeu. [La simulation](features/dragon/game/simulation.ts) calcule la trajectoire, les crêtes et les collisions sans Canvas. [Le moteur](features/dragon/game/celestial-dragon.ts) coordonne les commandes, les images et le rendu.
+- **Projets** conserve les URL directes des fiches. Le [catalogue](features/projects/data/catalog.ts) alimente les cartes, les fiches et le sitemap. La grille charge [la modale](features/projects/modal/ProjectModal.tsx) à la première ouverture. La carte et la modale partagent les mêmes icônes.
 
 ## Vérifications
 
 `npm test` exécute les scénarios sans navigateur. La [CI](.github/workflows/ci.yml) lance les contrôles et le build sur les demandes de fusion et les envois vers `main`.
 
-Après un build, `node scripts/measure-bundles.mjs` additionne la taille gzip des scripts référencés dans le HTML de l’accueil, de Trame et de la 404. Pour comparer deux révisions, conserver la même version de Node, les mêmes dépendances et le même moteur de build. Les chargements différés et le cache du navigateur peuvent modifier le volume réellement transféré.
+Après un build, `node scripts/measure-bundles.mjs` mesure séparément le HTML et la taille gzip des scripts référencés dans le HTML de l’accueil, de Trame et de la 404. Pour comparer deux révisions, conserver la même version de Node, les mêmes dépendances et le même moteur de build. Les chargements différés et le cache du navigateur peuvent modifier le volume réellement transféré.
 
 Voir [AGENTS.md](AGENTS.md) pour les conventions et les parcours à vérifier manuellement.
 

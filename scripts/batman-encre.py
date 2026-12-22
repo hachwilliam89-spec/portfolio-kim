@@ -4,7 +4,7 @@ Le papier blanc devient transparent ; tout ce qui est entouré par le trait (mus
 rester lisible la nuit, les moustaches hors du contour gardent leur encre. Même cadrage pour toutes les planches
 (cellule de 832 px, échelle 1/2), donc même taille et même ligne de sol d'une pose à l'autre.
 Usage : python3 scripts/batman-encre.py planche.png dossier-sortie   → 00.webp … 05.webp
-Les poses sont ensuite rangées par dossier dans public/pip-ink/batman-encre/<pose>/ (voir components/batman-sprites.ts).
+Les poses sont ensuite rangées par dossier dans public/pip-ink/batman-encre/<pose>/ (voir features/batman/batman-sprites.ts).
 """
 import sys, os, numpy as np, cv2
 from PIL import Image

@@ -16,3 +16,6 @@ export const person = {
         'https://www.linkedin.com/in/william-hach-31117b407/',
     ],
 };
+
+export const EN_TITLE = `${SITE_NAME} — Full-stack developer in Mulhouse`;
+export const EN_DESCRIPTION = 'Full-stack developer in Mulhouse, France. Explore my web and mobile projects, including Trame, a warehouse scheduling tool inspired by my experience in logistics.';

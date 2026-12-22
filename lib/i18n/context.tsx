@@ -1,65 +1,50 @@
 'use client';
 
-import { createContext, useContext, useSyncExternalStore, useEffect, ReactNode } from 'react';
-
-export type Lang = 'fr' | 'en';
+import { createContext, useContext, useEffect, type ReactNode } from 'react';
+import { localizedPath, translatedPath, type Lang } from './routes';
+import type { Dictionary } from './dictionary';
 
 interface LanguageContextType {
     lang: Lang;
+    t: Dictionary;
+    home: string;
     toggle: () => void;
 }
 
-const LanguageContext = createContext<LanguageContextType>({ lang: 'fr', toggle: () => {} });
-
+export const LanguageContext = createContext<LanguageContextType | null>(null);
 export const languageEvent = 'portfolio-language-change';
-let fallbackLanguage: Lang = 'fr';
 
-function readLanguage(): Lang {
-    try {
-        const saved = localStorage.getItem('lang');
-        return saved === 'en' ? 'en' : 'fr';
-    } catch {
-        return fallbackLanguage;
-    }
-}
-
-function subscribeLanguage(onChange: () => void) {
-    const onStorage = (event: StorageEvent) => {
-        if (event.key === 'lang' || event.key === null) onChange();
-    };
-    window.addEventListener('storage', onStorage);
-    window.addEventListener(languageEvent, onChange);
-    return () => {
-        window.removeEventListener('storage', onStorage);
-        window.removeEventListener(languageEvent, onChange);
-    };
-}
-
-function serverLanguage(): Lang { return 'fr'; }
-
-export function LanguageProvider({ children }: { children: ReactNode }) {
-    const lang = useSyncExternalStore(subscribeLanguage, readLanguage, serverLanguage);
-
+// La langue d'une page indexable est celle de son URL, y compris au premier rendu.
+export function LanguageProvider({ children, lang, t }: { children: ReactNode; lang: Lang; t: Dictionary }) {
     useEffect(() => {
-        document.documentElement.lang = lang;
+        try {
+            localStorage.setItem('lang', lang);
+            const restore = sessionStorage.getItem('ink:language');
+            sessionStorage.removeItem('ink:language');
+            if (!restore) return;
+            const { path, y } = JSON.parse(restore);
+            if (path === location.pathname) {
+                window.scrollTo({ top: y, behavior: 'instant' });
+                window.dispatchEvent(new Event(languageEvent));
+            }
+        } catch { /* Stockage privé indisponible. */ }
     }, [lang]);
 
     const toggle = () => {
-        const next = lang === 'fr' ? 'en' : 'fr';
-        fallbackLanguage = next;
+        const path = translatedPath(location.pathname, lang === 'fr' ? 'en' : 'fr');
         try {
-            localStorage.setItem('lang', next);
-        } catch {
-            // Keep language switching available when browser storage is blocked.
-        }
-        window.dispatchEvent(new Event(languageEvent));
+            sessionStorage.setItem('ink:language', JSON.stringify({ path, y: window.scrollY }));
+        } catch { /* La navigation reste disponible. */ }
+        location.assign(path + location.search + location.hash);
     };
 
-    return (
-        <LanguageContext.Provider value={{ lang, toggle }}>
-            {children}
-        </LanguageContext.Provider>
-    );
+    return <LanguageContext.Provider value={{ lang, t, home: localizedPath('/', lang), toggle }}>
+        {children}
+    </LanguageContext.Provider>;
 }
 
-export const useLanguage = () => useContext(LanguageContext);
+export function useLanguage() {
+    const context = useContext(LanguageContext);
+    if (!context) throw new Error('LanguageProvider manquant');
+    return context;
+}

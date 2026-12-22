@@ -13,5 +13,6 @@ for (const name of ['index', 'projets/trame', '_not-found']) {
     if (!scripts.size) throw new Error('Aucun script trouvé pour ' + name);
     let bytes = 0;
     for (const path of scripts) bytes += gzipSync(readFileSync(join(root, path))).length;
-    console.log(name, scripts.size, 'scripts,', bytes, 'octets gzip');
+    const page = gzipSync(html).length;
+    console.log(name, scripts.size, 'scripts,', bytes, 'octets JS gzip,', page, 'HTML gzip,', bytes + page, 'au total');
 }

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readSumi, recordVictory } from '../lib/sumi.ts';
+import { readSumi, recordVictory } from '../features/sumi/storage.ts';
 
 // Même contrat que le navigateur, sans accès au stockage réel du poste.
 const entries = new Map();

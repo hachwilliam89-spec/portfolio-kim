@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { steer, collision, lay, WORLD_W, WORLD_H, flightSpeed } from '../features/dragon/simulation.ts';
+import { steer, collision, lay, WORLD_W, WORLD_H, flightSpeed } from '../features/dragon/game/simulation.ts';
 
 test('le dragon prend le virage court en traversant la limite ±π', () => {
     const motion = steer(Math.PI - .1, 0, false, -Math.PI + .1, 75);

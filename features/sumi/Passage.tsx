@@ -4,20 +4,23 @@ import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState, type MouseEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { decorStill } from '@/lib/decor-motion';
-import BrushRule from '@/components/BrushRule';
-import TanukiPassage, { TANUKI_HOME, TANUKI_SUMMIT } from '@/components/TanukiPassage';
-import TanukiHud from '@/components/TanukiHud';
-import PipToriiCrossing, { PIP_CROSSING_MS, notePipCrossing, pipCrossingStill, tanukiReturnPath, type CrossingPath } from '@/components/TanukiReturn';
-import { useTanukiGame, type TanukiGame } from '@/components/useTanukiGame';
-import { useBonneteau } from '@/components/useBonneteau';
-import { useGrimaces } from '@/components/useGrimaces';
-import { PAS_SUMMIT, usePas } from '@/components/usePas';
-import SumiScroll from '@/components/SumiScroll';
-import { BonneteauHud, DragonPanel, GrimacesHud, PaperCrane, PasHud, SumiMenu } from '@/components/SumiHud';
-import CelestialDragon, { useDragon } from '@/components/CelestialDragon';
-import { CHALLENGES, FRAGMENTS, recordVictory, useSumi, type Defi } from '@/lib/sumi';
+import BrushRule from '@/components/ui/BrushRule';
+import TanukiPassage, { TANUKI_HOME, TANUKI_SUMMIT } from './TanukiPassage';
+import TanukiHud from './games/TanukiHud';
+import PipToriiCrossing, { PIP_CROSSING_MS, notePipCrossing, pipCrossingStill, tanukiReturnPath, type CrossingPath } from '@/features/torii/TanukiReturn';
+import { useTanukiGame, type TanukiGame } from './games/useTanukiGame';
+import { useBonneteau } from './games/useBonneteau';
+import { useGrimaces } from './games/useGrimaces';
+import { PAS_SUMMIT, usePas } from './games/usePas';
+import SumiScroll from './SumiScroll';
+import { BonneteauHud, DragonPanel, GrimacesHud, PaperCrane, PasHud, SumiMenu } from './SumiHud';
+import CelestialDragon, { useDragon } from '@/features/dragon/game/CelestialDragon';
+import { CHALLENGES, FRAGMENTS, type Defi } from './progress';
+import { recordVictory, useSumi } from './storage';
 import { setMusicScene, sfx } from '@/lib/sound';
-import { useLanguage, fr, en } from '@/lib/i18n';
+import { fr } from '@/lib/i18n/fr';
+import { en } from '@/lib/i18n/en';
+import { useLanguage } from '@/lib/i18n';
 
 /**
  * Page 404 : un passage mystique. Un escalier de pierre monte dans la brume jusqu'à un torii vermillon,
@@ -26,37 +29,13 @@ import { useLanguage, fr, en } from '@/lib/i18n';
  * échange d'un défi au choix : cache-cache (useTanukiGame), bonneteau des bouilloires (useBonneteau),
  * miroir des grimaces (useGrimaces), « un, deux, trois… tanuki ! » (usePas) ou le Dragon céleste, un jeu d'arcade
  * où l'on prend les commandes du dragon gardien (CelestialDragon).
- * Chaque victoire appose un sceau, dévoile des fragments de sa légende et s'inscrit dans son carnet (lib/sumi).
+ * Chaque victoire appose un sceau, dévoile des fragments de sa légende et s'inscrit dans son carnet (features/sumi/storage.ts).
  */
 /** Pour le miroir des grimaces, Sumi s'avance et grandit : ses mimiques doivent se lire. */
 const GRIMACE_PLACE = { ...TANUKI_HOME, height: TANUKI_HOME.height * 1.45 };
 
-// Repères en millisecondes : gestes rapides, petite hésitation avant la chute.
-const PREVIEWS: Record<Defi | 'record' | 'seal', [number, number][]> = {
-    cache: [[0, 12], [180, 13], [415, 28], [790, 13]],
-    bonneteau: [[0, 14], [285, 15], [665, 30]],
-    grimaces: [[0, 42], [170, 44], [390, 46], [710, 43]],
-    pas: [[0, 48], [250, 49], [420, 48], [725, 50]],
-    dragon: [[0, 20], [155, 21], [300, 22], [480, 23], [740, 24]],
-    record: [[0, 38], [290, 26], [685, 14], [940, 15], [1250, 17], [1960, 30]],
-    seal: [[0, 29], [310, 17], [815, 15], [1220, 30], [1840, 0]],
-};
-
-function usePreview(name: keyof typeof PREVIEWS | null, inMenu: boolean) {
-    const [frame, setFrame] = useState<number>();
-    useEffect(() => {
-        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-        // On garde la pose pendant la traversée de l’espace entre deux boutons.
-        const timers = name ? PREVIEWS[name].map(([at, face]) =>
-            window.setTimeout(() => setFrame(face), at + (inMenu ? 90 : 0)))
-            : [window.setTimeout(() => setFrame(undefined), inMenu ? 110 : 0)];
-        return () => timers.forEach(clearTimeout);
-    }, [name, inMenu]);
-    return inMenu || name ? frame : undefined;
-}
-
 export default function NotFound() {
-    const { lang } = useLanguage();
+    const { lang, home } = useLanguage();
     const t = (lang === 'fr' ? fr : en).notFound;
     const [defi, setDefi] = useState<Defi>('cache');
     const [fresh, setFresh] = useState<number[]>([]);
@@ -93,7 +72,7 @@ export default function NotFound() {
     // Pendant le Dragon céleste, Sumi reste au repos sur ses marches (il regarde la partie depuis sa crête).
     const passageGame = defi === 'dragon' ? cache : game as TanukiGame;
     const inMenu = game.phase === 'idle' && !scrollOpen;
-    const face = usePreview(inMenu ? preview : game.phase === 'won' ? award : null, inMenu);
+    const expression = inMenu ? preview : game.phase === 'won' ? award : null;
     const pick = (name: Defi) => {
         setPreview(null);
         setFresh([]);
@@ -137,8 +116,8 @@ export default function NotFound() {
         if (returnTimer.current !== undefined) return;
         setReturnPath(path);
         returnTimer.current = window.setTimeout(() => {
-            notePipCrossing('/');
-            window.location.assign('/');
+            notePipCrossing(home);
+            window.location.assign(home);
         }, PIP_CROSSING_MS);
     };
 
@@ -183,7 +162,7 @@ export default function NotFound() {
     const backLink = active ? (
         <button type="button" className="sumi-legend-link" onClick={toMenu}>← {t.sumi.menu}</button>
     ) : (
-        <Link href="/" onClick={returnHome} className="ink-404-back inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-vermillon transition-colors hover:text-vermillon-dark dark:text-[#e98c70] dark:hover:text-[#f2a58e]">
+        <Link href={home} onClick={returnHome} className="ink-404-back inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-vermillon transition-colors hover:text-vermillon-dark dark:text-[#e98c70] dark:hover:text-[#f2a58e]">
                                 <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" />
                                 </svg>
@@ -228,9 +207,9 @@ export default function NotFound() {
                     <feComposite in="edge" in2="dry" operator="in" />
                 </filter>
             </svg>
-            <TanukiPassage game={{ ...passageGame, face: face ?? passageGame.face, start: passageGame.phase === 'idle' ? showMenu : passageGame.start }} names={playing ? { ...t.game.names, tanuki: t.game.replay } : t.game.names} kettles={defi === 'bonneteau' ? { game: bonneteau, label: t.bonneteau.kettle } : undefined}
+            <TanukiPassage preview={{ name: expression, inMenu }} game={{ ...passageGame, start: passageGame.phase === 'idle' ? showMenu : passageGame.start }} names={playing ? { ...t.game.names, tanuki: t.game.replay } : t.game.names} kettles={defi === 'bonneteau' ? { game: bonneteau, label: t.bonneteau.kettle } : undefined}
                 climb={defi === 'pas' && game.phase !== 'idle' ? { progress: pas.progress, moving: pas.moving } : undefined}
-                exit={game.phase === 'won' ? { label: t.game.returnWithPip, onClick: returnHome } : undefined} />
+                exit={game.phase === 'won' ? { label: t.game.returnWithPip, onClick: returnHome, home } : undefined} />
             {returnPath && <PipToriiCrossing path={returnPath} />}
             {arriving && createPortal(<div className="ink-threshold-arrival" aria-hidden="true" />, document.body)}
             {/* self-start : sur téléphone, la colonne ne s’étire pas jusqu’en bas (elle couvrait le tanuki et les objets). */}

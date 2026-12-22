@@ -5,11 +5,18 @@ Le visiteur doit pouvoir découvrir les projets, ouvrir le CV et prendre contact
 ## Repères
 
 - Next.js App Router, React, TypeScript strict, Tailwind et CSS. Utiliser npm avec le fichier `package-lock.json` versionné.
-- `app/layout.tsx` installe les éléments communs aux routes. Tout import ajouté ici peut peser sur chaque page.
-- `app/page.tsx` compose l’accueil. Les fiches ont leur propre URL sous `app/projets/[slug]/`. Les données sont dans `lib/projects.ts`. Conserver les liens directs et les métadonnées.
-- `app/not-found.tsx` accueille le passage du tanuki. `lib/sumi.ts` conserve les sceaux, les fragments et les records. Le passage doit rester une vraie 404.
-- `components/ink-brush.ts` contient les primitives de dessin. `lib/decor-motion.ts` et `lib/sprite-root.ts` portent les préférences du décor et des sprites.
+- `app/SiteDocument.tsx` installe les éléments communs aux routes. Tout import ajouté ici peut peser sur chaque page.
+- `app/Home.tsx` compose l’accueil. Les fiches ont leur propre URL sous `/projets/[slug]` et `/en/projets/[slug]`. Les données sont dans `features/projects/data/catalog.ts`. Conserver les liens directs et les métadonnées.
+- `app/global-not-found.tsx` accueille le passage du tanuki. `features/sumi/storage.ts` conserve les sceaux, les fragments et les records. Le passage doit rester une vraie 404.
+- `lib/ink/ink-brush.ts` contient les primitives de dessin. `lib/decor-motion.ts` et `lib/sprite-root.ts` portent les préférences du décor et des sprites.
 - `lib/i18n/` contient les textes français et anglais. `lib/sound/` gère les ambiances. `app/api/contact/route.ts` envoie les messages côté serveur.
+
+## Où ranger un fichier
+
+- Placer les éléments communs à toutes les pages dans `components/layout/` et les composants visuels réutilisables dans `components/ui/`.
+- Garder chaque fonctionnalité dans `features/<domaine>/`, avec ses composants, ses hooks, ses styles et ses données. Par exemple, le panda roux et ses trajectoires vivent ensemble dans `features/landscape/red-panda/`.
+- Réserver `lib/` aux utilitaires partagés entre domaines. Pour les imports, utiliser un chemin relatif dans le même dossier ou vers un sous-dossier et `@/` entre domaines. Les tests Node et leurs dépendances TypeScript utilisent des chemins relatifs explicites.
+- Lors d’un déplacement, vérifier les imports différés, le CSS, les tests et les chemins indiqués dans les scripts de génération.
 
 ## Façon de travailler
 
@@ -19,13 +26,20 @@ Le visiteur doit pouvoir découvrir les projets, ouvrir le CV et prendre contact
 4. Avant toute optimisation, noter la mesure de départ. Refaire la mesure sur le même scénario, avec le même navigateur et le même type de build.
 5. Signaler les tests exécutés et les limites. Respecter la branche et les consignes de publication demandées. Rédiger les commits en français avec un périmètre explicite, par exemple `refactor(pip): isoler les séquences de réveil`.
 
+## Next.js 16 et React 19
+
+- Les deux layouts racines dans `app/(fr)` et `app/en` fixent la langue du document à la génération. Conserver les URL françaises, les variantes anglaises, les liens réciproques, les métadonnées et le sitemap. Utiliser `lib/i18n/routes.ts`. Sur la 404, vérifier que le changement de langue conserve la partie.
+- Garder côté serveur le contenu des fiches et les données complètes. Limiter `'use client'` aux frontières interactives. Transmettre des propriétés sérialisables et vérifier aussi le coût du HTML. Une importation différée de la modale ne protège pas son catalogue si un autre composant client l’importe.
+- Les cartes utilisent la projection dans `features/projects/data/presentation.ts`. Le dialogue charge la fiche et sa version liée à la demande via `/api/projects/[slug]`. Préserver le lien natif, le retour de focus, la touche Échap et la navigation de secours.
+- Calculer les valeurs dérivées pendant le rendu. Réserver les effets aux minuteries et aux systèmes externes. Placer l’état au plus près de ses lecteurs. Pour une source hors React, utiliser un abonnement nettoyé et un instantané stable avec `useSyncExternalStore`. Ne pas partager un état mutable de personnage entre les requêtes.
+- Mesurer avant de généraliser la mémoïsation ou React Compiler. Comparer les scripts, le HTML compressé et les temps de rendu sur le même trajet. Vérifier la 404 avec un slug inconnu et pendant un changement de largeur autour de 1024 px.
+
 ## Architecture et lisibilité
 
-- Voir les transitions de Pip dans `features/pip/transitions.ts`, les règles de Sumi dans `features/sumi/progress.ts` et celles du dragon dans `features/dragon/simulation.ts`. Un jeu doit pouvoir être testé sans navigateur pour sa logique de score ou de collision.
+- Voir les transitions de Pip dans `features/pip/animation/transitions.ts`, les règles de Sumi dans `features/sumi/progress.ts` et celles du dragon dans `features/dragon/game/simulation.ts`. Un jeu doit pouvoir être testé sans navigateur pour sa logique de score ou de collision.
 - Les événements de scène sont typés dans `lib/scene-events.ts`. Garder les imports du moteur du dragon, du passage et de la modale différés. Ne pas importer une page de jeu entière pour une constante ou un type.
-
 - Les pages assemblent les fonctionnalités. Un composant présente l’état et recueille les interactions. Un hook coordonne le cycle de vie, les abonnements et les minuteries. Extraire les règles calculables en TypeScript pur dès que cela permet de les tester indépendamment.
-- Pour les jeux, séparer la simulation du dessin. Une fonction de calcul reçoit les entrées utiles, le temps écoulé et, si nécessaire, une source aléatoire contrôlable. S’inspirer de `makeRound` dans `components/tanuki-game.ts` et des trajectoires dans `components/red-panda-jump.ts`.
+- Pour les jeux, séparer la simulation du dessin. Une fonction de calcul reçoit les entrées utiles, le temps écoulé et, si nécessaire, une source aléatoire contrôlable. S’inspirer de `makeRound` dans `features/sumi/games/tanuki-game.ts` et des trajectoires dans `features/landscape/red-panda/red-panda-jump.ts`.
 - Une règle a un seul propriétaire. Le meilleur score et les récompenses se calculent au même endroit quel que soit l’écran qui les affiche. Isoler la lecture et l’écriture du stockage du calcul.
 - Pour un événement partagé, déclarer ensemble son nom et le type de ses données. Éviter qu’un récepteur dépende d’une classe CSS pour connaître l’origine d’une action. Préférer une fonction passée en propriété quand les composants sont directement liés.
 - Garder les données stables et les calculs purs hors des effets React. Ne pas déclencher un rendu de toute la page à chaque image d’une animation Canvas.

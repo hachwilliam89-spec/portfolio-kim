@@ -12,7 +12,7 @@
 ## Organisation du projet
 
 - `lib/seo.ts` centralise le domaine principal et l’identité du portfolio.
-- `lib/projects.ts` alimente les cartes, les fenêtres de détail, les pages `/projets/[slug]` et le sitemap. Les anciennes versions restent consultables dans les fenêtres de détail, sans page supplémentaire.
+- `features/projects/data/catalog.ts` alimente les cartes, les fenêtres de détail, les pages `/projets/[slug]` et le sitemap. Les anciennes versions restent consultables dans les fenêtres de détail, sans page supplémentaire.
 - Chaque page projet possède son titre, sa description, son URL canonique et des données structurées. Son contenu français est présent dans le HTML généré à la compilation.
 - Les cartes conservent l’ouverture en fenêtre au clic normal. Leurs liens permettent aussi l’ouverture d’une page complète dans un nouvel onglet.
 - Le bouton anglais traduit l’interface à la même adresse. Il n’existe pas encore de version anglaise avec des URL distinctes : ne pas déclarer de `hreflang` vers des pages inexistantes.

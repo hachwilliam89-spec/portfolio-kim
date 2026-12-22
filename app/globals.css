@@ -1,5 +1,5 @@
 @import "tailwindcss";
-@import "../components/ink-paper.css";
+@import "./ink-paper.css";
 
 /* ── Dark mode via classe .dark sur <html> ── */
 @custom-variant dark (&:where(.dark, .dark *));

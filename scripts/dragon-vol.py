@@ -12,7 +12,7 @@ Pour chaque pose, le script mesure aussi la colonne vertébrale, du museau au bo
 sans les pattes ni la crinière), sous forme d'angles le long du corps. Le site ne dessine qu'une seule pose, la
 plus allongée, et la plie en continu d'une colonne à l'autre : aucun fondu, toutes les poses intermédiaires.
 
-        python3 scripts/dragon-vol.py deploiement.png deploiement-8-poses.png vol-12-poses.png public/yokai/dragon-vol.webp components/dragon-spine.ts
+        python3 scripts/dragon-vol.py deploiement.png deploiement-8-poses.png vol-12-poses.png public/yokai/dragon-vol.webp features/dragon/dragon-spine.ts
 """
 import collections
 import json

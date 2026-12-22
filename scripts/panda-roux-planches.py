@@ -1,6 +1,6 @@
 """
 Panda roux de Kim : les 4 planches de 6 poses générées par Kim (repos, gestes, sommeil, marche) deviennent des
-bandes de sprites pour le prunier du contact (components/RedPanda.tsx).
+bandes de sprites pour le prunier du contact (features/landscape/red-panda/RedPanda.tsx).
 
 Pour chaque pose : l'encre devient un canal alpha (trait noir, recoloré en `currentColor` par le site) ; la
 silhouette pleine (fond) est ce que le bord de la case n'atteint pas une fois le trait épaissi, puis rétrécie,
