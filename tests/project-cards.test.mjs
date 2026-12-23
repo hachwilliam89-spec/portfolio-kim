@@ -24,3 +24,9 @@ test('Chaque modale retrouve sa fiche et seulement son éventuelle version préc
     }
     assert.equal(projectPair('inconnu'), undefined);
 });
+
+test('Chaque capture a un titre et une légende en anglais', () => {
+    for (const project of projects) {
+        for (const shot of project.screenshots) assert.ok(shot.titleEn && shot.descriptionEn, `${project.slug} : ${shot.url}`);
+    }
+});
