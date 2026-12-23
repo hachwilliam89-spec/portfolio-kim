@@ -1,7 +1,13 @@
 import { test, expect } from '@playwright/test';
 
 test.beforeEach(async ({ page }) => {
-    await page.addInitScript(() => localStorage.setItem('ambiance-son', 'off'));
+    await page.addInitScript(() => {
+        localStorage.setItem('ambiance-son', 'off');
+        // Sous Linux, scrollbar-gutter réserve 15 px même quand Playwright masque la barre. Sur Mac et sur téléphone, elle flotte.
+        const sheet = new CSSStyleSheet();
+        sheet.replaceSync('html { scrollbar-gutter: auto !important; }');
+        document.adoptedStyleSheets = [sheet];
+    });
     page.on('pageerror', error => { throw error; });
 });
 
@@ -136,6 +142,41 @@ test('la recherche d’alternance mène au formulaire, sans envoi réel', async 
     await contact.getByRole('button', { name: 'Envoyer', exact: true }).click();
     await expect(page.getByText('Message envoyé !', { exact: true })).toBeVisible();
     await expect(contact.locator('#message')).toHaveValue('');
+});
+
+test('un message saisi avant l’hydratation est envoyé en entier, sans passer par l’adresse', async ({ page }) => {
+    let release = () => {};
+    const gate = new Promise<void>(resolve => { release = resolve; });
+    await page.route('**/_next/static/**/*.js', async route => { await gate; await route.continue(); });
+    let sent: unknown;
+    await page.route('**/api/contact', route => {
+        sent = route.request().postDataJSON();
+        return route.fulfill({ json: { success: true } });
+    });
+    await page.goto('/', { waitUntil: 'commit' });
+    const contact = page.locator('#contact');
+    const send = contact.getByRole('button', { name: 'Envoyer', exact: true });
+    await contact.locator('#name').fill('Test');
+    await contact.locator('#email').fill('test@example.invalid');
+    await contact.locator('#message').fill('Saisi très tôt');
+    await expect(send).toBeDisabled();
+    release();
+    await send.click();
+    await expect(page.getByText('Message envoyé !', { exact: true })).toBeVisible();
+    expect(sent).toEqual({ name: 'Test', email: 'test@example.invalid', message: 'Saisi très tôt' });
+    expect(new URL(page.url()).search).toBe('');
+});
+
+test('une erreur du serveur s’affiche dans la langue de la page', async ({ page }) => {
+    await page.route('**/api/contact', route => route.fulfill({ status: 400, json: { error: 'Message invalide' } }));
+    await page.goto('/en');
+    const contact = page.locator('#contact');
+    await contact.locator('#name').fill('Test');
+    await contact.locator('#email').fill('test@example.invalid');
+    await contact.locator('#message').fill('Hello');
+    await contact.getByRole('button', { name: 'Send', exact: true }).click();
+    await expect(page.getByText('Please check the fields and your email address', { exact: true })).toBeVisible();
+    await expect(contact.locator('#message')).toHaveValue('Hello');
 });
 
 test('les visites de Batman et les grimaces de Pip se préparent à la demande', async ({ page }) => {
