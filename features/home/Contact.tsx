@@ -8,7 +8,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useState, useSyncExternalStore } from 'react';
 import SectionTitle from '@/components/ui/SectionTitle';
 import { useLanguage } from '@/lib/i18n';
-import { CONTACT_LIMITS } from '@/lib/contact';
+import { CONTACT_LIMITS, CONTACT_TRAP } from '@/lib/contact';
 
 const subscribeNever = () => () => {};
 
@@ -116,7 +116,8 @@ export default function Contact() {
                 emitScene('pip:celebrate', 'message-sent');
                 form.reset();
             } else {
-                showToast(response.status === 400 ? t.contact.invalidMsg : t.contact.errorMsg, 'error');
+                const errors: Record<number, string> = { 400: t.contact.invalidMsg, 429: t.contact.tooManyMsg };
+                showToast(errors[response.status] ?? t.contact.errorMsg, 'error');
             }
         } catch {
             showToast(t.contact.connectionError, 'error');
@@ -184,6 +185,10 @@ export default function Contact() {
                                 rows={4}
                                 className="w-full px-4 py-2.5 contact-field border border-gold/35 rounded focus:outline-none focus:border-vermillon focus:ring-2 focus:ring-vermillon/20 transition disabled:opacity-50 disabled:cursor-not-allowed"
                             />
+                            {/* Champ piège : hors de la vue, du clavier et des lecteurs d'écran. */}
+                            <div className="sr-only" aria-hidden="true">
+                                <input type="text" name={CONTACT_TRAP} tabIndex={-1} autoComplete="off" />
+                            </div>
                         </div>
 
                         <button

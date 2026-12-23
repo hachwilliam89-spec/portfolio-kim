@@ -163,7 +163,7 @@ test('un message saisi avant l’hydratation est envoyé en entier, sans passer 
     release();
     await send.click();
     await expect(page.getByText('Message envoyé !', { exact: true })).toBeVisible();
-    expect(sent).toEqual({ name: 'Test', email: 'test@example.invalid', message: 'Saisi très tôt' });
+    expect(sent).toEqual({ name: 'Test', email: 'test@example.invalid', message: 'Saisi très tôt', pip_bambou: '' });
     expect(new URL(page.url()).search).toBe('');
 });
 
@@ -177,6 +177,15 @@ test('une erreur du serveur s’affiche dans la langue de la page', async ({ pag
     await contact.getByRole('button', { name: 'Send', exact: true }).click();
     await expect(page.getByText('Please check the fields and your email address', { exact: true })).toBeVisible();
     await expect(contact.locator('#message')).toHaveValue('Hello');
+});
+
+test('le champ piège du formulaire reste hors d’atteinte des visiteurs', async ({ page }) => {
+    await page.goto('/');
+    const contact = page.locator('#contact');
+    await expect(contact.getByRole('textbox')).toHaveCount(3);
+    await contact.locator('#message').focus();
+    await page.keyboard.press('Tab');
+    await expect(contact.locator('[name="pip_bambou"]')).not.toBeFocused();
 });
 
 test('les visites de Batman et les grimaces de Pip se préparent à la demande', async ({ page }) => {

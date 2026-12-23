@@ -673,3 +673,8 @@ export function projectPath(project: Project) {
     const current = currentProjects.find(item => item.previousVersionId === project.id) ?? project;
     return `/projets/${current.slug}`;
 }
+
+/** Aperçu de la fiche sur les réseaux, généré par scripts/partage-projets.mjs. */
+export function projectShareImage(project: Project) {
+    return `/partage/${project.slug}.jpg`;
+}

@@ -112,6 +112,7 @@ export const en: Translations = {
         successMsg: 'Message sent!',
         errorMsg: 'Error sending message',
         invalidMsg: 'Please check the fields and your email address',
+        tooManyMsg: 'Too many messages sent, please try again in a few minutes',
         connectionError: 'Connection error',
         sendEmail: 'Send me an email',
         copyEmail: 'Copy email address',
