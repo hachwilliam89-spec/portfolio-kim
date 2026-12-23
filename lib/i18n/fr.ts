@@ -110,6 +110,7 @@ export const fr = {
         successMsg: 'Message envoyé !',
         errorMsg: "Erreur lors de l'envoi",
         invalidMsg: 'Vérifiez les champs et l’adresse email',
+        tooManyMsg: 'Trop de messages envoyés, réessayez dans quelques minutes',
         connectionError: 'Erreur de connexion',
         sendEmail: "M'envoyer un email",
         copyEmail: "Copier l'adresse email",

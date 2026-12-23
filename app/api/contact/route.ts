@@ -1,6 +1,14 @@
 import { NextResponse } from 'next/server';
 import Mailjet from 'node-mailjet';
-import { escapeHtml, parseContactMessage } from '@/lib/contact';
+import { escapeHtml, isTrapped, parseContactMessage } from '@/lib/contact';
+import { createRateLimiter } from '@/lib/rate-limit';
+
+const allowMessage = createRateLimiter({ max: 5, windowMs: 10 * 60 * 1000 });
+
+/** Adresse du visiteur, posée par Vercel. En local, tous les envois partagent la même clé. */
+function visitorKey(request: Request) {
+    return request.headers.get('x-forwarded-for')?.split(',')[0].trim() || 'local';
+}
 
 // Created on demand so the build (and a local run without keys) doesn't crash.
 function getMailjet() {
@@ -13,12 +21,20 @@ function getMailjet() {
 export async function POST(request: Request) {
     try {
         // Un corps illisible est traité comme un message invalide.
-        const contact = parseContactMessage(await request.json().catch(() => null));
+        const data = await request.json().catch(() => null);
+        // Une vraie erreur, et non un faux succès : si une extension remplit le piège, le visiteur sait que rien n'est parti.
+        if (isTrapped(data)) {
+            return NextResponse.json({ error: 'Envoi refusé' }, { status: 403 });
+        }
+        const contact = parseContactMessage(data);
         if (!contact) {
             return NextResponse.json(
                 { error: 'Message invalide' },
                 { status: 400 }
             );
+        }
+        if (!allowMessage(visitorKey(request))) {
+            return NextResponse.json({ error: 'Trop de messages' }, { status: 429 });
         }
         const { name, email, message } = contact;
         const html = { name: escapeHtml(name), email: escapeHtml(email), message: escapeHtml(message) };
