@@ -17,7 +17,8 @@ export default defineConfig({
         trace: 'retain-on-failure',
     },
     projects: [
-        { name: 'chromium', use: { browserName: 'chromium' } },
+        // Sans ajustement des lettres à la grille de pixels, Linux (CI) rend le texte comme le Mac des images de référence.
+        { name: 'chromium', use: { browserName: 'chromium', launchOptions: { args: ['--font-render-hinting=none'] } } },
         { name: 'firefox', use: { browserName: 'firefox' } },
         { name: 'webkit', use: { browserName: 'webkit' } },
     ],
