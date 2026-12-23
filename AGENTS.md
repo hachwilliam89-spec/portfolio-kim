@@ -1,83 +1,162 @@
 # AGENTS.md — Portfolio de William Kim HACH
 
-Le visiteur doit pouvoir découvrir les projets, ouvrir le CV et prendre contact facilement. Le paysage, Pip, Sumi et les jeux font partie de l’identité du site. Préserver les parcours principaux au clavier, sur téléphone et avec les animations réduites.
+Règles communes aux agents et aux humains qui modifient [wkhach.dev](https://www.wkhach.dev). Le [README](README.md) présente le projet ; ce fichier dit comment y travailler.
 
-## Repères
+## Le projet en bref
 
-- Next.js App Router, React, TypeScript strict, Tailwind et CSS. Utiliser npm avec le fichier `package-lock.json` versionné.
-- `app/SiteDocument.tsx` installe les éléments communs aux routes. Tout import ajouté ici peut peser sur chaque page.
-- `app/Home.tsx` compose l’accueil. Les fiches ont leur propre URL sous `/projets/[slug]` et `/en/projets/[slug]`. Les données sont dans `features/projects/data/catalog.ts`. Conserver les liens directs et les métadonnées.
-- `app/global-not-found.tsx` accueille le passage du tanuki. `features/sumi/storage.ts` conserve les sceaux, les fragments et les records. Le passage doit rester une vraie 404.
-- `lib/ink/ink-brush.ts` contient les primitives de dessin. `lib/decor-motion.ts` et `lib/sprite-root.ts` portent les préférences du décor et des sprites.
-- `lib/i18n/` contient les textes français et anglais. `lib/sound/` gère les ambiances. `app/api/contact/route.ts` envoie les messages côté serveur.
+Le visiteur doit pouvoir découvrir les projets, ouvrir le CV et prendre contact facilement. Le paysage à l’encre, Pip, Sumi et les jeux font partie de l’identité du site : ils accompagnent ces parcours sans jamais les gêner, au clavier, sur téléphone et avec les animations réduites.
 
-## Où ranger un fichier
+Next.js 16 (App Router), React 19, TypeScript strict, Tailwind CSS 4 et CSS. Hébergement sur Vercel.
 
-- Placer les éléments communs à toutes les pages dans `components/layout/` et les composants visuels réutilisables dans `components/ui/`.
-- Garder chaque fonctionnalité dans `features/<domaine>/`, avec ses composants, ses hooks, ses styles et ses données. Par exemple, le panda roux et ses trajectoires vivent ensemble dans `features/landscape/red-panda/`.
-- Réserver `lib/` aux utilitaires partagés entre domaines. Pour les imports, utiliser un chemin relatif dans le même dossier ou vers un sous-dossier et `@/` entre domaines. Les tests Node et leurs dépendances TypeScript utilisent des chemins relatifs explicites.
-- Lors d’un déplacement, vérifier les imports différés, le CSS, les tests et les chemins indiqués dans les scripts de génération.
+À lire selon la tâche :
 
-## Façon de travailler
+- `cv/README.md` : modifier et régénérer les CV ;
+- `docs/referencement.md` : Search Console et contrôles après déploiement. En cas d’écart avec le code, le code fait foi.
 
-1. Lire le code voisin et vérifier l’état Git. Préserver les modifications locales qui ne concernent pas la tâche.
-2. Pour un changement de comportement, décrire le résultat observable et un cas limite. Pour un refactoring, relever le comportement actuel avant de déplacer le code.
-3. Travailler par petites étapes vérifiables. Séparer correction, déplacement de code et changement visuel lorsque cela facilite la revue.
-4. Avant toute optimisation, noter la mesure de départ. Refaire la mesure sur le même scénario, avec le même navigateur et le même type de build.
-5. Signaler les tests exécutés et les limites. Respecter la branche et les consignes de publication demandées. Rédiger les commits en français avec un périmètre explicite, par exemple `refactor(pip): isoler les séquences de réveil`.
+## Commandes
 
-## Next.js 16 et React 19
+Prérequis : Node 24 ou supérieur et npm, avec le `package-lock.json` versionné.
 
-- Les deux layouts racines dans `app/(fr)` et `app/en` fixent la langue du document à la génération. Conserver les URL françaises, les variantes anglaises, les liens réciproques, les métadonnées et le sitemap. Utiliser `lib/i18n/routes.ts`. Sur la 404, vérifier que le changement de langue conserve la partie.
-- Garder côté serveur le contenu des fiches et les données complètes. Limiter `'use client'` aux frontières interactives. Transmettre des propriétés sérialisables et vérifier aussi le coût du HTML. Une importation différée de la modale ne protège pas son catalogue si un autre composant client l’importe.
-- Les cartes utilisent la projection dans `features/projects/data/presentation.ts`. Le dialogue charge la fiche et sa version liée à la demande via `/api/projects/[slug]`. Préserver le lien natif, le retour de focus, la touche Échap et la navigation de secours.
-- Calculer les valeurs dérivées pendant le rendu. Réserver les effets aux minuteries et aux systèmes externes. Placer l’état au plus près de ses lecteurs. Pour une source hors React, utiliser un abonnement nettoyé et un instantané stable avec `useSyncExternalStore`. Ne pas partager un état mutable de personnage entre les requêtes.
-- Mesurer avant de généraliser la mémoïsation ou React Compiler. Comparer les scripts, le HTML compressé et les temps de rendu sur le même trajet. Vérifier la 404 avec un slug inconnu et pendant un changement de largeur autour de 1024 px.
+```bash
+npm ci               # installe les dépendances
+npm run dev          # http://localhost:3002
+npm run check        # TypeScript, ESLint et tests Node
+npm test             # tests Node seuls
+npm run build        # build de production (télécharge les polices Google)
+npm run budget       # plafonds gzip du HTML et du JS, après un build
+npm run test:e2e     # Playwright sur Chromium, Firefox et WebKit, après un build
+```
 
-## Architecture et lisibilité
+La première fois, installer les navigateurs avec `npx playwright install chromium firefox webkit`.
 
-- Voir les transitions de Pip dans `features/pip/animation/transitions.ts`, les règles de Sumi dans `features/sumi/progress.ts` et celles du dragon dans `features/dragon/game/simulation.ts`. Un jeu doit pouvoir être testé sans navigateur pour sa logique de score ou de collision.
-- Les événements de scène sont typés dans `lib/scene-events.ts`. Garder les imports du moteur du dragon, du passage et de la modale différés. Ne pas importer une page de jeu entière pour une constante ou un type.
-- Les pages assemblent les fonctionnalités. Un composant présente l’état et recueille les interactions. Un hook coordonne le cycle de vie, les abonnements et les minuteries. Extraire les règles calculables en TypeScript pur dès que cela permet de les tester indépendamment.
-- Pour les jeux, séparer la simulation du dessin. Une fonction de calcul reçoit les entrées utiles, le temps écoulé et, si nécessaire, une source aléatoire contrôlable. S’inspirer de `makeRound` dans `features/sumi/games/tanuki-game.ts` et des trajectoires dans `features/landscape/red-panda/red-panda-jump.ts`.
-- Une règle a un seul propriétaire. Le meilleur score et les récompenses se calculent au même endroit quel que soit l’écran qui les affiche. Isoler la lecture et l’écriture du stockage du calcul.
-- Pour un événement partagé, déclarer ensemble son nom et le type de ses données. Éviter qu’un récepteur dépende d’une classe CSS pour connaître l’origine d’une action. Préférer une fonction passée en propriété quand les composants sont directement liés.
-- Garder les données stables et les calculs purs hors des effets React. Ne pas déclencher un rendu de toute la page à chaque image d’une animation Canvas.
-- Noms explicites en anglais, commentaires en français pour les raisons et les pièges. Les coordonnées x et y sont naturelles pour le dessin. Préférer les retours anticipés et les fonctions qui font une chose. Éviter les ternaires imbriqués.
-- Sur du code nouveau, réexaminer une fonction au-delà de 60 lignes ou un module au-delà de 300. Ces repères aident à identifier des responsabilités mélangées. Garder ensemble une table de poses ou un tracé cohérent.
-- Introduire une abstraction ou une dépendance quand elle résout un problème observé. Préserver les conventions utiles du dépôt.
+La CI (`.github/workflows/ci.yml`) lance `check`, `build`, `budget` et `test:e2e` sur chaque PR et chaque envoi vers `main`. Les quatre doivent passer avant de livrer un changement de code. Si le réseau bloque les polices ou les navigateurs, le signaler et distinguer cette erreur d’environnement d’une régression.
 
-## Garde-fous propres au portfolio
+## Structure
 
-- Conserver les sprites, les points d’appui, la direction et les durées lors d’une extraction de code. Une action interrompue doit annuler ses callbacks différés. Nettoyer écouteurs, minuteries et boucles au démontage.
-- Utiliser les primitives et les couleurs existantes. Garder les dessins reproductibles avec une graine stable. Animer les formes sans filtre ou la racine SVG. Ne jamais animer un groupe SVG contenant des filtres. Retirer les effets temporaires à la fin.
-- Respecter le mouvement réduit, les règles du décor mobile et la préférence de son enregistrée. Suspendre les boucles décoratives hors champ quand le scénario le permet. Vérifier la reprise après un changement d’onglet.
-- Garder les commandes utilisables au clavier et au toucher. Préserver un focus visible et le retour du focus à la fermeture des menus. Mettre à jour les deux langues, libellés accessibles compris.
-- Valider les données aux frontières, notamment le formulaire de contact et les sauvegardes locales. Échapper les valeurs insérées dans les e-mails HTML. Garder les clés Mailjet côté serveur. Tester l’envoi avec un substitut local.
+```
+app/                  routes FR et EN, métadonnées, API, styles globaux
+components/layout/    éléments communs à toutes les pages
+components/ui/        composants visuels réutilisables
+features/<domaine>/   une fonctionnalité : composants, hooks, styles et données
+lib/                  utilitaires partagés entre domaines
+tests/*.test.mjs      règles testées sans navigateur (node:test)
+tests/browser/        parcours Playwright et images de référence
+scripts/              génération des sprites et mesure des bundles
+cv/                   sources des CV
+public/               images, sprites, sons et PDF
+```
+
+Points d’entrée :
+
+- **Pages** : `app/SiteDocument.tsx` installe les éléments communs, et tout import ajouté ici peut peser sur chaque page. `app/Home.tsx` compose l’accueil, `app/ProjectPage.tsx` les fiches.
+- **Projets** : `features/projects/data/catalog.ts` est la source des cartes, des fiches et du sitemap.
+- **Pip** : priorités des gestes dans `features/pip/animation/transitions.ts`.
+- **Sumi** : règles et récompenses dans `features/sumi/progress.ts`, sauvegarde dans `features/sumi/storage.ts`.
+- **Dragon** : règles du jeu dans `features/dragon/game/simulation.ts`.
+- **Dessin et décor** : primitives dans `lib/ink/ink-brush.ts`, règles de mouvement dans `lib/decor-motion.ts`, choix des sprites dans `lib/sprite-root.ts`.
+- **Partagé** : textes et routes dans `lib/i18n/`, son dans `lib/sound/`, événements dans `lib/scene-events.ts`, domaine et identité dans `lib/seo.ts`.
+- **Contact** : validation et échappement dans `lib/contact.ts`, envoi dans `app/api/contact/route.ts`.
+
+Imports : chemin relatif dans le même dossier ou un sous-dossier, `@/` entre domaines. Les fichiers TypeScript chargés par les tests Node utilisent des chemins relatifs avec extension. Lors d’un déplacement, vérifier aussi les imports différés, le CSS, les tests et les chemins cités dans les scripts.
+
+## Règles d’architecture
+
+1. Les pages assemblent les fonctionnalités. Un composant présente l’état et recueille les interactions. Un hook coordonne le cycle de vie, les abonnements et les minuteries.
+2. Une règle calculable est une fonction TypeScript pure, testable sans navigateur. Elle reçoit ses entrées, le temps écoulé et, si besoin, une source aléatoire. Modèles : `makeRound` dans `features/sumi/games/tanuki-game.ts` et `features/landscape/red-panda/red-panda-jump.ts`.
+3. Une règle a un seul propriétaire, quel que soit l’écran qui affiche son résultat. La lecture et l’écriture du stockage restent séparées du calcul.
+4. Dans un jeu, la simulation est séparée du dessin.
+5. Un événement partagé déclare son nom et le type de ses données dans `lib/scene-events.ts`. Un récepteur ne dépend jamais d’une classe CSS pour en connaître l’origine. Entre composants directement liés, préférer une fonction passée en propriété.
+6. Le moteur du dragon, le passage de Sumi et la modale des projets restent chargés à la demande. Ne pas importer une page de jeu pour une constante ou un type.
+7. Une abstraction ou une dépendance répond à un problème observé.
+
+## Next.js et React
+
+- **Serveur d’abord** : garder côté serveur le contenu des fiches et le catalogue complet. Limiter `'use client'` aux frontières interactives et leur transmettre des propriétés sérialisables, en surveillant aussi le poids du HTML.
+- **Cartes et modale** : les cartes utilisent la projection de `features/projects/data/presentation.ts`, et la modale charge la fiche via `/api/projects/[slug]`. Différer la modale ne sert à rien si un autre composant client importe le catalogue. Préserver le lien natif, la touche Échap et le retour du focus.
+- **Langues** : les layouts racines de `app/(fr)` et `app/en` fixent la langue du document. Passer par `lib/i18n/routes.ts` pour conserver les URL françaises, les variantes `/en`, les liens réciproques et le sitemap.
+- **404** : `app/global-not-found.tsx` accueille le passage de Sumi et doit répondre avec un vrai statut 404. Changer de langue ne doit pas interrompre une partie.
+- **État** : le placer au plus près de ses lecteurs et calculer les valeurs dérivées pendant le rendu. Réserver les effets aux minuteries et aux systèmes externes. Pour une source hors React, utiliser `useSyncExternalStore` avec un instantané stable.
+- **Rendu** : une animation Canvas ne déclenche pas un rendu React à chaque image. Ne pas partager un état mutable entre les requêtes. Mesurer avant de généraliser la mémoïsation ou React Compiler.
+
+## Animations, accessibilité et données
+
+- **Dessin** : utiliser les primitives et les couleurs existantes, avec une graine stable pour un résultat reproductible. Animer les formes elles-mêmes, jamais un filtre, la racine SVG ou un groupe qui contient un filtre.
+- **Sprites** : conserver les images, les points d’appui, la direction et les durées lors d’une extraction de code.
+- **Cycle de vie** : une action interrompue annule ses rappels différés. Nettoyer écouteurs, minuteries, boucles et effets temporaires. Suspendre les boucles décoratives hors champ et vérifier la reprise après un changement d’onglet.
+- **Préférences** : respecter le mouvement réduit, le décor immobile sur téléphone et le choix de son enregistré.
+- **Accessibilité** : chaque commande fonctionne au clavier et au toucher, avec un focus visible. Le focus revient à son point de départ à la fermeture d’un menu ou d’une modale.
+- **Textes** : mettre à jour le français et l’anglais ensemble, libellés accessibles compris.
+- **Données** : valider ce qui vient du formulaire et du stockage local, et échapper les valeurs insérées dans les e-mails HTML. Les clés Mailjet restent côté serveur.
+
+## Lisibilité
+
+- Noms explicites en anglais. `x` et `y` sont naturels pour le dessin.
+- Commentaires en français, pour les raisons et les pièges, pas pour répéter le code.
+- Une fonction fait une chose. Préférer les retours anticipés et éviter les ternaires imbriqués.
+- Dans du code nouveau, réexaminer une fonction de plus de 60 lignes ou un fichier de plus de 300. Ce sont des repères, pas des limites : une table de poses ou un tracé cohérent reste d’un seul tenant.
+
+## Déroulé d’une tâche
+
+1. Vérifier l’état Git et lire le code voisin. Préserver les modifications locales étrangères à la tâche.
+2. Décrire le résultat observable attendu et un cas limite.
+3. Pour un bug, le reproduire par un test qui échoue, puis corriger. Pour une extraction, tester le comportement actuel avant de déplacer la règle. Pour une optimisation, noter la mesure de départ.
+4. Avancer par petites étapes. Séparer correction, déplacement de code et changement visuel lorsque cela facilite la revue.
+5. Lancer les vérifications ci-dessous, puis relire le diff et les nouveaux fichiers.
+6. Livrer en indiquant les changements observables, les tests exécutés et les contrôles non réalisés.
+
+Commits en français, au format Conventional Commits avec un périmètre : `refactor(pip): isoler les séquences de réveil`.
 
 ## Vérification
 
-Commandes à la racine, selon les fichiers concernés. Avec Node 24 ou supérieur, après installation des dépendances avec `npm ci`, le serveur local écoute sur le port 3002 avec `npm run dev`.
+Placer chaque test au niveau le plus simple : une règle dans `tests/*.test.mjs`, un parcours dans `tests/browser/portfolio.spec.ts`. Les tests n’envoient jamais de vrai message : l’API de contact y est remplacée par une réponse simulée.
+
+Après un changement graphique voulu, examiner les écarts dans `test-results/`, puis actualiser les références concernées et les relire avant de les commiter :
 
 ```bash
-git diff --check
-npm run check
-npm run build
+npm run test:e2e -- --project=chromium --update-snapshots=changed
 ```
 
-Le build utilise des polices Google. Si le réseau bloque leur chargement, le signaler et distinguer l’erreur d’environnement d’une régression. Ne pas publier de contournement de test.
+Compléter à la main selon ce qui change :
 
-Pour un bug, reproduire d’abord le défaut, automatiser le scénario au niveau le plus simple disponible, corriger puis vérifier. Pour une extraction, écrire un test de comportement avant de déplacer la règle. Écrire les scénarios dans `tests/*.test.mjs` avec `node:test`. Les fichiers TypeScript chargés par Node utilisent des imports relatifs avec extension. Lancer `npm test` pour ces scénarios ou `npm run check` pour inclure TypeScript et ESLint.
+| Domaine | À contrôler |
+|---|---|
+| Interface | 390, 768, 1024 et 1440 px selon les seuils touchés ; jour, nuit, FR, EN, clavier et mouvement réduit ; bas de page et absence de débordement horizontal |
+| Pip | Un défilement interrompt un réveil sans bâillement tardif ; arrivée du torii et retour |
+| Sumi | Première victoire, score moins bon, record et rechargement ; quatre défis suffisent pour l’amitié, le dragon garde son sceau à part |
+| 404 | Adresse inconnue ; changement de largeur autour de 1024 px |
+| Chargement | `npm run budget` avant et après ; premier lancement du jeu et première ouverture de la modale |
+| Fluidité | Même trajet, même navigateur et même type de build avant et après ; préciser les navigateurs testés, dont Safari sur Mac si possible |
 
-Choisir les vérifications en fonction du risque.
+Une baisse de poids ne prouve pas un gain de fluidité : mesurer les deux.
 
-- **Interface** — 390, 768, 1024 et 1440 px selon les seuils touchés. Vérifier jour, nuit, FR, EN, clavier et mouvement réduit. Contrôler le bas de page et l’absence de débordement horizontal.
-- **Pip** — interrompre un réveil par un défilement. Aucun bâillement différé ne doit remplacer l’escalade. Vérifier aussi l’arrivée du torii et le retour.
-- **Sumi** — tester une première victoire, un score moins bon, un record et un rechargement. Les quatre défis d’origine suffisent pour l’amitié. Le dragon garde son sceau indépendant.
-- **Chargement** — comparer avec `node scripts/measure-bundles.mjs` les scripts initiaux de l’accueil, d’une fiche projet et de la 404. Vérifier le premier lancement du jeu et la première ouverture de la modale après chargement différé.
-- **Fluidité** — comparer le même trajet de défilement avant et après. Préciser les navigateurs réellement testés, notamment Safari sur Mac quand il est disponible.
+## Ne jamais
 
-## Avant de livrer
+- Désactiver, sauter ou affaiblir un test ou une règle de lint pour faire passer la CI.
+- Relever un plafond de `scripts/measure-bundles.mjs` ou actualiser une image de référence sans expliquer pourquoi l’écart est voulu.
+- Commiter un secret, un fichier `.env`, une capture temporaire ou un rapport local.
+- Envoyer un vrai message par le formulaire de contact pendant un test.
+- Pousser ou fusionner sur `main` sans demande explicite.
+- Casser une URL publique ou supprimer le fichier `public/google364da593c153ae52.html`, qui valide le site auprès de Google.
+- Ajouter ou mettre à jour une dépendance hors du périmètre de la tâche sans le signaler.
 
-- Relire le diff et vérifier les nouveaux fichiers. Exclure les secrets, captures temporaires, rapports locaux et modifications étrangères à la tâche.
-- Confirmer que le scénario demandé et son cas limite sont couverts. Signaler les contrôles non réalisés et tout changement observable. Une mesure de poids ne suffit pas pour conclure à un gain de fluidité.
+## Consignes ajoutées par Next.js
+
+`npm run dev` écrit et met à jour les blocs ci-dessous. Ne pas les modifier à la main. Les commiter quand ils changent.
+
+<!-- BEGIN:nextjs-agent-rules -->
+
+## This is NOT the Next.js you know
+
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+
+<!-- END:nextjs-agent-rules -->
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->
