@@ -109,6 +109,7 @@ export const fr = {
         findMe: 'Retrouvez-moi',
         successMsg: 'Message envoyé !',
         errorMsg: "Erreur lors de l'envoi",
+        invalidMsg: 'Vérifiez les champs et l’adresse email',
         connectionError: 'Erreur de connexion',
         sendEmail: "M'envoyer un email",
         copyEmail: "Copier l'adresse email",

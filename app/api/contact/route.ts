@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import Mailjet from 'node-mailjet';
+import { escapeHtml, parseContactMessage } from '@/lib/contact';
 
 // Created on demand so the build (and a local run without keys) doesn't crash.
 function getMailjet() {
@@ -11,15 +12,16 @@ function getMailjet() {
 
 export async function POST(request: Request) {
     try {
-        const { name, email, message } = await request.json();
-
-        // Validation basique
-        if (!name || !email || !message) {
+        // Un corps illisible est traité comme un message invalide.
+        const contact = parseContactMessage(await request.json().catch(() => null));
+        if (!contact) {
             return NextResponse.json(
-                { error: 'Tous les champs sont requis' },
+                { error: 'Message invalide' },
                 { status: 400 }
             );
         }
+        const { name, email, message } = contact;
+        const html = { name: escapeHtml(name), email: escapeHtml(email), message: escapeHtml(message) };
 
         const mailjet = getMailjet();
         if (!mailjet) {
@@ -55,11 +57,11 @@ export async function POST(request: Request) {
                                 <h1 style="color: #faf9f6; margin: 0; font-size: 24px;">Nouveau message</h1>
                             </div>
                             <div style="background: #faf9f6; padding: 30px; border: 1px solid #b8956a; border-top: none; border-radius: 0 0 8px 8px;">
-                                <p style="margin: 0 0 15px 0;"><strong style="color: #c73e1d;">Nom :</strong> ${name}</p>
-                                <p style="margin: 0 0 15px 0;"><strong style="color: #c73e1d;">Email :</strong> <a href="mailto:${email}" style="color: #b8956a;">${email}</a></p>
+                                <p style="margin: 0 0 15px 0;"><strong style="color: #c73e1d;">Nom :</strong> ${html.name}</p>
+                                <p style="margin: 0 0 15px 0;"><strong style="color: #c73e1d;">Email :</strong> <a href="mailto:${html.email}" style="color: #b8956a;">${html.email}</a></p>
                                 <div style="margin-top: 20px; padding-top: 20px; border-top: 1px solid #b8956a;">
                                     <p style="margin: 0 0 10px 0;"><strong style="color: #c73e1d;">Message :</strong></p>
-                                    <p style="margin: 0; white-space: pre-wrap; color: #1a1a1a;">${message}</p>
+                                    <p style="margin: 0; white-space: pre-wrap; color: #1a1a1a;">${html.message}</p>
                                 </div>
                             </div>
                             <p style="text-align: center; color: #888; font-size: 12px; margin-top: 20px;">

@@ -401,8 +401,8 @@ export const projects: Project[] = [
         screenshots: [
             { url: '/images/xip-home.png', title: 'Page d\'accueil', description: 'Site vitrine public de XIP Telecom, plateforme B2B de conseil et courtage télécom. Navigation vers les sections Solutions, Missions d\'audit, Recrutement BDI et l\'extranet via le bouton Login. Développé en Next.js avec design sobre et professionnel.', titleEn: 'Homepage', descriptionEn: 'Public landing page of XIP Telecom, a B2B telecom consulting and brokerage platform. Navigation to Solutions, Audit Missions, BDI Recruitment sections and the extranet via the Login button. Built with Next.js.' },
             { url: '/images/xip-prospect.png', title: 'Extranet BDI : Création de prospect', description: 'Interface de l\'extranet réservé aux Business Developers. Formulaire de qualification d\'un nouveau prospect : société, contact principal, email, téléphone, code postal, besoin télécom libre et statut (Qualifié/Non qualifié). À la soumission, le prospect est créé en base via Drizzle ORM et synchronisé en fire-and-forget vers Odoo CRM via XML-RPC.', titleEn: 'BDI Extranet: Prospect Creation', descriptionEn: 'Extranet interface for Business Developers. Prospect qualification form: company, main contact, email, phone, postal code, free-text telecom need and status (Qualified/Not qualified). On submit, the prospect is persisted via Drizzle ORM and synced to Odoo CRM via XML-RPC in a fire-and-forget pattern.' },
-            { url: '/images/xip-audit.png', title: 'Questionnaire d\'audit télécom', description: 'Interface de saisie d\'un audit structuré en 9 étapes : Identification, Origine et objectifs, Infrastructure télécom, Téléphonie fixe, Téléphonie mobile, Internet et réseaux, WiFi/VPN/Sécurité, Messagerie et IT, Synthèse et actions. Barre de progression en temps réel (ici 100% (17/42 questions renseignées). Validation de l\'audit et génération du rapport PDF déclenchées depuis ce récapitulatif.', titleEn: 'Telecom Audit Questionnaire', descriptionEn: '9-step structured audit form: Identification, Origin & objectives, Telecom infrastructure, Fixed telephony, Mobile telephony, Internet & networks, WiFi/VPN/Security, Messaging & IT, Summary & actions. Real-time progress bar (here 100% (17/42 questions filled). Audit validation and PDF report generation triggered from this summary.' },
-            { url: '/images/xip-rapport.png', title: 'Rapport d\'audit , Récapitulatif', description: 'Page de récapitulatif avant génération du PDF : informations client (société, contact, BDI affecté), statut de l\'audit, date et sommaire des 9 étapes. Le bouton "Générer / Télécharger le PDF" déclenche le moteur React PDF côté serveur et stocke le fichier sur Nextcloud via WebDAV, puis l\'attache automatiquement à l\'opportunité Odoo.', titleEn: 'Audit Report: Summary', descriptionEn: 'Pre-generation summary page: client info (company, contact, assigned BDI), audit status, date and 9-step outline. The "Generate / Download PDF" button triggers the React PDF engine server-side, stores the file on Nextcloud via WebDAV, and automatically attaches it to the Odoo opportunity.' },
+            { url: '/images/xip-audit.png', title: 'Questionnaire d\'audit télécom', description: 'Interface de saisie d\'un audit structuré en 9 étapes : Identification, Origine et objectifs, Infrastructure télécom, Téléphonie fixe, Téléphonie mobile, Internet et réseaux, WiFi/VPN/Sécurité, Messagerie et IT, Synthèse et actions. Barre de progression en temps réel (ici 100 %, 17/42 questions renseignées). Validation de l\'audit et génération du rapport PDF déclenchées depuis ce récapitulatif.', titleEn: 'Telecom Audit Questionnaire', descriptionEn: '9-step structured audit form: Identification, Origin & objectives, Telecom infrastructure, Fixed telephony, Mobile telephony, Internet & networks, WiFi/VPN/Security, Messaging & IT, Summary & actions. Real-time progress bar (here 100%, 17/42 questions filled). Audit validation and PDF report generation triggered from this summary.' },
+            { url: '/images/xip-rapport.png', title: 'Rapport d\'audit : récapitulatif', description: 'Page de récapitulatif avant génération du PDF : informations client (société, contact, BDI affecté), statut de l\'audit, date et sommaire des 9 étapes. Le bouton "Générer / Télécharger le PDF" déclenche le moteur React PDF côté serveur et stocke le fichier sur Nextcloud via WebDAV, puis l\'attache automatiquement à l\'opportunité Odoo.', titleEn: 'Audit Report: Summary', descriptionEn: 'Pre-generation summary page: client info (company, contact, assigned BDI), audit status, date and 9-step outline. The "Generate / Download PDF" button triggers the React PDF engine server-side, stores the file on Nextcloud via WebDAV, and automatically attaches it to the Odoo opportunity.' },
             { url: '/images/xip-n8n.png', title: 'Orchestration n8n : Lead entrant', description: 'Workflow n8n publié "XIP – lead entrant – Orchestration" déclenché par webhook POST à chaque nouveau lead entrant. Pipeline en 4 nœuds : réception webhook → email interne de notification → email d\'accusé de réception au prospect → réponse webhook. Exécuté en 143ms en production, avec historique des exécutions (succès/erreurs) visible en temps réel.', titleEn: 'n8n Orchestration: Inbound Lead', descriptionEn: 'Published n8n workflow "XIP – inbound lead – Orchestration" triggered by a POST webhook on every new inbound lead. 4-node pipeline: webhook receiver → internal notification email → prospect acknowledgment email → webhook response. Executed in 143ms in production, with real-time execution history (success/errors).' },
             { url: '/images/xip-odoo.png', title: 'Synchronisation Odoo CRM', description: 'Opportunité synchronisée dans le pipeline Odoo CRM via XML-RPC en fire-and-forget. Champs personnalisés XIP injectés : Xip App Lead (UUID), Xip App Audit et Xip Audit Status ("Audit complete"). Deux rapports PDF d\'audit attachés automatiquement à l\'opportunité lors de la synchronisation, visibles dans la section Files.', titleEn: 'Odoo CRM Synchronization', descriptionEn: 'Opportunity synced into the Odoo CRM pipeline via XML-RPC in a fire-and-forget pattern. Custom XIP fields injected: Xip App Lead (UUID), Xip App Audit and Xip Audit Status ("Audit complete"). Two audit PDF reports automatically attached to the opportunity on sync, visible in the Files section.' },
         ],
@@ -426,9 +426,9 @@ export const projects: Project[] = [
         tech: ['Next.js', 'Spring Boot', 'Java', 'WebSocket', 'Docker', 'MariaDB'],
         image: '/images/kcd-formes.jpg',
         screenshots: [
-            { url: '/images/kcd-formes.jpg', title: 'Page d\'accueil', description: 'Menu principal avec modes Campagne Solo et Multijoueur, présentation des mécaniques de jeu' },
-            { url: '/images/kcd-lobby.jpg', title: 'Lobby multijoueur', description: 'Écran de sélection du mode multijoueur asymétrique. Le joueur choisit son rôle : Défenseur (créer un lobby, protéger sa forteresse) ou Attaquant (rejoindre un lobby, assaillir la forteresse adverse). La communication entre les deux joueurs est gérée en temps réel via WebSocket/STOMP.' },
-            { url: '/images/kcd-combat.jpg', title: 'Phase de combat', description: 'Grille de jeu avec ennemis animés, tourelles actives et barres de vie synchronisées en temps réel' },
+            { url: '/images/kcd-formes.jpg', title: 'Page d\'accueil', description: 'Menu principal avec modes Campagne Solo et Multijoueur, présentation des mécaniques de jeu', titleEn: 'Homepage', descriptionEn: 'Main menu with Solo Campaign and Multiplayer modes, and an introduction to the game mechanics' },
+            { url: '/images/kcd-lobby.jpg', title: 'Lobby multijoueur', description: 'Écran de sélection du mode multijoueur asymétrique. Le joueur choisit son rôle : Défenseur (créer un lobby, protéger sa forteresse) ou Attaquant (rejoindre un lobby, assaillir la forteresse adverse). La communication entre les deux joueurs est gérée en temps réel via WebSocket/STOMP.', titleEn: 'Multiplayer lobby', descriptionEn: 'Asymmetric multiplayer selection screen. Players choose their role: Defender (create a lobby and protect the fortress) or Attacker (join a lobby and storm the opponent’s fortress). The two players communicate in real time through WebSocket/STOMP.' },
+            { url: '/images/kcd-combat.jpg', title: 'Phase de combat', description: 'Grille de jeu avec ennemis animés, tourelles actives et barres de vie synchronisées en temps réel', titleEn: 'Combat phase', descriptionEn: 'Game grid with animated enemies, active turrets and health bars synchronised in real time' },
         ],
     },
     {
@@ -565,9 +565,9 @@ export const projects: Project[] = [
             github: 'https://github.com/hachwilliam89-spec/miyazaki-garden-nextjs',
         },
         screenshots: [
-            { url: '/images/miyazaki-v2-1.jpg', title: 'Page d\'accueil', description: 'Carrousel des meilleurs films, bandeau défilant avec reflet et design Ghibli' },
-            { url: '/images/miyazaki-v2-2.jpg', title: 'À propos', description: 'Page sur l\'histoire du studio' },
-            { url: '/images/miyazaki-v2-3.jpg', title: 'Profil membre', description: 'Page de membre avec liste des films favoris' },
+            { url: '/images/miyazaki-v2-1.jpg', title: 'Page d\'accueil', description: 'Carrousel des meilleurs films, bandeau défilant avec reflet et design Ghibli', titleEn: 'Homepage', descriptionEn: 'Carousel of the top films, scrolling banner with a reflection effect and Ghibli-inspired design' },
+            { url: '/images/miyazaki-v2-2.jpg', title: 'À propos', description: 'Page sur l\'histoire du studio', titleEn: 'About', descriptionEn: 'Page about the history of the studio' },
+            { url: '/images/miyazaki-v2-3.jpg', title: 'Profil membre', description: 'Page de membre avec liste des films favoris', titleEn: 'Member profile', descriptionEn: 'Member page with a list of favourite films' },
         ],
     },
     {
@@ -599,10 +599,10 @@ export const projects: Project[] = [
         tech: ['Next.js', 'Prisma', 'Docker', 'Tailwind CSS'],
         image: '/images/cos-strasbourg.jpg',
         screenshots: [
-            { url: '/images/cos-1.jpg', title: 'Système d\'annotations', description: 'Interface annotations côté Encadrant' },
-            { url: '/images/cos-2.jpg', title: 'Création d\'utilisateur', description: 'Interface de création des utilisateurs' },
-            { url: '/images/cos-3.jpg', title: 'Dépôt des documents', description: 'Interface de dépôt des documents côté Etudiant' },
-            { url: '/images/cos-4.jpg', title: 'Profil Etudiant', description: 'Espace des données personnelles des étudiants' },
+            { url: '/images/cos-1.jpg', title: 'Système d\'annotations', description: 'Interface annotations côté Encadrant', titleEn: 'Annotation system', descriptionEn: 'Annotation interface for supervisors' },
+            { url: '/images/cos-2.jpg', title: 'Création d\'utilisateur', description: 'Interface de création des utilisateurs', titleEn: 'User creation', descriptionEn: 'Interface for creating users' },
+            { url: '/images/cos-3.jpg', title: 'Dépôt des documents', description: 'Interface de dépôt des documents côté Etudiant', titleEn: 'Document submission', descriptionEn: 'Document submission interface for students' },
+            { url: '/images/cos-4.jpg', title: 'Profil Etudiant', description: 'Espace des données personnelles des étudiants', titleEn: 'Student profile', descriptionEn: 'Student personal details page' },
         ],
     },
     {
@@ -636,11 +636,11 @@ export const projects: Project[] = [
         tech: ['React', 'Node.js', 'NestJS', 'PostgreSQL', 'Prisma ORM', 'Docker', 'API REST', 'Swagger', 'shadcn/ui'],
         image: '/images/evaluation-rh.jpg',
         screenshots: [
-            { url: '/images/rh-1.jpg', title: 'Gestion des sociétés', description: 'Dashboard de gestion des sociétés par l\'Administrateur Général' },
-            { url: '/images/rh-2.jpg', title: 'Gestion des sondages', description: 'Interface de création et gestion des sondages' },
-            { url: '/images/rh-3.jpg', title: 'Gestion des questions', description: 'Interface de création et gestion des questions' },
-            { url: '/images/rh-4.jpg', title: 'Gestion des répondants', description: 'Interface de création et gestion des répondants' },
-            { url: '/images/rh-5.jpg', title: 'Sondage', description: 'Exemple de Sondage' },
+            { url: '/images/rh-1.jpg', title: 'Gestion des sociétés', description: 'Dashboard de gestion des sociétés par l\'Administrateur Général', titleEn: 'Company management', descriptionEn: 'Company management dashboard for the General Administrator' },
+            { url: '/images/rh-2.jpg', title: 'Gestion des sondages', description: 'Interface de création et gestion des sondages', titleEn: 'Survey management', descriptionEn: 'Interface for creating and managing surveys' },
+            { url: '/images/rh-3.jpg', title: 'Gestion des questions', description: 'Interface de création et gestion des questions', titleEn: 'Question management', descriptionEn: 'Interface for creating and managing questions' },
+            { url: '/images/rh-4.jpg', title: 'Gestion des répondants', description: 'Interface de création et gestion des répondants', titleEn: 'Respondent management', descriptionEn: 'Interface for creating and managing respondents' },
+            { url: '/images/rh-5.jpg', title: 'Sondage', description: 'Exemple de Sondage', titleEn: 'Survey', descriptionEn: 'Example of a survey' },
         ],
     },
     {
@@ -660,8 +660,8 @@ export const projects: Project[] = [
         tech: ['Javascript', 'PHP', 'HTML', 'CSS'],
         image: '/images/miyazaki-garden.jpg',
         screenshots: [
-            { url: '/images/miyazaki-1.jpg', title: 'Page d\'accueil', description: 'Interface immersive' },
-            { url: '/images/miyazaki-2.jpg', title: 'Page de connexion', description: 'Page de connexion pour accéder à son espace membre' },
+            { url: '/images/miyazaki-1.jpg', title: 'Page d\'accueil', description: 'Interface immersive', titleEn: 'Homepage', descriptionEn: 'Immersive interface' },
+            { url: '/images/miyazaki-2.jpg', title: 'Page de connexion', description: 'Page de connexion pour accéder à son espace membre', titleEn: 'Login page', descriptionEn: 'Login page for the member area' },
         ],
     },
 ];
