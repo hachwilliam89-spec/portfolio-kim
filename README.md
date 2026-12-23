@@ -23,6 +23,7 @@ Mon **stage de fin d’études est prévu à l’ENSISA**, à Mulhouse, à parti
 | Typographie | Playfair Display, Cormorant Garamond, Inter et Source Sans 3 via `next/font` |
 | Email | Mailjet (route API `app/api/contact`) |
 | Hébergement | Vercel |
+| Statistiques | Vercel Web Analytics, sans cookie, à activer dans le tableau de bord Vercel |
 
 ## Choix de conception
 
