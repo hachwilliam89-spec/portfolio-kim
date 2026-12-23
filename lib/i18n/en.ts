@@ -111,6 +111,7 @@ export const en: Translations = {
         findMe: 'Find me',
         successMsg: 'Message sent!',
         errorMsg: 'Error sending message',
+        invalidMsg: 'Please check the fields and your email address',
         connectionError: 'Connection error',
         sendEmail: 'Send me an email',
         copyEmail: 'Copy email address',

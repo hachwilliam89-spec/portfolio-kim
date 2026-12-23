@@ -5,9 +5,12 @@ import InkSeal from '@/components/ui/InkSeal';
 import BrushFill from '@/components/ui/BrushFill';
 
 import { motion, AnimatePresence } from 'framer-motion';
-import { useState } from 'react';
+import { useState, useSyncExternalStore } from 'react';
 import SectionTitle from '@/components/ui/SectionTitle';
 import { useLanguage } from '@/lib/i18n';
+import { CONTACT_LIMITS } from '@/lib/contact';
+
+const subscribeNever = () => () => {};
 
 // Composant Toast compact avec style asiatique
 function Toast({ message, type = 'success' }: { message: string; type?: 'success' | 'error' }) {
@@ -62,11 +65,8 @@ function Spinner() {
 
 export default function Contact() {
     const { t } = useLanguage();
-    const [formData, setFormData] = useState({
-        name: '',
-        email: '',
-        message: '',
-    });
+    // Avant l'hydratation, un envoi rechargerait la page et mettrait le message dans l'adresse.
+    const ready = useSyncExternalStore(subscribeNever, () => true, () => false);
     const [sent, setSent] = useState(false);
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [toast, setToast] = useState<{ show: boolean; message: string; type: 'success' | 'error' }>({
@@ -93,8 +93,11 @@ export default function Contact() {
         }
     };
 
-    const handleSubmit = async (e: React.FormEvent) => {
+    const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
+        const form = e.currentTarget;
+        // Lu dans la page : garde aussi ce qui a été saisi avant l'hydratation. À lire avant de désactiver les champs.
+        const fields = Object.fromEntries(new FormData(form));
         setSent(false);
         setIsSubmitting(true);
 
@@ -104,18 +107,16 @@ export default function Contact() {
                 headers: {
                     'Content-Type': 'application/json',
                 },
-                body: JSON.stringify(formData),
+                body: JSON.stringify(fields),
             });
-
-            const data = await response.json();
 
             if (response.ok) {
                 setSent(true);
                 showToast(t.contact.successMsg, 'success');
                 emitScene('pip:celebrate', 'message-sent');
-                setFormData({ name: '', email: '', message: '' });
+                form.reset();
             } else {
-                showToast(data.error || t.contact.errorMsg, 'error');
+                showToast(response.status === 400 ? t.contact.invalidMsg : t.contact.errorMsg, 'error');
             }
         } catch {
             showToast(t.contact.connectionError, 'error');
@@ -124,14 +125,8 @@ export default function Contact() {
         }
     };
 
-    const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-        // Pip types along on his laptop.
-        window.dispatchEvent(new Event('pip:typing'));
-        setFormData({
-            ...formData,
-            [e.target.name]: e.target.value,
-        });
-    };
+    // Pip types along on his laptop.
+    const handleChange = () => window.dispatchEvent(new Event('pip:typing'));
 
     return (
         <section id="contact" className="relative max-w-4xl mx-auto px-4 pt-10 pb-16">
@@ -155,7 +150,7 @@ export default function Contact() {
                                 type="text"
                                 id="name"
                                 name="name"
-                                value={formData.name}
+                                maxLength={CONTACT_LIMITS.name}
                                 onChange={handleChange}
                                 required
                                 disabled={isSubmitting}
@@ -169,7 +164,7 @@ export default function Contact() {
                                 type="email"
                                 id="email"
                                 name="email"
-                                value={formData.email}
+                                maxLength={CONTACT_LIMITS.email}
                                 onChange={handleChange}
                                 required
                                 disabled={isSubmitting}
@@ -182,7 +177,7 @@ export default function Contact() {
                             <textarea
                                 id="message"
                                 name="message"
-                                value={formData.message}
+                                maxLength={CONTACT_LIMITS.message}
                                 onChange={handleChange}
                                 required
                                 disabled={isSubmitting}
@@ -193,7 +188,7 @@ export default function Contact() {
 
                         <button
                             type="submit"
-                            disabled={isSubmitting}
+                            disabled={!ready || isSubmitting}
                             className="brush-action w-full py-3 disabled:opacity-70 disabled:cursor-not-allowed"
                         >
                             <BrushFill />
