@@ -28,6 +28,9 @@ export const fr = {
         discover: 'Voir les projets',
     },
     projects: {
+        copyLink: 'Copier le lien',
+        linkCopied: 'Lien copié',
+        manualCopy: 'Lien à copier',
         previousImage: 'Image précédente',
         nextImage: 'Image suivante',
         viewImage: 'Voir l’image',
@@ -94,7 +97,7 @@ export const fr = {
         findMe: 'Retrouvez-moi',
     },
     contact: {
-        intro: 'Un projet à développer ? Parlons-en.',
+        intro: 'Je cherche une alternance en développement pour la rentrée 2027. On en parle ?',
         githubProfile: 'Voir mon profil GitHub',
         linkedinProfile: 'Voir mon profil LinkedIn',
         title: 'Contact',

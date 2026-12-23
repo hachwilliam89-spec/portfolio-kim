@@ -101,6 +101,7 @@ export function useGrimaces(home: Place, onWin?: (misses: number) => void): Grim
         setRound(0);
         setMissed(0);
         setPhase('play');
+        emitScene('sumi:mirror-start', null);
         show(0);
     }, [phase, show]);
 

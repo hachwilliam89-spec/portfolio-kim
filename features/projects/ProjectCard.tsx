@@ -63,12 +63,14 @@ type CardProps = {
     folded: boolean;
     coversNear: boolean;
     cameo: { topic: CardTopic; line: number } | null;
+    onPrepare: (project: Card) => void;
+    onCancelPreparation: () => void;
     onOpen: (event: MouseEvent<HTMLAnchorElement>, project: Card) => void;
     onRead: (project: Card, eventTime: number) => void;
     onLeave: () => void;
 };
 
-export default function ProjectCard({ project, index, center, featured, folded, coversNear, cameo, onOpen, onRead, onLeave }: CardProps) {
+export default function ProjectCard({ project, index, center, featured, folded, coversNear, cameo, onPrepare, onCancelPreparation, onOpen, onRead, onLeave }: CardProps) {
     const { lang, t } = useLanguage();
     const card = useRef<HTMLElement>(null);
     const entered = useInView(card, { once: true });
@@ -79,7 +81,10 @@ export default function ProjectCard({ project, index, center, featured, folded, 
             data-pip-project
             data-project-card={project.id}
             onPointerMove={onTiltMove}
-            onPointerLeave={onTiltLeave}
+            onPointerEnter={event => { if (event.pointerType === 'mouse') onPrepare(project); }}
+            onPointerLeave={event => { onTiltLeave(event); onCancelPreparation(); }}
+            onFocus={event => { if (event.target.matches(':focus-visible')) onPrepare(project); }}
+            onBlur={onCancelPreparation}
             ref={card}
             data-entered={entered}
             style={{ animationDelay: `${index * 100}ms` }}

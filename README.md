@@ -45,6 +45,9 @@ npm ci
 npm run dev      # http://localhost:3002
 npm run check    # TypeScript strict, ESLint et tests Node
 npm run build
+npm run budget   # Seuils gzip du HTML et du JS sur le build
+npx playwright install chromium firefox webkit
+npm run test:e2e # Démarre le build sur 127.0.0.1:3167
 ```
 
 Le formulaire de contact a besoin de deux variables d'environnement (dans `.env.local`) :
@@ -92,6 +95,10 @@ Les deux layouts racines utilisent [SiteDocument](app/SiteDocument.tsx). Les com
 Après un build, `node scripts/measure-bundles.mjs` mesure séparément le HTML et la taille gzip des scripts référencés dans le HTML de l’accueil, de Trame et de la 404. Pour comparer deux révisions, conserver la même version de Node, les mêmes dépendances et le même moteur de build. Les chargements différés et le cache du navigateur peuvent modifier le volume réellement transféré.
 
 Voir [AGENTS.md](AGENTS.md) pour les conventions et les parcours à vérifier manuellement.
+
+### Vérifier les parcours et les images
+
+Les tests Playwright couvrent la navigation au clavier, le partage, le chargement des fiches, Pip et les cinq défis du passage. Ils coupent le son dans chaque contexte de test. Les trois moteurs contrôlent le défilement et le pied de page. Chromium compare aussi les captures de la carte Trame en clair et sombre, à 390 et 1440 px. Après un changement graphique intentionnel, examiner les écarts dans `test-results/`, puis actualiser les références concernées avec `npm run test:e2e -- --project=chromium --update-snapshots=changed`. Relire les images avant de les versionner.
 
 ## Contact
 

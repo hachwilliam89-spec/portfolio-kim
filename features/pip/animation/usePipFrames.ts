@@ -6,15 +6,13 @@ import { spriteFile, spriteSource } from './sprites';
 
 export function usePipFrames(pose: Pose, visible: boolean, reducedMotion: boolean, setFrame: FrameTrack['setFrame']) {
     useEffect(() => {
-        // Decode the common frames a few at a time. Rare gestures load when they begin.
-        // En mode économie de données, chaque image arrive seulement quand Pip en a besoin.
-        if (saveData()) return;
-        const commonPoses: Pose[] = ['idle', 'work', 'sleep', 'wave', 'eat', 'doze', 'travel-roll', 'edge',
-            'dash-left', 'dash-right', 'start-left', 'start-right', 'stop-left', 'stop-right'];
+        // Les premiers pas et les prises doivent être prêts dès le premier défilement.
+        // Les poses de repos dépendent de l’heure et du thème, on les décode à part.
+        if (!visible || reducedMotion || saveData()) return;
+        const commonPoses: Pose[] = ['travel-roll', 'edge', 'start-left', 'dash-left', 'stop-left'];
         const sources = [...new Set([
             '/pip-ink/laptop.svg',
             ...commonPoses.flatMap(pose => frames[pose].map(index => spriteSource(pose, index))),
-            ...gazeSheet.map(([directory, index]) => spriteFile(directory, index)),
         ])];
         const images: HTMLImageElement[] = [];
         const canIdle = typeof window.requestIdleCallback === 'function';
@@ -25,6 +23,7 @@ export function usePipFrames(pose: Pose, visible: boolean, reducedMotion: boolea
         const load = () => {
             sources.slice(next, next + 10).forEach(source => {
                 const image = new window.Image();
+                image.fetchPriority = 'low';
                 image.decoding = 'async';
                 image.src = source;
                 void image.decode().catch(() => {});
@@ -39,13 +38,18 @@ export function usePipFrames(pose: Pose, visible: boolean, reducedMotion: boolea
             else window.clearTimeout(handle);
             images.forEach(image => { image.src = ''; });
         };
-    }, []);
+    }, [visible, reducedMotion]);
 
     useEffect(() => {
         if (reducedMotion || !visible || saveData()) return;
-        const sprites = [...new Set(frames[pose])].map(index => {
+        // Si le visiteur défile avant le premier temps libre, décoder sa pose en priorité.
+        const sources = [...new Set(frames[pose])].map(index => spriteSource(pose, index));
+        if (pose === 'idle' || pose === 'work') {
+            sources.push(...gazeSheet.map(([directory, index]) => spriteFile(directory, index)));
+        }
+        const sprites = sources.map(source => {
             const image = new window.Image();
-            image.src = spriteSource(pose, index);
+            image.src = source;
             void image.decode().catch(() => {});
             return image;
         });

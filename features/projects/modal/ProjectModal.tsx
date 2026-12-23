@@ -14,6 +14,7 @@ import {
     type Box, type Controls, EASE, prefersReducedMotion, cardSurface, onScreen,
     toBox, liftCover, lookOf, morphPanel, releasePanel, zoomFlip,
 } from './modal-animation';
+import CopyProjectLink from './CopyProjectLink';
 import './project-modal.css';
 
 /** Les captures tournent comme les faces d'un rouleau : axe vertical placé derrière l'écran. */
@@ -316,6 +317,9 @@ export default function ProjectModal({ project, initialShot, onClose, relatedPro
     }, [project, handleNext, handlePrevious, zoomed]);
 
     if (!project) return null;
+    // Seule la version actuelle possède une page publique.
+    const publicSlug = relatedProject?.previousVersionId === project.id ? relatedProject.slug : project.slug;
+
 
     const caseStudy = lang === 'en' ? (project.caseStudyEn ?? project.caseStudy) : project.caseStudy;
     const description = lang === 'en' && project.descriptionEn ? project.descriptionEn : project.description;
@@ -349,14 +353,15 @@ export default function ProjectModal({ project, initialShot, onClose, relatedPro
                 >
                     <div ref={contentRef} style={{ opacity: 0 }} className="flex min-h-0 flex-1 flex-col">
                     {/* HEADER */}
-                    <div className="shrink-0 flex items-center justify-between px-6 py-4 border-b border-gold/20">
-                        <h3 id={titleId} className="font-display text-xl md:text-2xl text-ink font-semibold">
+                    <div className="shrink-0 flex items-center gap-1 px-3 sm:px-6 py-3 border-b border-gold/20">
+                        <h3 id={titleId} className="min-w-0 wrap-anywhere font-display text-xl md:text-2xl text-ink font-semibold">
                             {project.title}
                         </h3>
+                        <CopyProjectLink slug={publicSlug} />
                         <button
                             ref={closeRef}
                             onClick={requestClose}
-                            className="ml-auto p-2 hover:bg-gold/10 rounded-full transition-all duration-300"
+                            className="shrink-0 p-3 hover:bg-gold/10 rounded-full transition-all duration-300"
                             aria-label={t.projects.close}
                         >
                             <X className="w-5 h-5 text-ink" />

@@ -652,6 +652,16 @@
 @supports (-moz-appearance: none) {
   @media (min-width: 768px) {
     [data-ink-lite]:not(.dark) body { background-attachment: fixed; }
+    /* La nuit le papier est uni. Fondre seulement les 14 derniers pixels
+       évite un masque haut de toute la page par-dessus les lucioles. */
+    .dark[data-ink-lite] .ink-trail { mask: none; }
+    .dark[data-ink-lite] .ink-trail::after {
+      content: '';
+      position: absolute;
+      inset: auto 0 0;
+      height: 14px;
+      background: linear-gradient(transparent, var(--color-washi));
+    }
   }
 }
 [data-ink-lite] .ink-trail-fly:not([data-near]) .ink-firefly {

@@ -1,0 +1,176 @@
+import { test, expect } from '@playwright/test';
+
+test.beforeEach(async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('ambiance-son', 'off'));
+    page.on('pageerror', error => { throw error; });
+});
+
+test('la fiche se prépare au survol, se partage et rend le focus', async ({ page }) => {
+    const requests: string[] = [];
+    page.on('request', request => {
+        if (request.url().includes('/api/projects/')) requests.push(request.url());
+    });
+    await page.addInitScript(() => {
+        Object.defineProperty(navigator, 'clipboard', {
+            value: { writeText: async (value: string) => sessionStorage.setItem('copie', value) },
+        });
+    });
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Switch to English' }).click();
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+    const card = page.locator('[data-project-card]').filter({ has: page.locator('a[href="/en/projets/trame"]') });
+    const link = card.locator('.paper-project-link');
+    await card.locator('.project-cover').hover();
+    await expect.poll(() => requests.length).toBe(1);
+    await link.focus();
+    await page.keyboard.press('Enter');
+    const dialog = page.locator('dialog[open]').first();
+    await expect(dialog).toBeVisible();
+    await dialog.getByRole('button', { name: 'Copy link' }).click();
+    await expect(dialog.getByRole('status')).toContainText('Link copied');
+    expect(await page.evaluate(() => sessionStorage.getItem('copie'))).toBe('https://www.wkhach.dev/en/projets/trame');
+    expect(requests).toHaveLength(1);
+    await page.keyboard.press('Escape');
+    await expect(link).toBeFocused();
+    await page.goto('/en/projets/trame');
+    await expect(page.locator('h1')).toContainText('Trame');
+});
+
+test('un chargement lent est annulable et une panne conserve la fiche publique', async ({ page }) => {
+    await page.goto('/');
+    await page.locator('[data-pip-pose]').waitFor();
+    let release!: () => void;
+    const pending = new Promise<void>(resolve => { release = resolve; });
+    await page.route('**/api/projects/trame', async route => {
+        await pending;
+        await route.fulfill({ status: 503 });
+    });
+    const link = page.locator('.paper-project-link[href="/projets/trame"]');
+    await link.click();
+    await expect(link).toHaveAttribute('aria-busy', 'true');
+    await page.keyboard.press('Escape');
+    await expect(link).not.toHaveAttribute('aria-busy');
+    release();
+    await expect(page.locator('dialog[open]')).toHaveCount(0);
+    await link.click();
+    await expect(page).toHaveURL(/\/projets\/trame$/);
+});
+
+test('sur mobile le refus du presse-papiers laisse un lien sélectionnable', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.addInitScript(() => Object.defineProperty(navigator, 'clipboard', { value: undefined }));
+    await page.goto('/');
+    await page.locator('.paper-project-link[href="/projets/trame"]').click();
+    await page.getByRole('button', { name: 'Copier le lien' }).click();
+    await expect(page.getByLabel('Lien à copier')).toHaveValue('https://www.wkhach.dev/projets/trame');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+});
+
+test('Pip réagit au défilement et le torii ouvre les cinq défis sur une vraie 404', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.goto('/');
+    const pip = page.locator('[data-pip-pose]');
+    await expect(pip).toBeVisible();
+    const before = await pip.getAttribute('data-pip-pose');
+    await page.mouse.wheel(0, 900);
+    await expect(pip).not.toHaveAttribute('data-pip-pose', before!);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.evaluate(() => window.scrollTo(0, 0));
+    const passage = page.waitForResponse(response => response.request().isNavigationRequest() &&
+        response.url().includes('/passage-du-tanuki?jeu=1'));
+    await page.getByRole('link', { name: 'Un passage secret' }).press('Enter');
+    expect((await passage).status()).toBe(404);
+    await expect(page.locator('[data-defi]')).toHaveCount(5);
+    for (const name of ['cache', 'bonneteau', 'grimaces', 'pas']) {
+        await page.locator(`[data-defi="${name}"]`).click();
+        await expect(page.locator('.sumi-panel[data-playing] h2')).toBeVisible();
+        await page.getByRole('button', { name: /Changer de défi/ }).click();
+    }
+    await page.locator('[data-defi="dragon"]').click();
+    await expect(page.locator('.dragon-game[data-stage="play"]')).toBeVisible({ timeout: 13000 });
+    await page.locator('.dragon-quit').last().click();
+    await expect(page.locator('[data-defi]')).toHaveCount(5);
+});
+
+for (const width of [390, 1440]) {
+    for (const theme of ['light', 'dark'] as const) {
+        test(`Trame et pied de page à ${width} px, ${theme}`, async ({ page, browserName }) => {
+            await page.setViewportSize({ width, height: 1000 });
+            await page.emulateMedia({ colorScheme: theme });
+            await page.goto('/');
+            await page.locator('[data-pip-pose]').waitFor();
+            const card = page.locator('[data-project-card]').filter({ has: page.locator('a[href="/projets/trame"]') });
+            await card.scrollIntoViewIfNeeded();
+            await page.evaluate(() => document.fonts.ready);
+            await card.locator('.project-cover img').first().evaluate(img => (img as HTMLImageElement).decode());
+            await page.addStyleTag({ content: 'nav, [data-pip-pose], .batman-project-cameo { visibility: hidden !important; }' });
+            if (browserName === 'chromium') await expect(card).toHaveScreenshot(`trame-${width}-${theme}.png`, {
+                animations: 'disabled', maxDiffPixelRatio: .015,
+            });
+            await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+            // Firefox arrondit séparément la hauteur du document et la position du décor (écart observé de 1,18 px).
+            await expect.poll(() => page.evaluate(() => Math.abs(document.querySelector('footer')!.getBoundingClientRect().bottom - innerHeight))).toBeLessThanOrEqual(2);
+            expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+        });
+    }
+}
+
+test('le partage de la première version pointe vers la fiche publiée', async ({ page }) => {
+    await page.addInitScript(() => Object.defineProperty(navigator, 'clipboard', { value: undefined }));
+    await page.goto('/');
+    await page.locator('.paper-project-link[href="/projets/kcd-formes"]').click();
+    await page.getByRole('button', { name: 'Découvrir la première version' }).click();
+    await expect(page.getByRole('button', { name: 'Revenir à la version actuelle' })).toBeVisible();
+    await page.getByRole('button', { name: 'Copier le lien' }).click();
+    await expect(page.getByLabel('Lien à copier')).toHaveValue('https://www.wkhach.dev/projets/kcd-formes');
+});
+
+test('la recherche d’alternance mène au formulaire, sans envoi réel', async ({ page }) => {
+    await page.route('**/api/contact', route => route.fulfill({ json: { success: true } }));
+    await page.goto('/');
+    const contact = page.locator('#contact');
+    await expect(contact).toContainText('alternance en développement pour la rentrée 2027');
+    await contact.locator('#name').fill('Test');
+    await contact.locator('#email').fill('test@example.invalid');
+    await contact.locator('#message').fill('Test de prise de contact');
+    await contact.getByRole('button', { name: 'Envoyer', exact: true }).click();
+    await expect(page.getByText('Message envoyé !', { exact: true })).toBeVisible();
+    await expect(contact.locator('#message')).toHaveValue('');
+});
+
+test('les visites de Batman et les grimaces de Pip se préparent à la demande', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference', colorScheme: 'dark' });
+    const sprites = new Set<string>();
+    page.on('request', request => {
+        const path = new URL(request.url()).pathname;
+        if (path.startsWith('/pip-ink/')) sprites.add(path);
+    });
+    const has = (folder: string) => [...sprites].some(path => path.includes('/' + folder + '/'));
+    await page.goto('/');
+    await expect(page.locator('[data-pip-pose]')).toBeVisible();
+    await expect.poll(() => has('kim-escalade-miroir')).toBe(true);
+    expect(has('batman-encre/beer')).toBe(false);
+    expect(has('batman-encre/nap')).toBe(false);
+    expect(has('kim-grimace-libre')).toBe(false);
+    expect(has('kim-ventre')).toBe(false);
+    await page.keyboard.type('dumbledore');
+    await expect(page.locator('[data-batman-phase="visiting"] [data-batman-pose="laugh"] img')).toBeVisible();
+    await expect.poll(() => has('batman-encre/laugh')).toBe(true);
+    await page.goto('/passage-du-tanuki?jeu=1');
+    await page.locator('[data-defi="grimaces"]').click();
+    await expect.poll(() => [...sprites].filter(path => path.includes('/kim-grimace-libre/')).length).toBe(6);
+});
+
+test('Pip attend la réactivation des animations avant de préparer la course', async ({ page }) => {
+    await page.setViewportSize({ width: 1024, height: 768 });
+    const steps = new Set<string>();
+    page.on('request', request => {
+        if (request.url().includes('/kim-foulee/')) steps.add(request.url());
+    });
+    await page.goto('/');
+    await expect(page.locator('[data-pip-pose]')).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+    expect(steps.size).toBe(0);
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await expect.poll(() => steps.size).toBe(12);
+});

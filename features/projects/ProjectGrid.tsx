@@ -137,6 +137,7 @@ export default function ProjectGrid({ currentProjects, children }: { currentProj
                                 <ProjectCard key={project.id} project={project} index={index}
                                     center={centering(index, group.items.length)} featured={group.featured}
                                     folded={!group.featured && othersFolded} coversNear={coversNear}
+                                    onPrepare={modal.prepare} onCancelPreparation={modal.cancelPreparation}
                                     onOpen={openProject} onRead={showBatman} onLeave={cancelBatmanHover}
                                     cameo={batmanCameo?.projectId === project.id && !modal.selection ? batmanCameo : null} />
                             ))}

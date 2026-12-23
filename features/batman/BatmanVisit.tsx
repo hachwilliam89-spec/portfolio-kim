@@ -8,7 +8,7 @@ import {
     activityWeights, againLines, dumbledoreLine, dumbledoreShout, fireflyLine, foodLines, leafLine, moodAt,
     pick, pickWeighted, tellPip, themeLines, visitLines, type Activity, type Lang, type Line,
 } from './batman-lines';
-import { batmanFrameDelay, batmanFrames, batmanPoses, batmanSprite, type BatmanPose } from './batman-sprites';
+import { batmanFrameDelay, batmanFrames, batmanSprite, type BatmanPose } from './batman-sprites';
 import { phoneSprites, saveData } from '@/lib/sprite-root';
 import './batman-visitor.css';
 
@@ -21,6 +21,19 @@ const subscribeOnce = () => () => {};
 const frames = batmanFrames;
 const frameDelay = batmanFrameDelay;
 const sprite = batmanSprite;
+// Seule la marche est prévisible avant une visite. Ses autres gestes se préparent pendant le trajet.
+function preparePoses(...poses: Pose[]) {
+    if (saveData() || document.hidden || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const small = phoneSprites();
+    for (const pose of poses) {
+        for (const index of new Set(frames[pose])) {
+            const image = new Image();
+            image.fetchPriority = 'low';
+            image.src = sprite(pose, index, small);
+        }
+    }
+}
+
 const away: Visit = { phase: 'away', pose: 'idle', line: null, loud: false, lazy: false, walk: 1.9 };
 const laughDuration = 2600;
 const leafPath = 'M2 12C6 5 14 2 22 3C17 8 9 12 2 12Z';
@@ -67,16 +80,7 @@ export default function BatmanVisit({ theme, lang }: { theme: 'light' | 'dark'; 
 
     // Sur téléphone, sprites demi-taille ; choisis après l'hydratation (le serveur rend la grande taille).
     const phone = useSyncExternalStore(subscribeOnce, phoneSprites, () => false);
-    useEffect(() => {
-        const small = phoneSprites();
-        if (saveData()) return;
-        batmanPoses.forEach(pose => {
-            for (const index of new Set(frames[pose])) {
-                const image = new window.Image();
-                image.src = sprite(pose, index, small);
-            }
-        });
-    }, []);
+    useEffect(() => { preparePoses('walk'); }, []);
 
     // Image suivante de la pose en cours.
     useEffect(() => {
@@ -147,6 +151,7 @@ export default function BatmanVisit({ theme, lang }: { theme: 'light' | 'dark'; 
             setVisit(away);
         };
         const laughFit = async (id: number, shout: boolean) => {
+            preparePoses('laugh');
             say(shout ? dumbledoreShout : dumbledoreLine, shout);
             tellPip('dumbledore');
             if (!await wait(shout ? 500 : 1300, id)) return false;
@@ -168,6 +173,10 @@ export default function BatmanVisit({ theme, lang }: { theme: 'light' | 'dark'; 
             const walk = kind === 'dumbledore' ? 1.2 : mood === 'morning' ? 2.6 : 1.9;
             const lazy = kind === 'visit' && Math.random() < (mood === 'morning' ? .3 : .15);
             const activity: Activity = lazy ? 'box' : pickWeighted(activityWeights[mood]);
+            if (kind === 'dumbledore') preparePoses('idle', 'wink');
+            else if (kind === 'again') preparePoses('sulk');
+            else if (lazy) preparePoses('nap', 'stretch');
+            else preparePoses(mood === 'morning' ? 'yawn' : 'wink', activity);
             setVisit({ phase: 'entering', pose: 'walk', line: null, loud: false, lazy, walk });
             tellPip('arrive');
             void (async () => {
@@ -293,6 +302,7 @@ export default function BatmanVisit({ theme, lang }: { theme: 'light' | 'dark'; 
                 const left = pip.left + pip.width / 2 > window.innerWidth / 2;
                 const size = pip.width * .95;
                 tellPip('dumbledore');
+                preparePoses('laugh');
                 setCorner({ id: Date.now(), x: left ? pip.left - size * .9 : pip.right - size * .1, y: pip.bottom - size, size, left });
                 const timer = setTimeout(() => setCorner(null), laughDuration + 1200);
                 timers.add(timer);

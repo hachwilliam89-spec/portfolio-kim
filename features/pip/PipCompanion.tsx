@@ -18,6 +18,7 @@ import {
     wakeDuration, yawnDuration, stretchDuration, rollDuration, rollCrouch, laptopStowDuration,
     thinkDuration, riseDuration, dizzyDuration,
 } from './animation/poses';
+import { saveData } from '@/lib/sprite-root';
 import { spriteSource } from './animation/sprites';
 import { spriteRatio, travelEase, clamp } from './movement/anchors';
 import { type Heading, usePipMovement } from './movement/usePipMovement';
@@ -169,6 +170,7 @@ export default function PipCompanion() {
             setNow(time);
         };
         const onVisibility = () => setVisible(!document.hidden);
+        onVisibility();
         const onCelebrate = (event: WindowEventMap['pip:celebrate']) => {
             cancelHabit();
             setTemporaryAction('wave', 1400);
@@ -223,7 +225,7 @@ export default function PipCompanion() {
     const { mealtime, awake, daytimeWorking, restingPose, pose } = usePipPose({
         now, idleSince, theme, visible, reducedMotion, movingPose, action, landing: !!landing,
     });
-    usePipFrames(pose, visible, reducedMotion, setFrame);
+    usePipFrames(pose, visible && now !== null, reducedMotion, setFrame);
 
     useEffect(() => {
         poseRef.current = pose;
@@ -449,7 +451,10 @@ export default function PipCompanion() {
     useEffect(() => {
         if (reducedMotion) return;
         const faces = [2, 0, 4, 3, 1, 3];
-        for (let face = 0; face < 6; face++) new Image().src = spriteSource('mirror', face);
+        const prepareMirror = () => {
+            if (saveData()) return;
+            for (let face = 0; face < 6; face++) new Image().src = spriteSource('mirror', face);
+        };
         const onMirror = (event: CustomEvent<number>) => {
             const grimace = event.detail;
             if (actionRef.current && actionRef.current !== 'mirror') return;
@@ -459,14 +464,20 @@ export default function PipCompanion() {
             setMirrorFace(grimace < 0 ? 5 : faces[grimace]);
         };
         window.addEventListener(MIRROR_EVENT, onMirror);
-        return () => window.removeEventListener(MIRROR_EVENT, onMirror);
+        window.addEventListener('sumi:mirror-start', prepareMirror);
+        return () => {
+            window.removeEventListener(MIRROR_EVENT, onMirror);
+            window.removeEventListener('sumi:mirror-start', prepareMirror);
+        };
     }, [cancelHabit, reducedMotion, setTemporaryAction, actionRef]);
 
     // Récompense du miroir des grimaces (404) : de temps en temps, au repos, il refait une grimace de Sumi.
     const grimaceWon = sumi.seals.grimaces !== undefined;
     useEffect(() => {
         if (!grimaceWon || reducedMotion || !visible || theme === 'dark') return;
-        for (let face = 0; face < 6; face++) new Image().src = spriteSource('grimace', face);
+        if (!saveData()) {
+            for (let face = 0; face < 6; face++) new Image().src = spriteSource('grimace', face);
+        }
         let timer: ReturnType<typeof setTimeout>;
         const schedule = (first = false) => {
             timer = setTimeout(() => {

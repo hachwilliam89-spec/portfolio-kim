@@ -30,6 +30,9 @@ export const en: Translations = {
         discover: 'See projects',
     },
     projects: {
+        copyLink: 'Copy link',
+        linkCopied: 'Link copied',
+        manualCopy: 'Copy this link',
         previousImage: 'Previous image',
         nextImage: 'Next image',
         viewImage: 'View image',
@@ -96,7 +99,7 @@ export const en: Translations = {
         findMe: 'Find me',
     },
     contact: {
-        intro: 'Have a project in mind? Let’s talk.',
+        intro: 'I’m looking for a software development apprenticeship starting in September 2027. Let’s talk.',
         githubProfile: 'View my GitHub profile',
         linkedinProfile: 'View my LinkedIn profile',
         title: 'Contact',

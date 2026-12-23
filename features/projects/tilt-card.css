@@ -153,6 +153,38 @@
 /* Firefox : réserver les plans 3D au survol et au clavier pour éviter
    de recomposer chaque couche de texte pendant le défilement. */
 @supports (-moz-appearance: none) {
+  @media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+    .tilt-card[data-entered="true"] { animation-name: card-rise; animation-duration: .46s; }
+  }
   .tilt-card:not(:hover, :focus-within) { perspective: none; }
   .tilt-card:not(:hover, :focus-within) :is(.tilt-card-inner, .tilt-card-body) { transform-style: flat; }
+}
+
+@keyframes card-rise {
+  from { opacity: 0; transform: translateY(25px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* Un trait de pinceau apparaît seulement si la fiche tarde à s'ouvrir. */
+.tilt-card a[aria-busy="true"] { cursor: progress; }
+.tilt-card a[aria-busy="true"]::after {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+  inset: auto 12% 4px;
+  height: 4px;
+  background: var(--color-vermillon);
+  clip-path: polygon(0 60%, 7% 25%, 76% 0, 100% 30%, 78% 45%, 96% 65%, 11% 100%, 0 85%);
+  transform-origin: left;
+  animation: project-loading 1.1s ease-in-out .2s infinite backwards;
+}
+.paper-project-link[aria-busy="true"]::after { background: #fff3da; }
+@media (prefers-reduced-motion: reduce) {
+  .tilt-card a[aria-busy="true"]::after { animation: none; }
+}
+@keyframes project-loading {
+  from { opacity: 0; transform: scaleX(.05); }
+  20% { opacity: 1; }
+  75% { opacity: 1; transform: scaleX(1); }
+  to { opacity: 0; transform: scaleX(1); }
 }

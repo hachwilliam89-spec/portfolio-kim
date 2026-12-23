@@ -23,6 +23,7 @@ type SceneDetails = {
     'ink:branch-gust': { kind: 'pine' | 'plum' | 'sakura'; from: Point };
     'pip:celebrate': 'message-sent' | null;
     [FLIGHT_EVENT]: FlightDetail;
+    'sumi:mirror-start': null;
     [MIRROR_EVENT]: number;
     [DIVE_EVENT]: DiveDetail;
 };
