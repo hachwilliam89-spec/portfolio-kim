@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { currentProjects, projects } from '../features/projects/data/catalog.ts';
+import { existsSync } from 'node:fs';
+import { currentProjects, projects, projectShareImage } from '../features/projects/data/catalog.ts';
 import { projectCard, projectPair } from '../features/projects/data/presentation.ts';
 
 test('La carte garde la capture choisie et son indice dans le carrousel', () => {
@@ -28,5 +29,11 @@ test('Chaque modale retrouve sa fiche et seulement son éventuelle version préc
 test('Chaque capture a un titre et une légende en anglais', () => {
     for (const project of projects) {
         for (const shot of project.screenshots) assert.ok(shot.titleEn && shot.descriptionEn, `${project.slug} : ${shot.url}`);
+    }
+});
+
+test('Chaque fiche a son image de partage', () => {
+    for (const project of currentProjects) {
+        assert.ok(existsSync(new URL(`../public${projectShareImage(project)}`, import.meta.url)), `${project.slug} : lancer scripts/partage-projets.mjs`);
     }
 });

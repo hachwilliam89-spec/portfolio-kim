@@ -1,8 +1,8 @@
 import { alternates, localizedPath, type Lang } from '@/lib/i18n/routes';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { currentProjects, projectPath } from '@/features/projects/data/catalog';
-import { SITE_NAME, SITE_URL, SOCIAL_IMAGE, person } from '@/lib/seo';
+import { currentProjects, projectPath, projectShareImage } from '@/features/projects/data/catalog';
+import { SITE_NAME, SITE_URL, person } from '@/lib/seo';
 import ProjectDetail from '@/features/projects/ProjectDetail';
 import StructuredData from '@/components/ui/StructuredData';
 
@@ -17,6 +17,7 @@ export async function projectMetadata({ params }: Props, lang: Lang): Promise<Me
     const project = currentProjects.find(item => item.slug === slug);
     if (!project) return {};
     const path = projectPath(project);
+    const shareImage = projectShareImage(project);
     const title = lang === 'en' ? project.title : project.searchPreview?.title ?? project.title;
     const description = lang === 'en' ? project.shortDescriptionEn ?? project.shortDescription
         : project.searchPreview?.description ?? project.shortDescription;
@@ -28,9 +29,9 @@ export async function projectMetadata({ params }: Props, lang: Lang): Promise<Me
             type: 'article', locale: lang === 'fr' ? 'fr_FR' : 'en_US', siteName: SITE_NAME,
             url: localizedPath(path, lang), title: `${title} | ${SITE_NAME}`,
             description,
-            images: [{ url: SOCIAL_IMAGE, width: 1200, height: 630, alt: `Portfolio de William Kim HACH — ${project.title}` }],
+            images: [{ url: shareImage, width: 1200, height: 630, alt: `${project.title} — ${SITE_NAME}` }],
         },
-        twitter: { card: 'summary_large_image', title: `${title} | ${SITE_NAME}`, description, images: [SOCIAL_IMAGE] },
+        twitter: { card: 'summary_large_image', title: `${title} | ${SITE_NAME}`, description, images: [shareImage] },
     };
 }
 
