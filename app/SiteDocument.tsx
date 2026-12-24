@@ -1,6 +1,7 @@
 import { Cormorant_Garamond, Inter, Playfair_Display } from 'next/font/google'
 import localFont from 'next/font/local'
 import type { Metadata } from 'next'
+import { Analytics } from '@vercel/analytics/next'
 import { SITE_NAME, SITE_URL, SITE_TITLE, SITE_DESCRIPTION, SOCIAL_IMAGE } from '@/lib/seo';
 import './globals.css';
 import { LanguageProvider } from '@/lib/i18n';
@@ -117,6 +118,8 @@ export default function SiteDocument({ children, lang, passage: Passage }: {
                 <LanguageProvider lang={lang} t={dictionary(lang)}>{content}</LanguageProvider>
             )}
         </Providers>
+        {/* Statistiques de visite sans cookie. Les données n'arrivent qu'une fois Web Analytics activé dans Vercel. */}
+        <Analytics />
         </body>
         </html>
     );
