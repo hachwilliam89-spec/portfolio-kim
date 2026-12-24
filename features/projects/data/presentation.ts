@@ -9,14 +9,14 @@ const previews: Record<string, { file: string; gesture: string }> = {
 
 // Liste explicite : ajouter une rubrique au catalogue ne doit pas alourdir l'accueil.
 export function projectCard(project: Project, lang: 'fr' | 'en') {
-    const { id, slug, title, tech, image, imageKind, links, award, status, demoRequiresAccount } = project;
+    const { id, slug, title, tech, image, imageKind, links, award, status, visitorDemo } = project;
     const choice = previews[slug];
     const index = project.screenshots.findIndex(({ url }) => choice
         ? url.split('?')[0] === '/images/' + choice.file
         : url !== image);
     const shot = project.screenshots[index];
     return {
-        id, slug, title, tech, image, imageKind, links, award, status, demoRequiresAccount,
+        id, slug, title, tech, image, imageKind, links, award, status, visitorDemo,
         preview: shot && { index, url: shot.url, gesture: choice?.gesture ?? 'brush' },
         shortDescription: lang === 'en' ? project.shortDescriptionEn ?? project.shortDescription : project.shortDescription,
         accessNote: lang === 'en' ? project.accessNoteEn ?? project.accessNote : project.accessNote,

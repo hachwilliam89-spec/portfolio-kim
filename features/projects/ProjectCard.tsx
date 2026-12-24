@@ -2,7 +2,7 @@ import { useRef, type MouseEvent, type PointerEvent } from 'react';
 import { localizedPath } from '@/lib/i18n/routes';
 import type { CardTopic } from '@/features/batman/batman-lines';
 import type { ProjectCard as Card } from './data/presentation';
-import { Download, Globe, Github, LockKeyhole } from 'lucide-react';
+import { Download, Globe, Github } from 'lucide-react';
 import BrushFill from '@/components/ui/BrushFill';
 import BatmanCameo from './BatmanCameo';
 import { useInView } from 'framer-motion';
@@ -162,8 +162,8 @@ export default function ProjectCard({ project, index, center, featured, folded, 
                                 className="paper-project-action text-meta font-semibold"
                                 onClick={(e) => e.stopPropagation()}
                             >
-                                {project.demoRequiresAccount ? <LockKeyhole aria-hidden="true" /> : <Globe aria-hidden="true" />}
-                                {(project.demoRequiresAccount ? t.projects.demoOnAccount : t.projects.visitSite).replace(/^[🔐🌐] /u, '')}
+                                <Globe aria-hidden="true" />
+                                {(project.visitorDemo ? t.projects.tryDemo : t.projects.visitSite).replace('🌐 ', '')}
                             </a>
                         )}
                         {project.links?.github && (

@@ -46,7 +46,7 @@ export const en: Translations = {
         filterAll: 'All',
         viewMore: 'View more',
         visitSite: '🌐 View live site ↗',
-        demoOnAccount: '🔐 Demo with an account ↗',
+        tryDemo: '🌐 Try the demo ↗',
         viewCode: 'View the code ↗',
         downloadApk: '📱 Download the Android APK',
         apkHint: 'Android only: allow installs from your browser. Demo accounts on request.',
