@@ -16,6 +16,10 @@ test('la fiche se prépare au survol, se partage et rend le focus', async ({ pag
     page.on('request', request => {
         if (request.url().includes('/api/projects/')) requests.push(request.url());
     });
+    let finished = 0;
+    page.on('requestfinished', request => {
+        if (request.url().includes('/api/projects/')) finished++;
+    });
     await page.addInitScript(() => {
         Object.defineProperty(navigator, 'clipboard', {
             value: { writeText: async (value: string) => sessionStorage.setItem('copie', value) },
@@ -38,6 +42,8 @@ test('la fiche se prépare au survol, se partage et rend le focus', async ({ pag
     expect(requests).toHaveLength(1);
     await page.keyboard.press('Escape');
     await expect(link).toBeFocused();
+    // Le focus rendu au lien prépare de nouveau la fiche. WebKit signale une erreur si on quitte la page pendant cette requête.
+    await expect.poll(() => finished).toBe(2);
     await page.goto('/en/projets/trame');
     await expect(page.locator('h1')).toContainText('Trame');
 });
