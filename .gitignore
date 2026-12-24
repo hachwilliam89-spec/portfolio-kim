@@ -44,3 +44,14 @@ next-env.d.ts
 # Rapports Playwright locaux
 /test-results/
 /playwright-report/
+
+# Documents personnels : dans cv/, seuls les fichiers des CV publiés sont suivis
+/cv/*
+!/cv/README.md
+!/cv/build-cv.mjs
+!/cv/cv-en.html
+!/cv/cv-fr.html
+!/cv/cv.css
+!/cv/fonts/
+!/cv/photo.jpg
+!/cv/seal.svg
