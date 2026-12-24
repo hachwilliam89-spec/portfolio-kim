@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Request } from '@playwright/test';
 
 test.beforeEach(async ({ page }) => {
     await page.addInitScript(() => {
@@ -16,10 +16,12 @@ test('la fiche se prépare au survol, se partage et rend le focus', async ({ pag
     page.on('request', request => {
         if (request.url().includes('/api/projects/')) requests.push(request.url());
     });
-    let finished = 0;
-    page.on('requestfinished', request => {
-        if (request.url().includes('/api/projects/')) finished++;
-    });
+    const settled: string[] = [];
+    const settle = (request: Request) => {
+        if (request.url().includes('/api/projects/')) settled.push(request.url());
+    };
+    page.on('requestfinished', settle);
+    page.on('requestfailed', settle);
     await page.addInitScript(() => {
         Object.defineProperty(navigator, 'clipboard', {
             value: { writeText: async (value: string) => sessionStorage.setItem('copie', value) },
@@ -42,8 +44,11 @@ test('la fiche se prépare au survol, se partage et rend le focus', async ({ pag
     expect(requests).toHaveLength(1);
     await page.keyboard.press('Escape');
     await expect(link).toBeFocused();
-    // Le focus rendu au lien prépare de nouveau la fiche. WebKit signale une erreur si on quitte la page pendant cette requête.
-    await expect.poll(() => finished).toBe(2);
+    // Selon le navigateur, le focus rendu au lien prépare de nouveau la fiche. Quitter la carte annule ce qui n'a pas
+    // commencé. Une requête déjà partie doit finir avant la navigation : WebKit signalerait sa coupure comme une erreur.
+    await page.mouse.move(0, 0);
+    await link.blur();
+    await expect.poll(() => requests.length - settled.length).toBe(0);
     await page.goto('/en/projets/trame');
     await expect(page.locator('h1')).toContainText('Trame');
 });
