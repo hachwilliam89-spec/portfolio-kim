@@ -87,108 +87,114 @@ export const projects: Project[] = [
         title: 'Trame',
         searchPreview: {
             title: 'Trame, planification d’entrepôt',
-            description: 'Trame génère des plannings d’entrepôt avec OR-Tools CP-SAT, vérifie les contraintes de travail et signale les créneaux en sous-effectif.',
+            description: 'Trame génère le planning d’un entrepôt avec OR-Tools CP-SAT, signale les créneaux en sous-effectif et recalcule après une absence. Démo sans compte.',
         },
         caseStudy: {
-            need: 'Pendant **quatre ans et demi comme responsable logistique**, j’ai construit les plannings d’entrepôt à la main : couvrir chaque poste avec des personnes habilitées, tenir les contrats et le Code du travail, repérer les trous avant qu’ils ne coûtent une journée. Trame calcule la semaine et montre ce qui manque.',
+            need: 'Pendant **quatre ans et demi comme responsable logistique**, j’ai construit les plannings d’entrepôt à la main : couvrir chaque poste avec des personnes habilitées, tenir les contrats et le Code du travail, repérer les trous avant qu’ils ne coûtent une journée. Trame calcule la semaine, montre ce qui manque et l’ajuste après une absence.',
             role: 'Projet personnel mené seul : **besoin métier, architecture, revue du code, vérification des tests et déploiement** sur mon VPS. J’utilise Claude et Codex pour produire le code à partir des évolutions que je cadre ; je relis les changements et les vérifie avant chaque fusion. Le projet réunit ce que j’ai pratiqué en équipe sur XIP Telecom, RecycleDashboard et Evaluation RH, avec de nouvelles briques comme Angular et Keycloak.',
-            result: 'Une démonstration en ligne, sur compte. Le manager choisit un site et une semaine, lance la génération et suit sa progression, puis consulte le planning de **12 salariés** en vue Semaine, Jour ou Employé, avec la couverture de chaque créneau et les règles vérifiées. Sur la semaine fictive du 23 novembre 2026, **50 places sur 51** sont pourvues et le manque du samedi matin est signalé : 2 caristes pour 3 requis.',
-            challenge: 'Rendre un résultat d’optimisation **fiable et vérifiable** : un moteur **CP-SAT** sans état qui reçoit par RabbitMQ un instantané complet de la semaine, des règles écrites une seule fois pour contraindre le calcul et contrôler un planning, et des contrats d’échange partagés entre TypeScript et Python.',
+            result: '**Une démonstration à essayer tout de suite, sans compte.** Vous recevez un entrepôt fictif de **12 salariés** et son planning de la semaine. Déclarez par exemple un cariste absent, puis relancez le calcul : Trame montre ce qui change et où il manque du monde. Besoins, horaires et règles se modifient aussi.',
+            challenge: '**Gérer une absence sans refaire tout le planning.** Quand un cariste manquait, la première version du moteur redistribuait la semaine : **38 créneaux sur 50** changeaient, sans remplir une place de plus. Le moteur (**OR-Tools CP-SAT**) part maintenant du planning en place : remplir le plus de places possible, puis déplacer le moins de monde possible. Pour la même absence, **un seul créneau change** et le reste de l’équipe garde ses horaires.',
         },
         caseStudyEn: {
-            need: 'During **four and a half years as a logistics manager**, I built warehouse schedules by hand: staffing every position with qualified people, respecting contracts and labour law, and spotting gaps before they cost a day. Trame computes the week and shows what is missing.',
+            need: 'During **four and a half years as a logistics manager**, I built warehouse schedules by hand: staffing every position with qualified people, respecting contracts and labour law, and spotting gaps before they cost a day. Trame computes the week, shows what is missing and adjusts it after an absence.',
             role: 'Solo personal project: **business requirements, architecture, code review, test verification and deployment** to my VPS. I use Claude and Codex to produce code from the changes I define; I review and verify the changes before each merge. The project brings together what I practised in teams on XIP Telecom, RecycleDashboard and Evaluation RH, with new building blocks such as Angular and Keycloak.',
-            result: 'A live demo, account required. A manager picks a site and a week, starts the generation and follows its progress, then reviews the schedule of **12 employees** in Week, Day or Employee view, with the coverage of each shift and the rules that were checked. On the fictional week of 23 November 2026, **50 of 51 slots** are filled and the Saturday-morning gap is flagged: 2 forklift drivers for 3 required.',
-            challenge: 'Making an optimization result **reliable and verifiable**: a stateless **CP-SAT** engine that receives a complete snapshot of the week through RabbitMQ, rules written once both to constrain the solver and to check a schedule, and message contracts shared between TypeScript and Python.',
+            result: '**A demo you can try right away, no account needed.** You get a fictional warehouse with **12 employees** and its schedule for the week. Mark a forklift driver absent, for example, then run it again: Trame shows what changes and where people are missing. Staffing needs, shift times and rules can be changed too.',
+            challenge: '**Handling an absence without redoing the whole schedule.** When a forklift driver was missing, the first version of the engine reshuffled the week: **38 of 50 shifts** changed, without filling a single extra slot. The engine (**OR-Tools CP-SAT**) now starts from the current schedule: fill as many slots as possible, then move as few people as possible. For the same absence, **only one shift changes** and everyone else keeps their hours.',
         },
         highlight: {
             value: '50 / 51',
             label: 'places pourvues',
-            note: 'Scénario de démonstration, semaine du 23 novembre 2026 : 12 salariés, deux créneaux par jour. Le seul manque, le samedi matin, est signalé : 2 caristes pour 3 requis.',
+            note: 'La semaine de 12 salariés, calculée en moins d’une seconde. La place vide est signalée : il manque un cariste le samedi matin.',
         },
         highlightEn: {
             value: '50 / 51',
             label: 'slots filled',
-            note: 'Demo scenario, week of 23 November 2026: 12 employees, two shifts a day. The only gap, on Saturday morning, is flagged: 2 forklift drivers for 3 required.',
+            note: 'A week for 12 employees, computed in under a second. The empty slot is flagged: one forklift driver short on Saturday morning.',
         },
         annotatedShot: {
-            url: '/images/trame-planning-semaine.webp', width: 2020, height: 2120,
-            alt: 'Planning de la semaine généré par Trame : 12 salariés, leurs créneaux du lundi au samedi et leurs heures face au contrat.',
-            caption: 'Le planning généré pour la semaine de démonstration (capture du staging, données fictives).',
+            url: '/images/trame-avant-apres.webp', width: 2020, height: 1630,
+            alt: 'Planning recalculé par Trame après l’absence d’un cariste le lundi : 49 places pourvues sur 51 et une seule case modifiée.',
+            caption: 'Le planning recalculé après une absence (capture de la démonstration, données fictives).',
             marks: [
-                { x: 82.5, y: 23.6, label: 'Samedi matin : 2 caristes sur 3, le seul créneau incomplet.' },
-                { x: 65.9, y: 47.2, label: 'Quand un salarié change de poste, le poste du jour s’affiche dans sa case.' },
-                { x: 90.6, y: 16, label: 'Heures de la semaine face aux bornes du contrat.' },
+                { x: 18, y: 4, label: 'Ici, le planning après l’absence d’un cariste. « Avant » affiche celui d’origine.' },
+                { x: 31.4, y: 51.4, label: 'Lundi matin, il manque donc une personne : 6 places pourvues sur 7.' },
+                { x: 32.9, y: 83.4, label: 'C’est le seul créneau qui change : les 49 autres restent en place.' },
             ],
         },
         annotatedShotEn: {
-            url: '/images/trame-planning-semaine.webp', width: 2020, height: 2120,
-            alt: 'Weekly schedule generated by Trame: 12 employees, their shifts from Monday to Saturday and their hours against their contract.',
-            caption: 'The schedule generated for the demo week (staging screenshot, fictional data).',
+            url: '/images/trame-avant-apres.webp', width: 2020, height: 1630,
+            alt: 'Schedule recomputed by Trame after a forklift driver’s absence on Monday: 49 of 51 slots filled and a single cell changed.',
+            caption: 'The schedule recomputed after an absence (demo screenshot, fictional data).',
             marks: [
-                { x: 82.5, y: 23.6, label: 'Saturday morning: 2 forklift drivers out of 3, the only incomplete shift.' },
-                { x: 65.9, y: 47.2, label: 'When an employee changes position, the day’s position shows in the cell.' },
-                { x: 90.6, y: 16, label: 'Weekly hours against the contract bounds.' },
+                { x: 18, y: 4, label: 'Here, the schedule after a forklift driver’s absence. “Avant” (Before) shows the original one.' },
+                { x: 31.4, y: 51.4, label: 'Monday morning is therefore one person short: 6 of 7 slots filled.' },
+                { x: 32.9, y: 83.4, label: 'This is the only shift that changes: the other 49 stay in place.' },
             ],
         },
         status: 'development',
         imageKind: 'brand',
-        shortDescription: 'Mon projet personnel le plus ambitieux : générer le planning hebdomadaire d’un entrepôt en respectant habilitations, contrats et temps de repos, puis montrer clairement où il manque du monde.',
-        shortDescriptionEn: 'My most ambitious personal project: generating a warehouse’s weekly schedule that respects qualifications, contracts and rest periods, then showing clearly where people are missing.',
+        shortDescription: 'Mon projet personnel le plus ambitieux : générer le planning d’un entrepôt en respectant habilitations, contrats et repos, montrer où il manque du monde, puis l’ajuster après un imprévu sans tout refaire.',
+        shortDescriptionEn: 'My most ambitious personal project: generating a warehouse schedule that respects qualifications, contracts and rest periods, showing where people are missing, then adjusting it after a surprise without starting over.',
         description: '**Mon projet personnel le plus ambitieux.** Il part de mes quatre ans et demi en logistique et réunit ce que mes projets précédents m’ont appris, avec de nouvelles technologies pour aller plus loin.\n\n' +
             '**Repris de mes projets précédents :**\n' +
-            '- **RecycleDashboard** : un planning métier en vues jour et semaine, un moteur d’optimisation (VROOM) et la procédure d’évaluation (PE) qui juge un planning. Trame les reprend avec des vues Semaine, Jour et Employé, le solveur CP-SAT et des règles capables de juger un planning.\n' +
+            '- **RecycleDashboard** : un planning métier en vues jour et semaine, un moteur d’optimisation (VROOM) et la procédure d’évaluation (PE) qui juge un planning. Trame les reprend avec des vues Semaine, Jour et Par poste, le solveur CP-SAT et des règles capables de juger un planning.\n' +
             '- **XIP Telecom v2** : un monorepo en équipe, des schémas Zod et une API couverte par 104 tests Vitest. Trame partage ses schémas Zod jusqu’au moteur Python.\n' +
             '- **Evaluation RH** : un backend NestJS en couches pour plusieurs sociétés, relu en équipe. Trame découpe son API par contexte métier et cloisonne les données par organisation.\n' +
             '- **Équilibre et War Seasons** : images Docker, CI GitHub Actions et déploiement sur mon VPS OVH.\n\n' +
             '**Nouveau pour aller plus loin :** Angular et ses signals, Keycloak (OIDC) avec double authentification, RabbitMQ entre l’API et le moteur, OR-Tools CP-SAT, un monorepo Nx, des parcours Playwright sur trois navigateurs et des images signées avec cosign.\n\n' +
             '**Développement agentique encadré :** les agents suivent des règles versionnées dans le dépôt (AGENTS.md : règles d’architecture bloquantes, lisibilité, conventions, BDD puis TDD) et des skills. Chaque évolution part d’une user story et de scénarios BDD ; un second agent relit les plans avant le code. Les garde-fous sont automatiques : lint et typage stricts, hooks Git, commitlint, modèle de PR qui relie chaque scénario à son test, et CI GitHub Actions.\n\n' +
-            '**Ce que montre la démonstration.** Un entrepôt fictif de 12 salariés (caristes, préparateurs de commandes, réceptionnaires), avec deux créneaux par jour du lundi au samedi. Les chiffres cités décrivent ce jeu de démonstration, pas une limite de capacité ni un banc de performance. La démonstration demande un compte et les inscriptions sont fermées : les captures ci-dessous montrent le parcours réel.\n\n' +
+            '**Ce que montre la démonstration.** Un entrepôt fictif de 12 salariés (caristes, préparateurs de commandes, réceptionnaire), avec deux créneaux par jour du lundi au vendredi et un le samedi. Chaque visiteur a le sien, sans inscription : le planning de la semaine suivante est calculé à l’entrée, on peut revenir au scénario initial à tout moment et les données sont effacées après 24 heures. Les chiffres cités décrivent ce jeu de démonstration, pas une limite de capacité ni un banc de performance.\n\n' +
             '**Disponible aujourd’hui :**\n' +
-            '- Connexion **Keycloak (OIDC)** avec double authentification TOTP ; accès limité par rôle et par organisation.\n' +
-            '- Choix du site et de la semaine depuis la navigation, puis génération **asynchrone** avec suivi de la progression.\n' +
-            '- Vues **Semaine, Jour et Employé**. La couverture par créneau et par poste est présentée à part des affectations.\n' +
-            '- Pour chaque salarié : ses créneaux, les postes tenus et ses heures de la semaine face aux bornes de son contrat.\n' +
-            '- Les six règles vérifiées par le moteur, avec leur référence : habilitations valides le jour du créneau, aucun chevauchement, repos quotidien de 11 h, durées maximales par jour et par semaine, volume du contrat. Les manques sont chiffrés.\n\n' +
-            '**Architecture :** monolithe modulaire dans un monorepo **Nx**. Front **Angular** dont l’état repose sur les **signals**, avec un modèle d’affichage en fonctions pures testé à part ; API **NestJS** découpée par contexte métier (organisation, personnel, besoins, planification) ; données **PostgreSQL**. Les frontières entre modules sont contrôlées automatiquement, côté TypeScript comme côté Python.\n\n' +
-            '**Moteur d’optimisation :** worker **Python** avec **OR-Tools CP-SAT**. Il ne lit jamais la base : l’API lui transmet par **RabbitMQ** un instantané complet de la semaine. Chaque règle est un seul objet qui pose sa contrainte dans le solveur et sait juger un planning existant ; un test vérifie que les deux concordent. L’objectif maximise la couverture.\n\n' +
+            '- **Modifier le scénario** : absences, besoins par jour et par poste, horaires des créneaux, règles du site. Une règle peut devenir plus stricte que la loi, jamais plus souple.\n' +
+            '- **Optimiser** : un calcul asynchrone, avec suivi de la progression, au plus près du planning affiché.\n' +
+            '- **Comparer** : bascule Avant / Après dans la grille, puis une page qui donne la modification, les salariés concernés, la couverture et la preuve de chaque calcul.\n' +
+            '- Vues **Semaine, Jour et Par poste**, recherche d’un salarié et fiche individuelle : créneaux, habilitations et heures face aux bornes du contrat.\n' +
+            '- Les sept règles vérifiées par le moteur, avec l’article du Code du travail quand il existe : habilitations valides le jour du créneau, aucun chevauchement, aucune affectation pendant une absence, repos quotidien de 11 h, durées maximales par jour et par semaine, volume du contrat. Les manques sont chiffrés.\n' +
+            '- Pour les comptes : connexion **Keycloak (OIDC)** avec double authentification TOTP, accès limité par rôle et par organisation.\n\n' +
+            '**Accès visiteur :** une organisation isolée par visiteur. Sa session tient dans un cookie opaque dont la base ne garde que l’empreinte, et n’ouvre qu’une liste fermée de routes. Des quotas par session, une limite d’entrées par adresse IP et une purge automatique protègent le serveur.\n\n' +
+            '**Architecture :** monolithe modulaire dans un monorepo **Nx**. Front **Angular** dont l’état repose sur les **signals**, avec un modèle d’affichage en fonctions pures testé à part ; API **NestJS** découpée par contexte métier (organisation, personnel, règles, besoins, planification) ; données **PostgreSQL**. Les frontières entre modules sont contrôlées automatiquement, côté TypeScript comme côté Python.\n\n' +
+            '**Moteur d’optimisation :** worker **Python** avec **OR-Tools CP-SAT**. Il ne lit jamais la base : l’API lui transmet par **RabbitMQ** un instantané complet de la semaine. Chaque règle est un seul objet qui pose sa contrainte dans le solveur et sait juger un planning existant ; un test vérifie que les deux concordent. L’objectif maximise la couverture, puis minimise les écarts avec le planning de référence.\n\n' +
             '**Contrats partagés :** les messages sont décrits une seule fois avec Zod, exportés en JSON Schema puis convertis en modèles Pydantic. Les mêmes exemples valides et invalides sont testés des deux côtés.\n\n' +
             '**Qualité et livraison :** comportements cadrés en BDD, correctifs couverts en TDD, tests d’intégration avec Keycloak, PostgreSQL, RabbitMQ et le vrai worker, parcours navigateur **Playwright** sur Chromium, Firefox et WebKit avec contrôles d’accessibilité axe. CI **GitHub Actions**, CodeQL et scans Trivy ; images publiées sur GHCR avec SBOM, **signées avec cosign**, puis déployées sur mon VPS OVH après une répétition et une approbation, avec un retour arrière prêt.\n\n' +
-            '**La suite :** expliquer chaque manque (règle et article en cause), modifier le planning avec évaluation instantanée, puis ouvrir un accès visiteur. Un assistant IA reste une piste pour plus tard.',
+            '**La suite :** modifier le planning à la main avec une évaluation immédiate, le publier, puis expliquer pourquoi une place reste vide. Un assistant IA reste une piste pour plus tard.',
         descriptionEn: '**My most ambitious personal project.** It starts from my four and a half years in logistics and brings together what my previous projects taught me, with new technologies to go further.\n\n' +
             '**Carried over from previous projects:**\n' +
-            '- **RecycleDashboard**: a business schedule with day and week views, an optimization engine (VROOM) and the evaluation procedure that judges a schedule. Trame builds on them with Week, Day and Employee views, the CP-SAT solver and rules that can judge a schedule.\n' +
+            '- **RecycleDashboard**: a business schedule with day and week views, an optimization engine (VROOM) and the evaluation procedure that judges a schedule. Trame builds on them with Week, Day and Position views, the CP-SAT solver and rules that can judge a schedule.\n' +
             '- **XIP Telecom v2**: a team monorepo, Zod schemas and an API covered by 104 Vitest tests. Trame shares its Zod schemas all the way to the Python engine.\n' +
             '- **Evaluation RH**: a layered NestJS backend for several companies, reviewed as a team. Trame splits its API by business context and isolates data by organization.\n' +
             '- **Équilibre and War Seasons**: Docker images, GitHub Actions CI and deployment to my OVH VPS.\n\n' +
             '**New, to go further:** Angular and its signals, Keycloak (OIDC) with two-factor authentication, RabbitMQ between the API and the engine, OR-Tools CP-SAT, an Nx monorepo, Playwright journeys on three browsers and images signed with cosign.\n\n' +
             '**Supervised agentic development:** the agents follow rules versioned in the repository (AGENTS.md: blocking architecture rules, readability, conventions, BDD then TDD) and skills. Every change starts from a user story and BDD scenarios; a second agent reviews the plans before any code. The guardrails are automated: strict linting and typing, Git hooks, commitlint, a PR template linking each scenario to its test, and GitHub Actions CI.\n\n' +
-            '**What the demo shows.** A fictional warehouse with 12 employees (forklift drivers, order pickers, receivers) and two shifts a day from Monday to Saturday. The figures quoted describe this demo dataset, not a capacity limit or a benchmark. The demo requires an account and registration is closed: the screenshots below show the real workflow.\n\n' +
+            '**What the demo shows.** A fictional warehouse with 12 employees (forklift drivers, order pickers, a receiver), two shifts a day from Monday to Friday and one on Saturday. Each visitor gets their own, with no sign-up: the following week’s schedule is computed on entry, the initial scenario can be restored at any time, and the data is erased after 24 hours. The figures quoted describe this demo dataset, not a capacity limit or a benchmark.\n\n' +
             '**Available today:**\n' +
-            '- **Keycloak (OIDC)** sign-in with TOTP two-factor authentication; access scoped by role and organization.\n' +
-            '- Site and week selection from the navigation, then **asynchronous** generation with progress tracking.\n' +
-            '- **Week, Day and Employee** views. Coverage by shift and position is shown separately from the assignments.\n' +
-            '- For each employee: their shifts, the positions they hold and their weekly hours against their contract bounds.\n' +
-            '- The six rules checked by the engine, with their legal reference: qualifications valid on the day of the shift, no overlap, 11-hour daily rest, daily and weekly maximum hours, contract volume. Gaps are quantified.\n\n' +
-            '**Architecture:** a modular monolith in an **Nx** monorepo. **Angular** front end with state built on **signals** and a view model made of pure functions, tested separately; **NestJS** API split by business context (organization, staff, demand, scheduling); **PostgreSQL** data. Module boundaries are enforced automatically, in TypeScript and in Python.\n\n' +
-            '**Optimization engine:** a **Python** worker using **OR-Tools CP-SAT**. It never reads the database: the API sends it a complete snapshot of the week through **RabbitMQ**. Each rule is a single object that adds its constraint to the solver and can judge an existing schedule; a test checks that both agree. The objective maximizes coverage.\n\n' +
+            '- **Edit the scenario**: absences, staffing needs by day and position, shift times, site rules. A rule can be made stricter than the law, never looser.\n' +
+            '- **Optimize**: an asynchronous run, with progress tracking, that stays close to the displayed schedule.\n' +
+            '- **Compare**: a Before / After switch in the grid, then a page with the change, the employees affected, the coverage and the proof of each run.\n' +
+            '- **Week, Day and Position** views, employee search and individual details: shifts, qualifications and hours against the contract bounds.\n' +
+            '- The seven rules checked by the engine, with the Labour Code article where there is one: qualifications valid on the day of the shift, no overlap, no assignment during an absence, 11-hour daily rest, daily and weekly maximum hours, contract volume. Gaps are quantified.\n' +
+            '- For accounts: **Keycloak (OIDC)** sign-in with TOTP two-factor authentication, access scoped by role and organization.\n\n' +
+            '**Visitor access:** one isolated organization per visitor. The session is an opaque cookie, stored only as a hash in the database, and it opens a closed list of routes. Per-session quotas, an entry limit per IP address and an automatic purge protect the server.\n\n' +
+            '**Architecture:** a modular monolith in an **Nx** monorepo. **Angular** front end with state built on **signals** and a view model made of pure functions, tested separately; **NestJS** API split by business context (organization, staff, rules, demand, scheduling); **PostgreSQL** data. Module boundaries are enforced automatically, in TypeScript and in Python.\n\n' +
+            '**Optimization engine:** a **Python** worker using **OR-Tools CP-SAT**. It never reads the database: the API sends it a complete snapshot of the week through **RabbitMQ**. Each rule is a single object that adds its constraint to the solver and can judge an existing schedule; a test checks that both agree. The objective maximizes coverage, then minimizes differences from the reference schedule.\n\n' +
             '**Shared contracts:** messages are described once with Zod, exported as JSON Schema, then converted into Pydantic models. The same valid and invalid examples are tested on both sides.\n\n' +
             '**Quality and delivery:** behaviours defined with BDD, fixes covered with TDD, integration tests with Keycloak, PostgreSQL, RabbitMQ and the real worker, **Playwright** browser journeys on Chromium, Firefox and WebKit with axe accessibility checks. **GitHub Actions** CI, CodeQL and Trivy scans; images published to GHCR with an SBOM, **signed with cosign**, then deployed to my OVH VPS after a rehearsal and an approval, with a rollback ready.\n\n' +
-            '**Next:** explaining each gap (the rule and article involved), editing the schedule with instant evaluation, then opening visitor access. An AI assistant remains an idea for later.',
+            '**Next:** editing the schedule by hand with instant evaluation, publishing it, then explaining why a slot stays empty. An AI assistant remains an idea for later.',
         tech: ['Angular', 'NestJS', 'Python', 'OR-Tools CP-SAT', 'PostgreSQL', 'RabbitMQ', 'TypeScript', 'Nx', 'Keycloak', 'Docker', 'Playwright', 'GitHub Actions'],
         image: '/images/trame-logo.svg',
         links: {
             demo: 'https://staging.trame.wkhach.dev',
             github: 'https://github.com/hachwilliam89-spec/trame',
         },
-        demoRequiresAccount: true,
-        accessNote: 'Inscriptions fermées : les captures montrent le parcours complet.',
-        accessNoteEn: 'Registration is closed: the screenshots show the full workflow.',
+        visitorDemo: true,
+        accessNote: 'Sans inscription : un entrepôt fictif rien que pour vous, pendant 24 heures.',
+        accessNoteEn: 'No sign-up: a fictional warehouse of your own for 24 hours.',
         screenshots: [
-            { url: '/images/trame-couverture-regles.webp', title: 'Couverture et règles vérifiées', shortTitle: 'Couverture', description: 'Semaine 48 de l’entrepôt de démonstration : 50 places pourvues sur 51, le manque du samedi matin détaillé, puis la couverture du jour par poste. En tête, les six règles que le moteur a vérifiées. Capture du staging, données fictives.', titleEn: 'Coverage and checked rules', shortTitleEn: 'Coverage', descriptionEn: 'Week 48 at the demo warehouse: 50 of 51 slots filled, the Saturday-morning gap in detail, then the day’s coverage by position. At the top, the six rules the engine checked. Captured on staging, fictional data.' },
-            { url: '/images/trame-planning-semaine.webp', title: 'Planning de la semaine', shortTitle: 'Semaine', description: 'Les 12 salariés, leurs créneaux du lundi au samedi et leurs heures face aux bornes du contrat. Quand un salarié change de poste dans la semaine, le poste du jour apparaît dans sa case.', titleEn: 'Weekly schedule', shortTitleEn: 'Week', descriptionEn: 'The 12 employees, their shifts from Monday to Saturday and their hours against their contract bounds. When someone switches positions during the week, the position for the day appears in the cell.' },
-            { url: '/images/trame-vue-employe.webp', title: 'Vue Employé', shortTitle: 'Employé', description: 'La semaine d’Inès Fabre, cariste : 21 h planifiées pour un contrat de 14 à 21 h. Dans le jeu fictif, son CACES 3 expire le mercredi : elle ne peut plus tenir le poste de cariste le samedi.', titleEn: 'Employee view', shortTitleEn: 'Employee', descriptionEn: 'Inès Fabre’s week as a forklift driver: 21 hours planned for a 14–21 hour contract. In the fictional dataset, her CACES 3 licence expires on Wednesday, so she can no longer drive on Saturday.' },
-            { url: '/images/trame-mobile.webp', title: 'Sur mobile', shortTitle: 'Mobile', description: 'Deux écrans du staging à 390 px de large, réunis dans un montage : l’en-tête avec la couverture, puis la vue Jour, affichée par défaut sur petit écran.', titleEn: 'On mobile', shortTitleEn: 'Mobile', descriptionEn: 'Two staging screens at 390 px wide, combined in one image: the header with coverage, then the Day view, shown by default on small screens.' },
+            { url: '/images/trame-planning-semaine.webp?v=20261224', title: 'Planning de la semaine', shortTitle: 'Semaine', description: 'Les 12 salariés par poste, leurs créneaux et leurs heures face au contrat. En tête, la couverture de chaque jour : 5 places sur 6 le samedi matin. Données fictives.', titleEn: 'Weekly schedule', shortTitleEn: 'Week', descriptionEn: 'The 12 employees by position, their shifts and their hours against their contract. At the top, each day’s coverage: 5 of 6 slots on Saturday morning. Fictional data.' },
+            { url: '/images/trame-scenario.webp', title: 'Modifier le scénario', shortTitle: 'Scénario', description: 'Yanis Morel est déclaré absent le lundi. Trame prévient que le planning est à recalculer et liste les modifications, qu’on peut annuler une par une.', titleEn: 'Editing the scenario', shortTitleEn: 'Scenario', descriptionEn: 'Yanis Morel is marked absent on Monday. Trame warns that the schedule needs recalculating and lists the changes, which can be undone one by one.' },
+            { url: '/images/trame-comparaison.webp', title: 'Ce qui a changé', shortTitle: 'Comparaison', description: 'Après le nouveau calcul : 49 places pourvues sur 51, un créneau retiré, 49 inchangés. Trame précise que c’est le meilleur résultat possible en respectant les sept règles.', titleEn: 'What changed', shortTitleEn: 'Comparison', descriptionEn: 'After the new run: 49 of 51 slots filled, one shift removed, 49 unchanged. Trame states that this is the best possible result under the seven rules.' },
+            { url: '/images/trame-couverture-regles.webp?v=20261224', title: 'Couverture et règles vérifiées', shortTitle: 'Règles', description: 'Les chiffres de la semaine, puis les sept règles que le moteur a vérifiées, avec l’article du Code du travail quand il existe.', titleEn: 'Coverage and checked rules', shortTitleEn: 'Rules', descriptionEn: 'The week’s figures, then the seven rules the engine checked, with the French Labour Code article where there is one.' },
+            { url: '/images/trame-vue-employe.webp?v=20261224', title: 'Fiche d’une salariée', shortTitle: 'Salariée', description: 'La semaine d’Inès Fabre, cariste : 21 h planifiées pour un contrat de 14 à 21 h. Dans ce jeu fictif, son CACES 3 (permis cariste) expire le mercredi : elle ne peut plus conduire le samedi, d’où la place vide.', titleEn: 'Employee details', shortTitleEn: 'Employee', descriptionEn: 'Inès Fabre’s week as a forklift driver: 21 hours planned for a 14–21 hour contract. In this fictional dataset, her CACES 3 (forklift licence) expires on Wednesday, so she can no longer drive on Saturday, hence the empty slot.' },
+            { url: '/images/trame-mobile.webp?v=20261224', title: 'Sur mobile', shortTitle: 'Mobile', description: 'Deux écrans de la démonstration à 390 px de large, réunis dans un montage : le réglage d’une règle, que la loi borne, puis la vue Jour.', titleEn: 'On mobile', shortTitleEn: 'Mobile', descriptionEn: 'Two demo screens at 390 px wide, combined in one image: adjusting a rule within legal limits, then the Day view.' },
         ],
     },
     {

@@ -72,8 +72,8 @@ export interface Project {
     image: string;
     imageKind?: 'logo' | 'screenshot' | 'brand';
     video?: string;
-    /** La démonstration en ligne demande un compte : le lien est libellé en conséquence. */
-    demoRequiresAccount?: boolean;
+    /** La démonstration s'ouvre sans compte : le lien invite à l'essayer. */
+    visitorDemo?: boolean;
     /** Précision affichée près des liens (accès, inscriptions). */
     accessNote?: string;
     accessNoteEn?: string;

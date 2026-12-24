@@ -388,7 +388,7 @@ export default function ProjectModal({ project, initialShot, onClose, relatedPro
                                             rel="noopener noreferrer"
                                             className="inline-flex items-center gap-2 px-4 py-2 bg-vermillon text-white text-sm font-semibold rounded-full hover:bg-vermillon-dark transition-colors"
                                         >
-                                            {project.demoRequiresAccount ? t.projects.demoOnAccount : t.projects.visitSite}
+                                            {project.visitorDemo ? t.projects.tryDemo : t.projects.visitSite}
                                         </a>
                                     )}
                                     {project.links?.github && (

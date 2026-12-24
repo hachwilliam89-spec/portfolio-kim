@@ -44,7 +44,7 @@ export const fr = {
         filterAll: 'Tous',
         viewMore: 'Voir plus',
         visitSite: '🌐 Voir le site en ligne ↗',
-        demoOnAccount: '🔐 Démonstration sur compte ↗',
+        tryDemo: '🌐 Essayer la démo ↗',
         viewCode: 'Voir le code ↗',
         downloadApk: '📱 Télécharger l’APK Android',
         apkHint: 'Android uniquement : autorisez l’installation depuis votre navigateur. Comptes de démonstration sur demande.',
