@@ -182,7 +182,7 @@ export const projects: Project[] = [
         tech: ['Angular', 'NestJS', 'Python', 'OR-Tools CP-SAT', 'PostgreSQL', 'RabbitMQ', 'TypeScript', 'Nx', 'Keycloak', 'Docker', 'Playwright', 'GitHub Actions'],
         image: '/images/trame-logo.svg',
         links: {
-            demo: 'https://staging.trame.wkhach.dev',
+            demo: 'https://trame.wkhach.dev',
             github: 'https://github.com/hachwilliam89-spec/trame',
         },
         visitorDemo: true,
