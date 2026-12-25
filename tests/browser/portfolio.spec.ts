@@ -30,6 +30,8 @@ test('la fiche se prépare au survol, se partage et rend le focus', async ({ pag
     await page.goto('/');
     await page.getByRole('button', { name: 'Switch to English' }).click();
     await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+    // Pip n'apparaît qu'une fois React actif : avant, le survol de la carte serait perdu.
+    await page.locator('[data-pip-pose]').waitFor();
     const card = page.locator('[data-project-card]').filter({ has: page.locator('a[href="/en/projets/trame"]') });
     const link = card.locator('.paper-project-link');
     await card.locator('.project-cover').hover();
