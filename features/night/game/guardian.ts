@@ -1,7 +1,7 @@
 import { GROUND } from './level';
 import { NIGHT } from './scenery';
 import { put, type Sprites } from './sprites';
-import { angry, TIGER, type Tiger, type Wave } from './tiger';
+import { TIGER, type Tiger, type Wave } from './tiger';
 
 /** Le tigre du site, en gardien : chaque attaque s'annonce par une pose que l'on peut lire de loin. */
 const FOOT = 213, SCALE = 0.78;
@@ -28,7 +28,7 @@ function poseOf(t: Tiger, clock: number) {
     }
 }
 
-export function drawTiger(c: CanvasRenderingContext2D, sprites: Sprites, t: Tiger, clock: number, still: boolean) {
+export function drawTiger(c: CanvasRenderingContext2D, sprites: Sprites, t: Tiger, angry: boolean, clock: number, still: boolean) {
     const ready = t.mood === 'crouch' || t.mood === 'brace' || t.mood === 'inhale';
     const tremble = ready && !still ? Math.sin(clock * 60) * 1.6 : 0;
     const breath = t.mood === 'asleep' || t.mood === 'skid' || t.mood === 'land' ? 1 + Math.sin(clock * (t.mood === 'asleep' ? 1.8 : 9)) * 0.015 : 1;
@@ -41,14 +41,15 @@ export function drawTiger(c: CanvasRenderingContext2D, sprites: Sprites, t: Tige
     c.globalAlpha = t.flash > 0 ? 0.45 : 1;
     put(c, sprites.get(poseOf(t, clock)), t.x + tremble, t.y + 4, { scale: SCALE, foot: FOOT }, t.facing, 0, t.mood === 'crouch' ? 0.95 : breath);
     c.globalAlpha = 1;
-    if (ready) drawOmen(c, t);
+    if (ready) drawOmen(c, t, angry);
     if (t.mood === 'roar' || (t.mood === 'wake' && t.time > 0.8)) drawCry(c, t, clock);
+    for (const wave of t.waves) drawWave(c, wave, clock);
 }
 
 /** Le signe avant l'attaque : trois traits au-dessus de la tête, vermillon quand il est en colère. */
-function drawOmen(c: CanvasRenderingContext2D, t: Tiger) {
+function drawOmen(c: CanvasRenderingContext2D, t: Tiger, angry: boolean) {
     const x = t.x + t.facing * 74, y = t.y - 112;
-    c.strokeStyle = angry(t) ? NIGHT.vermillon : NIGHT.gold;
+    c.strokeStyle = angry ? NIGHT.vermillon : NIGHT.gold;
     c.lineWidth = 4;
     c.lineCap = 'round';
     c.beginPath();
@@ -74,7 +75,7 @@ function drawCry(c: CanvasRenderingContext2D, t: Tiger, clock: number) {
 }
 
 /** Une vague d'encre et de poussière, haute comme ce qu'il faut sauter. */
-export function drawWave(c: CanvasRenderingContext2D, { x, dir }: Wave, clock: number) {
+function drawWave(c: CanvasRenderingContext2D, { x, dir }: Wave, clock: number) {
     c.save();
     c.translate(x, GROUND + 4);
     c.scale(dir, 1 + Math.sin(clock * 18) * 0.06);

@@ -251,3 +251,12 @@ test('le prototype du jeu se lance, se joue au clavier et se met en pause', asyn
     await page.keyboard.press('p');
     await expect(page.getByRole('heading', { name: 'Pause' })).toBeHidden();
 });
+
+test('le chapitre de Sumi s’ouvre depuis l’accueil du jeu, au clavier', async ({ page }) => {
+    await page.goto('/prototype/nuit');
+    await page.getByRole('button', { name: 'Sumi' }).press('Enter');
+    await expect(page.getByLabel('Taches restantes 3')).toBeVisible();
+    await page.keyboard.down('ArrowRight');
+    await expect(page.getByLabel('Bambous 1/3')).toBeVisible();
+    await page.keyboard.up('ArrowRight');
+});

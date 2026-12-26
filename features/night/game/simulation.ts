@@ -1,5 +1,6 @@
 import { FOREST, GROUND, type Level, type Solid } from './level.ts';
-import { createTiger, fighting, harmful, moveTiger, tigerBox, vulnerable, waveBox, woundTiger, type Tiger, type Wave } from './tiger.ts';
+import { overlaps, type Box } from './boxes.ts';
+import { createFoe, fighting, foeHazard, moveFoe, strikeFoe, sweepLeaves, type Foe } from './foe.ts';
 
 /**
  * Règles du prototype, sans navigateur ni dessin : `step` avance le monde d'un pas fixe et rend ce qui s'est passé.
@@ -66,13 +67,16 @@ export type Crane = { x: number; y: number; dx: number; goal: number; facing: 1 
 export type Shoot = { x: number; taken: boolean };
 export type GameEvent =
     | { type: 'jump' | 'land' | 'roll' | 'strike' | 'hurt' | 'fall' | 'faint' | 'rest' | 'open' | 'won' | 'board' | 'pick' | 'eat' | 'healed'
-        | 'wake' | 'growl' | 'pound' | 'roar' | 'claw' | 'rage' | 'beaten'; x: number; y: number }
+        | 'wake' | 'growl' | 'pound' | 'roar' | 'claw' | 'rage' | 'beaten'
+        | 'clink' | 'poof' | 'throw' | 'pluck'; x: number; y: number }
     | { type: 'hit' | 'splash' | 'alert' | 'pearl'; x: number; y: number; index: number };
 export type World = {
     level: Level; time: number; freeze: number;
     player: Player; blots: Blot[]; crane: Crane; pearls: boolean[]; shoots: Shoot[];
     checkpoint: { x: number; y: number }; rested: boolean; open: boolean; won: boolean; faints: number;
-    tiger: Tiger; waves: Wave[];
+    foe: Foe;
+    /** Passerelles piégées par Sumi, au même rang que `level.solids` : temps depuis que Pip y a posé le pied (0 : intacte). */
+    tricks: number[];
 };
 
 export function createWorld(level: Level = FOREST): World {
@@ -88,15 +92,14 @@ export function createWorld(level: Level = FOREST): World {
         pearls: level.pearls.map(() => false),
         shoots: level.shoots.map(x => ({ x, taken: false })),
         checkpoint: { ...level.start }, rested: false, open: false, won: false, faints: 0,
-        tiger: createTiger(level.arena.foe), waves: [],
+        foe: createFoe(level.boss, level.arena.foe), tricks: level.solids.map(() => 0),
     };
 }
 
 const toward = (value: number, goal: number, by: number) => value < goal ? Math.min(goal, value + by) : Math.max(goal, value - by);
 const cool = (value: number, dt: number) => Math.max(0, value - dt);
 
-export type Box = { x: number; y: number; w: number; h: number };
-export const overlaps = (a: Box, b: Box) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+export type { Box };
 const playerBox = (p: Player): Box => ({ x: p.x - BODY.w / 2, y: p.y - BODY.h, w: BODY.w, h: BODY.h });
 export const blotBox = (b: Blot): Box => ({ x: b.x - BLOT.w / 2, y: b.y - BLOT.h, w: BLOT.w, h: BLOT.h });
 
@@ -118,11 +121,12 @@ export function step(world: World, input: Input, dt = STEP): GameEvent[] {
     }
     world.time += dt;
     moveCrane(world, dt);
+    moveTricks(world, dt, events);
     movePlayer(world, input, dt, events);
     world.blots.forEach((blot, index) => { if (blot.hp > 0) moveBlot(world, blot, index, dt, events); });
-    moveTiger(world, dt, events);
+    moveFoe(world, dt, events);
     strikeBlots(world, events);
-    strikeTiger(world, events);
+    strikeGuardian(world, events);
     touch(world, events);
     return events;
 }
@@ -140,6 +144,19 @@ function moveCrane({ crane, player, level }: World, dt: number) {
     if (crane.wait === 0) crane.x = toward(crane.x, crane.goal, (player.onCrane ? 175 : 260) * dt);
     crane.dx = crane.x - before;
     if (crane.dx !== 0) crane.facing = crane.dx > 0 ? 1 : -1;
+}
+
+/** Une passerelle piégée tremble sous Pip, disparaît dans un nuage de feuilles, puis revient. */
+export const TRICK = { hold: 0.6, gone: 1.7 };
+export const isGone = (trick: number) => trick > TRICK.hold;
+function moveTricks({ tricks, level }: World, dt: number, events: GameEvent[]) {
+    tricks.forEach((trick, i) => {
+        if (trick === 0) return;
+        const next = trick + dt;
+        const { x, y, w } = level.solids[i];
+        if (!isGone(trick) && isGone(next)) events.push({ type: 'poof', x: x + w / 2, y });
+        tricks[i] = next > TRICK.hold + TRICK.gone ? 0 : next;
+    });
 }
 
 function movePlayer(world: World, input: Input, dt: number, events: GameEvent[]) {
@@ -199,7 +216,11 @@ function movePlayer(world: World, input: Input, dt: number, events: GameEvent[])
     if (p.onCrane) p.x += world.crane.dx;
     slide(world, p.vx * dt);
     const crane = { x: world.crane.x - world.level.crane.w / 2, y: world.crane.y, w: world.level.crane.w, h: 20, oneWay: true };
-    const support = fall(p, [...world.level.solids, crane], p.vy * dt);
+    const support = fall(p, [...world.level.solids.filter((_, i) => !isGone(world.tricks[i])), crane], p.vy * dt);
+    if (support?.trick) {
+        const rank = world.level.solids.indexOf(support);
+        world.tricks[rank] ||= dt;
+    }
     p.grounded = support !== null;
     p.onCrane = support === crane;
     if (support) {
@@ -278,7 +299,7 @@ function slide(world: World, distance: number) {
     }
     // Le torii scellé arrête Pip ; pendant le combat, il se renoue derrière lui.
     const { arena, gate } = world.level;
-    const start = fighting(world.tiger) ? arena.from + half : half + 10;
+    const start = fighting(world.foe) ? arena.from + half : half + 10;
     const end = world.open ? arena.to - half : gate.x - 46;
     p.x = Math.min(end, Math.max(start, p.x));
 }
@@ -374,24 +395,22 @@ function recoil(p: Player) {
     } else if (p.aim === 'side' && p.roll === 0) p.vx = -p.facing * 150;
 }
 
-/** Rang du tigre dans `struck`, où les taches occupent 0 et plus. */
-const TIGER_INDEX = -1;
-function strikeTiger(world: World, events: GameEvent[]) {
-    const { player: p, tiger } = world;
-    if (p.strike === 0 || !vulnerable(tiger) || p.struck.includes(TIGER_INDEX) || !overlaps(strikeBox(p), tigerBox(tiger))) return;
-    p.struck.push(TIGER_INDEX);
+/** Rang du gardien dans `struck`, où les taches occupent 0 et plus. */
+const FOE_INDEX = -1;
+function strikeGuardian(world: World, events: GameEvent[]) {
+    const { player: p } = world;
+    if (p.strike === 0) return;
+    const reach = strikeBox(p);
+    sweepLeaves(world, reach, events);
+    if (p.struck.includes(FOE_INDEX) || !strikeFoe(world, reach, events)) return;
+    p.struck.push(FOE_INDEX);
     world.freeze = FEEL.freeze;
     recoil(p);
-    woundTiger(world, events);
 }
 
-/** Ce qui blesse Pip à cet instant : une tache éveillée, le tigre en pleine attaque ou une onde. */
-function danger(world: World, body: Box): { x: number } | undefined {
-    const { tiger } = world;
-    return world.blots.find(b => b.hp > 0 && b.mood !== 'stun' && overlaps(body, blotBox(b)))
-        ?? (harmful(tiger) && overlaps(body, tigerBox(tiger)) ? tiger : undefined)
-        ?? world.waves.find(wave => overlaps(body, waveBox(wave)));
-}
+/** Ce qui blesse Pip à cet instant : une tache éveillée ou une attaque du gardien. */
+const danger = (world: World, body: Box): { x: number } | undefined =>
+    world.blots.find(b => b.hp > 0 && b.mood !== 'stun' && overlaps(body, blotBox(b))) ?? foeHazard(world, body);
 
 /** Tout ce que Pip touche : ennemis, perles, ravin, Batman, torii. */
 function touch(world: World, events: GameEvent[]) {
@@ -441,25 +460,24 @@ function wound(world: World, type: 'hurt' | 'fall', events: GameEvent[]) {
     events.push({ type, x: p.x, y: p.y });
     if (p.lives > 0) return;
     world.faints++;
-    if (fighting(world.tiger)) calmArena(world);
+    if (fighting(world.foe)) calmArena(world);
     Object.assign(p, world.checkpoint, { vx: 0, vy: 0, roll: 0, lives: LIVES, safe: { ...world.checkpoint } });
     events.push({ type: 'faint', x: p.x, y: p.y });
 }
 
-/** Défaite contre le tigre : il se rendort, et Pip repart devant le torii avec une pousse à cueillir, sans refaire la forêt. */
+/** Défaite contre un gardien : il se calme, et Pip repart devant le torii avec une pousse à cueillir, sans refaire la forêt. */
 function calmArena(world: World) {
     const { gate, arena } = world.level;
-    world.tiger = createTiger(arena.foe);
-    world.waves = [];
+    world.foe = createFoe(world.level.boss, arena.foe);
     world.checkpoint = { x: gate.x - 180, y: GROUND };
     world.shoots = world.shoots.filter(({ x }) => x < arena.from);
     for (const shoot of world.shoots) if (shoot.x > gate.x - 120) shoot.taken = false;
 }
 
-/** Ce que le papillon montre : la tache ou la perle la plus proche qui reste, le torii, puis le tigre. */
+/** Ce que le papillon montre : la tache ou la perle la plus proche qui reste, le torii, puis le gardien. */
 export function nextGoal(world: World) {
     const p = world.player;
-    if (p.x > world.level.arena.from) return { x: world.tiger.x, y: world.tiger.y - 150 };
+    if (p.x > world.level.arena.from) return { x: world.foe.x, y: world.foe.y - 150 };
     const pearls = world.level.pearls.filter((_, i) => !world.pearls[i]);
     const blots = world.blots.filter(b => b.hp > 0).map(b => ({ x: b.x, y: b.y - 90 }));
     // Une perle oubliée loin derrière ne doit pas faire rebrousser chemin.

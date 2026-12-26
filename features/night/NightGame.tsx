@@ -3,9 +3,8 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type PointerEvent } from 'react';
 import { cycleSoundMode, getServerSoundMode, getSoundMode, sfx, subscribeSound, type Sfx } from '@/lib/sound';
 import type { Hud, NightEngine } from './game/engine';
-import { CHAPTERS, FOREST } from './game/level';
+import { CHAPTERS, LEVELS } from './game/level';
 import type { GameEvent } from './game/simulation';
-import { TIGER } from './game/tiger';
 import { WORDS } from './words';
 import './night.css';
 
@@ -16,6 +15,7 @@ const SOUND_OF: Partial<Record<GameEvent['type'], Sfx>> = {
     pearl: 'pearl', hurt: 'turn', fall: 'turn', faint: 'lose', rest: 'bell', open: 'gong', won: 'victory', board: 'crane',
     pick: 'leaves', eat: 'wood', healed: 'golden',
     wake: 'gong', growl: 'step', pound: 'wood', roar: 'gong', claw: 'found', rage: 'gong', beaten: 'hit',
+    clink: 'clink', poof: 'wings', throw: 'miss', pluck: 'leaves',
 };
 const HELD: Record<string, 'left' | 'right' | 'up' | 'down' | 'jump'> = {
     ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', Space: 'jump',
@@ -31,6 +31,12 @@ export default function NightGame({ lang, root = '', home }: { lang: 'fr' | 'en'
     const engine = useRef<NightEngine | null>(null);
     const [stage, setStage] = useState<Stage>('loading');
     const [hud, setHud] = useState<Hud>({ lives: 3, snacks: 0, pearls: 0, blots: 3, time: 0, faints: 0, foe: null });
+    const [chapter, setChapter] = useState(0);
+    const level = LEVELS[chapter];
+    const tale = words.foe[level.boss as keyof typeof words.foe];
+    // Les annonces du moteur lisent le chapitre en cours sans relancer le jeu.
+    const current = useRef({ level, tale });
+    useEffect(() => { current.current = { level, tale }; }, [level, tale]);
     const [notice, setNotice] = useState('');
     const [score, setScore] = useState(0);
     const sound = useSyncExternalStore(subscribeSound, getSoundMode, getServerSoundMode);
@@ -51,11 +57,14 @@ export default function NightGame({ lang, root = '', home }: { lang: 'fr' | 'en'
                 const name = SOUND_OF[event.type];
                 if (name) sfx(name, 'index' in event ? event.index / 3 : 0);
                 if (event.type === 'open') say(words.open);
-                if (event.type === 'wake') say(words.wake);
-                if (event.type === 'rage') say(words.rage);
-                if (event.type === 'beaten') say(words.beaten);
+                if (event.type === 'wake') say(current.current.tale.wake);
+                if (event.type === 'rage') say(current.current.tale.rage);
+                if (event.type === 'beaten') say(current.current.tale.beaten);
                 // L'endroit du réveil dit qui a ramené Pip.
-                if (event.type === 'faint') say(event.x > FOREST.batman.x ? words.faintTiger : event.x === FOREST.batman.x ? words.faint : words.faintStart);
+                if (event.type === 'faint') {
+                    const { batman } = current.current.level;
+                    say(event.x > batman.x ? current.current.tale.faint : event.x === batman.x ? words.faint : words.faintStart);
+                }
                 if (event.type === 'won') wonTimer = window.setTimeout(() => setStage('won'), 900);
             },
         })).then(created => {
@@ -125,8 +134,9 @@ export default function NightGame({ lang, root = '', home }: { lang: 'fr' | 'en'
         };
     }, [stage, go]);
 
-    const restart = () => {
-        engine.current?.restart();
+    const restart = (next = chapter) => {
+        setChapter(next);
+        engine.current?.restart(LEVELS[next]);
         go('play');
     };
     const time = (seconds: number) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;
@@ -147,23 +157,22 @@ export default function NightGame({ lang, root = '', home }: { lang: 'fr' | 'en'
                 </button>
             </div>}
             {(stage === 'play' || stage === 'paused') && hud.foe !== null && <div className="night-foe">
-                <span id="night-foe-name">{words.boss.tiger}</span>
-                <div role="meter" aria-labelledby="night-foe-name" aria-valuemin={0} aria-valuemax={TIGER.hp} aria-valuenow={hud.foe}>
-                    <i style={{ transform: `scaleX(${hud.foe / TIGER.hp})` }} />
+                <span id="night-foe-name">{words.boss[level.boss]}</span>
+                <div role="meter" aria-labelledby="night-foe-name" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(hud.foe * 100)}>
+                    <i style={{ transform: `scaleX(${hud.foe})` }} />
                 </div>
             </div>}
             <p className="night-notice" role="status">{stage === 'play' ? notice : ''}</p>
             {stage === 'play' && <TouchPad engine={engine} words={words} hungry={hud.snacks > 0 && hud.lives < 3} />}
             {stage !== 'play' && <section className="night-panel">
                 {stage === 'won' ? <>
-                    <span className="night-seal" aria-hidden="true">虎</span>
-                    <h1>{words.won}</h1>
-                    <p>{words.wonText}</p>
+                    <span className="night-seal" aria-hidden="true">{CHAPTERS[chapter].seal}</span>
+                    <h1>{tale.won}</h1>
+                    <p>{tale.text}</p>
                     <p className="night-score">{words.time} <b>{time(score)}</b> · {words.pearls} <b>{hud.pearls}/3</b> · {words.falls} <b>{hud.faints}</b></p>
-                    <h2>{words.bosses}</h2>
-                    <ol className="night-bosses">{CHAPTERS.map(({ boss, seal, secret }) =>
-                        <li key={boss} data-secret={secret}><b aria-hidden="true">{secret ? '？' : seal}</b>{words.boss[boss]}</li>)}</ol>
-                    <button ref={main} type="button" onClick={restart}>{words.restart}</button>
+                    <ChapterList words={words} chapter={chapter} choose={restart} />
+                    {chapter + 1 < LEVELS.length && <button ref={main} type="button" onClick={() => restart(chapter + 1)}>{words.next}</button>}
+                    <button ref={chapter + 1 < LEVELS.length ? undefined : main} type="button" className={chapter + 1 < LEVELS.length ? 'night-quiet' : undefined} onClick={() => restart()}>{words.restart}</button>
                 </> : <>
                     <h1>{stage === 'paused' ? words.pause : words.title}</h1>
                     {stage !== 'paused' && <p>{words.intro}</p>}
@@ -172,9 +181,10 @@ export default function NightGame({ lang, root = '', home }: { lang: 'fr' | 'en'
                     {stage === 'loading' && <p role="status">{words.loading}</p>}
                     {stage === 'failed' && <p role="alert">{words.failed}</p>}
                     {stage === 'intro' && <button ref={main} type="button" onClick={() => go('play')}>{words.play}</button>}
+                    {stage === 'intro' && <ChapterList words={words} chapter={chapter} choose={restart} />}
                     {stage === 'paused' && <>
                         <button ref={main} type="button" onClick={() => go('play')}>{words.resume}</button>
-                        <button type="button" className="night-quiet" onClick={restart}>{words.restart}</button>
+                        <button type="button" className="night-quiet" onClick={() => restart()}>{words.restart}</button>
                     </>}
                 </>}
                 {home && <a href={home}>{words.quit}</a>}
@@ -182,6 +192,19 @@ export default function NightGame({ lang, root = '', home }: { lang: 'fr' | 'en'
             </section>}
         </main>
     );
+}
+
+/** Les quatre gardiens ; ceux dont le chapitre existe ouvrent leur niveau. */
+function ChapterList({ words, chapter, choose }: { words: (typeof WORDS)['fr' | 'en']; chapter: number; choose: (chapter: number) => void }) {
+    return <>
+        <h2>{words.choose}</h2>
+        <ol className="night-bosses">{CHAPTERS.map(({ boss, seal, secret }, i) => {
+            const content = <><b aria-hidden="true">{secret ? '？' : seal}</b>{words.boss[boss]}</>;
+            return <li key={boss}>{i < LEVELS.length
+                ? <button type="button" aria-current={i === chapter || undefined} onClick={() => choose(i)}>{content}</button>
+                : <span>{content}<small>{words.soon}</small></span>}</li>;
+        })}</ol>
+    </>;
 }
 
 /** Manche flottant à gauche, les boutons à droite ; affichés seulement sur un écran tactile (night.css). */

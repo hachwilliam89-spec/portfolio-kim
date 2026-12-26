@@ -1,8 +1,8 @@
 /**
- * La salle du prototype : la forêt de bambous, la nuit. Unités du monde : Pip mesure 64 de haut, le sol est à y = 600
+ * Les salles du jeu, la nuit. Unités du monde : Pip mesure 64 de haut, le sol est à y = 600
  * et y descend. Les appuis `oneWay` se traversent par-dessous.
  */
-export type Solid = { x: number; y: number; w: number; h: number; oneWay?: boolean };
+export type Solid = { x: number; y: number; w: number; h: number; oneWay?: boolean; /** Piégée par Sumi : elle disparaît peu après que Pip s'y pose. */ trick?: boolean };
 export type BlotSpot = { x: number; from: number; to: number };
 
 export const GROUND = 600;
@@ -14,7 +14,7 @@ export const CHAPTERS: { boss: Boss; seal: string; secret?: boolean }[] = [
 ];
 
 type Spot = { x: number; y: number };
-/** Une salle est une simple table : un nouveau niveau s'ajoute sans toucher aux règles ni au dessin. */
+/** Une salle est une simple table : un nouveau niveau s'ajoute sans toucher aux règles. */
 export type Level = {
     boss: Boss; width: number; abyss: number; start: Spot; solids: Solid[];
     /** Bambous à grimper : du sol jusqu'à `top`. */
@@ -23,7 +23,8 @@ export type Level = {
     blots: BlotSpot[]; pearls: Spot[];
     /** Pousses de bambou à cueillir ; chaque tache effacée en laisse une de plus. */
     shoots: number[];
-    sumi: { x: number }; batman: { x: number }; gate: { x: number }; lair: { x: number };
+    /** Qui accueille Pip : Sumi, puis le tigre une fois apaisé. */
+    host: { x: number }; batman: { x: number }; gate: { x: number }; lair: { x: number };
     /** Le combat du gardien, entre le torii et sa tanière ; `foe` est l'endroit où il dort. */
     arena: { from: number; to: number; foe: number };
 };
@@ -61,10 +62,48 @@ export const FOREST: Level = {
     poles: [{ x: 2325, top: 270 }],
     shoots: [500, 1980, 2880],
     /** Sumi accueille Pip, Batman lui garde une place au chaud. */
-    sumi: { x: 270 },
+    host: { x: 270 },
     batman: { x: 1870 },
     /** Le torii s'ouvre quand toutes les taches sont effacées ; le boss attend derrière. */
     gate: { x: 2960 },
     lair: { x: 4060 },
     arena: { from: 3060, to: 3950, foe: 3800 },
 };
+
+/** Le chemin des farces : une passerelle sur deux est un tour de Sumi. */
+export const CLEARING: Level = {
+    boss: 'sumi',
+    width: 4460,
+    abyss: 900,
+    start: { x: 120, y: GROUND },
+    solids: [
+        { x: -200, y: GROUND, w: 1100, h: 760 },
+        { x: 1420, y: GROUND, w: 650, h: 760 },
+        { x: 2580, y: GROUND, w: 2080, h: 760 },
+        // Premier ravin : une fausse passerelle, une vraie pour souffler, une fausse.
+        { x: 965, y: 560, w: 110, h: 18, oneWay: true, trick: true },
+        { x: 1135, y: 510, w: 100, h: 18, oneWay: true },
+        { x: 1290, y: 540, w: 100, h: 18, oneWay: true, trick: true },
+        // Au-dessus de la passerelle du milieu, la perle se gagne vite ou pas du tout.
+        { x: 1240, y: 390, w: 110, h: 18, oneWay: true, trick: true },
+        // En haut du bambou.
+        { x: 1700, y: 270, w: 150, h: 18, oneWay: true },
+        // Au milieu du second ravin, plus haut que la grue.
+        { x: 2265, y: 440, w: 120, h: 18, oneWay: true, trick: true },
+        { x: 3490, y: 484, w: 120, h: 18, oneWay: true },
+        { x: 3790, y: 484, w: 120, h: 18, oneWay: true },
+    ],
+    crane: { from: 2130, to: 2510, y: 572, w: 120 },
+    blots: [{ x: 680, from: 520, to: 840 }, { x: 1800, from: 1690, to: 2000 }, { x: 2900, from: 2790, to: 3030 }],
+    pearls: [{ x: 1295, y: 330 }, { x: 1790, y: 215 }, { x: 2325, y: 335 }],
+    poles: [{ x: 1640, top: 280 }],
+    shoots: [380, 1480, 3090],
+    host: { x: 270 },
+    batman: { x: 2680 },
+    gate: { x: 3160 },
+    lair: { x: 4270 },
+    arena: { from: 3260, to: 4150, foe: 3980 },
+};
+
+/** Les chapitres jouables, dans l'ordre. */
+export const LEVELS: Level[] = [FOREST, CLEARING];

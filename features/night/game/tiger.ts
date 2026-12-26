@@ -17,7 +17,7 @@ export const TIGER = {
 };
 /** `land` et `skid` sont les ouvertures : le tigre souffle. Seuls le bond, la charge et l'onde blessent. */
 export type TigerMood = 'asleep' | 'wake' | 'prowl' | 'crouch' | 'leap' | 'land' | 'brace' | 'charge' | 'skid' | 'inhale' | 'roar' | 'beaten';
-export type Tiger = { x: number; y: number; vx: number; vy: number; facing: 1 | -1; hp: number; mood: TigerMood; time: number; turn: number; waves: number; flash: number };
+export type Tiger = { kind: 'tiger'; x: number; y: number; vx: number; vy: number; facing: 1 | -1; hp: number; mood: TigerMood; time: number; turn: number; roars: number; waves: Wave[]; flash: number };
 /** Onde de choc d'un rugissement : elle court au ras du sol. */
 export type Wave = { x: number; dir: 1 | -1 };
 
@@ -25,32 +25,27 @@ type Attack = 'crouch' | 'brace' | 'inhale';
 const CALM: Attack[] = ['crouch', 'brace', 'crouch', 'inhale'];
 const ANGRY: Attack[] = ['crouch', 'crouch', 'brace', 'inhale', 'brace'];
 
-export const createTiger = (x: number): Tiger => ({ x, y: GROUND, vx: 0, vy: 0, facing: -1, hp: TIGER.hp, mood: 'asleep', time: 0, turn: 0, waves: 0, flash: 0 });
-export const angry = (t: Tiger) => t.hp <= TIGER.hp / 2;
-export const fighting = (t: Tiger) => t.mood !== 'asleep' && t.mood !== 'beaten';
-export const vulnerable = (t: Tiger) => fighting(t) && t.mood !== 'wake';
-export const harmful = (t: Tiger) => t.mood === 'leap' || t.mood === 'charge';
+export const createTiger = (x: number): Tiger => ({ kind: 'tiger', x, y: GROUND, vx: 0, vy: 0, facing: -1, hp: TIGER.hp, mood: 'asleep', time: 0, turn: 0, roars: 0, waves: [], flash: 0 });
 export const tigerBox = (t: Tiger): Box => ({ x: t.x - TIGER.w / 2, y: t.y - TIGER.h, w: TIGER.w, h: TIGER.h });
 export const waveBox = (w: Wave): Box => ({ x: w.x - 16, y: GROUND - 38, w: 32, h: 38 });
 
-export function moveTiger(world: World, dt: number, events: GameEvent[]) {
-    const { tiger: t, player: p } = world;
+/** Seuls le bond, la charge et l'onde blessent. */
+export function tigerHazards(t: Tiger) {
+    const hazards = t.waves.map(wave => ({ x: wave.x, box: waveBox(wave) }));
+    if (t.mood === 'leap' || t.mood === 'charge') hazards.push({ x: t.x, box: tigerBox(t) });
+    return hazards;
+}
+
+export function moveTiger(world: World, t: Tiger, angry: boolean, dt: number, events: GameEvent[]) {
+    const { player: p } = world;
     const { from, to } = world.level.arena;
     const enter = (mood: TigerMood) => { t.mood = mood; t.time = 0; };
     const face = () => { t.facing = p.x < t.x ? -1 : 1; };
-    const windup = TIGER.windup * (angry(t) ? TIGER.hurry : 1);
+    const windup = TIGER.windup * (angry ? TIGER.hurry : 1);
     t.time += dt;
-    t.flash = Math.max(0, t.flash - dt);
     const low = from + TIGER.w / 2, high = to - TIGER.w / 2;
 
     switch (t.mood) {
-        case 'asleep':
-            if (world.open && p.x > from + 90) {
-                enter('wake');
-                face();
-                events.push({ type: 'wake', x: t.x, y: t.y });
-            }
-            break;
         case 'wake':
             if (t.time > TIGER.wake) enter('prowl');
             break;
@@ -60,7 +55,7 @@ export function moveTiger(world: World, dt: number, events: GameEvent[]) {
             const gap = Math.abs(p.x - t.x);
             t.vx = gap > 230 ? t.facing * TIGER.prowlSpeed : gap < 150 ? -t.facing * TIGER.prowlSpeed : 0;
             if (t.time > TIGER.prowl) {
-                const order = angry(t) ? ANGRY : CALM;
+                const order = angry ? ANGRY : CALM;
                 t.vx = 0;
                 enter(order[t.turn++ % order.length]);
                 events.push({ type: 'growl', x: t.x, y: t.y });
@@ -103,14 +98,14 @@ export function moveTiger(world: World, dt: number, events: GameEvent[]) {
         case 'inhale':
             face();
             if (t.time > windup * 1.15) {
-                t.waves = 0;
+                t.roars = 0;
                 enter('roar');
             }
             break;
         case 'roar':
-            if (t.waves < (angry(t) ? 2 : 1) && t.time >= t.waves * TIGER.waveGap) {
-                t.waves++;
-                for (const dir of [-1, 1] as const) world.waves.push({ x: t.x + dir * 60, dir });
+            if (t.roars < (angry ? 2 : 1) && t.time >= t.roars * TIGER.waveGap) {
+                t.roars++;
+                for (const dir of [-1, 1] as const) t.waves.push({ x: t.x + dir * 60, dir });
                 events.push({ type: 'roar', x: t.x, y: t.y });
             }
             if (t.time > TIGER.roar) enter('land');
@@ -121,35 +116,11 @@ export function moveTiger(world: World, dt: number, events: GameEvent[]) {
             break;
         case 'beaten':
             t.y = Math.min(GROUND, t.y + 500 * dt);
-            if (t.time > TIGER.beaten && !world.won) {
-                world.won = true;
-                events.push({ type: 'won', x: t.x, y: t.y });
-            }
             break;
     }
     t.x = Math.min(high, Math.max(low, t.x + t.vx * dt));
-    for (const wave of world.waves) wave.x += wave.dir * TIGER.waveSpeed * dt;
-    world.waves = world.waves.filter(({ x }) => x > from && x < to);
+    for (const wave of t.waves) wave.x += wave.dir * TIGER.waveSpeed * dt;
+    t.waves = t.waves.filter(({ x }) => x > from && x < to);
 }
 
 const gravity = () => 8 * TIGER.leapHeight / TIGER.leapTime ** 2;
-
-/** Un coup de pinceau. À mi-vie, le tigre s'emporte et une pousse de bambou tombe pour Pip. */
-export function woundTiger(world: World, events: GameEvent[]) {
-    const { tiger: t } = world;
-    const calm = !angry(t);
-    t.hp--;
-    t.flash = 0.12;
-    if (t.hp === 0) {
-        world.waves = [];
-        Object.assign(t, { mood: 'beaten', time: 0, vx: 0, vy: 0 });
-        events.push({ type: 'beaten', x: t.x, y: t.y - 40 });
-        return;
-    }
-    events.push({ type: 'claw', x: t.x, y: t.y - 40 });
-    if (!calm || !angry(t)) return;
-    const { from, to } = world.level.arena;
-    t.turn = 0;
-    world.shoots.push({ x: (from + to) / 2, taken: false });
-    events.push({ type: 'rage', x: t.x, y: t.y });
-}

@@ -1,5 +1,5 @@
 import { leaf, seeded, stalk, type Point } from '@/lib/ink/ink-brush';
-import { GROUND, type Solid } from './level';
+import { GROUND, type Solid, type Boss } from './level';
 
 /** Le décor de la forêt, la nuit : des plans de bambous peints une seule fois, le sol et le torii tracés à chaque image. */
 export const NIGHT = { ink: '#0b1014', rim: '#c9d3cc', cream: '#f3ead2', vermillon: '#c73e1d', gold: '#e2b865' };
@@ -61,12 +61,17 @@ export function paintPlanes(): { back: Plane[]; front: Plane } {
     };
 }
 
+type Tones = readonly [string, string, string];
+/** Une heure de la nuit par chapitre : bleu froid pour le tigre, braises des lanternes pour Sumi. */
+export const SKIES: Record<Boss, Tones> = {
+    tiger: ['#17222b', '#41565c', '#7d908c'], sumi: ['#1d1f33', '#5a4c5e', '#a8836c'],
+    dragon: ['#17222b', '#41565c', '#7d908c'], batman: ['#17222b', '#41565c', '#7d908c'],
+};
+
 /** Ciel, lune et brumes, dans le repère de l'écran. */
-export function paintSky(c: CanvasRenderingContext2D, w: number, h: number, moon: { x: number; y: number; r: number }) {
+export function paintSky(c: CanvasRenderingContext2D, w: number, h: number, moon: { x: number; y: number; r: number }, tones: Tones = SKIES.tiger) {
     const sky = c.createLinearGradient(0, 0, 0, h);
-    sky.addColorStop(0, '#17222b');
-    sky.addColorStop(0.55, '#41565c');
-    sky.addColorStop(1, '#7d908c');
+    tones.forEach((tone, i) => sky.addColorStop([0, 0.55, 1][i], tone));
     c.fillStyle = sky;
     c.fillRect(0, 0, w, h);
     const { x, y, r } = moon;
@@ -117,7 +122,7 @@ function groundArt(s: Solid, seed: number): GroundArt {
 }
 
 /** Une passerelle : trois chaumes couchés, liés aux bouts. */
-function raft(c: CanvasRenderingContext2D, s: Solid) {
+export function raft(c: CanvasRenderingContext2D, s: Solid) {
     c.lineCap = 'round';
     for (const [dy, inset, tone] of [[13, 10, '#3f5146'], [5, 0, '#6d8068']] as const) {
         c.strokeStyle = NIGHT.ink;
