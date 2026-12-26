@@ -7,7 +7,7 @@ import { GROUND, FOREST, CLEARING, SUMMIT, HIDEOUT, LEVELS } from '../features/n
 import { MODES, parseMode, RULES } from '../features/night/game/mode.ts';
 import { BATMAN } from '../features/night/game/cat.ts';
 import { ALL_PEARLS, EMPTY, nextChapter, parseProgress, pearlCount, secretOpen, withPearl } from '../features/night/progress.ts';
-import { neighbour } from '../features/night/menu/navigation.ts';
+import { neighbour } from '../components/game-menu/navigation.ts';
 import { controller } from '../features/night/game/controller.ts';
 import { DRAGON } from '../features/night/game/dragon.ts';
 import { SUMI } from '../features/night/game/trickster.ts';
