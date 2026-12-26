@@ -68,7 +68,7 @@ export type Shoot = { x: number; taken: boolean };
 export type GameEvent =
     | { type: 'jump' | 'land' | 'roll' | 'strike' | 'hurt' | 'fall' | 'faint' | 'rest' | 'open' | 'won' | 'board' | 'pick' | 'eat' | 'healed'
         | 'wake' | 'growl' | 'pound' | 'roar' | 'claw' | 'rage' | 'beaten'
-        | 'clink' | 'poof' | 'throw' | 'pluck'; x: number; y: number }
+        | 'clink' | 'poof' | 'throw' | 'pluck' | 'drip'; x: number; y: number }
     | { type: 'hit' | 'splash' | 'alert' | 'pearl'; x: number; y: number; index: number };
 export type World = {
     level: Level; time: number; freeze: number;
@@ -159,6 +159,14 @@ function moveTricks({ tricks, level }: World, dt: number, events: GameEvent[]) {
     });
 }
 
+/** Les rafales alternent avec des accalmies ; toutes les zones d'un niveau soufflent ensemble. */
+export const GUST = { blow: 2.1, calm: 1.5 };
+export const blowing = (time: number) => time % (GUST.blow + GUST.calm) < GUST.blow;
+function windAt({ level, time, player: p }: World) {
+    if (p.grounded || !blowing(time)) return 0;
+    return level.winds?.find(({ x, w }) => p.x > x && p.x < x + w)?.force ?? 0;
+}
+
 function movePlayer(world: World, input: Input, dt: number, events: GameEvent[]) {
     const p = world.player;
     for (const timer of ['roll', 'rollRest', 'strike', 'strikeRest', 'hurt', 'shield', 'buffer', 'coyote'] as const) p[timer] = cool(p[timer], dt);
@@ -214,7 +222,7 @@ function movePlayer(world: World, input: Input, dt: number, events: GameEvent[])
     if (climb(world, input, free, dt)) return;
     const wasGrounded = p.grounded, wasOnCrane = p.onCrane, speed = p.vy;
     if (p.onCrane) p.x += world.crane.dx;
-    slide(world, p.vx * dt);
+    slide(world, (p.vx + windAt(world)) * dt);
     const crane = { x: world.crane.x - world.level.crane.w / 2, y: world.crane.y, w: world.level.crane.w, h: 20, oneWay: true };
     const support = fall(p, [...world.level.solids.filter((_, i) => !isGone(world.tricks[i])), crane], p.vy * dt);
     if (support?.trick) {

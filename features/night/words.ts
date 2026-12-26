@@ -3,7 +3,7 @@ import type { Boss } from './game/level';
 /** Textes du prototype. À déplacer dans lib/i18n si le jeu rejoint le site. */
 export const WORDS = {
     fr: {
-        title: 'La nuit du pinceau', chapter: 'Prototype, deux chapitres sur quatre', choose: 'Choisir un chapitre', next: 'Chapitre suivant', soon: 'À venir',
+        title: 'La nuit du pinceau', chapter: 'Prototype, trois chapitres sur quatre', choose: 'Choisir un chapitre', next: 'Chapitre suivant', soon: 'À venir',
         intro: 'Des taches d’encre ont noué le torii de la forêt. Efface\u2011les, et la voie s’ouvrira.',
         play: 'Jouer', loading: 'L’encre sèche…', failed: 'Le jeu n’a pas pu se charger. Recharge la page.',
         pause: 'Pause', resume: 'Reprendre', restart: 'Recommencer', quit: 'Quitter', sound: 'Son',
@@ -14,6 +14,7 @@ export const WORDS = {
         host: {
             tiger: 'Trois taches, un torii noué. Suis le papillon, il sait où aller\u00a0!',
             sumi: 'Mmh… Méfie-toi des feuilles. Une passerelle qui en porte une est un tour de Sumi.',
+            dragon: 'Sans rancune\u00a0? Là-haut, le vent souffle par rafales. Attends l’accalmie pour sauter.',
         },
         crane: 'La grue t’attend. Monte sur son dos.',
         batman: 'Repose-toi. Je ne bouge pas de mon carton. Moi, dangereux\u00a0? Quelle idée.',
@@ -29,12 +30,17 @@ export const WORDS = {
                 rage: 'Sumi ne rit plus. Un bambou est tombé\u00a0!', beaten: 'D’accord, d’accord, tu as gagné…',
                 won: 'Sumi se rend', text: 'Ce n’était qu’une farce… mais l’encre, elle, vient de plus haut. Quelque chose ondule devant la lune.',
             },
+            dragon: {
+                faint: 'Le dragon est remonté. Reprends ton souffle devant le torii.', wake: 'Le dragon descend du ciel\u00a0!',
+                rage: 'Le ciel gronde. Un bambou est tombé\u00a0!', beaten: 'Ses écailles retrouvent la lune…',
+                won: 'Le dragon est libre', text: 'L’encre venait d’une perle volée. Au chaud dans son carton, Batman a ouvert un œil…',
+            },
         },
         time: 'Temps', falls: 'Réveils',
         boss: { tiger: 'Le tigre', sumi: 'Sumi', dragon: 'Le dragon', batman: 'Secret' } satisfies Record<Boss, string>,
     },
     en: {
-        title: 'Night of the brush', chapter: 'Prototype, two chapters out of four', choose: 'Choose a chapter', next: 'Next chapter', soon: 'To come',
+        title: 'Night of the brush', chapter: 'Prototype, three chapters out of four', choose: 'Choose a chapter', next: 'Next chapter', soon: 'To come',
         intro: 'Ink blots have knotted the forest torii shut. Wipe them out and the way will open.',
         play: 'Play', loading: 'The ink is drying…', failed: 'The game could not load. Please reload the page.',
         pause: 'Pause', resume: 'Resume', restart: 'Start over', quit: 'Quit', sound: 'Sound',
@@ -45,6 +51,7 @@ export const WORDS = {
         host: {
             tiger: 'Three blots, one knotted torii. Follow the butterfly, it knows the way!',
             sumi: 'Mmh… Beware of leaves. A walkway wearing one is a trick of Sumi’s.',
+            dragon: 'No hard feelings? Up there the wind comes in gusts. Wait for a lull before you jump.',
         },
         crane: 'The crane is waiting. Hop on its back.',
         batman: 'Have a rest. I’m staying in my box. Me, dangerous? What an idea.',
@@ -59,6 +66,11 @@ export const WORDS = {
                 faint: 'Sumi is still laughing. Catch your breath by the torii.', wake: 'Sumi? It was him all along!',
                 rage: 'Sumi has stopped laughing. A bamboo shoot fell!', beaten: 'All right, all right, you win…',
                 won: 'Sumi gives up', text: 'It was only a prank… but the ink comes from higher up. Something is rippling across the moon.',
+            },
+            dragon: {
+                faint: 'The dragon flew back up. Catch your breath by the torii.', wake: 'The dragon is coming down!',
+                rage: 'The sky rumbles. A bamboo shoot fell!', beaten: 'Its scales find the moon again…',
+                won: 'The dragon is free', text: 'The ink came from a stolen pearl. Snug in his box, Batman has opened one eye…',
             },
         },
         time: 'Time', falls: 'Wake-ups',

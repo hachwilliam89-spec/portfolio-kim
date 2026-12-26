@@ -4,7 +4,8 @@ import { drawTiger } from './guardian';
 import { FOREST, GROUND, type Level } from './level';
 import { drawSumi, drawTrick, paintStall } from './prankster';
 import { drawPole, groundPainter, NIGHT, paintGate, paintLair, paintPlanes, paintSky, SKIES, type Plane } from './scenery';
-import { createWorld, IDLE_INPUT, nextGoal, step, STEP, type GameEvent, type Input } from './simulation';
+import { blowing, createWorld, IDLE_INPUT, nextGoal, step, STEP, type GameEvent, type Input } from './simulation';
+import { drawWind, paintAltar, serpentPainter } from './serpent';
 import { loadSprites, put } from './sprites';
 
 /** Boucle, caméra et effets du prototype. Les règles sont dans simulation.ts, les dessins dans actors.ts et scenery.ts. */
@@ -30,6 +31,7 @@ export async function nightEngine(canvas: HTMLCanvasElement, { root, still, line
     const c = canvas.getContext('2d', { alpha: false })!;
     const sprites = await loadSprites(root);
     const planes = paintPlanes();
+    const drawSerpent = serpentPainter();
     let level = first;
     const drawn = (next: Level) => groundPainter(next.solids.filter(s => !s.trick));
     let paintGround = drawn(level);
@@ -104,6 +106,7 @@ export async function nightEngine(canvas: HTMLCanvasElement, { root, still, line
         else if (type === 'roar' || type === 'wake') shake = 10;
         else if (type === 'rage') { splash(x, y - 50, 40, NIGHT.vermillon, 330); shake = 14; }
         else if (type === 'poof') splash(x, y, 26, '#8fae5c', 200);
+        else if (type === 'drip') { splash(x, y - 6, 12, NIGHT.ink, 190); shake = Math.max(shake, 2); }
         else if (type === 'pluck') splash(x, y, 7, '#8fae5c', 120);
         else if (type === 'clink') splash(x, y, 8, NIGHT.gold, 200);
         else if (type === 'beaten') { splash(x, y, 80, NIGHT.ink, 460); stains.push({ x, r: 70 }); shake = 14; }
@@ -205,11 +208,13 @@ export async function nightEngine(canvas: HTMLCanvasElement, { root, still, line
         const p = world.player;
         const near = (x: number, reach: number) => Math.abs(p.x - x) < reach;
         const { host, batman, lair, gate } = level;
-if (level.boss === 'tiger') put(c, sprites.get(world.open ? 'sumiLaugh' : near(host.x, 190) ? 'sumiWave' : 'sumi'), host.x, GROUND + 3, { scale: 0.36, foot: 344 });
+        // Le tigre apaisé accueille Pip chez Sumi ; Sumi l'accueille partout ailleurs.
+        if (level.boss !== 'sumi') put(c, sprites.get(world.open ? 'sumiLaugh' : near(host.x, 190) ? 'sumiWave' : 'sumi'), host.x, GROUND + 3, { scale: 0.36, foot: 344 });
         else put(c, sprites.get(near(host.x, 190) ? 'tiger11' : 'tigerSleep'), host.x, GROUND + 4, { scale: 0.62, foot: 213 });
         const cat = !world.rested ? 'nap' : near(batman.x, 130) ? 'boxUp' : 'box';
         put(c, sprites.get(cat), batman.x, GROUND + 4, { scale: 0.27, foot: 378 });
         if (level.boss === 'tiger') paintLair(c, lair.x);
+        else if (level.boss === 'dragon') paintAltar(c, lair.x, clock, still);
         else paintStall(c, lair.x, clock, still);
         paintGate(c, gate.x, seal, still ? 0 : clock, '封');
     }
@@ -238,18 +243,20 @@ if (level.boss === 'tiger') put(c, sprites.get(world.open ? 'sumiLaugh' : near(h
     function drawTalk() {
         const p = world.player;
         const { host } = level, welcome = lines.host[level.boss];
-        if (welcome && Math.abs(p.x - host.x) < 190) bubble(welcome, host.x, GROUND - (level.boss === 'tiger' ? 146 : 112));
+        if (welcome && Math.abs(p.x - host.x) < 190) bubble(welcome, host.x, GROUND - (level.boss === 'sumi' ? 112 : 146));
         else if (world.rested && Math.abs(p.x - level.batman.x) < 130) bubble(lines.batman, level.batman.x, GROUND - 124);
         else if (bannerCrane === 1 && Math.abs(p.x - level.crane.from) < 260 && p.x < level.crane.from) bubble(lines.crane, world.crane.x, world.crane.y - 128);
     }
 
     function draw() {
         const { w, h } = view();
+        const { foe } = world;
         const scale = dpr * zoom * pull;
         c.setTransform(scale, 0, 0, scale, 0, 0);
         const moon = { x: w * 0.68 - (still ? 0 : camera.x * 0.03), y: h * (portrait() ? 0.2 : 0.25), r: Math.min(w, h) * 0.105 };
         paintSky(c, w, h, moon, SKIES[level.boss]);
-        if (sprites.dragon && !still) {
+        // Dans son propre chapitre, il quitte le ciel dès qu'il descend se battre.
+        if (sprites.dragon && !still && (foe.kind !== 'dragon' || foe.mood === 'asleep')) {
             // Le dragon passe devant la lune de temps en temps, et quand le torii s'ouvre.
             const flight = (clock - dragonAt) / 11;
             if (flight > 3.2) dragonAt = clock;
@@ -266,6 +273,7 @@ if (level.boss === 'tiger') put(c, sprites.get(world.open ? 'sumiLaugh' : near(h
         c.save();
         const jolt = still ? 0 : shake;
         c.translate(-camera.x + (Math.random() - 0.5) * jolt, -camera.y + (Math.random() - 0.5) * jolt);
+        for (const wind of level.winds ?? []) drawWind(c, wind, blowing(world.time), clock, still);
         for (const pole of level.poles) drawPole(c, pole.x, pole.top);
         drawCast();
         drawCrane();
@@ -280,8 +288,8 @@ if (level.boss === 'tiger') put(c, sprites.get(world.open ? 'sumiLaugh' : near(h
         for (const shoot of world.shoots) if (!shoot.taken) drawShoot(c, shoot.x, GROUND, clock);
         level.pearls.forEach((pearl, i) => { if (!world.pearls[i]) drawPearl(c, pearl.x, pearl.y, clock); });
         world.blots.forEach((blot, i) => { if (blot.hp > 0) drawBlot(c, blot, clock, i * 2.1); });
-        const { foe } = world;
         if (foe.kind === 'tiger') drawTiger(c, sprites, foe, angry(foe), clock, still);
+        else if (foe.kind === 'dragon') { if (sprites.serpent) drawSerpent(c, sprites.serpent, foe, angry(foe), clock, still); }
         else drawSumi(c, sprites, foe, angry(foe), clock, still);
         drawPip(c, sprites, world.player, clock, world.won, mime);
         drawEyes(w);

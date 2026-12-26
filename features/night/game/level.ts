@@ -13,6 +13,9 @@ export const CHAPTERS: { boss: Boss; seal: string; secret?: boolean }[] = [
     { boss: 'tiger', seal: '虎' }, { boss: 'sumi', seal: '狸' }, { boss: 'dragon', seal: '龍' }, { boss: 'batman', seal: '猫', secret: true },
 ];
 
+/** Vent au-dessus d'un ravin : il pousse Pip tant qu'il est en l'air, par rafales. */
+export type Wind = { x: number; w: number; force: number };
+
 type Spot = { x: number; y: number };
 /** Une salle est une simple table : un nouveau niveau s'ajoute sans toucher aux règles. */
 export type Level = {
@@ -20,10 +23,10 @@ export type Level = {
     /** Bambous à grimper : du sol jusqu'à `top`. */
     poles: { x: number; top: number }[];
     crane: { from: number; to: number; y: number; w: number };
-    blots: BlotSpot[]; pearls: Spot[];
+    blots: BlotSpot[]; pearls: Spot[]; winds?: Wind[];
     /** Pousses de bambou à cueillir ; chaque tache effacée en laisse une de plus. */
     shoots: number[];
-    /** Qui accueille Pip : Sumi, puis le tigre une fois apaisé. */
+    /** Qui accueille Pip : Sumi, puis le tigre une fois apaisé, puis Sumi de nouveau. */
     host: { x: number }; batman: { x: number }; gate: { x: number }; lair: { x: number };
     /** Le combat du gardien, entre le torii et sa tanière ; `foe` est l'endroit où il dort. */
     arena: { from: number; to: number; foe: number };
@@ -105,5 +108,38 @@ export const CLEARING: Level = {
     arena: { from: 3260, to: 4150, foe: 3980 },
 };
 
+/** Les hauteurs : le souffle du dragon balaie les ravins. */
+export const SUMMIT: Level = {
+    boss: 'dragon',
+    width: 4580,
+    abyss: 900,
+    start: { x: 120, y: GROUND },
+    solids: [
+        { x: -200, y: GROUND, w: 960, h: 760 },
+        { x: 1330, y: GROUND, w: 570, h: 760 },
+        { x: 2620, y: GROUND, w: 2160, h: 760 },
+        // Premier ravin : le vent porte, il faut retenir ses sauts.
+        { x: 850, y: 530, w: 125, h: 18, oneWay: true },
+        { x: 1085, y: 460, w: 125, h: 18, oneWay: true },
+        // En haut du bambou.
+        { x: 1540, y: 220, w: 150, h: 18, oneWay: true },
+        // Second ravin : vent contraire au-dessus de la grue.
+        { x: 2205, y: 440, w: 125, h: 18, oneWay: true },
+        { x: 3520, y: 484, w: 130, h: 18, oneWay: true },
+        { x: 3940, y: 484, w: 130, h: 18, oneWay: true },
+    ],
+    crane: { from: 1960, to: 2550, y: 572, w: 120 },
+    blots: [{ x: 540, from: 420, to: 690 }, { x: 1740, from: 1600, to: 1830 }, { x: 2980, from: 2890, to: 3090 }],
+    pearls: [{ x: 1147, y: 335 }, { x: 1620, y: 165 }, { x: 2267, y: 330 }],
+    winds: [{ x: 780, w: 540, force: 85 }, { x: 1920, w: 680, force: -75 }],
+    poles: [{ x: 1480, top: 230 }],
+    shoots: [350, 1420, 3150],
+    host: { x: 270 },
+    batman: { x: 2740 },
+    gate: { x: 3220 },
+    lair: { x: 4390 },
+    arena: { from: 3320, to: 4260, foe: 3790 },
+};
+
 /** Les chapitres jouables, dans l'ordre. */
-export const LEVELS: Level[] = [FOREST, CLEARING];
+export const LEVELS: Level[] = [FOREST, CLEARING, SUMMIT];

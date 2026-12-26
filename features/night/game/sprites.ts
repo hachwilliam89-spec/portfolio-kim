@@ -78,7 +78,20 @@ function bake(sheet: Sheet, line: HTMLImageElement, fill?: HTMLImageElement): Sp
     return { image, w, h };
 }
 
-export type Sprites = { get: (name: string) => Sprite | undefined; dragon: HTMLCanvasElement | null };
+/** Un liseré de lumière autour d'une bande : sans lui, l'encre se perd dans la nuit. */
+function halo(source: HTMLImageElement | HTMLCanvasElement, color: string) {
+    const image = document.createElement('canvas');
+    image.width = source.width + PAD * 2;
+    image.height = source.height + PAD * 2;
+    const p = image.getContext('2d')!;
+    p.shadowColor = color;
+    p.shadowBlur = 9;
+    for (let i = 0; i < 3; i++) p.drawImage(source, PAD, PAD);
+    return image;
+}
+
+export type Sprites = { get: (name: string) => Sprite | undefined; dragon: HTMLCanvasElement | null; /** Le dragon de l'arène : encré, puis lavé de son encre. */ serpent: Serpent | null };
+export type Serpent = { ink: HTMLCanvasElement; pale: HTMLCanvasElement; pad: number };
 
 export async function loadSprites(root: string): Promise<Sprites> {
     const images = new Map<string, Promise<HTMLImageElement>>();
@@ -93,7 +106,7 @@ export async function loadSprites(root: string): Promise<Sprites> {
             baked.set(name, bake(sheet, await image(sheet.src), sheet.fill ? await image(sheet.fill) : undefined));
         } catch { /* pose absente */ }
     }));
-    let dragon: HTMLCanvasElement | null = null;
+    let dragon: HTMLCanvasElement | null = null, serpent: Serpent | null = null;
     try {
         const strip = await image('/yokai/dragon-vol.webp');
         dragon = document.createElement('canvas');
@@ -104,8 +117,9 @@ export async function loadSprites(root: string): Promise<Sprites> {
         p.globalCompositeOperation = 'source-atop';
         p.fillStyle = 'rgba(222,214,192,.72)';
         p.fillRect(0, 0, dragon.width, dragon.height);
+        serpent = { ink: halo(strip, 'rgba(236,226,200,.95)'), pale: halo(dragon, 'rgba(255,226,150,.9)'), pad: PAD };
     } catch { /* le ciel reste vide */ }
-    return { get: name => baked.get(name), dragon };
+    return { get: name => baked.get(name), dragon, serpent };
 }
 
 /** Pose un dessin : (x, y) est le point d'appui, `foot` la ligne des pattes dans la planche. */

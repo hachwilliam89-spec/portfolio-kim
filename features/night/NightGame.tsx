@@ -15,7 +15,7 @@ const SOUND_OF: Partial<Record<GameEvent['type'], Sfx>> = {
     pearl: 'pearl', hurt: 'turn', fall: 'turn', faint: 'lose', rest: 'bell', open: 'gong', won: 'victory', board: 'crane',
     pick: 'leaves', eat: 'wood', healed: 'golden',
     wake: 'gong', growl: 'step', pound: 'wood', roar: 'gong', claw: 'found', rage: 'gong', beaten: 'hit',
-    clink: 'clink', poof: 'wings', throw: 'miss', pluck: 'leaves',
+    clink: 'clink', poof: 'wings', throw: 'miss', pluck: 'leaves', drip: 'step',
 };
 const HELD: Record<string, 'left' | 'right' | 'up' | 'down' | 'jump'> = {
     ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', Space: 'jump',

@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createWorld, step, STEP, FEEL, LIVES, IDLE_INPUT, nextGoal, TRICK } from '../features/night/game/simulation.ts';
-import { GROUND, FOREST, CLEARING, LEVELS } from '../features/night/game/level.ts';
+import { createWorld, step, STEP, FEEL, LIVES, IDLE_INPUT, nextGoal, TRICK, GUST } from '../features/night/game/simulation.ts';
+import { GROUND, FOREST, CLEARING, SUMMIT, LEVELS } from '../features/night/game/level.ts';
+import { DRAGON } from '../features/night/game/dragon.ts';
 import { SUMI } from '../features/night/game/trickster.ts';
 import { TIGER } from '../features/night/game/tiger.ts';
 import { angry } from '../features/night/game/foe.ts';
@@ -401,4 +402,70 @@ test('Sumi touché s’éclipse à l’autre bout de l’arène : on ne le coinc
     }
     assert.equal(hits, SUMI.patience);
     assert.equal(laughing.foe.mood, 'stroll');
+});
+
+/** Pip dans l'arène du dragon, dans l'humeur demandée. */
+const storm = (mood, foe = {}, x = 3600) => {
+    const world = createWorld(SUMMIT);
+    world.blots.forEach(blot => { blot.hp = 0; });
+    world.open = true;
+    Object.assign(world.foe, { mood, x: 3790, y: 285, time: 0, ...foe });
+    at(world, x);
+    return world;
+};
+
+test('le vent pousse Pip en l’air pendant une rafale, jamais au sol ni pendant l’accalmie', () => {
+    const drift = (time, y) => {
+        const world = createWorld(SUMMIT);
+        world.time = time;
+        at(world, 1000, y);
+        const { x } = world.player;
+        play(world, 0.2);
+        return world.player.x - x;
+    };
+    assert.ok(drift(0, 300) > 10);
+    assert.equal(drift(GUST.blow + 0.1, 300), 0);
+    const grounded = createWorld(SUMMIT);
+    at(grounded, 910, 530);
+    play(grounded, 0.05);
+    const { x } = grounded.player;
+    play(grounded, 0.5);
+    assert.equal(grounded.player.x, x);
+});
+
+test('le dragon plonge, rase le sol et fait pleuvoir, puis redescend à portée', () => {
+    const world = storm('glide'), seen = [];
+    let lowest = Infinity;
+    for (let i = 0; i < 22 / STEP; i++) {
+        step(world, { ...IDLE_INPUT });
+        world.player.lives = LIVES;
+        const { foe } = world;
+        if (seen.at(-1) !== foe.mood) seen.push(foe.mood);
+        if (foe.mood === 'pant' && foe.time > 0.9) lowest = Math.min(lowest, GROUND - foe.y);
+    }
+    for (const chain of [['loom', 'dive', 'stuck'], ['aim', 'swoop', 'glide'], ['gather', 'rain', 'pant']]) assert.ok(seen.join().includes(chain.join()), `${chain} dans ${seen}`);
+    assert.ok(lowest < 80, `tête à ${lowest} du sol`);
+});
+
+test('le plongeon et la goutte d’encre s’évitent en s’écartant', () => {
+    for (const [move, lives] of [[0, LIVES - 1], [-1, LIVES]]) {
+        const dive = storm('loom', { x: 3600, time: DRAGON.windup + 0.25 });
+        play(dive, 0.9, { x: move });
+        assert.equal(dive.player.lives, lives);
+        const rain = storm('pant', { drops: [{ x: 3600, y: 150, wait: DRAGON.mark }] });
+        play(rain, 1.2, { x: move });
+        assert.equal(rain.player.lives, lives);
+    }
+});
+
+test('au repos le dragon encaisse quelques coups, puis reprend son vol', () => {
+    const world = storm('stuck', { x: 3670, y: GROUND - 28 });
+    let hits = 0;
+    for (let i = 0; i < DRAGON.patience; i++) {
+        at(world, 3600);
+        hits += play(world, FEEL.strikeRest + FEEL.freeze + 0.02, {}, { strike: true }).filter(e => e.type === 'claw').length;
+    }
+    assert.ok(hits >= 3, `${hits} coups`);
+    play(world, DRAGON.stuck);
+    assert.notEqual(world.foe.mood, 'stuck');
 });
