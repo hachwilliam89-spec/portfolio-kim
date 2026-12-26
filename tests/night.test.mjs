@@ -690,6 +690,16 @@ test('l’aile accorde exactement un saut supplémentaire avant l’atterrissage
     }
 });
 
+test('un double saut demandé pendant l’arrêt sur image part dès la reprise, une seule fois', () => {
+    const world = alone();
+    at(world, 300, 400);
+    play(world, 0.05);
+    world.freeze = FEEL.freeze;
+    const events = play(world, 0.2, { jumpHeld: true }, { jump: true });
+    assert.equal(events.filter(e => e.type === 'flutter').length, 1);
+    assert.equal(world.art.hops, 0);
+});
+
 test('le sceau coûte trois encres, frappe une fois et laisse le gardien en colère', () => {
     const world = duel('land',3450);
     world.foe.hp = TIGER.hp / 2 + 2;
