@@ -11,11 +11,11 @@ import { drawWind, paintAltar, serpentPainter } from './serpent';
 import { loadSprites, put } from './sprites';
 
 /** Boucle, caméra et effets du jeu. Les règles sont dans simulation.ts, les dessins dans actors.ts et scenery.ts. */
-export type Hud = { lives: number; most: number; snacks: number; pearls: number; blots: number; time: number; faints: number; /** Part de vie du gardien pendant son combat, sinon null. */ foe: number | null };
+export type Hud = { charge: number; lives: number; most: number; snacks: number; pearls: number; blots: number; time: number; faints: number; /** Part de vie du gardien pendant son combat, sinon null. */ foe: number | null };
 export type Lines = { host: Partial<Record<Level['boss'], string>>; crane: string; batman: string; /** Le tigre, quand il remplace Batman au repos. */ tiger: string };
 export type NightEngine = {
     /** Commandes tenues, modifiées sur place par le clavier et le tactile. */
-    held: { x: number; y: number; jump: boolean };
+    held: { x: number; y: number; jump: boolean; strike: boolean };
     press: (action: 'jump' | 'roll' | 'strike' | 'eat') => void;
     /** Recommence le chapitre, ou en ouvre un autre. */
     restart: (level?: Level) => void;
@@ -42,7 +42,7 @@ export async function nightEngine(canvas: HTMLCanvasElement, { root, still, line
     let world = createWorld(level);
     let vw = 0, vh = 0, dpr = 1, zoom = 1, pull = 1, veil = 1;
     const camera = { x: 0, y: 0, lead: 0 };
-    const held = { x: 0, y: 0, jump: false };
+    const held = { x: 0, y: 0, jump: false, strike: false };
     const tapped = { jump: false, roll: false, strike: false, eat: false };
     let drops: Drop[] = [];
     let stains: { x: number; r: number }[] = [];
@@ -94,7 +94,8 @@ export async function nightEngine(canvas: HTMLCanvasElement, { root, still, line
 
     function react(event: GameEvent) {
         const { type, x, y } = event;
-        if (type === 'land' || type === 'jump') splash(x, y, 5, 'rgba(201,211,204,.6)', 60);
+        if (type === 'ready' || type === 'gold') splash(x, y, still ? 4 : 18, NIGHT.gold, 180);
+        else if (type === 'land' || type === 'jump') splash(x, y, 5, 'rgba(201,211,204,.6)', 60);
         else if (type === 'roll') splash(x, y - 34, 12, NIGHT.ink, 130);
         else if (type === 'hit') { splash(x, y, 14, NIGHT.ink, 230); shake = 5; }
         else if (type === 'splash') { splash(x, y, 46, NIGHT.ink, 360); stains.push({ x, r: 40 + Math.random() * 16 }); shake = 9; }
@@ -123,10 +124,10 @@ export async function nightEngine(canvas: HTMLCanvasElement, { root, still, line
         spare = Math.min(0.1, spare + dt);
         while (spare >= STEP) {
             spare -= STEP;
-            const input: Input = { ...IDLE_INPUT, x: held.x, y: held.y, jumpHeld: held.jump, ...tapped };
+            const input: Input = { ...IDLE_INPUT, x: held.x, y: held.y, jumpHeld: held.jump, strikeHeld: held.strike, ...tapped };
             // Un appui bref pendant l'arrêt sur image ne se perd pas.
-            if (world.freeze === 0) tapped.roll = tapped.strike = tapped.eat = false;
-            tapped.jump = false;
+            if (world.freeze === 0) tapped.roll = tapped.eat = false;
+            tapped.strike = tapped.jump = false;
             for (const event of step(world, input)) react(event);
         }
         const p = world.player;
@@ -168,11 +169,11 @@ export async function nightEngine(canvas: HTMLCanvasElement, { root, still, line
 
     function publish() {
         const hud: Hud = {
-            lives: world.player.lives, most: RULES[world.mode].lives, snacks: world.player.snacks, pearls: world.pearls.filter(Boolean).length,
+            charge: world.player.charge, lives: world.player.lives, most: RULES[world.mode].lives, snacks: world.player.snacks, pearls: world.pearls.filter(Boolean).length,
             blots: world.blots.filter(b => b.hp > 0).length, time: world.time, faints: world.faints, foe: fighting(world.foe) ? foeHealth(world.foe) : null,
         };
         // React ne se redessine que si un compteur change, pas à chaque image.
-        const key = `${hud.lives}/${hud.most}/${hud.snacks}/${hud.pearls}/${hud.blots}/${hud.faints}/${hud.foe}/${world.won}`;
+        const key = `${hud.charge}/${hud.lives}/${hud.most}/${hud.snacks}/${hud.pearls}/${hud.blots}/${hud.faints}/${hud.foe}/${world.won}`;
         if (key === hudKey) return;
         hudKey = key;
         onHud(hud);
@@ -334,7 +335,11 @@ export async function nightEngine(canvas: HTMLCanvasElement, { root, still, line
         if (on === paused) return;
         paused = on;
         cancelAnimationFrame(frame);
-        if (on) return;
+        if (on) {
+            Object.assign(tapped, { jump: false, roll: false, strike: false, eat: false });
+            world.player.pending = world.player.buffer = 0;
+            return;
+        }
         last = performance.now();
         frame = requestAnimationFrame(tick);
     };
@@ -358,7 +363,12 @@ export async function nightEngine(canvas: HTMLCanvasElement, { root, still, line
             stains = [];
             mime = { waiting: 0, dazed: 0 };
             seal = pull = veil = 1;
-            bannerCrane = 0;
+            clock = shake = spare = bannerCrane = 0;
+            dragonAt = 6;
+            butterfly.x = level.start.x + 80;
+            butterfly.y = level.start.y - 140;
+            camera.lead = 80;
+            hudKey = '';
             Object.assign(tapped, { jump: false, roll: false, strike: false, eat: false });
             follow(1);
             publish();

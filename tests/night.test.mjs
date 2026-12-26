@@ -585,3 +585,71 @@ test('changer de difficulté en pause garde la partie et n’évanouit jamais Pi
     for (const raw of [null, '', 'expert']) assert.equal(parseMode(raw), 'normal');
     assert.equal(parseMode('easy'), 'easy');
 });
+
+test('un coup anticipé conserve la direction même si le joueur relâche la touche', () => {
+    const world = alone();
+    play(world, FEEL.strikeRest - 0.07, {}, { strike: true });
+    play(world, STEP, { y: -1 }, { strike: true });
+    const strikes = play(world, 0.5).filter(e => e.type === 'strike');
+    assert.equal(strikes.length, 1);
+    assert.equal(world.player.aim, 'up');
+});
+
+test('deux touches préparent un trait doré qui porte plus loin et frappe deux fois plus fort', () => {
+    const world = duel('land', 3400);
+    for (let i = 0; i < 2; i++) {
+        at(world, 3300);
+        play(world, FEEL.strikeRest + FEEL.freeze + 0.01, {}, { strike: true });
+    }
+    at(world, 3200);
+    play(world, STEP, {}, { strike: true });
+    assert.equal(world.foe.hp, TIGER.hp - 4);
+    assert.equal(world.player.charge, 0);
+});
+
+test('seule une roulade au dernier instant arme la riposte', () => {
+    for (const [gap, expected] of [[120, 2], [320, 0]]) {
+        const world = duel('charge', 3300 + gap);
+        world.foe.facing = -1;
+        play(world, 0.3, {}, { roll: true });
+        assert.equal(world.player.charge, expected);
+        assert.equal(world.player.lives, LIVES);
+    }
+});
+
+test('un coup plongeant dissipe une onde du tigre et rend la roulade aérienne', () => {
+    const world = duel('land', 3800);
+    at(world, 3300, GROUND - 68);
+    world.player.airRoll = false;
+    world.foe.waves.push({ x: 3300, dir: -1 });
+    play(world, STEP, { y: 1 }, { strike: true });
+    assert.equal(world.foe.waves.length, 0);
+    assert.equal(world.player.airRoll, true);
+    assert.equal(world.player.vy, -FEEL.pogo);
+    assert.equal(world.player.charge, 2);
+});
+
+test('la parade haute du dragon ne dissipe que la pluie déjà en vol', () => {
+    const world = storm('glide');
+    world.foe.drops = [0, 0.4].map(wait => ({ x: 3600, y: GROUND - 122, wait }));
+    play(world, STEP, { y: -1 }, { strike: true });
+    assert.equal(world.foe.drops.length, 1);
+    assert.ok(world.foe.drops[0].wait > 0);
+    assert.equal(world.player.charge, 2);
+});
+
+test('maintenir le pinceau enchaîne les coups et relâcher arrête la série', () => {
+    const world = alone();
+    const events = play(world, FEEL.strikeRest * 2.5, { strikeHeld: true });
+    assert.equal(events.filter(e => e.type === 'strike').length, 3);
+    assert.equal(play(world, 1).some(e => e.type === 'strike'), false);
+});
+
+test('un coup doré sur le dernier souffle du gardien termine le duel une seule fois', () => {
+    const world = duel('land', 3400);
+    world.foe.hp = 1;
+    world.player.charge = 2;
+    const events = play(world, 4, { strikeHeld: true });
+    assert.equal(world.foe.hp, 0);
+    assert.equal(events.filter(e => e.type === 'won').length, 1);
+});

@@ -1,11 +1,11 @@
 /** Ce que tous les gardiens partagent : le réveil, les coups reçus, la colère à mi-vie et l'apaisement. */
 import { overlaps } from './boxes.ts';
 import { BATMAN, catHazards, cheeseBox, createCat, moveCat, strikeCat, vanish, type Cat } from './cat.ts';
-import { createDragon, DRAGON, dragonBox, dragonHazards, moveDragon, takeOff, type Dragon } from './dragon.ts';
+import { createDragon, DRAGON, dropBox, dragonBox, dragonHazards, moveDragon, takeOff, type Dragon } from './dragon.ts';
 import type { Boss } from './level.ts';
 import { RULES } from './mode.ts';
 import type { Box, GameEvent, World } from './simulation';
-import { createTiger, moveTiger, tigerHazards, tigerBox, TIGER, type Tiger } from './tiger.ts';
+import { createTiger, moveTiger, tigerHazards, tigerBox, TIGER, waveBox, type Tiger } from './tiger.ts';
 import { createSumi, leafBox, moveSumi, slipAway, strikeSumi, sumiHazards, SUMI, type Trickster } from './trickster.ts';
 
 export type Foe = Tiger | Trickster | Dragon | Cat;
@@ -74,23 +74,39 @@ export function strikeFoe(world: World, reach: Box, events: GameEvent[]): boolea
     return outcome !== null;
 }
 
-/** Feuilles et fromages se fauchent en vol, sans arrêter le coup. */
+/** Les ondes et la pluie demandent une parade orientée. */
 export function sweepShots(world: World, reach: Box, events: GameEvent[]) {
     const { foe } = world;
+    let parried = false;
     const flies = <Shot extends { x: number; y: number }>(boxOf: (shot: Shot) => Box) => (shot: Shot) => {
         if (!overlaps(reach, boxOf(shot))) return true;
+        parried = true;
         events.push({ type: 'pluck', x: shot.x, y: shot.y });
         return false;
     };
     if (foe.kind === 'sumi') foe.leaves = foe.leaves.filter(flies(leafBox));
     if (foe.kind === 'batman') foe.cheese = foe.cheese.filter(flies(cheeseBox));
+    if (foe.kind === 'tiger' && world.player.aim === 'down') {
+        foe.waves = foe.waves.filter(wave => {
+            const box = waveBox(wave);
+            if (!overlaps(reach, box)) return true;
+            parried = true;
+            events.push({ type: 'pluck', x: wave.x, y: box.y });
+            return false;
+        });
+    }
+    if (foe.kind === 'dragon' && world.player.aim === 'up') {
+        const keep = flies(dropBox);
+        foe.drops = foe.drops.filter(drop => drop.wait > 0 || keep(drop));
+    }
+    return parried;
 }
 
 /** À mi-vie, le gardien s'emporte et une pousse de bambou tombe pour Pip. */
 function wound(world: World, events: GameEvent[]) {
     const { foe } = world;
     const calm = !angry(foe);
-    foe.hp--;
+    foe.hp = Math.max(0, foe.hp - (world.player.gold ? 2 : 1));
     foe.flash = 0.12;
     if (foe.hp === 0) {
         if (foe.kind === 'tiger') foe.waves = [];

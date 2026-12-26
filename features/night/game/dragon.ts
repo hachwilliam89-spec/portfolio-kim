@@ -35,7 +35,7 @@ export const createDragon = (x: number): Dragon =>
     ({ kind: 'dragon', x, y: -260, vx: 0, vy: 0, facing: -1, hp: DRAGON.hp, mood: 'asleep', time: 0, turn: 0, flash: 0, count: 0, hits: 0, drops: [] });
 
 export const dragonBox = (d: Dragon): Box => ({ x: d.x - DRAGON.w / 2, y: d.y - DRAGON.h / 2, w: DRAGON.w, h: DRAGON.h });
-const dropBox = (drop: InkDrop): Box => ({ x: drop.x - 14, y: drop.y - 22, w: 28, h: 44 });
+export const dropBox = (drop: InkDrop): Box => ({ x: drop.x - 14, y: drop.y - 22, w: 28, h: 44 });
 export const resting = (d: Dragon) => d.mood === 'stuck' || d.mood === 'pant';
 
 export function dragonHazards(d: Dragon) {

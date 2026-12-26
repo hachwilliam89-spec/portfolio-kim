@@ -91,22 +91,44 @@ export function drawPip(c: Pen, sprites: Sprites, p: Player, time: number, won: 
     c.restore();
     put(c, sprites.get(pose), p.x, p.y + 3, placing, /^(roll|dizzy|climb)/.test(pose) ? (p.facing > 0 ? -1 : 1) : p.facing, 0, stretch);
     c.globalAlpha = 1;
-    if (swing < 0) return;
-    const turn = p.facing * (Math.min(1, swing * 1.7) - 0.5) * SWEEP * Math.PI / 180;
+    if (swing < 0) {
+        if (p.charge === 2) {
+            c.save();
+            c.translate(p.x - p.facing * 65, p.y - 90);
+            c.fillStyle = '#fff5ba';
+            c.shadowColor = NIGHT.gold;
+            c.shadowBlur = 12;
+            c.fill(path('M0 -14 Q2 -2 10 0 Q2 2 0 14 Q-2 2 -10 0 Q-2 -2 0 -14'));
+            c.restore();
+        }
+        return;
+    }
+    const direction = p.backhand ? -p.facing : p.facing;
+    const turn = direction * (Math.min(1, swing * 1.7) - 0.5) * SWEEP * Math.PI / 180;
     c.save();
     c.translate(p.x + (p.aim === 'side' ? p.facing * 12 : 0), p.y - (p.aim === 'down' ? 24 : 40));
+    if (p.gold) {
+        c.scale(FEEL.goldReach, FEEL.goldReach);
+        c.shadowBlur = 12;
+        c.shadowColor = NIGHT.gold;
+    }
     brush(c, heading + turn, 82);
     c.rotate(heading);
-    c.scale(1, p.facing);
+    c.scale(1, direction);
     slashPaths ??= slash.map(bristle => new Path2D(bristle.d));
     c.globalAlpha = Math.min(1, 2.4 * (1 - swing));
-    c.fillStyle = NIGHT.cream;
+    c.fillStyle = p.gold ? '#ffdb75' : NIGHT.cream;
     // Le trait se découvre dans le sens du geste.
     c.beginPath();
     c.moveTo(0, 0);
-    c.arc(0, 0, 140, -SWEEP / 2 * Math.PI / 180, (-SWEEP / 2 + SWEEP * Math.min(1, swing * 1.9)) * Math.PI / 180);
+    c.arc(0, 0, 140, -SWEEP / 2 * Math.PI / 180, (-SWEEP / 2 + SWEEP * Math.min(1, 0.28 + swing * 1.65)) * Math.PI / 180);
     c.clip();
     for (const path of slashPaths) c.fill(path);
+    if (p.gold) {
+        c.scale(0.82, 0.82);
+        c.fillStyle = NIGHT.cream;
+        for (const path of slashPaths) c.fill(path);
+    }
     c.restore();
 }
 
@@ -117,6 +139,14 @@ export function drawBlot(c: Pen, blot: Blot, time: number, seed: number) {
     const wide = blot.mood === 'lunge' ? 1.32 : 2 - squash;
     c.save();
     c.translate(blot.x, blot.y + 3);
+    if (blot.mood === 'windup') {
+        c.save();
+        c.scale(blot.facing, 1);
+        c.fillStyle = '#ff845e';
+        c.globalAlpha = 0.45 + blot.time;
+        c.fill(path('M28 -9 L165 -8 L157 -14 L185 -6 L157 1 L165 -4 L28 -3 Z'));
+        c.restore();
+    }
     c.scale(wide * blot.facing, squash);
     const size = 0.86 + blot.hp * 0.05;
     c.beginPath();

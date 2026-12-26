@@ -320,3 +320,15 @@ test('l’entrée anglaise du passage ouvre le jeu en anglais', async ({ page })
     await expect(page).toHaveURL(/\/en\/nuit-du-pinceau$/);
     await expect(page.getByRole('button', { name: 'Play' })).toBeVisible();
 });
+
+test('le carnet du pinceau affiche les parades et les perles déjà trouvées', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('night-pearls', JSON.stringify({ tiger: [0, 2], sumi: [1] })));
+    await page.goto('/nuit-du-pinceau');
+    await expect(page.getByRole('button', { name: 'Le tigre' }).locator('.night-ranks [data-lit]')).toHaveCount(2);
+    await page.getByText('Commandes et parades').press('Enter');
+    await expect(page.getByText("parer la pluie du dragon et charger le trait d’or", { exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'Jouer' }).press('Enter');
+    await expect(page.getByRole('meter', { name: 'Trait d’or' })).toHaveAttribute('aria-valuenow', '0');
+    await page.keyboard.press('Escape');
+    await expect(page.getByText("parer la pluie du dragon et charger le trait d’or", { exact: true })).toBeHidden();
+});
