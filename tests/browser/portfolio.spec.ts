@@ -1,4 +1,4 @@
-import { test, expect, type Request } from '@playwright/test';
+import { test, expect, type Page, type Request } from '@playwright/test';
 
 test.beforeEach(async ({ page }) => {
     await page.addInitScript(() => {
@@ -284,10 +284,25 @@ test('avec cinq souffles, la pause reste à l’écran sur un petit téléphone'
     await expect(page.getByRole('button', { name: 'Pause' })).toBeInViewport({ ratio: 1 });
 });
 
-test('Sumi ouvre La nuit du pinceau, et Batman reste caché sans les neuf perles', async ({ page }) => {
+/**
+ * Ouvre le passage et laisse finir le préchargement de l'accueil avant d'en partir : s'il démarre alors que la navigation
+ * est déjà lancée, WebKit le refuse et le signale comme une erreur. `networkidle` ne suffit pas : sur une machine lente,
+ * il arrive avant que la requête ne parte.
+ */
+async function openPassage(page: Page) {
+    let started = 0, settled = 0, last = 0;
+    const prefetch = (request: Request) => request.url().includes('_rsc=');
+    const settle = (request: Request) => { if (prefetch(request)) { settled++; last = Date.now(); } };
+    page.on('request', request => { if (prefetch(request)) started++; });
+    page.on('requestfinished', settle);
+    page.on('requestfailed', settle);
     await page.goto('/passage-du-tanuki?jeu=1');
-    // Le passage prépare l'accueil en avance. WebKit signalerait la coupure de cette requête comme une erreur.
-    await page.waitForLoadState('networkidle');
+    // Une réponse peut en appeler une autre : on attend une demi-seconde de calme après la dernière.
+    await expect.poll(() => started > 0 && started === settled && Date.now() - last > 500).toBe(true);
+}
+
+test('Sumi ouvre La nuit du pinceau, et Batman reste caché sans les neuf perles', async ({ page }) => {
+    await openPassage(page);
     await page.getByRole('link', { name: /La nuit du pinceau/ }).press('Enter');
     await expect(page).toHaveURL(/\/nuit-du-pinceau$/);
     const secret = page.getByRole('button', { name: 'Encore fermé' });
@@ -300,8 +315,7 @@ test('Sumi ouvre La nuit du pinceau, et Batman reste caché sans les neuf perles
 
 test('l’entrée anglaise du passage ouvre le jeu en anglais', async ({ page }) => {
     await page.addInitScript(() => localStorage.setItem('lang', 'en'));
-    await page.goto('/passage-du-tanuki?jeu=1');
-    await page.waitForLoadState('networkidle');
+    await openPassage(page);
     await page.getByRole('link', { name: /The Night of the Brush/ }).click();
     await expect(page).toHaveURL(/\/en\/nuit-du-pinceau$/);
     await expect(page.getByRole('button', { name: 'Play' })).toBeVisible();
