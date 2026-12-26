@@ -1,5 +1,6 @@
 import { FOREST, GROUND, type Level, type Solid } from './level.ts';
 import { overlaps, type Box } from './boxes.ts';
+import { RULES, type Mode } from './mode.ts';
 import { createFoe, fighting, foeHazard, moveFoe, strikeFoe, sweepShots, type Foe } from './foe.ts';
 
 /**
@@ -7,7 +8,6 @@ import { createFoe, fighting, foeHazard, moveFoe, strikeFoe, sweepShots, type Fo
  * Les tolérances (rebord, saut anticipé, saut court) font la sensation du jeu : les régler ici.
  */
 export const STEP = 1 / 120;
-export const LIVES = 3;
 export const SNACKS = 3;
 export const BODY = { w: 38, h: 64 };
 
@@ -71,7 +71,7 @@ export type GameEvent =
         | 'clink' | 'poof' | 'throw' | 'pluck' | 'drip' | 'sink' | 'spring'; x: number; y: number }
     | { type: 'hit' | 'splash' | 'alert' | 'pearl'; x: number; y: number; index: number };
 export type World = {
-    level: Level; time: number; freeze: number;
+    level: Level; mode: Mode; time: number; freeze: number;
     player: Player; blots: Blot[]; crane: Crane; pearls: boolean[]; shoots: Shoot[];
     checkpoint: { x: number; y: number }; rested: boolean; open: boolean; won: boolean; faints: number;
     foe: Foe;
@@ -79,13 +79,13 @@ export type World = {
     tricks: number[];
 };
 
-export function createWorld(level: Level = FOREST): World {
+export function createWorld(level: Level = FOREST, mode: Mode = 'normal'): World {
     return {
-        level, time: 0, freeze: 0,
+        level, mode, time: 0, freeze: 0,
         player: {
             ...level.start, vx: 0, vy: 0, facing: 1, grounded: true, onCrane: false, climbing: false, braking: false,
             coyote: 0, buffer: 0, rising: false, roll: 0, rollRest: 0, airRoll: true,
-            strike: 0, strikeRest: 0, aim: 'side', struck: [], hurt: 0, shield: 0, lives: LIVES, snacks: 0, eating: 0, safe: { ...level.start },
+            strike: 0, strikeRest: 0, aim: 'side', struck: [], hurt: 0, shield: 0, lives: RULES[mode].lives, snacks: 0, eating: 0, safe: { ...level.start },
         },
         blots: level.blots.map(({ x, from, to }) => ({ x, y: GROUND, vx: 0, facing: -1, hp: BLOT.hp, mood: 'stroll', time: 0, from, to })),
         crane: { x: level.crane.from, y: level.crane.y, dx: 0, goal: level.crane.from, facing: 1, wait: 0 },
@@ -94,6 +94,13 @@ export function createWorld(level: Level = FOREST): World {
         checkpoint: { ...level.start }, rested: false, open: false, won: false, faints: 0,
         foe: createFoe(level.boss, level.arena.foe), tricks: level.solids.map(() => 0),
     };
+}
+
+/** Change la difficulté en pleine partie : les souffles déjà perdus le restent, sans jamais évanouir Pip. */
+export function changeMode(world: World, mode: Mode) {
+    const { player: p } = world;
+    p.lives = Math.max(1, p.lives + RULES[mode].lives - RULES[world.mode].lives);
+    world.mode = mode;
 }
 
 const toward = (value: number, goal: number, by: number) => value < goal ? Math.min(goal, value + by) : Math.max(goal, value - by);
@@ -172,7 +179,7 @@ function movePlayer(world: World, input: Input, dt: number, events: GameEvent[])
     for (const timer of ['roll', 'rollRest', 'strike', 'strikeRest', 'hurt', 'shield', 'buffer', 'coyote'] as const) p[timer] = cool(p[timer], dt);
     const mark = (type: 'jump' | 'land' | 'roll' | 'strike' | 'board') => events.push({ type, x: p.x, y: p.y });
     const free = p.hurt === 0;
-    if (nibble(p, input, dt, events)) input = IDLE_INPUT;
+    if (nibble(p, RULES[world.mode].lives, input, dt, events)) input = IDLE_INPUT;
 
     if (free && p.roll === 0) {
         const push = p.grounded ? FEEL.groundPush : FEEL.airPush;
@@ -248,10 +255,10 @@ function movePlayer(world: World, input: Input, dt: number, events: GameEvent[])
 }
 
 /** Pip mange tant qu'il ne fait rien d'autre ; le bambou n'est consommé qu'à la dernière bouchée. */
-function nibble(p: Player, input: Input, dt: number, events: GameEvent[]) {
+function nibble(p: Player, lives: number, input: Input, dt: number, events: GameEvent[]) {
     const still = p.grounded && p.hurt === 0 && p.roll === 0 && p.strike === 0;
     if (p.eating === 0) {
-        if (!input.eat || !still || p.snacks === 0 || p.lives >= LIVES) return false;
+        if (!input.eat || !still || p.snacks === 0 || p.lives >= lives) return false;
         events.push({ type: 'eat', x: p.x, y: p.y });
     } else if (!still || input.x !== 0 || p.buffer > 0 || input.roll || input.strike) {
         p.eating = 0;
@@ -453,7 +460,7 @@ function touch(world: World, events: GameEvent[]) {
     if (Math.abs(p.x - level.batman.x) < 60 && p.grounded && !world.rested) {
         world.rested = true;
         world.checkpoint = { x: level.batman.x, y: GROUND };
-        p.lives = LIVES;
+        p.lives = RULES[world.mode].lives;
         events.push({ type: 'rest', x: p.x, y: p.y });
     }
 }
@@ -469,11 +476,11 @@ function wound(world: World, type: 'hurt' | 'fall', events: GameEvent[]) {
     if (p.lives > 0) return;
     world.faints++;
     if (fighting(world.foe)) calmArena(world);
-    Object.assign(p, world.checkpoint, { vx: 0, vy: 0, roll: 0, lives: LIVES, safe: { ...world.checkpoint } });
+    Object.assign(p, world.checkpoint, { vx: 0, vy: 0, roll: 0, lives: RULES[world.mode].lives, safe: { ...world.checkpoint } });
     events.push({ type: 'faint', x: p.x, y: p.y });
 }
 
-/** Défaite contre un gardien : il se rendort sans guérir, et Pip repart devant le torii avec une pousse à cueillir. Insister finit toujours par payer. */
+/** Défaite contre un gardien : il se rendort, et Pip repart devant le torii avec une pousse à cueillir. Il garde ses blessures : insister finit par payer. */
 function calmArena(world: World) {
     const { gate, arena } = world.level;
     const { hp } = world.foe;

@@ -5,12 +5,13 @@ import { drawTiger } from './guardian';
 import { FOREST, GROUND, type Level } from './level';
 import { drawSumi, drawTrick, paintStall } from './prankster';
 import { drawPole, groundPainter, NIGHT, paintGate, paintLair, paintPlanes, paintSky, SKIES, type Plane } from './scenery';
-import { blowing, createWorld, IDLE_INPUT, nextGoal, step, STEP, type GameEvent, type Input } from './simulation';
+import { RULES, type Mode } from './mode';
+import { blowing, changeMode, createWorld, IDLE_INPUT, nextGoal, step, STEP, type GameEvent, type Input } from './simulation';
 import { drawWind, paintAltar, serpentPainter } from './serpent';
 import { loadSprites, put } from './sprites';
 
 /** Boucle, caméra et effets du prototype. Les règles sont dans simulation.ts, les dessins dans actors.ts et scenery.ts. */
-export type Hud = { lives: number; snacks: number; pearls: number; blots: number; time: number; faints: number; /** Part de vie du gardien pendant son combat, sinon null. */ foe: number | null };
+export type Hud = { lives: number; most: number; snacks: number; pearls: number; blots: number; time: number; faints: number; /** Part de vie du gardien pendant son combat, sinon null. */ foe: number | null };
 export type Lines = { host: Partial<Record<Level['boss'], string>>; crane: string; batman: string; /** Le tigre, quand il remplace Batman au repos. */ tiger: string };
 export type NightEngine = {
     /** Commandes tenues, modifiées sur place par le clavier et le tactile. */
@@ -18,6 +19,7 @@ export type NightEngine = {
     press: (action: 'jump' | 'roll' | 'strike' | 'eat') => void;
     /** Recommence le chapitre, ou en ouvre un autre. */
     restart: (level?: Level) => void;
+    setMode: (mode: Mode) => void;
     pause: (on: boolean) => void;
     destroy: () => void;
 };
@@ -166,11 +168,11 @@ export async function nightEngine(canvas: HTMLCanvasElement, { root, still, line
 
     function publish() {
         const hud: Hud = {
-            lives: world.player.lives, snacks: world.player.snacks, pearls: world.pearls.filter(Boolean).length,
+            lives: world.player.lives, most: RULES[world.mode].lives, snacks: world.player.snacks, pearls: world.pearls.filter(Boolean).length,
             blots: world.blots.filter(b => b.hp > 0).length, time: world.time, faints: world.faints, foe: fighting(world.foe) ? foeHealth(world.foe) : null,
         };
         // React ne se redessine que si un compteur change, pas à chaque image.
-        const key = `${hud.lives}/${hud.snacks}/${hud.pearls}/${hud.blots}/${hud.faints}/${hud.foe}/${world.won}`;
+        const key = `${hud.lives}/${hud.most}/${hud.snacks}/${hud.pearls}/${hud.blots}/${hud.faints}/${hud.foe}/${world.won}`;
         if (key === hudKey) return;
         hudKey = key;
         onHud(hud);
@@ -351,7 +353,7 @@ export async function nightEngine(canvas: HTMLCanvasElement, { root, still, line
                 level = next;
                 paintGround = drawn(level);
             }
-            world = createWorld(level);
+            world = createWorld(level, world.mode);
             drops = [];
             stains = [];
             mime = { waiting: 0, dazed: 0 };
@@ -359,6 +361,10 @@ export async function nightEngine(canvas: HTMLCanvasElement, { root, still, line
             bannerCrane = 0;
             Object.assign(tapped, { jump: false, roll: false, strike: false, eat: false });
             follow(1);
+            publish();
+        },
+        setMode: mode => {
+            changeMode(world, mode);
             publish();
         },
         pause,

@@ -1,7 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createWorld, step, STEP, FEEL, LIVES, IDLE_INPUT, nextGoal, TRICK, GUST } from '../features/night/game/simulation.ts';
+import { changeMode, createWorld, step, STEP, FEEL, IDLE_INPUT, nextGoal, TRICK, GUST } from '../features/night/game/simulation.ts';
+
+const { lives: LIVES } = RULES.normal;
 import { GROUND, FOREST, CLEARING, SUMMIT, HIDEOUT, LEVELS } from '../features/night/game/level.ts';
+import { MODES, parseMode, RULES } from '../features/night/game/mode.ts';
 import { BATMAN } from '../features/night/game/cat.ts';
 import { ALL_PEARLS, EMPTY, parseProgress, pearlCount, secretOpen, withPearl } from '../features/night/progress.ts';
 import { DRAGON } from '../features/night/game/dragon.ts';
@@ -542,4 +545,43 @@ test('Sumi rit assez longtemps pour être rejoint d’un bout à l’autre de l�
     play(world, SUMI.laugh - 0.4, { x: 1 });
     assert.equal(world.foe.mood, 'laugh');
     assert.ok(Math.abs(world.foe.x - world.player.x) < 110, `encore ${world.foe.x - world.player.x}`);
+});
+
+test('la difficulté règle les souffles et le rythme du gardien, jamais sa guérison', () => {
+    const laughing = mode => {
+        const world = createWorld(CLEARING, mode);
+        world.open = true;
+        at(world, CLEARING.arena.from + 200);
+        Object.assign(world.foe, { mood: 'laugh', x: CLEARING.arena.to - 150, time: 0, hp: 4 });
+        return world;
+    };
+    const rhythm = MODES.map(mode => {
+        const world = laughing(mode);
+        play(world, 1);
+        return world.foe.time;
+    });
+    assert.ok(rhythm[0] < rhythm[1] && rhythm[1] < rhythm[2], String(rhythm));
+    for (const mode of MODES) {
+        const world = laughing(mode);
+        assert.equal(world.player.lives, RULES[mode].lives);
+        world.player.lives = 1;
+        world.foe.leaves = [{ x: world.player.x, y: world.player.y - 30, vx: 0, vy: 0 }];
+        assert.ok(play(world, 0.1).some(e => e.type === 'faint'));
+        assert.equal(world.foe.hp, 4);
+        assert.equal(world.player.lives, RULES[mode].lives);
+    }
+});
+
+test('changer de difficulté en pause garde la partie et n’évanouit jamais Pip', () => {
+    const world = createWorld(CLEARING, 'easy');
+    world.player.lives = 4;
+    changeMode(world, 'normal');
+    assert.equal(world.player.lives, 2);
+    changeMode(world, 'easy');
+    assert.equal(world.player.lives, 4);
+    world.player.lives = 1;
+    changeMode(world, 'hard');
+    assert.equal(world.player.lives, 1);
+    for (const raw of [null, '', 'expert']) assert.equal(parseMode(raw), 'normal');
+    assert.equal(parseMode('easy'), 'easy');
 });

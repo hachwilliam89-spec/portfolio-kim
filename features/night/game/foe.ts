@@ -3,6 +3,7 @@ import { overlaps } from './boxes.ts';
 import { BATMAN, catHazards, cheeseBox, createCat, moveCat, strikeCat, vanish, type Cat } from './cat.ts';
 import { createDragon, DRAGON, dragonBox, dragonHazards, moveDragon, takeOff, type Dragon } from './dragon.ts';
 import type { Boss } from './level.ts';
+import { RULES } from './mode.ts';
 import type { Box, GameEvent, World } from './simulation';
 import { createTiger, moveTiger, tigerHazards, tigerBox, TIGER, type Tiger } from './tiger.ts';
 import { createSumi, leafBox, moveSumi, slipAway, strikeSumi, sumiHazards, SUMI, type Trickster } from './trickster.ts';
@@ -18,7 +19,8 @@ export const foeHealth = (foe: Foe) => foe.hp / settings(foe).hp;
 export const angry = (foe: Foe) => foeHealth(foe) <= 0.5;
 export const fighting = (foe: Foe) => foe.mood !== 'asleep' && foe.mood !== 'beaten';
 
-export function moveFoe(world: World, dt: number, events: GameEvent[]) {
+export function moveFoe(world: World, elapsed: number, events: GameEvent[]) {
+    const dt = elapsed * RULES[world.mode].pace;
     const { foe, player: p, level } = world;
     foe.flash = Math.max(0, foe.flash - dt);
     if (foe.mood === 'asleep' && world.open && p.x > level.arena.from + 90) {

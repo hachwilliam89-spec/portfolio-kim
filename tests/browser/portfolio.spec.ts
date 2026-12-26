@@ -260,3 +260,26 @@ test('le chapitre de Sumi s’ouvre depuis l’accueil du jeu, au clavier', asyn
     await expect(page.getByLabel('Bambous 1/3')).toBeVisible();
     await page.keyboard.up('ArrowRight');
 });
+
+test('la difficulté du jeu se choisit au clavier et reste choisie après un rechargement', async ({ page }) => {
+    await page.goto('/prototype/nuit');
+    await expect(page.getByRole('radio', { name: 'Normal' })).toBeChecked();
+    await page.getByRole('radio', { name: 'Normal' }).press('ArrowLeft');
+    await expect(page.getByRole('radio', { name: 'Facile' })).toBeChecked();
+    await page.reload();
+    await expect(page.getByRole('radio', { name: 'Facile' })).toBeChecked();
+    await page.getByRole('button', { name: 'Jouer' }).press('Enter');
+    await expect(page.getByLabel('Souffles 5/5')).toBeVisible();
+    await page.keyboard.press('p');
+    await page.getByRole('radio', { name: 'Difficile' }).check();
+    await expect(page.getByLabel('Souffles 3/3')).toBeVisible();
+});
+
+test('avec cinq souffles, la pause reste à l’écran sur un petit téléphone', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 640 });
+    await page.goto('/prototype/nuit');
+    await page.getByRole('radio', { name: 'Facile' }).check();
+    await page.getByRole('button', { name: 'Jouer' }).press('Enter');
+    await expect(page.getByLabel('Souffles 5/5')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Pause' })).toBeInViewport({ ratio: 1 });
+});

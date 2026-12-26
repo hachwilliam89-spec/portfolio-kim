@@ -4,9 +4,10 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type Po
 import { cycleSoundMode, getServerSoundMode, getSoundMode, sfx, subscribeSound, type Sfx } from '@/lib/sound';
 import type { Hud, NightEngine } from './game/engine';
 import { CHAPTERS, LEVELS } from './game/level';
+import { MODES, type Mode } from './game/mode';
 import type { GameEvent } from './game/simulation';
 import { ALL_PEARLS, pearlCount, secretOpen } from './progress';
-import { savePearl, useNightProgress } from './storage';
+import { saveMode, savePearl, useNightMode, useNightProgress } from './storage';
 import { WORDS } from './words';
 import './night.css';
 
@@ -32,7 +33,8 @@ export default function NightGame({ lang, root = '', home }: { lang: 'fr' | 'en'
     const canvas = useRef<HTMLCanvasElement>(null);
     const engine = useRef<NightEngine | null>(null);
     const [stage, setStage] = useState<Stage>('loading');
-    const [hud, setHud] = useState<Hud>({ lives: 3, snacks: 0, pearls: 0, blots: 3, time: 0, faints: 0, foe: null });
+    const [hud, setHud] = useState<Hud>({ lives: 3, most: 3, snacks: 0, pearls: 0, blots: 3, time: 0, faints: 0, foe: null });
+    const mode = useNightMode();
     const [chapter, setChapter] = useState(0);
     const level = LEVELS[chapter];
     const tale = words.foe[level.boss];
@@ -86,6 +88,9 @@ export default function NightGame({ lang, root = '', home }: { lang: 'fr' | 'en'
             engine.current = null;
         };
     }, [root, words]);
+
+    // Le moteur arrive après le premier rendu : `stage` relance l'effet quand il est prêt.
+    useEffect(() => { engine.current?.setMode(mode); }, [mode, stage]);
 
     const release = () => { if (engine.current) Object.assign(engine.current.held, { x: 0, y: 0, jump: false }); };
     const go = useCallback((next: Stage) => {
@@ -152,7 +157,7 @@ export default function NightGame({ lang, root = '', home }: { lang: 'fr' | 'en'
         <main className="night-game" data-stage={stage}>
             <canvas ref={canvas} className="night-canvas" aria-label={words.title} role="img" />
             {(stage === 'play' || stage === 'paused') && <div className="night-hud">
-                <p aria-label={`${words.lives} ${hud.lives}/3`}>{[0, 1, 2].map(i => <i key={i} className="night-life" data-on={i < hud.lives || undefined} />)}</p>
+                <p aria-label={`${words.lives} ${hud.lives}/${hud.most}`}>{Array.from({ length: hud.most }, (_, i) => <i key={i} className="night-life" data-on={i < hud.lives || undefined} />)}</p>
                 <p aria-label={`${words.snacks} ${hud.snacks}/3`}><i className="night-shoot" />{hud.snacks}</p>
                 <p aria-label={`${words.pearls} ${hud.pearls}/3`}><i className="night-pearl" />{hud.pearls}/3</p>
                 <p aria-label={`${words.blots} ${hud.blots}`}><i className="night-blot" />{hud.blots}</p>
@@ -169,7 +174,7 @@ export default function NightGame({ lang, root = '', home }: { lang: 'fr' | 'en'
                 </div>
             </div>}
             <p className="night-notice" role="status">{stage === 'play' ? notice : ''}</p>
-            {stage === 'play' && <TouchPad engine={engine} words={words} hungry={hud.snacks > 0 && hud.lives < 3} />}
+            {stage === 'play' && <TouchPad engine={engine} words={words} hungry={hud.snacks > 0 && hud.lives < hud.most} />}
             {stage !== 'play' && <section className="night-panel">
                 {stage === 'won' ? <>
                     <span className="night-seal" aria-hidden="true">{CHAPTERS[chapter].seal}</span>
@@ -187,6 +192,7 @@ export default function NightGame({ lang, root = '', home }: { lang: 'fr' | 'en'
                     {stage === 'loading' && <p role="status">{words.loading}</p>}
                     {stage === 'failed' && <p role="alert">{words.failed}</p>}
                     {stage === 'intro' && <button ref={main} type="button" onClick={() => go('play')}>{words.play}</button>}
+                    {(stage === 'intro' || stage === 'paused') && <ModeChoice words={words} mode={mode} />}
                     {stage === 'intro' && <ChapterList words={words} chapter={chapter} choose={restart} found={pearlCount(pearls)} />}
                     {stage === 'paused' && <>
                         <button ref={main} type="button" onClick={() => go('play')}>{words.resume}</button>
@@ -198,6 +204,17 @@ export default function NightGame({ lang, root = '', home }: { lang: 'fr' | 'en'
             </section>}
         </main>
     );
+}
+
+/** Changer de mode en pause s'applique tout de suite, sans perdre la partie. */
+function ModeChoice({ words, mode }: { words: (typeof WORDS)['fr' | 'en']; mode: Mode }) {
+    return <fieldset className="night-modes">
+        <legend>{words.mode}</legend>
+        {MODES.map(name => <label key={name}>
+            <input type="radio" name="night-mode" value={name} checked={name === mode} onChange={() => saveMode(name)} />{words.modes[name][0]}
+        </label>)}
+        <p role="status">{words.modes[mode][1]}</p>
+    </fieldset>;
 }
 
 /** Combien de fois insister sur le carton fermé pour l'ouvrir sans les perles : réservé au prototype, pour l'essayer. */

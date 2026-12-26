@@ -1,6 +1,7 @@
 'use client';
 
 import { useSyncExternalStore } from 'react';
+import { parseMode, type Mode } from './game/mode.ts';
 import { EMPTY, parseProgress, withPearl, type NightProgress } from './progress.ts';
 
 const KEY = 'night-pearls';
@@ -41,4 +42,19 @@ const subscribe = (onChange: () => void) => {
     };
 };
 
+const MODE_KEY = 'night-mode';
+let chosen: Mode | null = null;
+
+function readMode(): Mode {
+    if (chosen) return chosen;
+    try { return parseMode(localStorage.getItem(MODE_KEY)); } catch { return 'normal'; }
+}
+
+export function saveMode(mode: Mode) {
+    chosen = mode;
+    try { localStorage.setItem(MODE_KEY, mode); } catch { /* le choix tient jusqu'à la fermeture de la page */ }
+    window.dispatchEvent(new Event(EVENT));
+}
+
+export const useNightMode = () => useSyncExternalStore<Mode>(subscribe, readMode, () => 'normal');
 export const useNightProgress = () => useSyncExternalStore(subscribe, read, () => EMPTY);

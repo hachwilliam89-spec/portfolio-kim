@@ -58,6 +58,14 @@
 .night-bosses li > button { display: grid; align-content: start; gap: .2rem; width: 100%; padding: 0; font-size: .9rem; font-weight: 400; background: none; }
 .night-bosses button[data-closed] { opacity: .65; }
 .night-panel .night-bosses button:hover { background: none; }
+.night-modes { display: grid; grid-template-columns: repeat(3, 1fr); gap: .6rem; width: 100%; margin: 0; padding: 0; border: 0; }
+.night-modes legend { width: 100%; margin-bottom: .4rem; padding: 0; font-weight: 600; opacity: .8; }
+.night-modes label { position: relative; display: grid; place-items: center; min-height: 44px; border: 1px solid rgb(243 234 210 / .4); border-radius: .45rem; cursor: pointer; }
+.night-modes input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+.night-modes label:hover { background: rgb(243 234 210 / .14); }
+.night-modes label:has(:checked) { background: #b43618; border-color: transparent; font-weight: 700; }
+.night-modes label:has(:focus-visible) { outline: 3px solid var(--cream); outline-offset: 3px; }
+.night-modes p { grid-column: 1 / -1; font-size: .95rem; }
 .night-found { display: flex; align-items: center; gap: .45rem; font-size: .95rem; }
 .night-panel [role="status"]:empty { display: none; }
 .night-bosses b { font-size: 1.7rem; line-height: 1.5; border: 1px solid rgb(243 234 210 / .35); border-radius: .35rem; }
@@ -90,7 +98,9 @@
 .night-game .night-strike { left: 0; bottom: 24px; }
 .night-game .night-eat { left: 4px; top: -62px; border-color: #b9d684; }
 .night-game .night-roll { right: 14px; top: 0; }
+/* Cinq souffles tiennent aussi sur un petit téléphone. */
 @media (max-width: 480px) {
-  .night-hud { gap: .7rem; }
-  .night-life { width: 15px; height: 19px; }
+  .night-hud { gap: .4rem; }
+  .night-hud p { gap: .2rem; }
+  .night-life { width: 13px; height: 17px; }
 }
