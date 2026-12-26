@@ -4,7 +4,8 @@ export function controller(toggle: () => void) {
     let last = new Set<number>([9]);
     let active: Gamepad | undefined;
     return {
-        resume() { last.add(9); },
+        /** Le bouton qui vient de valider un choix du menu ne doit pas aussi faire sauter Pip. */
+        resume() { last = new Set([...last, 0, 1, 9]); },
         poll(input: Input, paused: boolean) {
             try {
                 active = Array.from(navigator.getGamepads?.() ?? []).find(p => p?.mapping === 'standard') ?? undefined;

@@ -35,3 +35,9 @@ export function withPearl(progress: NightProgress, chapter: string, rank: number
 
 export const pearlCount = (progress: NightProgress) => PEARL_CHAPTERS.reduce((sum, chapter) => sum + progress[chapter].length, 0);
 export const secretOpen = (progress: NightProgress) => pearlCount(progress) === ALL_PEARLS;
+
+/** Où reprendre l'histoire : le premier chapitre pas encore gagné. Tout est gagné, ou le secret encore fermé : on repart du début. */
+export function nextChapter(wins: number[], progress: NightProgress) {
+    const chapters = secretOpen(progress) ? [0, 1, 2, 3] : [0, 1, 2];
+    return chapters.find(chapter => !wins.includes(chapter)) ?? 0;
+}
