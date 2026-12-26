@@ -286,6 +286,8 @@ test('avec cinq souffles, la pause reste à l’écran sur un petit téléphone'
 
 test('Sumi ouvre La nuit du pinceau, et Batman reste caché sans les neuf perles', async ({ page }) => {
     await page.goto('/passage-du-tanuki?jeu=1');
+    // Le passage prépare l'accueil en avance. WebKit signalerait la coupure de cette requête comme une erreur.
+    await page.waitForLoadState('networkidle');
     await page.getByRole('link', { name: /La nuit du pinceau/ }).press('Enter');
     await expect(page).toHaveURL(/\/nuit-du-pinceau$/);
     const secret = page.getByRole('button', { name: 'Encore fermé' });
@@ -299,6 +301,7 @@ test('Sumi ouvre La nuit du pinceau, et Batman reste caché sans les neuf perles
 test('l’entrée anglaise du passage ouvre le jeu en anglais', async ({ page }) => {
     await page.addInitScript(() => localStorage.setItem('lang', 'en'));
     await page.goto('/passage-du-tanuki?jeu=1');
+    await page.waitForLoadState('networkidle');
     await page.getByRole('link', { name: /The Night of the Brush/ }).click();
     await expect(page).toHaveURL(/\/en\/nuit-du-pinceau$/);
     await expect(page.getByRole('button', { name: 'Play' })).toBeVisible();
