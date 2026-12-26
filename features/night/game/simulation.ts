@@ -473,10 +473,12 @@ function wound(world: World, type: 'hurt' | 'fall', events: GameEvent[]) {
     events.push({ type: 'faint', x: p.x, y: p.y });
 }
 
-/** Défaite contre un gardien : il se calme, et Pip repart devant le torii avec une pousse à cueillir, sans refaire la forêt. */
+/** Défaite contre un gardien : il se rendort sans guérir, et Pip repart devant le torii avec une pousse à cueillir. Insister finit toujours par payer. */
 function calmArena(world: World) {
     const { gate, arena } = world.level;
+    const { hp } = world.foe;
     world.foe = createFoe(world.level.boss, arena.foe);
+    world.foe.hp = hp;
     world.checkpoint = { x: gate.x - 180, y: GROUND };
     world.shoots = world.shoots.filter(({ x }) => x < arena.from);
     for (const shoot of world.shoots) if (shoot.x > gate.x - 120) shoot.taken = false;

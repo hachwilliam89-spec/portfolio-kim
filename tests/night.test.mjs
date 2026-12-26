@@ -304,12 +304,12 @@ test('à mi-vie, le tigre s’emporte et laisse un bambou ; vaincu, il s’apais
     assert.ok(play(last, TIGER.beaten + 0.2).some(e => e.type === 'won'));
 });
 
-test('perdre contre le tigre ramène devant le torii ouvert, le combat à refaire', () => {
+test('perdre contre un gardien ramène devant le torii ouvert, et ses blessures restent', () => {
     const world = duel('crouch');
     world.foe.hp = 4;
     world.player.lives = 1;
     assert.ok(play(world, 1.6).some(e => e.type === 'faint'));
-    assert.deepEqual([world.foe.mood, world.foe.hp, world.open], ['asleep', TIGER.hp, true]);
+    assert.deepEqual([world.foe.mood, world.foe.hp, world.open], ['asleep', 4, true]);
     assert.ok(world.player.x < FOREST.gate.x && world.player.x > FOREST.batman.x);
     assert.equal(world.player.lives, LIVES);
 });
@@ -529,4 +529,17 @@ test('frappé hors de ses faiblesses, Batman s’éclipse ; vaincu, il rend la p
     const last = lair('yawn', { x: 3160, hp: 1 });
     assert.ok(play(last, 0.1, {}, { strike: true }).some(e => e.type === 'beaten'));
     assert.ok(play(last, BATMAN.beaten + 0.2).some(e => e.type === 'won'));
+});
+
+test('Sumi rit assez longtemps pour être rejoint d’un bout à l’autre de l’arène', () => {
+    const world = createWorld(CLEARING), { from, to } = CLEARING.arena;
+    world.blots.forEach(blot => { blot.hp = 0; });
+    world.open = true;
+    at(world, from + 60);
+    Object.assign(world.foe, { mood: 'laugh', x: to - 150, time: 0 });
+    // Un temps de réaction, puis la course.
+    play(world, 0.3);
+    play(world, SUMI.laugh - 0.4, { x: 1 });
+    assert.equal(world.foe.mood, 'laugh');
+    assert.ok(Math.abs(world.foe.x - world.player.x) < 110, `encore ${world.foe.x - world.player.x}`);
 });

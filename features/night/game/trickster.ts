@@ -6,14 +6,15 @@ import { GROUND } from './level.ts';
 import type { Box, GameEvent, World } from './simulation';
 
 export const SUMI = {
-    hp: 12, w: 72, h: 104,
+    hp: 10, w: 72, h: 104,
     wake: 1.8, stroll: 0.7, strollSpeed: 80,
-    windup: 0.6, hurry: 0.8,
-    leaves: 3, leafGap: 0.32, leafSpeed: 360,
-    hops: 3, hopTime: 0.56, hopHeight: 135, hopSpeed: 430, hopRest: 0.2,
+    windup: 0.75, hurry: 0.85,
+    leaves: 3, leafGap: 0.45, leafSpeed: 290,
+    hops: 3, hopTime: 0.56, hopHeight: 135, hopSpeed: 350, hopRest: 0.45,
     /** Le vrai ne porte pas de feuille sur le chapeau ; passé ce délai, il se montre. */
-    doubles: 5.5, tease: 1.7,
-    laugh: 1.25, dizzy: 1.25,
+    doubles: 6.5, tease: 2.4,
+    /** Le rire laisse le temps de le rejoindre depuis l'autre bout ; étourdi, il est déjà près de Pip. */
+    laugh: 2.5, dizzy: 2,
     /** Coups encaissés pendant une ouverture avant de s'éclipser ; en dehors, un seul suffit. */
     patience: 3,
     beaten: 2.8,
@@ -75,7 +76,7 @@ export function moveSumi(world: World, s: Trickster, angry: boolean, dt: number,
             break;
         case 'throw': {
             face();
-            const total = SUMI.leaves + (angry ? 2 : 0);
+            const total = SUMI.leaves + (angry ? 1 : 0);
             if (s.count < total && s.time >= s.count * SUMI.leafGap) {
                 s.count++;
                 toss(world, s, s.x, events);
@@ -165,7 +166,6 @@ export function strikeSumi(world: World, s: Trickster, hits: (box: Box) => boole
         events.push({ type: 'poof', x: found.x, y: GROUND - 50 });
         if (!found.real) {
             found.gone = true;
-            toss(world, s, found.x + (world.player.x < found.x ? 60 : -60), events);
             return 'decoy';
         }
         Object.assign(s, { doubles: [], mood: 'dizzy', time: 0, count: 0, hits: 0 });

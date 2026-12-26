@@ -69,7 +69,7 @@ export default function NightGame({ lang, root = '', home }: { lang: 'fr' | 'en'
                 // L'endroit du réveil dit qui a ramené Pip.
                 if (event.type === 'faint') {
                     const { batman, boss } = current.current.level;
-                    say(event.x > batman.x ? current.current.tale.faint : event.x === batman.x ? (boss === 'batman' ? words.faintTiger : words.faint) : words.faintStart);
+                    say(event.x > batman.x ? `${current.current.tale.faint} ${words.kept}` : event.x === batman.x ? (boss === 'batman' ? words.faintTiger : words.faint) : words.faintStart);
                 }
                 if (event.type === 'won') wonTimer = window.setTimeout(() => setStage('won'), 900);
             },

@@ -20,7 +20,7 @@ export const WORDS = {
         crane: 'La grue t’attend. Monte sur son dos.',
         batman: 'Repose-toi. Je ne bouge pas de mon carton. Moi, dangereux\u00a0? Quelle idée.',
         tiger: 'Rrr… Le chat n’est pas dans son carton ce soir. Repose-toi contre moi.', faintTiger: 'Le tigre t’a ramené au chaud.',
-        open: 'Le torii est ouvert\u00a0!', faint: 'Batman t’a ramené au chaud.', faintStart: 'Sumi t’a ramené au départ.',
+        open: 'Le torii est ouvert\u00a0!', faint: 'Batman t’a ramené au chaud.', kept: 'Tes coups comptent toujours.', faintStart: 'Sumi t’a ramené au départ.',
         foe: {
             tiger: {
                 faint: 'Le tigre s’est rendormi. Reprends ton souffle devant le torii.', wake: 'Le tigre s’éveille\u00a0!',
@@ -64,7 +64,7 @@ export const WORDS = {
         crane: 'The crane is waiting. Hop on its back.',
         batman: 'Have a rest. I’m staying in my box. Me, dangerous? What an idea.',
         tiger: 'Rrr… The cat is not in his box tonight. Rest against me.', faintTiger: 'The tiger carried you back to safety.',
-        open: 'The torii is open!', faint: 'Batman carried you back to safety.', faintStart: 'Sumi carried you back to the start.',
+        open: 'The torii is open!', faint: 'Batman carried you back to safety.', kept: 'Your hits still count.', faintStart: 'Sumi carried you back to the start.',
         foe: {
             tiger: {
                 faint: 'The tiger went back to sleep. Catch your breath by the torii.', wake: 'The tiger is waking up!',
