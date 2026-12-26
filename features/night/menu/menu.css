@@ -142,6 +142,10 @@
   .night-menu > * { min-height: 46px; }
   .night-legend { display: none; }
 }
+/* Après un combat, l'histoire couvre le paysage : le fond s'assombrit pour qu'elle se lise. */
+@media (max-width: 760px), (orientation: portrait), (max-height: 560px) {
+  .night-game[data-stage="won"] .night-panel[data-screen="home"] { background: #0b1014e0; }
+}
 /* En pause, les compteurs restent lisibles au-dessus de l'accueil du menu. */
 .night-game:has([data-screen="home"]) .night-hud { z-index: 3; }
 @media (max-width: 1000px) { .night-game[data-stage="paused"] .night-panel[data-screen="home"] { padding-top: 4.2rem; } }
