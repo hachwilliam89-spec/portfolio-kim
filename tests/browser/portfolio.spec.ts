@@ -330,10 +330,13 @@ test('la manette parcourt le menu, lance la partie et la met en pause', async ({
         Object.assign(window, { padButtons: buttons });
         navigator.getGamepads = () => [{ mapping: 'standard', axes: [0, 0, 0, 0], buttons } as unknown as Gamepad];
     });
-    const hold = (button: number, pressed: boolean) => page.evaluate(([i, on]) => {
+    // Le menu lit la manette toutes les 50 ms et le jeu à chaque image : on leur laisse voir chaque état, même sur une machine lente.
+    const hold = (button: number, pressed: boolean) => page.evaluate(async ([i, on]) => {
         (window as unknown as { padButtons: { pressed: boolean }[] }).padButtons[i as number].pressed = on as boolean;
+        await new Promise(done => setTimeout(done, 120));
+        for (let frame = 0; frame < 3; frame++) await new Promise(done => requestAnimationFrame(done));
     }, [button, pressed]);
-    const tap = async (button: number) => { await hold(button, true); await page.waitForTimeout(120); await hold(button, false); await page.waitForTimeout(120); };
+    const tap = async (button: number) => { await hold(button, true); await hold(button, false); };
     await page.goto('/nuit-du-pinceau');
     const play = page.getByRole('button', { name: 'Jouer' });
     await expect(play).toBeFocused();

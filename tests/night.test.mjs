@@ -1020,3 +1020,17 @@ test('le bouton de manette qui valide un choix du menu ne fait ni sauter ni frap
     pad.poll(second, false);
     assert.equal(second.jump, true);
 });
+
+test('un appui sur Start dès la reprise met la partie en pause, sauf si Start vient de la lancer', t => {
+    const buttons = Array.from({ length: 17 }, () => ({ pressed: false }));
+    t.mock.getter(globalThis, 'navigator', () => ({ getGamepads: () => [{ mapping: 'standard', axes: [0, 0], buttons }] }));
+    let toggles = 0;
+    const pad = controller(() => { toggles++; });
+    pad.resume();
+    buttons[9].pressed = true;
+    pad.poll({ ...IDLE_INPUT }, false);
+    assert.equal(toggles, 1);
+    pad.resume();
+    pad.poll({ ...IDLE_INPUT }, false);
+    assert.equal(toggles, 1);
+});
