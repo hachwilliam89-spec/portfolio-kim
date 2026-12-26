@@ -248,9 +248,11 @@ function movePlayer(world: World, input: Input, dt: number, events: GameEvent[])
     if (free && p.buffer > 0 && !p.roll && !p.grounded && !p.climbing && p.vy > -640 && !world.art.diving) {
         const wall = world.level.solids.find(s => !s.oneWay && p.y > s.y && p.y < s.y + s.h &&
             Math.abs(p.x - (p.x < s.x ? s.x : s.x + s.w)) <= BODY.w / 2 + 2);
+        // L'arrêt sur image suspend la mémoire de l'appui : un saut demandé à l'impact compte encore comme neuf.
+        const fresh = p.buffer >= FEEL.buffer - dt;
         // Un saut anticipé près du sol reste réservé à l’atterrissage.
         const nearFloor = p.vy > 0 && world.level.solids.some(s => s.y >= p.y && s.y - p.y < 55 && p.x >= s.x && p.x <= s.x + s.w);
-        if (wall || (!nearFloor && world.art.hops > 0 && input.jump)) {
+        if (wall || (!nearFloor && world.art.hops > 0 && fresh)) {
             if (wall) p.vx = p.x < wall.x ? -FEEL.run : FEEL.run;
             else world.art.hops--;
             p.vy = -730;

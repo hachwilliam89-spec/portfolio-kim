@@ -1,6 +1,6 @@
 import { FestivalMask, Silk, dress, useWardrobe } from '@/features/pip/Outfit';
 import { companions, displays, positions } from '@/lib/threads';
-import { NAMES } from './game/journey';
+import { NAMES } from '../game/journey';
 
 const labels = {
     fr: {
@@ -33,14 +33,14 @@ const labels = {
     },
 };
 
-export function DressingRoom({ lang, count, root, victory }: {
-    lang: 'fr' | 'en'; count: number; root: string; victory: boolean;
+export function DressingRoom({ lang, count, root }: {
+    lang: 'fr' | 'en'; count: number; root: string;
 }) {
     const w = useWardrobe();
     const l = labels[lang];
     const missing = NAMES[lang].flatMap((name,i)=>w.wins.includes(i) ? [] : [i === 3 && count < 9 ? l.mystery : name]);
-    return <details className="night-guide night-silks" open={victory && w.earned || undefined}>
-        <summary>{w.earned ? '✦ '+l.reward : l.title+' · '+w.wins.length+'/7'}</summary>
+    return <div className="night-silks">
+        {w.earned && <p>✦ {l.reward}</p>}
         {!w.earned && <>
             <p>{l.goal}</p>
             <p>{w.wins.length}/7 {l.victories} · {count}/9 {l.pearls}</p>
@@ -74,5 +74,5 @@ export function DressingRoom({ lang, count, root, victory }: {
             </fieldset>;
         })}
         <p>{l.note}</p>
-    </details>;
+    </div>;
 }

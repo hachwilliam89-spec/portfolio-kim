@@ -11,6 +11,23 @@ test.beforeEach(async ({ page }) => {
     page.on('pageerror', error => { throw error; });
 });
 
+/**
+ * Ouvre une page et laisse finir le préchargement de l'accueil avant d'en partir ou de la recharger : s'il est coupé par la
+ * navigation, WebKit le refuse et le signale comme une erreur. `networkidle` ne suffit pas : sur une machine lente,
+ * il arrive avant que la requête ne parte.
+ */
+async function openCalm(page: Page, path: string) {
+    let started = 0, settled = 0, last = 0;
+    const prefetch = (request: Request) => request.url().includes('_rsc=');
+    const settle = (request: Request) => { if (prefetch(request)) { settled++; last = Date.now(); } };
+    page.on('request', request => { if (prefetch(request)) started++; });
+    page.on('requestfinished', settle);
+    page.on('requestfailed', settle);
+    await page.goto(path);
+    // Une réponse peut en appeler une autre : on attend une demi-seconde de calme après la dernière.
+    await expect.poll(() => started > 0 && started === settled && Date.now() - last > 500).toBe(true);
+}
+
 test('la fiche se prépare au survol, se partage et rend le focus', async ({ page }) => {
     const requests: string[] = [];
     page.on('request', request => {
@@ -254,7 +271,8 @@ test('La nuit du pinceau se lance, se joue au clavier et se met en pause', async
 
 test('le chapitre de Sumi s’ouvre depuis l’accueil du jeu, au clavier', async ({ page }) => {
     await page.goto('/nuit-du-pinceau');
-    const sumi = page.getByRole('button', { name: 'Sumi' });
+    await page.getByRole('button', { name: 'Carte et défis' }).press('Enter');
+    const sumi = page.getByRole('button', { name: /Village des lanternes/ });
     await expect(sumi).toBeEnabled();
     await sumi.press('Enter');
     await expect(page.getByLabel('Taches restantes 3')).toBeVisible();
@@ -264,15 +282,19 @@ test('le chapitre de Sumi s’ouvre depuis l’accueil du jeu, au clavier', asyn
 });
 
 test('la difficulté du jeu se choisit au clavier et reste choisie après un rechargement', async ({ page }) => {
-    await page.goto('/nuit-du-pinceau');
+    await openCalm(page, '/nuit-du-pinceau');
+    await page.getByRole('button', { name: 'Options' }).press('Enter');
     await expect(page.getByRole('radio', { name: 'Normal' })).toBeChecked();
     await page.getByRole('radio', { name: 'Normal' }).press('ArrowLeft');
     await expect(page.getByRole('radio', { name: 'Facile' })).toBeChecked();
     await page.reload();
+    await page.getByRole('button', { name: 'Options' }).press('Enter');
     await expect(page.getByRole('radio', { name: 'Facile' })).toBeChecked();
+    await page.keyboard.press('Escape');
     await page.getByRole('button', { name: 'Jouer' }).press('Enter');
     await expect(page.getByLabel('Souffles 5/5')).toBeVisible();
     await page.keyboard.press('p');
+    await page.getByRole('button', { name: 'Options' }).click();
     await page.getByRole('radio', { name: 'Difficile' }).check();
     await expect(page.getByLabel('Souffles 3/3')).toBeVisible();
 });
@@ -280,36 +302,88 @@ test('la difficulté du jeu se choisit au clavier et reste choisie après un rec
 test('avec cinq souffles, la pause reste à l’écran sur un petit téléphone', async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 640 });
     await page.goto('/nuit-du-pinceau');
+    await page.getByRole('button', { name: 'Options' }).click();
     await page.getByRole('radio', { name: 'Facile' }).check();
+    await page.getByRole('button', { name: 'Retour', exact: true }).click();
     await page.getByRole('button', { name: 'Jouer' }).press('Enter');
     await expect(page.getByLabel('Souffles 5/5')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Pause' })).toBeInViewport({ ratio: 1 });
 });
 
-/**
- * Ouvre le passage et laisse finir le préchargement de l'accueil avant d'en partir : s'il démarre alors que la navigation
- * est déjà lancée, WebKit le refuse et le signale comme une erreur. `networkidle` ne suffit pas : sur une machine lente,
- * il arrive avant que la requête ne parte.
- */
-async function openPassage(page: Page) {
-    let started = 0, settled = 0, last = 0;
-    const prefetch = (request: Request) => request.url().includes('_rsc=');
-    const settle = (request: Request) => { if (prefetch(request)) { settled++; last = Date.now(); } };
-    page.on('request', request => { if (prefetch(request)) started++; });
-    page.on('requestfinished', settle);
-    page.on('requestfailed', settle);
-    await page.goto('/passage-du-tanuki?jeu=1');
-    // Une réponse peut en appeler une autre : on attend une demi-seconde de calme après la dernière.
-    await expect.poll(() => started > 0 && started === settled && Date.now() - last > 500).toBe(true);
-}
+test('le menu du jeu se parcourt aux flèches, et Échap revient sur le choix ouvert', async ({ page }) => {
+    await page.goto('/nuit-du-pinceau');
+    const play = page.getByRole('button', { name: 'Jouer' });
+    const map = page.getByRole('button', { name: 'Carte et défis' });
+    const charms = page.getByRole('button', { name: 'Talismans' });
+    await expect(play).toBeFocused();
+    await page.keyboard.press('ArrowDown');
+    await expect(map).toBeFocused();
+    await page.keyboard.press('ArrowDown');
+    await expect(charms).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('heading', { name: 'Talismans' })).toBeVisible();
+    await expect(page.getByRole('button', { name: /Aile/ })).toBeFocused();
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('button', { name: /Griffe/ })).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByRole('button', { name: /Aile/ })).toHaveAttribute('aria-pressed', 'false');
+    await page.keyboard.press('Escape');
+    await expect(charms).toBeFocused();
+    await expect(charms).toContainText('Lune, Griffe');
+    // La liste boucle : au-dessus du premier choix se trouve le dernier.
+    await play.focus();
+    await page.keyboard.press('ArrowUp');
+    await expect(page.getByRole('link', { name: 'Retour chez Sumi' })).toBeFocused();
+    await play.press('Enter');
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('button', { name: 'Reprendre' }).last()).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('heading', { name: 'Pause' })).toBeHidden();
+});
+
+test('la manette parcourt le menu, lance la partie et la met en pause', async ({ page }) => {
+    await page.addInitScript(() => {
+        const buttons = Array.from({ length: 17 }, () => ({ pressed: false, touched: false, value: 0 }));
+        Object.assign(window, { padButtons: buttons });
+        navigator.getGamepads = () => [{ mapping: 'standard', axes: [0, 0, 0, 0], buttons } as unknown as Gamepad];
+    });
+    // Le menu lit la manette toutes les 50 ms et le jeu à chaque image : on leur laisse voir chaque état, même sur une machine lente.
+    const hold = (button: number, pressed: boolean) => page.evaluate(async ([i, on]) => {
+        (window as unknown as { padButtons: { pressed: boolean }[] }).padButtons[i as number].pressed = on as boolean;
+        await new Promise(done => setTimeout(done, 120));
+        for (let frame = 0; frame < 3; frame++) await new Promise(done => requestAnimationFrame(done));
+    }, [button, pressed]);
+    const tap = async (button: number) => { await hold(button, true); await hold(button, false); };
+    await page.goto('/nuit-du-pinceau');
+    const play = page.getByRole('button', { name: 'Jouer' });
+    await expect(play).toBeFocused();
+    await page.waitForTimeout(120);
+    await tap(13);
+    await expect(page.getByRole('button', { name: 'Carte et défis' })).toBeFocused();
+    await tap(0);
+    await expect(page.getByRole('heading', { name: 'Carte et défis' })).toBeVisible();
+    await tap(1);
+    await tap(12);
+    await expect(play).toBeFocused();
+    await hold(0, true);
+    await expect(page.getByLabel('Taches restantes 3')).toBeVisible();
+    await hold(0, false);
+    await tap(9);
+    await expect(page.getByRole('heading', { name: 'Pause' })).toBeVisible();
+    await tap(9);
+    await expect(page.getByRole('heading', { name: 'Pause' })).toBeHidden();
+});
 
 test('Sumi ouvre La nuit du pinceau, et Batman reste caché sans les neuf perles', async ({ page }) => {
-    await openPassage(page);
+    await openCalm(page, '/passage-du-tanuki?jeu=1');
     await page.getByRole('link', { name: /La nuit du pinceau/ }).press('Enter');
     await expect(page).toHaveURL(/\/nuit-du-pinceau$/);
+    await page.getByRole('button', { name: 'Carte et défis' }).click();
     const secret = page.getByRole('button', { name: 'Encore fermé' });
     for (let i = 0; i < 6; i++) await secret.click();
     await expect(page.getByText('Il s’ouvrira avec les neuf perles de lune.')).toBeVisible();
+    await expect(page.getByText('Batman')).toHaveCount(0);
+    await page.getByRole('button', { name: 'Retour', exact: true }).click();
     await expect(page.getByRole('button', { name: 'Jouer' })).toBeVisible();
     await page.getByRole('link', { name: 'Retour chez Sumi' }).click();
     await expect(page.locator('[data-defi="cache"]')).toBeVisible();
@@ -317,7 +391,7 @@ test('Sumi ouvre La nuit du pinceau, et Batman reste caché sans les neuf perles
 
 test('l’entrée anglaise du passage ouvre le jeu en anglais', async ({ page }) => {
     await page.addInitScript(() => localStorage.setItem('lang', 'en'));
-    await openPassage(page);
+    await openCalm(page, '/passage-du-tanuki?jeu=1');
     await page.getByRole('link', { name: /The Night of the Brush/ }).click();
     await expect(page).toHaveURL(/\/en\/nuit-du-pinceau$/);
     await expect(page.getByRole('button', { name: 'Play' })).toBeVisible();
@@ -326,9 +400,12 @@ test('l’entrée anglaise du passage ouvre le jeu en anglais', async ({ page })
 test('le carnet du pinceau affiche les parades et les perles déjà trouvées', async ({ page }) => {
     await page.addInitScript(() => localStorage.setItem('night-pearls', JSON.stringify({ tiger: [0, 2], sumi: [1] })));
     await page.goto('/nuit-du-pinceau');
-    await expect(page.getByRole('button', { name: 'Le tigre' }).locator('.night-ranks [data-lit]')).toHaveCount(2);
-    await page.getByText('Commandes et parades').press('Enter');
+    await page.getByRole('button', { name: 'Carte et défis' }).click();
+    await expect(page.getByRole('button', { name: /Le tigre/ }).locator('.night-ranks [data-lit]')).toHaveCount(2);
+    await page.keyboard.press('Escape');
+    await page.getByRole('button', { name: 'Commandes' }).press('Enter');
     await expect(page.getByText("parer la pluie du dragon et charger le trait d’or", { exact: true })).toBeVisible();
+    await page.keyboard.press('Escape');
     await page.getByRole('button', { name: 'Jouer' }).press('Enter');
     await expect(page.getByRole('meter', { name: 'Trait d’or' })).toHaveAttribute('aria-valuenow', '0');
     await page.keyboard.press('Escape');
@@ -343,9 +420,9 @@ test('les neuf perles ouvrent le duel de Batman et sa bande-son', async ({ page 
     const tracks = new Set<string>();
     page.on('response', r => { if (r.ok()) tracks.add(new URL(r.url()).pathname); });
     await page.goto('/nuit-du-pinceau');
-    await page.getByText(/Carte et défis/).click();
+    await page.getByRole('button', { name: 'Carte et défis' }).click();
     await page.getByRole('button', { name: 'Ruée des boss' }).click();
-    await page.getByRole('button', { name: 'Batman', exact: true }).click();
+    await page.getByRole('button', { name: /Batman/ }).click();
     await expect.poll(() => tracks.has('/sound/night-forest.mp3')).toBeTruthy();
     await page.keyboard.down('ArrowRight');
     await expect(page.getByText(/Qui a mis du Java/)).toBeVisible();
@@ -355,7 +432,7 @@ test('les neuf perles ouvrent le duel de Batman et sa bande-son', async ({ page 
 
 test('la porte du sanctuaire ramène Pip à la forêt sans révéler le chapitre secret', async ({ page }) => {
     await page.goto('/nuit-du-pinceau');
-    await page.getByText(/Carte et défis/).click();
+    await page.getByRole('button', { name: 'Carte et défis' }).click();
     await page.getByRole('button', { name: /Sanctuaire oublié/ }).click();
     await page.keyboard.down('ArrowRight');
     // En pleine course, la porte reste 0,67 s à portée. `expect` peut attendre une seconde entre deux regards, `waitFor` 0,5 s au plus.
@@ -370,7 +447,7 @@ test('la porte du sanctuaire ramène Pip à la forêt sans révéler le chapitre
 
 test('le paysage du titre vit sans avancer la partie et se fige avec la préférence de mouvement réduit', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'no-preference' });
-    await page.goto('/nuit-du-pinceau');
+    await openCalm(page, '/nuit-du-pinceau');
     const play = page.getByRole('button', { name: 'Jouer' });
     await play.waitFor();
     const sky = () => page.screenshot({clip:{ x: 25, y: 120, width: 280, height: 245 }});

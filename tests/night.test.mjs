@@ -6,7 +6,9 @@ const { lives: LIVES } = RULES.normal;
 import { GROUND, FOREST, CLEARING, SUMMIT, HIDEOUT, LEVELS } from '../features/night/game/level.ts';
 import { MODES, parseMode, RULES } from '../features/night/game/mode.ts';
 import { BATMAN } from '../features/night/game/cat.ts';
-import { ALL_PEARLS, EMPTY, parseProgress, pearlCount, secretOpen, withPearl } from '../features/night/progress.ts';
+import { ALL_PEARLS, EMPTY, nextChapter, parseProgress, pearlCount, secretOpen, withPearl } from '../features/night/progress.ts';
+import { neighbour } from '../features/night/menu/navigation.ts';
+import { controller } from '../features/night/game/controller.ts';
 import { DRAGON } from '../features/night/game/dragon.ts';
 import { SUMI } from '../features/night/game/trickster.ts';
 import { TIGER } from '../features/night/game/tiger.ts';
@@ -690,6 +692,16 @@ test('l’aile accorde exactement un saut supplémentaire avant l’atterrissage
     }
 });
 
+test('un double saut demandé pendant l’arrêt sur image part dès la reprise, une seule fois', () => {
+    const world = alone();
+    at(world, 300, 400);
+    play(world, 0.05);
+    world.freeze = FEEL.freeze;
+    const events = play(world, 0.2, { jumpHeld: true }, { jump: true });
+    assert.equal(events.filter(e => e.type === 'flutter').length, 1);
+    assert.equal(world.art.hops, 0);
+});
+
 test('le sceau coûte trois encres, frappe une fois et laisse le gardien en colère', () => {
     const world = duel('land',3450);
     world.foe.hp = TIGER.hp / 2 + 2;
@@ -964,4 +976,61 @@ test('après la défaite, le gardien reconnaît Pip même sans avoir reçu un co
     assert.ok(step(world, IDLE_INPUT).some(e => e.type === 'faint'));
     world.player.x = FOREST.arena.from + 95;
     assert.equal(wake()?.again, true);
+});
+
+test('la sélection du menu suit la liste sur ordinateur et la grille sur téléphone', () => {
+    const list = [0, 1, 2, 3].map(i => ({ x: 0, y: i * 50, w: 300, h: 46 }));
+    assert.equal(neighbour(list, 0, 'down', true), 1);
+    assert.equal(neighbour(list, 3, 'down', true), 0);
+    assert.equal(neighbour(list, 0, 'up', true), 3);
+    assert.equal(neighbour(list, 3, 'down'), null);
+    assert.equal(neighbour(list, 1, 'right', true), null);
+    // Un grand bouton, puis deux colonnes.
+    const grid = [{ x: 0, y: 0, w: 360, h: 56 }, ...[0, 1, 2, 3].map(i => ({ x: i % 2 * 184, y: 64 + Math.floor(i / 2) * 60, w: 176, h: 54 }))];
+    assert.equal(neighbour(grid, 0, 'down', true), 1);
+    assert.equal(neighbour(grid, 1, 'right', true), 2);
+    assert.equal(neighbour(grid, 2, 'down', true), 4);
+    assert.equal(neighbour(grid, 4, 'left', true), 3);
+    assert.equal(neighbour(grid, 4, 'down', true), 0);
+    assert.equal(neighbour([], 0, 'down', true), null);
+});
+
+test('Continuer reprend au premier chapitre pas encore gagné, sans jamais trahir le secret', () => {
+    const nine = { ...EMPTY, tiger: [0, 1, 2], sumi: [0, 1, 2], dragon: [0, 1, 2] };
+    assert.equal(nextChapter([], EMPTY), 0);
+    assert.equal(nextChapter([0, 4], EMPTY), 1);
+    assert.equal(nextChapter([0, 1, 2], EMPTY), 0);
+    assert.equal(nextChapter([0, 1, 2], nine), 3);
+    assert.equal(nextChapter([0, 1, 2, 3], nine), 0);
+});
+
+test('le bouton de manette qui valide un choix du menu ne fait ni sauter ni frapper Pip', t => {
+    const buttons = Array.from({ length: 17 }, () => ({ pressed: false }));
+    t.mock.getter(globalThis, 'navigator', () => ({ getGamepads: () => [{ mapping: 'standard', axes: [0, 0], buttons }] }));
+    const pad = controller(() => {});
+    buttons[0].pressed = true;
+    pad.resume();
+    const first = { ...IDLE_INPUT };
+    pad.poll(first, false);
+    assert.equal(first.jump, false);
+    buttons[0].pressed = false;
+    pad.poll({ ...IDLE_INPUT }, false);
+    buttons[0].pressed = true;
+    const second = { ...IDLE_INPUT };
+    pad.poll(second, false);
+    assert.equal(second.jump, true);
+});
+
+test('un appui sur Start dès la reprise met la partie en pause, sauf si Start vient de la lancer', t => {
+    const buttons = Array.from({ length: 17 }, () => ({ pressed: false }));
+    t.mock.getter(globalThis, 'navigator', () => ({ getGamepads: () => [{ mapping: 'standard', axes: [0, 0], buttons }] }));
+    let toggles = 0;
+    const pad = controller(() => { toggles++; });
+    pad.resume();
+    buttons[9].pressed = true;
+    pad.poll({ ...IDLE_INPUT }, false);
+    assert.equal(toggles, 1);
+    pad.resume();
+    pad.poll({ ...IDLE_INPUT }, false);
+    assert.equal(toggles, 1);
 });

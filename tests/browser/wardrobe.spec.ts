@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 
 test('les soies de minuit respectent le secret et les choix de chaque compagnon', async ({ page }) => {
     await page.goto('/nuit-du-pinceau');
-    await page.getByText(/Les soies de minuit/).click();
+    await page.getByRole('button', { name: /^Tenues/ }).click();
     const clothes = page.locator('.night-silks fieldset');
     await expect(clothes).toHaveCount(1);
     await expect(page.getByText(/Maître du C#/)).toHaveCount(0);
@@ -13,7 +13,7 @@ test('les soies de minuit respectent le secret et les choix de chaque compagnon'
             [i+'-story-normal',{seconds:42,wounds:0,ghost:[]}] ))));
     });
     await page.reload();
-    await page.getByText(/Tenues débloquées/).click();
+    await page.getByRole('button', { name: /Tenues débloquées/ }).click();
     await expect(clothes).toHaveCount(2);
     await expect(clothes.first().getByRole('checkbox')).not.toBeChecked();
     await clothes.first().getByRole('button',{name:'Porter',exact:true}).click();
@@ -21,7 +21,7 @@ test('les soies de minuit respectent le secret et les choix de chaque compagnon'
     await page.goto('/');
     await expect(page.locator('[data-pip-pose] [data-silk=pip][data-display=wear]').first()).toBeVisible();
     await page.goto('/en/nuit-du-pinceau');
-    await page.getByText(/Outfits unlocked/).click();
+    await page.getByRole('button', { name: /Outfits unlocked/ }).click();
     await expect(clothes.last().getByRole('button',{name:'Pin'})).toHaveAttribute('aria-pressed','true');
     await clothes.first().getByRole('button',{name:'Store'}).click();
     await page.goto('/');
@@ -37,7 +37,7 @@ test('les masques restent indépendants et suivent les tenues sur le portfolio',
         }
     });
     await page.goto('/nuit-du-pinceau');
-    await page.getByText(/Tenues débloquées/).click();
+    await page.getByRole('button', { name: /Tenues débloquées/ }).click();
     const pip = page.locator('.night-silks fieldset').first();
     const cat = page.locator('.night-silks fieldset').last();
     for (const field of [pip,cat]) {
@@ -54,7 +54,7 @@ test('les masques restent indépendants et suivent les tenues sur le portfolio',
     await cat.getByRole('button',{name:'Sans masque'}).click();
     await expect(cat.locator('[data-mask]')).toHaveCount(0);
     await page.goto('/en/nuit-du-pinceau');
-    await page.getByText(/Outfits unlocked/).click();
+    await page.getByRole('button', { name: /Outfits unlocked/ }).click();
     await expect(pip.getByRole('button',{name:'Tilted'})).toHaveAttribute('aria-pressed','true');
     await expect(cat.getByRole('button',{name:'No mask'})).toHaveAttribute('aria-pressed','true');
     await page.goto('/');
@@ -76,13 +76,16 @@ for (const viewport of [{ width: 1440, height: 1100 }, { width: 390, height: 844
         await page.evaluate(async () => { await document.fonts.ready; });
         const size = await panel.boundingBox();
         const title = await panel.locator('h1').boundingBox();
-        const locked = await panel.locator('.night-bosses button:disabled').count();
+        await page.getByRole('button', { name: 'Carte et défis' }).click();
+        await expect(panel.locator('.night-routes button:disabled')).toHaveCount(7);
+        await page.keyboard.press('Escape');
         release();
         await expect(page.getByRole('button', { name: 'Jouer' })).toBeEnabled();
         expect(await panel.boundingBox()).toEqual(size);
         expect(await panel.locator('h1').boundingBox()).toEqual(title);
-        expect(locked).toBe(4);
-        await expect(panel.locator('.night-bosses button:disabled')).toHaveCount(0);
+        await page.getByRole('button', { name: 'Carte et défis' }).click();
+        await expect(panel.locator('.night-routes button')).toHaveCount(7);
+        await expect(panel.locator('.night-routes button:disabled')).toHaveCount(0);
     });
 }
 
@@ -94,8 +97,9 @@ test('le carnet garde les récits gagnés et réserve la dernière page aux sept
         localStorage.setItem('night-pearls', JSON.stringify({ sumi: [1] }));
     });
     await page.reload();
-    const atlas = page.locator('.night-atlas');
-    await atlas.locator('summary').first().click();
+    const atlas = page.locator('.night-screen');
+    const notebook = page.getByRole('button', { name: /Carnet de Pip|Pip’s notebook/ });
+    await notebook.click();
     await atlas.getByText('Forêt des murmures · 0/3').click();
     await expect(atlas.getByText('La troisième oreille')).toBeVisible();
     await atlas.getByText('Village des lanternes · 1/3').click();
@@ -107,13 +111,13 @@ test('le carnet garde les récits gagnés et réserve la dernière page aux sept
         localStorage.setItem('night-pearls', JSON.stringify({ tiger: [0,1,2], sumi: [0,1,2], dragon: [0,1] }));
     });
     await page.reload();
-    await atlas.locator('summary').first().click();
+    await notebook.click();
     await expect(atlas.getByText(/Défense de réveiller|Au dos du portrait/)).toHaveCount(0);
     await page.evaluate(() => localStorage.setItem('night-pearls', JSON.stringify({
         tiger: [0,1,2], sumi: [0,1,2], dragon: [0,1,2],
     })));
     await page.goto('/en/nuit-du-pinceau');
-    await atlas.locator('summary').first().click();
+    await notebook.click();
     await atlas.getByText('On the back of the portrait').click();
     await expect(atlas.getByText(/I’ll delete your save/)).toBeVisible();
     await atlas.getByText('Grandpa’s Box · 0/3').click();

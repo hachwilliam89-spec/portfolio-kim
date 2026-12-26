@@ -1,17 +1,21 @@
 import type { Input } from './simulation';
 const actions = ['jump','strike','roll','paint','eat'] as const;
+/** La première manette reconnue par le navigateur, avec ses boutons enfoncés. */
+function read() {
+    const pad = Array.from(navigator.getGamepads?.() ?? []).find(p => p?.mapping === 'standard') ?? undefined;
+    return { pad, down: new Set(pad?.buttons.flatMap((b, i) => b.pressed ? [i] : [])) };
+}
 export function controller(toggle: () => void) {
     let last = new Set<number>([9]);
     let active: Gamepad | undefined;
     return {
-        resume() { last.add(9); },
+        /** Le bouton qui vient de valider un choix du menu ne doit pas aussi faire sauter Pip. */
+        resume() { try { last = read().down; } catch { last = new Set([0, 1, 9]); } },
         poll(input: Input, paused: boolean) {
-            try {
-                active = Array.from(navigator.getGamepads?.() ?? []).find(p => p?.mapping === 'standard') ?? undefined;
-            } catch { return; }
+            let down: Set<number>;
+            try { ({ pad: active, down } = read()); } catch { return; }
             const pad = active;
             if (!pad) { last.clear(); return; }
-            const down = new Set(pad.buttons.flatMap((b,i) => b.pressed ? [i] : []));
             if (down.has(9) && !last.has(9)) toggle();
             if (!paused) {
                 const axis = (i: number, a: number, b: number) => Number(down.has(b)) - Number(down.has(a)) ||

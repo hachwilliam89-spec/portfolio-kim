@@ -5,7 +5,12 @@ import type { Boss } from './game/level';
 export const WORDS = {
     fr: {
         scenes: STORY.fr,
-        title: 'La nuit du pinceau', choose: 'Choisir un chapitre', next: 'Chapitre suivant', secret: 'Encore fermé', hint: 'Il s’ouvrira avec les neuf perles de lune.', unlocked: 'Un carton vient de s’ouvrir quelque part…',
+        menu: {
+            name: 'Menu du jeu', map: 'Carte et défis', charms: 'Talismans', silks: 'Tenues', earned: '✦ Tenues débloquées', options: 'Options', back: 'Retour', continue: 'Continuer', pearls: 'perles', wins: 'victoires',
+            legend: [['↑ ↓ ← →', 'Choisir'], ['Entrée', 'Valider'], ['Échap', 'Retour']],
+        },
+        blank: 'Les pages se rempliront avec tes perles et tes victoires.', on: 'Activé', off: 'Coupé',
+        title: 'La nuit du pinceau', next: 'Chapitre suivant', secret: 'Encore fermé', hint: 'Il s’ouvrira avec les neuf perles de lune.', unlocked: 'Un carton vient de s’ouvrir quelque part…',
         sprout: '↓ + Peindre · Fais fleurir le cerisier.', bloom: 'Les pétales te portent. Suis la branche !',
         retry: 'Une tache sur la page… On recommence !',
         dark: 'Fin d’encre · À l’aube, la page est blanche. Pip y pose sa patte noire d’encre. Quatre autres empreintes viennent se serrer contre la sienne.',
@@ -23,7 +28,7 @@ export const WORDS = {
             dragon: 'Frappe vers le haut pour parer la pluie. Quand le dragon pique, écarte-toi puis vise sa tête.',
             batman: 'Roule à travers le carton. À l’heure du goûter, fauche le fromage et frappe pendant que le chat mâche.',
         },
-        controls: 'Commandes et parades', gold: 'Trait d’or',
+        controls: 'Commandes', gold: 'Trait d’or',
         tip: 'Deux coups au but chargent le trait d’or. Le troisième porte plus loin et frappe deux fois plus fort. Une parade ou une roulade au dernier instant suffit aussi à le charger.',
         play: 'Jouer', loading: 'L’encre sèche…', failed: 'Le jeu n’a pas pu se charger. Recharge la page.',
         pause: 'Pause', resume: 'Reprendre', restart: 'Recommencer', quit: 'Retour chez Sumi', sound: 'Son',
@@ -45,7 +50,12 @@ export const WORDS = {
     },
     en: {
         scenes: STORY.en,
-        title: 'The Night of the Brush', choose: 'Choose a chapter', next: 'Next chapter', secret: 'Still closed', hint: 'It will open with all nine moon pearls.', unlocked: 'Somewhere, a box has just opened…',
+        menu: {
+            name: 'Game menu', map: 'Map and trials', charms: 'Charms', silks: 'Outfits', earned: '✦ Outfits unlocked', options: 'Options', back: 'Back', continue: 'Continue', pearls: 'pearls', wins: 'wins',
+            legend: [['↑ ↓ ← →', 'Choose'], ['Enter', 'Confirm'], ['Esc', 'Back']],
+        },
+        blank: 'The pages will fill with your pearls and wins.', on: 'On', off: 'Off',
+        title: 'The Night of the Brush', next: 'Next chapter', secret: 'Still closed', hint: 'It will open with all nine moon pearls.', unlocked: 'Somewhere, a box has just opened…',
         sprout: '↓ + Paint · Bring the cherry tree into bloom.', bloom: 'The petals can carry you. Follow the branch!',
         retry: 'A blot on the page… One more try!',
         dark: 'Ink ending · At dawn the page is blank. Pip presses an inky paw to the paper. Four more prints crowd in beside his.',
@@ -63,7 +73,7 @@ export const WORDS = {
             dragon: 'Strike up to parry the rain. When the dragon dives, step aside then aim for his head.',
             batman: 'Roll through the box. At snack time, swat the cheese away and strike while the cat chews.',
         },
-        controls: 'Controls and parries', gold: 'Gold stroke',
+        controls: 'Controls', gold: 'Gold stroke',
         tip: 'Land two hits to charge a gold stroke. It reaches farther and deals double damage. A last-second parry or roll fills the gauge in one go.',
         play: 'Play', loading: 'The ink is drying…', failed: 'The game could not load. Please reload the page.',
         pause: 'Pause', resume: 'Resume', restart: 'Start over', quit: 'Quit', sound: 'Sound',
