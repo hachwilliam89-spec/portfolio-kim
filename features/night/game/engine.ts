@@ -1,11 +1,13 @@
 import { drawBlot, drawButterfly, drawDragon, drawPearl, drawPip, drawShoot, type Mime } from './actors';
+import { drawTiger, drawWave } from './guardian';
 import { FOREST, GROUND, type Level } from './level';
 import { drawPole, groundPainter, NIGHT, paintGate, paintLair, paintPlanes, paintSky, type Plane } from './scenery';
 import { createWorld, IDLE_INPUT, nextGoal, step, STEP, type GameEvent, type Input } from './simulation';
 import { loadSprites, put } from './sprites';
+import { angry, fighting } from './tiger';
 
 /** Boucle, caméra et effets du prototype. Les règles sont dans simulation.ts, les dessins dans actors.ts et scenery.ts. */
-export type Hud = { lives: number; snacks: number; pearls: number; blots: number; time: number; faints: number };
+export type Hud = { lives: number; snacks: number; pearls: number; blots: number; time: number; faints: number; /** Vie du gardien pendant son combat, sinon null. */ foe: number | null };
 export type Lines = { sumi: string; crane: string; batman: string };
 export type NightEngine = {
     /** Commandes tenues, modifiées sur place par le clavier et le tactile. */
@@ -29,7 +31,7 @@ export async function nightEngine(canvas: HTMLCanvasElement, { root, still, line
     const paintGround = groundPainter(level.solids);
 
     let world = createWorld(level);
-    let vw = 0, vh = 0, dpr = 1, zoom = 1;
+    let vw = 0, vh = 0, dpr = 1, zoom = 1, pull = 1, veil = 1;
     const camera = { x: 0, y: 0, lead: 0 };
     const held = { x: 0, y: 0, jump: false };
     const tapped = { jump: false, roll: false, strike: false, eat: false };
@@ -42,7 +44,8 @@ export async function nightEngine(canvas: HTMLCanvasElement, { root, still, line
 
     /** Portrait : le sol remonte pour laisser la place aux pouces. */
     const portrait = () => vh > vw;
-    const view = () => ({ w: vw / zoom, h: vh / zoom });
+    /** Pendant le combat, un écran étroit prend du recul pour garder le tigre en vue. */
+    const view = () => ({ w: vw / (zoom * pull), h: vh / (zoom * pull) });
     function measure() {
         vw = canvas.clientWidth || window.innerWidth;
         vh = canvas.clientHeight || window.innerHeight;
@@ -59,7 +62,11 @@ export async function nightEngine(canvas: HTMLCanvasElement, { root, still, line
         const p = world.player;
         camera.lead += (p.facing * Math.min(110, w * 0.12) - camera.lead) * Math.min(1, rate * 0.35);
         const floor = GROUND + (portrait() ? h * 0.36 : 84) - h;
-        const goalX = Math.min(level.width - w, Math.max(0, p.x + camera.lead - w / 2));
+        // En combat, la caméra vise le milieu entre Pip et le tigre, sans jamais perdre Pip.
+        const focus = fighting(world.tiger)
+            ? Math.min(p.x + w * 0.37, Math.max(p.x - w * 0.37, (p.x + world.tiger.x) / 2))
+            : p.x + camera.lead;
+        const goalX = Math.min(level.width - w, Math.max(0, focus - w / 2));
         const goalY = Math.min(floor, p.y - h * (portrait() ? 0.42 : 0.5) - 40);
         camera.x += (goalX - camera.x) * rate;
         camera.y += (goalY - camera.y) * rate;
@@ -85,6 +92,11 @@ export async function nightEngine(canvas: HTMLCanvasElement, { root, still, line
         else if (type === 'faint') mime.dazed = 1.2;
         else if (type === 'open') dragonAt = clock;
         else if (type === 'board') bannerCrane = Infinity;
+        else if (type === 'claw') { splash(x, y, 18, NIGHT.ink, 260); shake = 5; }
+        else if (type === 'pound') { splash(x, y, 16, 'rgba(201,211,204,.6)', 170); shake = 8; }
+        else if (type === 'roar' || type === 'wake') shake = 10;
+        else if (type === 'rage') { splash(x, y - 50, 40, NIGHT.vermillon, 330); shake = 14; }
+        else if (type === 'beaten') { splash(x, y, 80, NIGHT.ink, 460); stains.push({ x, r: 70 }); shake = 14; }
         onEvent(event);
     }
 
@@ -114,13 +126,20 @@ export async function nightEngine(canvas: HTMLCanvasElement, { root, still, line
         }
         drops = drops.filter(d => d.life > 0);
         shake = Math.max(0, shake - dt * 40);
-        if (world.open) seal = Math.max(0, seal - dt * 0.9);
+        const fight = fighting(world.tiger);
+        seal = Math.min(1, Math.max(0, seal + dt * (world.open && !fight ? -0.9 : 2.5)));
+        pull += ((fight && portrait() ? 0.66 : 1) - pull) * (1 - Math.exp(-dt * 3));
+        veil += ((world.tiger.mood === 'asleep' ? 1 : 0) - veil) * (1 - Math.exp(-dt * 3));
+        // L'encre s'échappe de lui tant qu'il est en colère.
+        if (fight && angry(world.tiger) && Math.random() < 0.25) splash(world.tiger.x, world.tiger.y - 60, 1, NIGHT.ink, 70);
         if (bannerCrane !== Infinity && Math.abs(p.x - level.crane.from) < 260) bannerCrane = 1;
 
         // Le papillon précède Pip sans jamais sortir de l'écran.
         const goal = nextGoal(world);
         const dx = goal.x - p.x, dy = goal.y - (p.y - 60), far = Math.hypot(dx, dy) || 1, reach = Math.min(150, far);
-        const tx = p.x + dx / far * reach + Math.sin(clock * 1.7) * 16, ty = p.y - 78 + dy / far * reach * 0.8 + Math.sin(clock * 2.9) * 13;
+        // Pendant le combat, il s'abrite derrière Pip : sa lueur masquerait les signes du tigre.
+        const lead = fight ? { x: -p.facing * 62, y: -30 } : { x: dx / far * reach, y: dy / far * reach * 0.8 };
+        const tx = p.x + lead.x + Math.sin(clock * 1.7) * 16, ty = p.y - 78 + lead.y + Math.sin(clock * 2.9) * 13;
         const ease = 1 - Math.exp(-dt * 3.2);
         if (Math.abs(tx - butterfly.x) > 12) butterfly.facing = tx > butterfly.x ? 1 : -1;
         butterfly.x += (tx - butterfly.x) * ease;
@@ -132,10 +151,10 @@ export async function nightEngine(canvas: HTMLCanvasElement, { root, still, line
     function publish() {
         const hud: Hud = {
             lives: world.player.lives, snacks: world.player.snacks, pearls: world.pearls.filter(Boolean).length,
-            blots: world.blots.filter(b => b.hp > 0).length, time: world.time, faints: world.faints,
+            blots: world.blots.filter(b => b.hp > 0).length, time: world.time, faints: world.faints, foe: fighting(world.tiger) ? world.tiger.hp : null,
         };
         // React ne se redessine que si un compteur change, pas à chaque image.
-        const key = `${hud.lives}/${hud.snacks}/${hud.pearls}/${hud.blots}/${hud.faints}/${world.won}`;
+        const key = `${hud.lives}/${hud.snacks}/${hud.pearls}/${hud.blots}/${hud.faints}/${hud.foe}/${world.won}`;
         if (key === hudKey) return;
         hudKey = key;
         onHud(hud);
@@ -180,23 +199,20 @@ export async function nightEngine(canvas: HTMLCanvasElement, { root, still, line
         const cat = !world.rested ? 'nap' : near(batman.x, 130) ? 'boxUp' : 'box';
         put(c, sprites.get(cat), batman.x, GROUND + 4, { scale: 0.27, foot: 378 });
         paintLair(c, lair.x);
-        // Le tigre : deux yeux dans le noir tant que le torii est noué.
-        if (seal < 1) {
-            c.globalAlpha = 1 - seal;
-            put(c, sprites.get(world.won ? 'tigerRoar' : 'tigerRest'), lair.x, GROUND + 4, { scale: 0.72, foot: 213 });
-            c.globalAlpha = 1;
-        }
-        if (seal > 0 && Math.sin(clock * 0.9) > -0.85) {
-            c.fillStyle = NIGHT.gold;
-            c.globalAlpha = seal;
-            for (const x of [-9, 9]) {
-                c.beginPath();
-                c.ellipse(lair.x - 50 + x, GROUND - 60, 5, 3, x > 0 ? -0.3 : 0.3, 0, Math.PI * 2);
-                c.fill();
-            }
-            c.globalAlpha = 1;
-        }
         paintGate(c, gate.x, seal, still ? 0 : clock, '封');
+    }
+
+    /** Tigre hors de l'écran : ses yeux restent au bord, du côté d'où il viendra. */
+    function drawEyes(w: number) {
+        const { tiger } = world;
+        const right = tiger.x - 60 > camera.x + w;
+        if (!fighting(tiger) || (!right && tiger.x + 60 > camera.x)) return;
+        c.fillStyle = angry(tiger) ? NIGHT.vermillon : NIGHT.gold;
+        for (const gap of [-9, 9]) {
+            c.beginPath();
+            c.ellipse((right ? camera.x + w - 28 : camera.x + 28) + gap, tiger.y - 74, 6, 3.5, gap > 0 ? -0.3 : 0.3, 0, Math.PI * 2);
+            c.fill();
+        }
     }
 
     function drawCrane() {
@@ -216,7 +232,8 @@ export async function nightEngine(canvas: HTMLCanvasElement, { root, still, line
 
     function draw() {
         const { w, h } = view();
-        c.setTransform(dpr * zoom, 0, 0, dpr * zoom, 0, 0);
+        const scale = dpr * zoom * pull;
+        c.setTransform(scale, 0, 0, scale, 0, 0);
         const moon = { x: w * 0.68 - (still ? 0 : camera.x * 0.03), y: h * (portrait() ? 0.2 : 0.25), r: Math.min(w, h) * 0.105 };
         paintSky(c, w, h, moon);
         if (sprites.dragon && !still) {
@@ -249,7 +266,10 @@ export async function nightEngine(canvas: HTMLCanvasElement, { root, still, line
         for (const shoot of world.shoots) if (!shoot.taken) drawShoot(c, shoot.x, GROUND, clock);
         level.pearls.forEach((pearl, i) => { if (!world.pearls[i]) drawPearl(c, pearl.x, pearl.y, clock); });
         world.blots.forEach((blot, i) => { if (blot.hp > 0) drawBlot(c, blot, clock, i * 2.1); });
+        drawTiger(c, sprites, world.tiger, clock, still);
+        for (const wave of world.waves) drawWave(c, wave, clock);
         drawPip(c, sprites, world.player, clock, world.won, mime);
+        drawEyes(w);
         for (const d of drops) {
             c.fillStyle = d.color;
             c.globalAlpha = Math.min(1, d.life * 3);
@@ -260,9 +280,9 @@ export async function nightEngine(canvas: HTMLCanvasElement, { root, still, line
         c.globalAlpha = 1;
         if (!world.won) drawButterfly(c, butterfly.x, butterfly.y, butterfly.facing, clock);
         c.restore();
-        // Les tiges du premier plan resteraient devant l'action sur un écran étroit.
-        if (w > 700) {
-            c.globalAlpha = 0.5;
+        // Les tiges du premier plan resteraient devant l'action sur un écran étroit, et cacheraient les attaques du tigre.
+        if (vw / zoom > 700 && veil > 0.02) {
+            c.globalAlpha = 0.5 * veil;
             drawPlane(planes.front);
             c.globalAlpha = 1;
         }
@@ -300,7 +320,7 @@ export async function nightEngine(canvas: HTMLCanvasElement, { root, still, line
             drops = [];
             stains = [];
             mime = { waiting: 0, dazed: 0 };
-            seal = 1;
+            seal = pull = veil = 1;
             bannerCrane = 0;
             Object.assign(tapped, { jump: false, roll: false, strike: false, eat: false });
             follow(1);

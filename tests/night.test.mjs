@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createWorld, step, STEP, FEEL, LIVES, IDLE_INPUT, nextGoal } from '../features/night/game/simulation.ts';
 import { GROUND, FOREST } from '../features/night/game/level.ts';
+import { TIGER, angry } from '../features/night/game/tiger.ts';
 
 /** Joue `seconds` avec une touche tenue ; `tap` n'est envoyé qu'au premier pas. */
 function play(world, seconds, held = {}, tap = {}) {
@@ -144,7 +145,8 @@ test('le torii reste scellé tant qu’une tache vit', () => {
     at(world, world.blots[0].x - 60);
     assert.ok(play(world, 0.1, {}, { strike: true }).some(e => e.type === 'open'));
     at(world, FOREST.gate.x - 60);
-    assert.ok(play(world, 1, { x: 1 }).some(e => e.type === 'won'));
+    play(world, 0.5, { x: 1 });
+    assert.ok(world.player.x > FOREST.gate.x);
 });
 
 test('le papillon mène aux taches et aux perles, puis au torii', () => {
@@ -206,5 +208,103 @@ test('Pip grimpe au bambou, s’arrête en haut et s’élance vers la passerell
     play(world, 0.3, { x: -1, jumpHeld: true }, { jump: true });
     assert.equal(world.player.climbing, false);
     play(world, 0.8);
-    assert.equal(world.player.y, FOREST.solids.at(-1).y);
+    assert.equal(world.player.y, 262);
+});
+
+/** Pip dans l'arène, face au tigre éveillé, dans l'humeur demandée. */
+const duel = (mood, foe = 3500, x = 3300) => {
+    const world = alone();
+    world.open = true;
+    Object.assign(world.tiger, { mood, x: foe, time: 0 });
+    at(world, x);
+    return world;
+};
+const moods = (world, seconds) => {
+    const seen = [];
+    for (let i = 0; i < seconds / STEP; i++) {
+        step(world, { ...IDLE_INPUT });
+        world.player.lives = LIVES;
+        if (seen.at(-1) !== world.tiger.mood) seen.push(world.tiger.mood);
+    }
+    return seen;
+};
+
+test('le tigre dort jusqu’à l’entrée de Pip, puis le torii se referme', () => {
+    const world = alone();
+    world.open = true;
+    at(world, FOREST.gate.x);
+    play(world, 1);
+    assert.equal(world.tiger.mood, 'asleep');
+    assert.ok(play(world, 1, { x: 1 }).some(e => e.type === 'wake'));
+    play(world, 1.5, { x: -1 });
+    assert.ok(world.player.x > FOREST.arena.from);
+});
+
+test('chaque attaque du tigre est annoncée et suivie d’un répit', () => {
+    const seen = moods(duel('prowl'), 14);
+    for (const [omen, attack, opening] of [['crouch', 'leap', 'land'], ['brace', 'charge', 'skid'], ['inhale', 'roar', 'land']]) {
+        const i = seen.indexOf(attack);
+        assert.ok(i > 0, `${attack} : ${seen}`);
+        assert.deepEqual([seen[i - 1], seen[i + 1]], [omen, opening]);
+    }
+});
+
+test('rester sur place sous le bond blesse, s’écarter ou rouler à travers la charge non', () => {
+    const hit = duel('crouch');
+    play(hit, 1.6);
+    assert.equal(hit.player.lives, LIVES - 1);
+    const away = duel('crouch');
+    play(away, TIGER.windup + 0.05);
+    play(away, 0.8, { x: -1 });
+    assert.equal(away.player.lives, LIVES);
+    const through = duel('charge', 3500, 3280);
+    play(through, 0.12, { x: 1 });
+    play(through, 0.5, { x: 1 }, { roll: true });
+    assert.equal(through.player.lives, LIVES);
+    assert.ok(through.player.x > through.tiger.x);
+});
+
+test('l’onde du rugissement se saute', () => {
+    for (const [jump, lives] of [[false, LIVES - 1], [true, LIVES]]) {
+        const world = duel('asleep', 3800, 3100);
+        world.waves.push({ x: 3230, dir: -1 });
+        play(world, 0.08);
+        play(world, 0.6, { jumpHeld: jump }, { jump });
+        assert.equal(world.player.lives, lives);
+    }
+});
+
+test('au repos, le tigre se laisse frapper sans blesser ; endormi, il ne craint rien', () => {
+    const world = duel('land', 3400, 3330);
+    play(world, 0.1, {}, { strike: true });
+    assert.equal(world.tiger.hp, TIGER.hp - 1);
+    play(world, 0.5, { x: 1 });
+    assert.equal(world.player.lives, LIVES);
+    const asleep = duel('asleep', 3130, 3080);
+    play(asleep, 0.1, {}, { strike: true });
+    assert.equal(asleep.tiger.hp, TIGER.hp);
+});
+
+test('à mi-vie, le tigre s’emporte et laisse un bambou ; vaincu, il s’apaise', () => {
+    const world = duel('land', 3400, 3330);
+    world.tiger.hp = TIGER.hp / 2 + 1;
+    const shoots = world.shoots.length;
+    assert.ok(play(world, 0.1, {}, { strike: true }).some(e => e.type === 'rage'));
+    assert.ok(angry(world.tiger));
+    assert.equal(world.shoots.length, shoots + 1);
+    const last = duel('land', 3400, 3330);
+    last.tiger.hp = 1;
+    assert.ok(play(last, 0.1, {}, { strike: true }).some(e => e.type === 'beaten'));
+    assert.equal(last.won, false);
+    assert.ok(play(last, TIGER.beaten + 0.2).some(e => e.type === 'won'));
+});
+
+test('perdre contre le tigre ramène devant le torii ouvert, le combat à refaire', () => {
+    const world = duel('crouch');
+    world.tiger.hp = 4;
+    world.player.lives = 1;
+    assert.ok(play(world, 1.6).some(e => e.type === 'faint'));
+    assert.deepEqual([world.tiger.mood, world.tiger.hp, world.open], ['asleep', TIGER.hp, true]);
+    assert.ok(world.player.x < FOREST.gate.x && world.player.x > FOREST.batman.x);
+    assert.equal(world.player.lives, LIVES);
 });

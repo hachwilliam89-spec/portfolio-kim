@@ -3,8 +3,9 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type PointerEvent } from 'react';
 import { cycleSoundMode, getServerSoundMode, getSoundMode, sfx, subscribeSound, type Sfx } from '@/lib/sound';
 import type { Hud, NightEngine } from './game/engine';
-import { CHAPTERS } from './game/level';
+import { CHAPTERS, FOREST } from './game/level';
 import type { GameEvent } from './game/simulation';
+import { TIGER } from './game/tiger';
 import { WORDS } from './words';
 import './night.css';
 
@@ -14,6 +15,7 @@ const SOUND_OF: Partial<Record<GameEvent['type'], Sfx>> = {
     jump: 'leaves', land: 'wood', roll: 'wings', strike: 'miss', hit: 'found', splash: 'hit', alert: 'step',
     pearl: 'pearl', hurt: 'turn', fall: 'turn', faint: 'lose', rest: 'bell', open: 'gong', won: 'victory', board: 'crane',
     pick: 'leaves', eat: 'wood', healed: 'golden',
+    wake: 'gong', growl: 'step', pound: 'wood', roar: 'gong', claw: 'found', rage: 'gong', beaten: 'hit',
 };
 const HELD: Record<string, 'left' | 'right' | 'up' | 'down' | 'jump'> = {
     ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', Space: 'jump',
@@ -28,7 +30,7 @@ export default function NightGame({ lang, root = '', home }: { lang: 'fr' | 'en'
     const canvas = useRef<HTMLCanvasElement>(null);
     const engine = useRef<NightEngine | null>(null);
     const [stage, setStage] = useState<Stage>('loading');
-    const [hud, setHud] = useState<Hud>({ lives: 3, snacks: 0, pearls: 0, blots: 3, time: 0, faints: 0 });
+    const [hud, setHud] = useState<Hud>({ lives: 3, snacks: 0, pearls: 0, blots: 3, time: 0, faints: 0, foe: null });
     const [notice, setNotice] = useState('');
     const [score, setScore] = useState(0);
     const sound = useSyncExternalStore(subscribeSound, getSoundMode, getServerSoundMode);
@@ -42,17 +44,19 @@ export default function NightGame({ lang, root = '', home }: { lang: 'fr' | 'en'
             setNotice(text);
             noticeTimer = window.setTimeout(() => setNotice(''), 3200);
         };
-        const begun = { at: 0, rested: false };
         import('./game/engine').then(({ nightEngine }) => nightEngine(canvas.current!, {
             root, still: window.matchMedia('(prefers-reduced-motion: reduce)').matches, lines: words,
             onHud: next => { if (alive) setHud(next); },
             onEvent: event => {
                 const name = SOUND_OF[event.type];
                 if (name) sfx(name, 'index' in event ? event.index / 3 : 0);
-                if (event.type === 'rest') begun.rested = true;
                 if (event.type === 'open') say(words.open);
-                if (event.type === 'faint') say(begun.rested ? words.faint : words.faintStart);
-                if (event.type === 'won') wonTimer = window.setTimeout(() => setStage('won'), 1500);
+                if (event.type === 'wake') say(words.wake);
+                if (event.type === 'rage') say(words.rage);
+                if (event.type === 'beaten') say(words.beaten);
+                // L'endroit du réveil dit qui a ramené Pip.
+                if (event.type === 'faint') say(event.x > FOREST.batman.x ? words.faintTiger : event.x === FOREST.batman.x ? words.faint : words.faintStart);
+                if (event.type === 'won') wonTimer = window.setTimeout(() => setStage('won'), 900);
             },
         })).then(created => {
             if (!alive) return created.destroy();
@@ -141,6 +145,12 @@ export default function NightGame({ lang, root = '', home }: { lang: 'fr' | 'en'
                 <button type="button" className="night-tool" aria-label={stage === 'play' ? words.pause : words.resume} onClick={() => go(stage === 'play' ? 'paused' : 'play')}>
                     <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d={stage === 'play' ? 'M6 4h4v16H6zM14 4h4v16h-4z' : 'M7 4l13 8-13 8z'} /></svg>
                 </button>
+            </div>}
+            {(stage === 'play' || stage === 'paused') && hud.foe !== null && <div className="night-foe">
+                <span id="night-foe-name">{words.boss.tiger}</span>
+                <div role="meter" aria-labelledby="night-foe-name" aria-valuemin={0} aria-valuemax={TIGER.hp} aria-valuenow={hud.foe}>
+                    <i style={{ transform: `scaleX(${hud.foe / TIGER.hp})` }} />
+                </div>
             </div>}
             <p className="night-notice" role="status">{stage === 'play' ? notice : ''}</p>
             {stage === 'play' && <TouchPad engine={engine} words={words} hungry={hud.snacks > 0 && hud.lives < 3} />}

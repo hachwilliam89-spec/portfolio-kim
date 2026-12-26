@@ -1,4 +1,5 @@
 import { FOREST, GROUND, type Level, type Solid } from './level.ts';
+import { createTiger, fighting, harmful, moveTiger, tigerBox, vulnerable, waveBox, woundTiger, type Tiger, type Wave } from './tiger.ts';
 
 /**
  * Règles du prototype, sans navigateur ni dessin : `step` avance le monde d'un pas fixe et rend ce qui s'est passé.
@@ -64,12 +65,14 @@ export type Blot = { x: number; y: number; vx: number; facing: 1 | -1; hp: numbe
 export type Crane = { x: number; y: number; dx: number; goal: number; facing: 1 | -1; wait: number };
 export type Shoot = { x: number; taken: boolean };
 export type GameEvent =
-    | { type: 'jump' | 'land' | 'roll' | 'strike' | 'hurt' | 'fall' | 'faint' | 'rest' | 'open' | 'won' | 'board' | 'pick' | 'eat' | 'healed'; x: number; y: number }
+    | { type: 'jump' | 'land' | 'roll' | 'strike' | 'hurt' | 'fall' | 'faint' | 'rest' | 'open' | 'won' | 'board' | 'pick' | 'eat' | 'healed'
+        | 'wake' | 'growl' | 'pound' | 'roar' | 'claw' | 'rage' | 'beaten'; x: number; y: number }
     | { type: 'hit' | 'splash' | 'alert' | 'pearl'; x: number; y: number; index: number };
 export type World = {
     level: Level; time: number; freeze: number;
     player: Player; blots: Blot[]; crane: Crane; pearls: boolean[]; shoots: Shoot[];
     checkpoint: { x: number; y: number }; rested: boolean; open: boolean; won: boolean; faints: number;
+    tiger: Tiger; waves: Wave[];
 };
 
 export function createWorld(level: Level = FOREST): World {
@@ -85,6 +88,7 @@ export function createWorld(level: Level = FOREST): World {
         pearls: level.pearls.map(() => false),
         shoots: level.shoots.map(x => ({ x, taken: false })),
         checkpoint: { ...level.start }, rested: false, open: false, won: false, faints: 0,
+        tiger: createTiger(level.arena.foe), waves: [],
     };
 }
 
@@ -116,7 +120,9 @@ export function step(world: World, input: Input, dt = STEP): GameEvent[] {
     moveCrane(world, dt);
     movePlayer(world, input, dt, events);
     world.blots.forEach((blot, index) => { if (blot.hp > 0) moveBlot(world, blot, index, dt, events); });
+    moveTiger(world, dt, events);
     strikeBlots(world, events);
+    strikeTiger(world, events);
     touch(world, events);
     return events;
 }
@@ -270,9 +276,11 @@ function slide(world: World, distance: number) {
         p.x = p.x < s.x + s.w / 2 ? s.x - half : s.x + s.w + half;
         p.vx = 0;
     }
-    // Le torii scellé arrête Pip.
-    const end = world.open ? world.level.gate.x + 90 : world.level.gate.x - 46;
-    p.x = Math.min(end, Math.max(half + 10, p.x));
+    // Le torii scellé arrête Pip ; pendant le combat, il se renoue derrière lui.
+    const { arena, gate } = world.level;
+    const start = fighting(world.tiger) ? arena.from + half : half + 10;
+    const end = world.open ? arena.to - half : gate.x - 46;
+    p.x = Math.min(end, Math.max(start, p.x));
 }
 
 /** Déplacement vertical ; rend l'appui sur lequel Pip se pose. */
@@ -347,11 +355,7 @@ function strikeBlots(world: World, events: GameEvent[]) {
         blot.vx = side * (p.aim === 'side' ? 330 : 110);
         blot.facing = side > 0 ? -1 : 1;
         world.freeze = FEEL.freeze;
-        if (p.aim === 'down') {
-            p.vy = -FEEL.pogo;
-            p.airRoll = true;
-            p.rising = false;
-        } else if (p.aim === 'side' && p.roll === 0) p.vx = -p.facing * 150;
+        recoil(p);
         if (blot.hp === 0) world.shoots.push({ x: blot.x, taken: false });
         events.push({ type: blot.hp > 0 ? 'hit' : 'splash', x: blot.x, y: blot.y - 24, index });
     });
@@ -361,12 +365,40 @@ function strikeBlots(world: World, events: GameEvent[]) {
     }
 }
 
+/** Rebond d'un coup vers le bas, léger recul d'un coup de côté. */
+function recoil(p: Player) {
+    if (p.aim === 'down') {
+        p.vy = -FEEL.pogo;
+        p.airRoll = true;
+        p.rising = false;
+    } else if (p.aim === 'side' && p.roll === 0) p.vx = -p.facing * 150;
+}
+
+/** Rang du tigre dans `struck`, où les taches occupent 0 et plus. */
+const TIGER_INDEX = -1;
+function strikeTiger(world: World, events: GameEvent[]) {
+    const { player: p, tiger } = world;
+    if (p.strike === 0 || !vulnerable(tiger) || p.struck.includes(TIGER_INDEX) || !overlaps(strikeBox(p), tigerBox(tiger))) return;
+    p.struck.push(TIGER_INDEX);
+    world.freeze = FEEL.freeze;
+    recoil(p);
+    woundTiger(world, events);
+}
+
+/** Ce qui blesse Pip à cet instant : une tache éveillée, le tigre en pleine attaque ou une onde. */
+function danger(world: World, body: Box): { x: number } | undefined {
+    const { tiger } = world;
+    return world.blots.find(b => b.hp > 0 && b.mood !== 'stun' && overlaps(body, blotBox(b)))
+        ?? (harmful(tiger) && overlaps(body, tigerBox(tiger)) ? tiger : undefined)
+        ?? world.waves.find(wave => overlaps(body, waveBox(wave)));
+}
+
 /** Tout ce que Pip touche : ennemis, perles, ravin, Batman, torii. */
 function touch(world: World, events: GameEvent[]) {
     const { player: p, level } = world;
     const body = playerBox(p);
     if (p.shield === 0 && p.roll === 0) {
-        const foe = world.blots.find(b => b.hp > 0 && b.mood !== 'stun' && overlaps(body, blotBox(b)));
+        const foe = danger(world, body);
         if (foe) {
             p.vx = (p.x >= foe.x ? 1 : -1) * 330;
             p.vy = -380;
@@ -397,10 +429,6 @@ function touch(world: World, events: GameEvent[]) {
         p.lives = LIVES;
         events.push({ type: 'rest', x: p.x, y: p.y });
     }
-    if (world.open && !world.won && p.x > level.gate.x + 20) {
-        world.won = true;
-        events.push({ type: 'won', x: p.x, y: p.y });
-    }
 }
 
 /** Sans vie, Pip se réveille au dernier repos ; les taches effacées et les perles restent acquises. */
@@ -413,13 +441,25 @@ function wound(world: World, type: 'hurt' | 'fall', events: GameEvent[]) {
     events.push({ type, x: p.x, y: p.y });
     if (p.lives > 0) return;
     world.faints++;
+    if (fighting(world.tiger)) calmArena(world);
     Object.assign(p, world.checkpoint, { vx: 0, vy: 0, roll: 0, lives: LIVES, safe: { ...world.checkpoint } });
     events.push({ type: 'faint', x: p.x, y: p.y });
 }
 
-/** Ce que le papillon montre : la tache ou la perle la plus proche qui reste, puis le torii. */
+/** Défaite contre le tigre : il se rendort, et Pip repart devant le torii avec une pousse à cueillir, sans refaire la forêt. */
+function calmArena(world: World) {
+    const { gate, arena } = world.level;
+    world.tiger = createTiger(arena.foe);
+    world.waves = [];
+    world.checkpoint = { x: gate.x - 180, y: GROUND };
+    world.shoots = world.shoots.filter(({ x }) => x < arena.from);
+    for (const shoot of world.shoots) if (shoot.x > gate.x - 120) shoot.taken = false;
+}
+
+/** Ce que le papillon montre : la tache ou la perle la plus proche qui reste, le torii, puis le tigre. */
 export function nextGoal(world: World) {
     const p = world.player;
+    if (p.x > world.level.arena.from) return { x: world.tiger.x, y: world.tiger.y - 150 };
     const pearls = world.level.pearls.filter((_, i) => !world.pearls[i]);
     const blots = world.blots.filter(b => b.hp > 0).map(b => ({ x: b.x, y: b.y - 90 }));
     // Une perle oubliée loin derrière ne doit pas faire rebrousser chemin.

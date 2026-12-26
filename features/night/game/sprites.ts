@@ -12,7 +12,9 @@ const cat = (name: string): Sheet => ({ src: `/pip-ink/batman-encre/${name}.webp
 const sumi = (sheet: string, col: number, row = 0): Sheet => ({ src: `/yokai/${sheet}.webp`, w: 340, h: 360, col, row });
 const crane = (col: number, row: number): Sheet =>
     ({ src: '/birds/grue-gestes.webp', fill: '/birds/grue-gestes-fond.webp', w: 360, h: 320, col, row });
-const tiger = (col: number): Sheet => ({ src: '/tiger/bond.webp', fill: '/tiger/bond-fond.webp', w: 380, h: 230, col, row: 1 });
+const tiger = (pose: number): Sheet =>
+    ({ src: '/tiger/bond.webp', fill: '/tiger/bond-fond.webp', w: 380, h: 230, col: pose % 6, row: Math.floor(pose / 6) });
+const tigerCalm = (col: number): Sheet => ({ src: '/tiger/tigre-v2.webp', fill: '/tiger/tigre-fond-v2.webp', w: 380, h: 230, col, row: 0 });
 
 const SHEETS = {
     stand: pip('kim-depart/06'), leap: pip('kim-elan/02'), up: pip('kim-elan/10'), 
@@ -27,7 +29,9 @@ const SHEETS = {
     box: cat('box/00'), boxUp: cat('box/03'), nap: cat('nap/01'), batLaugh: cat('laugh/00'),
     sumi: sumi('tanuki-expressions', 0), sumiWave: sumi('tanuki-malices', 5), sumiLaugh: sumi('tanuki-expressions', 2),
     fly0: crane(4, 0), fly1: crane(5, 0), fly2: crane(0, 1), fly3: crane(1, 1),
-    tigerRoar: tiger(3), tigerRest: tiger(5),
+    ...Object.fromEntries(Array.from({ length: 12 }, (_, i) => [`tiger${i}`, tiger(i)])),
+    ...Object.fromEntries([3, 4, 5].map(i => [`tigerWalk${i}`, tigerCalm(i)])),
+    tigerSleep: tigerCalm(13), tiger18: tigerCalm(18),
 } as Record<string, Sheet>;
 
 const loadImage = async (src: string) => {

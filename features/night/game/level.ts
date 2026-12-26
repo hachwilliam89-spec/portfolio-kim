@@ -24,17 +24,19 @@ export type Level = {
     /** Pousses de bambou à cueillir ; chaque tache effacée en laisse une de plus. */
     shoots: number[];
     sumi: { x: number }; batman: { x: number }; gate: { x: number }; lair: { x: number };
+    /** Le combat du gardien, entre le torii et sa tanière ; `foe` est l'endroit où il dort. */
+    arena: { from: number; to: number; foe: number };
 };
 
 export const FOREST: Level = {
     boss: 'tiger',
-    width: 3300,
+    width: 4240,
     /** Sous cette hauteur, Pip est tombé dans le ravin. */
     abyss: 900,
     start: { x: 120, y: GROUND },
     solids: [
-        { x: -200, y: GROUND, w: 1380, h: 500 },
-        { x: 1760, y: GROUND, w: 1740, h: 500 },
+        { x: -200, y: GROUND, w: 1380, h: 760 },
+        { x: 1760, y: GROUND, w: 2700, h: 760 },
         // Le rocher du premier saut.
         { x: 560, y: GROUND - 62, w: 120, h: 62 },
         // Les bambous au-dessus du premier ennemi, vers la première perle.
@@ -44,6 +46,9 @@ export const FOREST: Level = {
         { x: 1395, y: 440, w: 130, h: 18, oneWay: true },
         // Tout en haut du grand bambou de l'autre rive.
         { x: 2130, y: 262, w: 150, h: 18, oneWay: true },
+        // Dans l'arène : de quoi passer au-dessus d'une onde ou retomber sur le tigre.
+        { x: 3290, y: 484, w: 130, h: 18, oneWay: true },
+        { x: 3590, y: 484, w: 130, h: 18, oneWay: true },
     ],
     /** La grue attend au bord, traverse avec Pip sur le dos, puis revient le chercher. */
     crane: { from: 1240, to: 1690, y: 572, w: 120 },
@@ -54,11 +59,12 @@ export const FOREST: Level = {
     ],
     pearls: [{ x: 1060, y: 312 }, { x: 1460, y: 330 }, { x: 2170, y: 205 }],
     poles: [{ x: 2325, top: 270 }],
-    shoots: [500, 1980],
+    shoots: [500, 1980, 2880],
     /** Sumi accueille Pip, Batman lui garde une place au chaud. */
     sumi: { x: 270 },
     batman: { x: 1870 },
     /** Le torii s'ouvre quand toutes les taches sont effacées ; le boss attend derrière. */
     gate: { x: 2960 },
-    lair: { x: 3170 },
+    lair: { x: 4060 },
+    arena: { from: 3060, to: 3950, foe: 3800 },
 };
