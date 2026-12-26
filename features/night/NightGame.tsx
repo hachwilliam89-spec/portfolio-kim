@@ -233,7 +233,6 @@ export default function NightGame({ lang, root = '', home }: { lang: 'fr' | 'en'
     };
     const time = (seconds: number) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;
 
-
     const ending = nine ? words.full : pearlCount(pearls) ? words.normal : words.dark;
     const dressing = <DressingRoom lang={lang} count={pearlCount(pearls)} root={root} victory={stage === 'won'} />;
     const atlas = <Atlas lang={lang} mode={mode} trial={trial} chooseTrial={setTrial} charms={charms} equip={equip}

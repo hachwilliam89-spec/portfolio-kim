@@ -22,7 +22,7 @@ export const STORY: Record<'fr' | 'en', Scene[]> = {
             beaten: "« Là. Juste un peu plus à gauche. »",
             faint: "« J’ai sorti les griffes. Pardon. »",
             won: "La troisième oreille",
-            text: "Pip peint la pointe de l’oreille. Sous son poignet, le papier se déplie. L’ancienne oreille était là.\n« Attends, je vais en enlever une. »\nLe tigre pose la patte sur son portrait. « Touche pas. Avec trois, je t’entendrai arriver de plus loin. »\nIl lâche enfin le fil. Une lanterne en papier roule jusqu’aux pieds de Pip.",
+            text: "Pip peint la pointe de l’oreille. Sous son poignet, le papier se déplie. L’ancienne oreille était là. Sur le dessin, le tigre en a maintenant trois.\n« Attends, je vais en enlever une. »\nLe tigre tâte les deux siennes, puis couvre le portrait de sa patte. « Touche pas. Lui, il t’entendra arriver de plus loin. »\nIl lâche enfin le fil. Une lanterne en papier roule jusqu’aux pieds de Pip.",
             guide: "Efface les trois taches pour ouvrir le torii. Quand la rainette lève les yeux, passe sous son bond et frappe à la retombée.",
         },
         {
@@ -76,7 +76,7 @@ export const STORY: Record<'fr' | 'en', Scene[]> = {
             beaten: "« J’AI PERDU CONTRE UN PINCEAU ?! »",
             faint: "« J’ai rien vu. Recompile. »",
             won: "Défense de réveiller l’auteur",
-            text: "Sur l’écran fêlé de Batman, la lune éclaire un portrait inachevé de Pip. Le chat arrache le câble. Le reflet ricoche jusqu’à la rivière.\n« TROIS NUITS à coder cet album en C# ! Tu me colles du Java, tu me bats et maintenant tu veux que je POSE ?! »\nIl claque le capot, tourne le dos à tout le monde et se rendort en grognant.\nSur le banc, Sumi tire Pip par la manche. « Assieds-toi. Cette fois, c’est moi qui dessine. »",
+            text: "Au bout du fil noir, l’écran fêlé de Batman. Le chat y a branché la lune de la rivière pour éclairer un portrait inachevé. Pip, enfin de face.\nIl arrache le câble. Le reflet ricoche sur l’eau et reprend sa place.\n« TROIS NUITS à coder cet album en C# ! Tu me colles du Java, tu me bats et maintenant tu veux que je POSE ?! »\nIl claque le capot, tourne le dos à tout le monde et se rendort en grognant.\nSur le banc, Sumi tire Pip par la manche. « Assieds-toi. Cette fois, c’est moi qui dessine. »",
             guide: "Les souris font demi-tour. Saute au retour. Devant Batman, traverse sa glissade en roulant et frappe pendant qu’il grignote.",
         },
         {
@@ -91,7 +91,7 @@ export const STORY: Record<'fr' | 'en', Scene[]> = {
             wake: "« Hé ! C’est privé, ce côté-là ! »",
             again: "« T’as rien dit à Sumi, hein ? »",
             rage: "« J’AVAIS PAS FINI DE GRANDIR ! »",
-            beaten: "« Bon. Tu me mesures ? »",
+            beaten: "« Alors ? Je fais combien ? »",
             faint: "« T’as grandi, toi aussi. »",
             won: "Sur la pointe des griffes",
             text: "Le tigre se tient bien droit sous la cloche. Pip, juché sur ses épaules, cherche du bois libre.\n« Papi faisait comment ? »\n« Il rajoutait une planche. »\nDans l’herbe, une planche attend. Quatre clous sont enfoncés juste assez pour tenir tout seuls.\nLe tigre rentre les griffes.",
@@ -106,7 +106,7 @@ export const STORY: Record<'fr' | 'en', Scene[]> = {
                 "Sur la coque, « Pour Pip, au cas où j’oublierais ».",
                 "Sous le dernier pli, six petites pattes et une tache de colle.",
             ],
-            wake: "« Hé ! Cette lettre, on devait la lire ensemble ! »",
+            wake: "« Cette lettre, on devait la lire ensemble ! »",
             again: "« D’accord. Je te laisse déplier un coin. »",
             rage: "« PAS LE DERNIER PLI ! »",
             beaten: "« Tu te souviens de la suite ? »",
@@ -150,7 +150,7 @@ export const STORY: Record<'fr' | 'en', Scene[]> = {
             beaten: "“There. Just a little to the left.”",
             faint: "“Forgot about my claws. Sorry.”",
             won: "The third ear",
-            text: "Pip paints the tip of the ear. A fold in the paper springs open under his wrist. There’s the old ear.\n“Hang on. I’ll take one off.”\nThe tiger puts a paw over his portrait. “Don’t you dare. With three ears I’ll hear you coming a mile away.”\nHe finally lets go of the thread. A paper lantern rolls to Pip’s feet.",
+            text: "Pip paints the tip of the ear. A fold in the paper springs open under his wrist. There’s the old ear. The tiger in the drawing now has three.\n“Hang on. I’ll take one off.”\nThe tiger feels for his own two, then covers the portrait with his paw. “Don’t you dare. That one will hear you coming a mile away.”\nHe finally lets go of the thread. A paper lantern rolls to Pip’s feet.",
             guide: "Clear all three blots to open the gate. When the frog looks up, run under its leap and strike as it lands.",
         },
         {
@@ -158,7 +158,7 @@ export const STORY: Record<'fr' | 'en', Scene[]> = {
             reply: "Pip · Are you counting lanterns or sighs?",
             rest: "Grandpa · He took all my paper. Even the receipt.",
             echoes: [
-                "A lantern made of graph paper. On the back, the price of an extension cord.",
+                "A lantern made of graph paper. On the back, the price of an extension lead.",
                 "Friends squeezed together on a bench. A blank space on the right.",
                 "Attempt 46. Sumi’s drawn a cushion in the empty spot.",
             ],
@@ -174,7 +174,7 @@ export const STORY: Record<'fr' | 'en', Scene[]> = {
         {
             host: "Sumi · He’s held his breath for three nights.",
             reply: "Pip · What if I tickle his nose?",
-            rest: "Grandpa · Step over the cord, kid. One page to go.",
+            rest: "Grandpa · Step over the cable, kid. One page to go.",
             echoes: [
                 "A silver scale reflects the moon. The river reflects nothing at all.",
                 "Nine dimples on the dragon’s tongue. Each just big enough for a pearl.",
@@ -204,7 +204,7 @@ export const STORY: Record<'fr' | 'en', Scene[]> = {
             beaten: "“I LOST TO A PAINTBRUSH?!”",
             faint: "“Didn’t see a thing. Recompile.”",
             won: "Do not wake the author",
-            text: "On Batman’s cracked screen, moonlight falls on an unfinished portrait of Pip. The cat yanks the cable out. The moon skips back across the river.\n“THREE NIGHTS coding that album in C#! You give me Java, you beat me and now you want me to POSE?!”\nHe slams the lid shut, turns his back on everyone and grumbles himself to sleep.\nOn the bench, Sumi tugs Pip’s sleeve. “Sit down. My turn to draw.”",
+            text: "At the end of the black thread, Batman’s cracked screen. The cat has plugged in the moon from the river to light an unfinished portrait. Pip, face-on at last.\nHe yanks the cable out. The moon skips across the water and settles back into place.\n“THREE NIGHTS coding that album in C#! You give me Java, you beat me and now you want me to POSE?!”\nHe slams the lid shut, turns his back on everyone and grumbles himself to sleep.\nOn the bench, Sumi tugs Pip’s sleeve. “Sit down. My turn to draw.”",
             guide: "The mice double back. Jump over them on the way back. Roll through Batman’s slide and strike while he’s snacking.",
         },
         {
@@ -246,7 +246,7 @@ export const STORY: Record<'fr' | 'en', Scene[]> = {
         {
             host: "Sumi · This is where the bad drawings go.",
             reply: "Pip · One of them knows my name.",
-            rest: "Grandpa · Hands off my trash. I keep things in there.",
+            rest: "Grandpa · Hands off my bin. I keep things in there.",
             echoes: [
                 "The very first Pip. A circle, two ears and paws that don’t quite reach.",
                 "On the back, “He’ll never be able to hold a brush.”",

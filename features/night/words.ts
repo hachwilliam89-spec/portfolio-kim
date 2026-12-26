@@ -52,7 +52,7 @@ export const WORDS = {
         normal: 'Moon ending · By morning, someone’s drawn a little bench in the margin. There’s a seat for Pip. He’ll need the rest of the pearls to follow the thread to its end.',
         subtitle: 'The festival portrait', ink: 'Ink', paint: 'Paint', perfect: 'Not a scratch',
         pad: 'Gamepad · A to jump, B to strike, X to roll, Y to paint, LB to eat and Start to pause. Equip Wing for a double jump. Each diamond holds one drop of ink.',
-        full: 'The nine pearls chime at the end of the cord. A sleepy voice growls from inside a box. “Who turned the brightness back up?”',
+        full: 'The nine pearls chime at the end of the thread. A sleepy voice growls from inside a box. “Who turned the brightness back up?”',
         notebook: 'Pip’s notebook',
         afterword: 'On the back of the portrait',
         lastPage: 'By morning there are five friends on the bench. Pip’s paws are empty. He’s not quite sure what to do with them.\nWithout opening an eye, Grandpa slips the tip of his tail between them.\n“Tell anyone I’m purring and I’ll delete your save.”',
@@ -60,7 +60,7 @@ export const WORDS = {
         hints: {
             tiger: 'When the tiger roars, jump and strike down. Bounce off the wave to charge your brush.',
             sumi: 'Sumi’s hat blocks strikes. Cut the leaves out of the air and catch him laughing.',
-            dragon: 'Strike up to parry the rain. When the dragon dives, step aside then aim for its head.',
+            dragon: 'Strike up to parry the rain. When the dragon dives, step aside then aim for his head.',
             batman: 'Roll through the box. At snack time, swat the cheese away and strike while the cat chews.',
         },
         controls: 'Controls and parries', gold: 'Gold stroke',
