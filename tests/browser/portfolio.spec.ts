@@ -237,3 +237,17 @@ test('Pip attend la réactivation des animations avant de préparer la course', 
     await page.emulateMedia({ reducedMotion: 'no-preference' });
     await expect.poll(() => steps.size).toBe(12);
 });
+
+test('le prototype du jeu se lance, se joue au clavier et se met en pause', async ({ page }) => {
+    await page.goto('/prototype/nuit');
+    await page.getByRole('button', { name: 'Jouer' }).press('Enter');
+    await expect(page.getByLabel('Taches restantes 3')).toBeVisible();
+    // Une pousse de bambou attend entre Sumi et le premier rocher.
+    await page.keyboard.down('ArrowRight');
+    await expect(page.getByLabel('Bambous 1/3')).toBeVisible();
+    await page.keyboard.up('ArrowRight');
+    await page.keyboard.press('p');
+    await expect(page.getByRole('heading', { name: 'Pause' })).toBeVisible();
+    await page.keyboard.press('p');
+    await expect(page.getByRole('heading', { name: 'Pause' })).toBeHidden();
+});

@@ -1,0 +1,112 @@
+/**
+ * Les dessins déjà présents sur le site, préparés pour la nuit : chaque pose reçoit une fois un halo de papier,
+ * sinon l'encre noire de Pip et du tigre se perd dans le fond. Les poses regardent vers la gauche, sauf la roulade, l'étourdissement et l'escalade.
+ */
+type Sheet = { src: string; fill?: string; tint?: string; paper?: string; w: number; h: number; col?: number; row?: number };
+export type Placing = { scale: number; foot: number };
+export type Sprite = { image: HTMLCanvasElement; w: number; h: number };
+
+const PAD = 28;
+const pip = (name: string): Sheet => ({ src: `/pip-ink/${name}.webp`, w: 384, h: 416 });
+const cat = (name: string): Sheet => ({ src: `/pip-ink/batman-encre/${name}.webp`, w: 384, h: 384 });
+const sumi = (sheet: string, col: number, row = 0): Sheet => ({ src: `/yokai/${sheet}.webp`, w: 340, h: 360, col, row });
+const crane = (col: number, row: number): Sheet =>
+    ({ src: '/birds/grue-gestes.webp', fill: '/birds/grue-gestes-fond.webp', w: 360, h: 320, col, row });
+const tiger = (col: number): Sheet => ({ src: '/tiger/bond.webp', fill: '/tiger/bond-fond.webp', w: 380, h: 230, col, row: 1 });
+
+const SHEETS = {
+    stand: pip('kim-depart/06'), leap: pip('kim-elan/02'), up: pip('kim-elan/10'), 
+    drop: pip('kim-depart/05'), scared: pip('kim-expr3/09'), proud: pip('kim-grimace-libre/00'),
+    ...Object.fromEntries(Array.from({ length: 12 }, (_, i) => [`run${i}`, pip(`kim-foulee/${String(i).padStart(2, '0')}`)])),
+    ...Object.fromEntries([0, 1, 2, 3].map(i => [`roll${i}`, pip(`kim-roulade-miroir/0${i}`)])),
+    ...Object.fromEntries([12, 14, 16, 19, 20, 21].map(i => [`eat${i}`, pip(`kim-ventre/${i}`)])),
+    ...Object.fromEntries([1, 2, 3, 4, 5, 6, 7].map(i => [`elan${i}`, pip(`kim-elan/0${i}`)])),
+    ...Object.fromEntries([5, 6, 7, 8].map(i => [`dizzy${i}`, pip(`kim-roulade-miroir/0${i}`)])),
+    ...Object.fromEntries([2, 4, 8, 9, 10, 12, 14].map(i => [`climb${i}`, pip(`kim-escalade-miroir/${String(i).padStart(2, '0')}`)])),
+    ...Object.fromEntries([0, 1, 2].map(i => [`sit${i}`, pip(`kim/0${i}`)])),
+    box: cat('box/00'), boxUp: cat('box/03'), nap: cat('nap/01'), batLaugh: cat('laugh/00'),
+    sumi: sumi('tanuki-expressions', 0), sumiWave: sumi('tanuki-malices', 5), sumiLaugh: sumi('tanuki-expressions', 2),
+    fly0: crane(4, 0), fly1: crane(5, 0), fly2: crane(0, 1), fly3: crane(1, 1),
+    tigerRoar: tiger(3), tigerRest: tiger(5),
+} as Record<string, Sheet>;
+
+const loadImage = async (src: string) => {
+    const image = new Image();
+    image.src = src;
+    await image.decode();
+    return image;
+};
+
+function bake(sheet: Sheet, line: HTMLImageElement, fill?: HTMLImageElement): Sprite {
+    const { w, h, col = 0, row = 0 } = sheet;
+    const ink = document.createElement('canvas');
+    ink.width = w;
+    ink.height = h;
+    const p = ink.getContext('2d')!;
+    // Certaines planches de Pip existent en demi-taille : on les ramène toutes au même cadre.
+    const single = sheet.col === undefined;
+    const cut = (image: HTMLImageElement) => single
+        ? p.drawImage(image, 0, 0, w, h)
+        : p.drawImage(image, col * w, row * h, w, h, 0, 0, w, h);
+    if (fill) {
+        cut(fill);
+        p.globalCompositeOperation = 'source-in';
+        p.fillStyle = '#efe6d2';
+        p.fillRect(0, 0, w, h);
+        p.globalCompositeOperation = 'source-over';
+    }
+    cut(line);
+    const image = document.createElement('canvas');
+    image.width = w + PAD * 2;
+    image.height = h + PAD * 2;
+    const q = image.getContext('2d')!;
+    q.shadowColor = 'rgba(236,226,200,.55)';
+    q.shadowBlur = 16;
+    q.drawImage(ink, PAD, PAD);
+    q.shadowColor = 'transparent';
+    q.drawImage(ink, PAD, PAD);
+    return { image, w, h };
+}
+
+export type Sprites = { get: (name: string) => Sprite | undefined; dragon: HTMLCanvasElement | null };
+
+export async function loadSprites(root: string): Promise<Sprites> {
+    const images = new Map<string, Promise<HTMLImageElement>>();
+    const image = (src: string) => {
+        if (!images.has(src)) images.set(src, loadImage(root + src));
+        return images.get(src)!;
+    };
+    const baked = new Map<string, Sprite>();
+    // Une planche manquante ne bloque pas la partie : le personnage n'est simplement pas dessiné.
+    await Promise.all(Object.entries(SHEETS).map(async ([name, sheet]) => {
+        try {
+            baked.set(name, bake(sheet, await image(sheet.src), sheet.fill ? await image(sheet.fill) : undefined));
+        } catch { /* pose absente */ }
+    }));
+    let dragon: HTMLCanvasElement | null = null;
+    try {
+        const strip = await image('/yokai/dragon-vol.webp');
+        dragon = document.createElement('canvas');
+        dragon.width = strip.naturalWidth;
+        dragon.height = strip.naturalHeight;
+        const p = dragon.getContext('2d')!;
+        p.drawImage(strip, 0, 0);
+        p.globalCompositeOperation = 'source-atop';
+        p.fillStyle = 'rgba(222,214,192,.72)';
+        p.fillRect(0, 0, dragon.width, dragon.height);
+    } catch { /* le ciel reste vide */ }
+    return { get: name => baked.get(name), dragon };
+}
+
+/** Pose un dessin : (x, y) est le point d'appui, `foot` la ligne des pattes dans la planche. */
+export function put(c: CanvasRenderingContext2D, sprite: Sprite | undefined, x: number, y: number, placing: Placing, facing: 1 | -1 = -1,
+    tilt = 0, squash = 1) {
+    if (!sprite) return;
+    const { scale, foot } = placing;
+    c.save();
+    c.translate(x, y);
+    c.rotate(tilt);
+    c.scale(-facing * scale * (2 - squash), scale * squash);
+    c.drawImage(sprite.image, -sprite.w / 2 - PAD, -foot - PAD);
+    c.restore();
+}

@@ -1,0 +1,88 @@
+/* Prototype « La nuit du pinceau » : toujours de nuit, quel que soit le thème du site. */
+.night-game {
+  --cream: #f3ead2; --night: #0b1014; --red: #c73e1d;
+  position: fixed; inset: 0; z-index: 1000; overflow: hidden; background: var(--night); color: var(--cream);
+  font: 1rem/1.5 'Source Sans 3', system-ui, sans-serif;
+  touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+}
+.night-canvas { display: block; width: 100%; height: 100%; }
+.night-game button, .night-game a { font: inherit; cursor: pointer; }
+.night-game :is(button, a):focus-visible { outline: 3px solid var(--cream); outline-offset: 3px; }
+
+.night-hud {
+  position: absolute; inset: 0 0 auto; display: flex; align-items: center; gap: 1.1rem;
+  padding: max(.8rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right)) 0 max(1rem, env(safe-area-inset-left));
+  font-weight: 700; font-variant-numeric: tabular-nums; text-shadow: 0 1px 4px #000;
+}
+.night-hud p { display: flex; align-items: center; gap: .4rem; margin: 0; }
+.night-hud > span { flex: 1; }
+.night-life { width: 20px; height: 24px; border: 2px solid var(--cream); border-radius: 60% 40% 55% 45% / 75% 70% 40% 42%; opacity: .45; }
+.night-life[data-on] { background: var(--red); opacity: 1; }
+.night-pearl { width: 18px; height: 18px; border-radius: 50%; background: #fff8e6; box-shadow: 0 0 10px #ffe9b8; }
+.night-shoot { width: 16px; height: 24px; background: #9fbd6c; border-radius: 50% 50% 12% 12% / 90% 90% 10% 10%; }
+.night-blot { width: 22px; height: 18px; border-radius: 55% 60% 30% 35%; background: #07090c; box-shadow: 0 0 0 1.5px #d6e0d8; }
+.night-game .night-tool {
+  flex: none; display: grid; place-items: center; width: 44px; height: 44px; border: 1px solid rgb(243 234 210 / .4); border-radius: .5rem;
+  background: rgb(11 16 20 / .55); color: inherit;
+}
+.night-tool[aria-pressed="false"] { opacity: .5; text-decoration: line-through; }
+
+.night-notice {
+  position: absolute; inset: 5rem 1rem auto; margin: 0; text-align: center; font-size: 1.35rem; font-weight: 700; text-shadow: 0 2px 8px #000; pointer-events: none;
+}
+.night-panel {
+  position: absolute; inset: 50% auto auto 50%; transform: translate(-50%, -50%); box-sizing: border-box;
+  width: min(30rem, calc(100% - 2rem)); max-height: calc(100% - 2rem); overflow: auto; padding: 1.6rem 1.8rem;
+  display: flex; flex-direction: column; align-items: center; gap: .8rem; text-align: center; touch-action: auto;
+  background: rgb(11 16 20 / .88); border: 1px solid rgb(243 234 210 / .28); border-radius: .6rem;
+}
+.night-panel :is(h1, h2, p, dl, ol) { margin: 0; }
+.night-panel h1 { font-size: 2rem; line-height: 1.1; font-weight: 700; }
+.night-panel h2 { font-size: 1rem; font-weight: 600; opacity: .8; }
+.night-panel button {
+  min-height: 48px; padding: 0 2rem; border: 0; border-radius: .45rem; background: #b43618; color: #fffdfa; font-weight: 700;
+}
+.night-panel button:hover { background: #992b12; }
+.night-panel button.night-quiet { background: none; border: 1px solid rgb(243 234 210 / .4); }
+.night-panel a { padding: .5rem 1rem; color: inherit; }
+.night-panel small { opacity: .75; }
+.night-keys { width: 100%; text-align: left; }
+.night-keys div { display: grid; grid-template-columns: 6.5rem 1fr; gap: .8rem; padding: .22rem 0; }
+.night-keys dt { font-weight: 700; }
+.night-keys dd { margin: 0; }
+.night-seal { padding: .2rem .55rem; background: var(--red); border-radius: .3rem; font-size: 1.8rem; line-height: 1.3; }
+.night-bosses { display: grid; grid-template-columns: repeat(4, 1fr); gap: .6rem; width: 100%; padding: 0; list-style: none; }
+.night-bosses li { display: grid; gap: .2rem; font-size: .9rem; }
+.night-bosses b { font-size: 1.7rem; line-height: 1.5; border: 1px solid rgb(243 234 210 / .35); border-radius: .35rem; }
+.night-bosses li[data-secret] b { border-style: rolled; }
+
+.night-pad, .night-thumbs { display: none; }
+@media (hover: none) and (pointer: coarse) {
+  .night-pad { display: block; }
+  .night-thumbs { display: block; }
+  .night-keys { display: none; }
+}
+.night-stick { position: absolute; inset: 35% 50% 0 0; touch-action: none; }
+.night-ring {
+  position: absolute; left: max(1.6rem, env(safe-area-inset-left)); bottom: calc(1.8rem + env(safe-area-inset-bottom)); display: grid; place-items: center;
+  width: 116px; height: 116px; border: 2px solid rgb(243 234 210 / .35); border-radius: 50%; background: rgb(11 16 20 / .3);
+}
+.night-ring span { width: 50px; height: 50px; border-radius: 50%; background: rgb(243 234 210 / .6); }
+.night-buttons {
+  position: absolute; right: max(1rem, env(safe-area-inset-right)); bottom: calc(1.4rem + env(safe-area-inset-bottom)); width: 176px; height: 170px;
+}
+.night-buttons button {
+  position: absolute; display: grid; place-content: center; width: 80px; height: 80px; padding: 0; touch-action: none;
+  border: 2px solid rgb(243 234 210 / .55); border-radius: 50%; background: rgb(11 16 20 / .5); color: inherit; line-height: 1.15;
+}
+.night-buttons button:active { background: rgb(199 62 29 / .75); }
+.night-buttons b { font-size: 1.5rem; }
+.night-buttons small { font-size: .8rem; }
+.night-game .night-jump { right: 0; bottom: 0; }
+.night-game .night-strike { left: 0; bottom: 24px; }
+.night-game .night-eat { left: 4px; top: -62px; border-color: #b9d684; }
+.night-game .night-roll { right: 14px; top: 0; }
+@media (max-width: 480px) {
+  .night-hud { gap: .7rem; }
+  .night-life { width: 15px; height: 19px; }
+}
