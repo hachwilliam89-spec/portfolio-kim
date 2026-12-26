@@ -17,6 +17,7 @@ export function Notebook({ lang, words, pearls, heard }: { lang: 'fr' | 'en'; wo
     }).sort((a, b) => Number(b.here) - Number(a.here));
     return <>
         <p className="night-story">{words.intro}</p>
+        {pages.length === 0 && <p>{words.blank}</p>}
         {pages.map(({ page, route, found, won, here }) => {
             const scene = words.scenes[route];
             return <details key={page} className="night-notebook" open={here || undefined}>

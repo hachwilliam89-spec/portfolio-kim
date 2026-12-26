@@ -9,7 +9,7 @@ export const WORDS = {
             name: 'Menu du jeu', map: 'Carte et défis', charms: 'Talismans', silks: 'Tenues', earned: '✦ Tenues débloquées', options: 'Options', back: 'Retour', continue: 'Continuer', pearls: 'perles', wins: 'victoires',
             legend: [['↑ ↓ ← →', 'Choisir'], ['Entrée', 'Valider'], ['Échap', 'Retour']],
         },
-        on: 'Activé', off: 'Coupé',
+        blank: 'Les pages se rempliront avec tes perles et tes victoires.', on: 'Activé', off: 'Coupé',
         title: 'La nuit du pinceau', next: 'Chapitre suivant', secret: 'Encore fermé', hint: 'Il s’ouvrira avec les neuf perles de lune.', unlocked: 'Un carton vient de s’ouvrir quelque part…',
         sprout: '↓ + Peindre · Fais fleurir le cerisier.', bloom: 'Les pétales te portent. Suis la branche !',
         retry: 'Une tache sur la page… On recommence !',
@@ -51,10 +51,10 @@ export const WORDS = {
     en: {
         scenes: STORY.en,
         menu: {
-            name: 'Game menu', map: 'Map and challenges', charms: 'Charms', silks: 'Outfits', earned: '✦ Outfits unlocked', options: 'Options', back: 'Back', continue: 'Continue', pearls: 'pearls', wins: 'wins',
+            name: 'Game menu', map: 'Map and trials', charms: 'Charms', silks: 'Outfits', earned: '✦ Outfits unlocked', options: 'Options', back: 'Back', continue: 'Continue', pearls: 'pearls', wins: 'wins',
             legend: [['↑ ↓ ← →', 'Choose'], ['Enter', 'Confirm'], ['Esc', 'Back']],
         },
-        on: 'On', off: 'Off',
+        blank: 'The pages will fill with your pearls and wins.', on: 'On', off: 'Off',
         title: 'The Night of the Brush', next: 'Next chapter', secret: 'Still closed', hint: 'It will open with all nine moon pearls.', unlocked: 'Somewhere, a box has just opened…',
         sprout: '↓ + Paint · Bring the cherry tree into bloom.', bloom: 'The petals can carry you. Follow the branch!',
         retry: 'A blot on the page… One more try!',
