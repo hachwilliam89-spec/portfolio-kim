@@ -358,8 +358,11 @@ test('la porte du sanctuaire ramène Pip à la forêt sans révéler le chapitre
     await page.getByText(/Carte et défis/).click();
     await page.getByRole('button', { name: /Sanctuaire oublié/ }).click();
     await page.keyboard.down('ArrowRight');
-    await expect(page.getByRole('button', { name: /Forêt des murmures/ })).toBeVisible();
+    // En pleine course, la porte reste 0,67 s à portée. `expect` peut attendre une seconde entre deux regards, `waitFor` 0,5 s au plus.
+    const door = page.getByRole('button', { name: /Forêt des murmures/ });
+    await door.waitFor();
     await page.keyboard.up('ArrowRight');
+    await expect(door).toBeVisible();
     await page.keyboard.press('Enter');
     await page.keyboard.press('p');
     await expect(page.locator('.night-kicker')).toHaveText('Forêt des murmures');
