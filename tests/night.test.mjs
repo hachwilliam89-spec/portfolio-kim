@@ -1,0 +1,587 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { changeMode, createWorld, step, STEP, FEEL, IDLE_INPUT, nextGoal, TRICK, GUST } from '../features/night/game/simulation.ts';
+
+const { lives: LIVES } = RULES.normal;
+import { GROUND, FOREST, CLEARING, SUMMIT, HIDEOUT, LEVELS } from '../features/night/game/level.ts';
+import { MODES, parseMode, RULES } from '../features/night/game/mode.ts';
+import { BATMAN } from '../features/night/game/cat.ts';
+import { ALL_PEARLS, EMPTY, parseProgress, pearlCount, secretOpen, withPearl } from '../features/night/progress.ts';
+import { DRAGON } from '../features/night/game/dragon.ts';
+import { SUMI } from '../features/night/game/trickster.ts';
+import { TIGER } from '../features/night/game/tiger.ts';
+import { angry } from '../features/night/game/foe.ts';
+
+/** Joue `seconds` avec une touche tenue ; `tap` n'est envoyé qu'au premier pas. */
+function play(world, seconds, held = {}, tap = {}) {
+    const events = [];
+    for (let i = 0; i < Math.round(seconds / STEP); i++) events.push(...step(world, { ...IDLE_INPUT, ...held, ...(i === 0 ? tap : {}) }));
+    return events;
+}
+const alone = () => {
+    const world = createWorld();
+    world.blots.forEach(blot => { blot.hp = 0; });
+    return world;
+};
+const at = (world, x, y = GROUND) => Object.assign(world.player, { x, y, vx: 0, vy: 0, grounded: y === GROUND });
+const peak = (world, seconds, held, tap) => {
+    let top = world.player.y;
+    for (let i = 0; i < Math.round(seconds / STEP); i++) {
+        step(world, { ...IDLE_INPUT, ...held, ...(i === 0 ? tap : {}) });
+        top = Math.min(top, world.player.y);
+    }
+    return GROUND - top;
+};
+
+test('tenir le saut monte plus haut que l’effleurer, assez pour atteindre les bambous', () => {
+    const high = peak(alone(), 0.8, { jumpHeld: true }, { jump: true });
+    const low = peak(alone(), 0.8, {}, { jump: true });
+    assert.ok(high > 125 && high < 150, `saut tenu : ${high}`);
+    assert.ok(low < high / 2, `saut court : ${low}`);
+});
+
+test('Pip saute encore juste après le rebord, plus après la tolérance', () => {
+    for (const [late, expected] of [[FEEL.coyote / 2, true], [FEEL.coyote * 2, false]]) {
+        const world = alone();
+        at(world, 1180 + 18);
+        world.crane.x = world.level.crane.to;
+        world.player.vx = FEEL.run;
+        while (world.player.grounded) step(world, { ...IDLE_INPUT, x: 1 });
+        play(world, late, { x: 1 });
+        const events = play(world, STEP, { x: 1, jumpHeld: true }, { jump: true });
+        assert.equal(events.some(e => e.type === 'jump'), expected);
+    }
+});
+
+test('un saut demandé juste avant de toucher le sol part à l’atterrissage', () => {
+    const world = alone();
+    at(world, 300, GROUND - 12);
+    const events = play(world, 0.3, { jumpHeld: true }, { jump: true });
+    assert.deepEqual(events.slice(0, 2).map(e => e.type), ['land', 'jump']);
+});
+
+test('une seule roulade en l’air, rendue à l’atterrissage', () => {
+    const world = alone();
+    at(world, 200, GROUND - 400);
+    assert.equal(play(world, FEEL.rollTime + FEEL.rollRest + 0.02, {}, { roll: true }).filter(e => e.type === 'roll').length, 1);
+    world.player.y = GROUND - 400;
+    assert.equal(play(world, 0.05, {}, { roll: true }).some(e => e.type === 'roll'), false);
+    play(world, 1.5);
+    assert.equal(play(world, 0.05, {}, { roll: true }).some(e => e.type === 'roll'), true);
+});
+
+test('trois coups effacent une tache, un coup ne compte qu’une fois', () => {
+    const world = createWorld();
+    const blot = world.blots[0];
+    at(world, blot.x - 60);
+    play(world, FEEL.strikeRest + 0.1, {}, { strike: true });
+    assert.equal(blot.hp, 2);
+    for (let i = 0; i < 2; i++) {
+        at(world, blot.x - 60);
+        world.player.shield = 1;
+        play(world, FEEL.strikeRest + 0.1, {}, { strike: true });
+    }
+    assert.equal(blot.hp, 0);
+});
+
+test('le coup vers le bas fait rebondir Pip sans le blesser', () => {
+    const world = createWorld();
+    at(world, world.blots[0].x, GROUND - 75);
+    world.player.vy = 200;
+    play(world, 0.1, { y: 1 }, { strike: true });
+    assert.ok(world.player.vy < -400);
+    assert.equal(world.player.lives, LIVES);
+});
+
+test('la tache prévient avant de charger ; la roulade la traverse', () => {
+    const world = createWorld();
+    const blot = world.blots[0];
+    at(world, blot.x - 200);
+    play(world, 0.35);
+    assert.equal(blot.mood, 'windup');
+    play(world, 0.4);
+    assert.equal(blot.mood, 'windup');
+    play(world, 0.2);
+    assert.equal(blot.mood, 'lunge');
+    at(world, blot.x - 40);
+    world.player.facing = 1;
+    play(world, FEEL.rollTime - 0.02, {}, { roll: true });
+    assert.equal(world.player.lives, LIVES);
+});
+
+test('un choc coûte une vie, puis protège un instant', () => {
+    const world = createWorld();
+    at(world, world.blots[0].x);
+    play(world, 0.5);
+    assert.equal(world.player.lives, LIVES - 1);
+});
+
+test('la chute ramène au bord ; sans vie, Pip repart du dernier repos en gardant ses acquis', () => {
+    const world = alone();
+    world.pearls[0] = true;
+    world.crane.x = world.level.crane.to;
+    world.checkpoint = { x: FOREST.batman.x, y: GROUND };
+    for (let life = LIVES - 1; life > 0; life--) {
+        at(world, 1330, FOREST.abyss + 5);
+        step(world, IDLE_INPUT);
+        assert.equal(world.player.lives, life);
+        assert.equal(world.player.y, GROUND);
+    }
+    at(world, 1330, FOREST.abyss + 5);
+    step(world, IDLE_INPUT);
+    assert.equal(world.player.lives, LIVES);
+    assert.equal(world.player.x, FOREST.batman.x);
+    assert.equal(world.pearls[0], true);
+});
+
+test('la grue porte Pip par-dessus le ravin, puis revient le chercher', () => {
+    const world = alone();
+    at(world, world.crane.x, FOREST.crane.y);
+    play(world, 3.4);
+    assert.ok(Math.abs(world.player.x - FOREST.crane.to) < 1);
+    at(world, 1000);
+    play(world, 3);
+    assert.equal(world.crane.x, FOREST.crane.from);
+});
+
+test('le torii reste scellé tant qu’une tache vit', () => {
+    const world = createWorld();
+    world.blots.forEach((blot, i) => { blot.hp = i === 0 ? 1 : 0; });
+    at(world, FOREST.gate.x - 60);
+    play(world, 1, { x: 1 });
+    assert.ok(world.player.x < FOREST.gate.x);
+    at(world, world.blots[0].x - 60);
+    assert.ok(play(world, 0.1, {}, { strike: true }).some(e => e.type === 'open'));
+    at(world, FOREST.gate.x - 60);
+    play(world, 0.5, { x: 1 });
+    assert.ok(world.player.x > FOREST.gate.x);
+});
+
+test('le papillon mène aux taches et aux perles, puis au torii', () => {
+    const world = alone();
+    assert.deepEqual(nextGoal(world), FOREST.pearls[0]);
+    world.pearls.fill(true);
+    assert.equal(nextGoal(world).x, FOREST.gate.x);
+});
+
+const hungry = () => {
+    const world = alone();
+    Object.assign(world.player, { lives: 1, snacks: 1 });
+    return world;
+};
+
+test('manger un bambou rend une vie, à la dernière bouchée seulement', () => {
+    const world = hungry();
+    play(world, FEEL.eatTime - 0.1, {}, { eat: true });
+    assert.deepEqual([world.player.lives, world.player.snacks], [1, 1]);
+    play(world, 0.15);
+    assert.deepEqual([world.player.lives, world.player.snacks], [2, 0]);
+});
+
+test('bouger ou prendre un coup interrompt le repas sans perdre le bambou', () => {
+    const world = hungry();
+    play(world, 0.5, {}, { eat: true });
+    play(world, 1, { x: 1 });
+    assert.deepEqual([world.player.lives, world.player.snacks, world.player.eating], [1, 1, 0]);
+    const bitten = createWorld();
+    Object.assign(bitten.player, { lives: 2, snacks: 1, x: bitten.blots[0].x - 110 });
+    play(bitten, 1, {}, { eat: true });
+    assert.deepEqual([bitten.player.lives, bitten.player.snacks], [1, 1]);
+});
+
+test('Pip ne mange pas s’il va bien ; une tache effacée laisse une pousse', () => {
+    const world = alone();
+    world.player.snacks = 1;
+    play(world, 1.5, {}, { eat: true });
+    assert.equal(world.player.snacks, 1);
+    const fight = createWorld();
+    fight.blots[0].hp = 1;
+    at(fight, fight.blots[0].x - 60);
+    play(fight, 0.1, {}, { strike: true });
+    play(fight, 0.5, { x: 1 });
+    assert.equal(fight.player.snacks, 1);
+});
+
+test('Pip grimpe au bambou, s’arrête en haut et s’élance vers la passerelle', () => {
+    const world = alone();
+    const pole = FOREST.poles[0];
+    at(world, pole.x - 10);
+    play(world, 0.3);
+    assert.equal(world.player.climbing, false);
+    play(world, 2, { y: -1 });
+    assert.equal(world.player.climbing, true);
+    assert.equal(world.player.y, pole.top + 1);
+    play(world, 0.5);
+    assert.equal(world.player.climbing, true);
+    play(world, 0.3, { x: -1, jumpHeld: true }, { jump: true });
+    assert.equal(world.player.climbing, false);
+    play(world, 0.8);
+    assert.equal(world.player.y, 262);
+});
+
+/** Pip dans l'arène, face au tigre éveillé, dans l'humeur demandée. */
+const duel = (mood, foe = 3500, x = 3300) => {
+    const world = alone();
+    world.open = true;
+    Object.assign(world.foe, { mood, x: foe, time: 0 });
+    at(world, x);
+    return world;
+};
+const moods = (world, seconds) => {
+    const seen = [];
+    for (let i = 0; i < seconds / STEP; i++) {
+        step(world, { ...IDLE_INPUT });
+        world.player.lives = LIVES;
+        if (seen.at(-1) !== world.foe.mood) seen.push(world.foe.mood);
+    }
+    return seen;
+};
+
+test('le tigre dort jusqu’à l’entrée de Pip, puis le torii se referme', () => {
+    const world = alone();
+    world.open = true;
+    at(world, FOREST.gate.x);
+    play(world, 1);
+    assert.equal(world.foe.mood, 'asleep');
+    assert.ok(play(world, 1, { x: 1 }).some(e => e.type === 'wake'));
+    play(world, 1.5, { x: -1 });
+    assert.ok(world.player.x > FOREST.arena.from);
+});
+
+test('chaque attaque du tigre est annoncée et suivie d’un répit', () => {
+    const seen = moods(duel('prowl'), 14);
+    for (const [omen, attack, opening] of [['crouch', 'leap', 'land'], ['brace', 'charge', 'skid'], ['inhale', 'roar', 'land']]) {
+        const i = seen.indexOf(attack);
+        assert.ok(i > 0, `${attack} : ${seen}`);
+        assert.deepEqual([seen[i - 1], seen[i + 1]], [omen, opening]);
+    }
+});
+
+test('rester sur place sous le bond blesse, s’écarter ou rouler à travers la charge non', () => {
+    const hit = duel('crouch');
+    play(hit, 1.6);
+    assert.equal(hit.player.lives, LIVES - 1);
+    const away = duel('crouch');
+    play(away, TIGER.windup + 0.05);
+    play(away, 0.8, { x: -1 });
+    assert.equal(away.player.lives, LIVES);
+    const through = duel('charge', 3500, 3280);
+    play(through, 0.12, { x: 1 });
+    play(through, 0.5, { x: 1 }, { roll: true });
+    assert.equal(through.player.lives, LIVES);
+    assert.ok(through.player.x > through.foe.x);
+});
+
+test('l’onde du rugissement se saute', () => {
+    for (const [jump, lives] of [[false, LIVES - 1], [true, LIVES]]) {
+        const world = duel('asleep', 3800, 3100);
+        world.foe.waves.push({ x: 3230, dir: -1 });
+        play(world, 0.08);
+        play(world, 0.6, { jumpHeld: jump }, { jump });
+        assert.equal(world.player.lives, lives);
+    }
+});
+
+test('au repos, le tigre se laisse frapper sans blesser ; endormi, il ne craint rien', () => {
+    const world = duel('land', 3400, 3330);
+    play(world, 0.1, {}, { strike: true });
+    assert.equal(world.foe.hp, TIGER.hp - 1);
+    play(world, 0.5, { x: 1 });
+    assert.equal(world.player.lives, LIVES);
+    const asleep = duel('asleep', 3130, 3080);
+    play(asleep, 0.1, {}, { strike: true });
+    assert.equal(asleep.foe.hp, TIGER.hp);
+});
+
+test('à mi-vie, le tigre s’emporte et laisse un bambou ; vaincu, il s’apaise', () => {
+    const world = duel('land', 3400, 3330);
+    world.foe.hp = TIGER.hp / 2 + 1;
+    const shoots = world.shoots.length;
+    assert.ok(play(world, 0.1, {}, { strike: true }).some(e => e.type === 'rage'));
+    assert.ok(angry(world.foe));
+    assert.equal(world.shoots.length, shoots + 1);
+    const last = duel('land', 3400, 3330);
+    last.foe.hp = 1;
+    assert.ok(play(last, 0.1, {}, { strike: true }).some(e => e.type === 'beaten'));
+    assert.equal(last.won, false);
+    assert.ok(play(last, TIGER.beaten + 0.2).some(e => e.type === 'won'));
+});
+
+test('perdre contre un gardien ramène devant le torii ouvert, et ses blessures restent', () => {
+    const world = duel('crouch');
+    world.foe.hp = 4;
+    world.player.lives = 1;
+    assert.ok(play(world, 1.6).some(e => e.type === 'faint'));
+    assert.deepEqual([world.foe.mood, world.foe.hp, world.open], ['asleep', 4, true]);
+    assert.ok(world.player.x < FOREST.gate.x && world.player.x > FOREST.batman.x);
+    assert.equal(world.player.lives, LIVES);
+});
+
+test('chaque chapitre est cohérent : gardien, appuis sous les ennemis et arène derrière le torii', () => {
+    for (const level of LEVELS) {
+        const grounded = x => level.solids.some(s => !s.oneWay && s.y === GROUND && x > s.x && x < s.x + s.w);
+        assert.equal(createWorld(level).foe.kind, level.boss);
+        for (const { from, to } of level.blots) assert.ok(grounded(from) && grounded(to));
+        for (const x of [level.start.x, level.host.x, level.batman.x, level.gate.x, level.arena.from, level.arena.to, ...level.shoots]) assert.ok(grounded(x), `${level.boss} ${x}`);
+        assert.ok(level.gate.x < level.arena.from && level.arena.to < level.lair.x && level.lair.x < level.width);
+        assert.equal(level.pearls.length, 3);
+    }
+});
+
+test('une fausse passerelle porte Pip un instant, disparaît, puis revient', () => {
+    const world = createWorld(CLEARING);
+    const rank = CLEARING.solids.findIndex(s => s.trick), trick = CLEARING.solids[rank];
+    at(world, trick.x + trick.w / 2, trick.y);
+    play(world, TRICK.hold - 0.1);
+    assert.equal(world.player.y, trick.y);
+    assert.ok(play(world, 0.3).some(e => e.type === 'poof'));
+    assert.ok(world.player.y > trick.y);
+    play(world, TRICK.gone);
+    assert.equal(world.tricks[rank], 0);
+});
+
+/** Pip dans l'arène de Sumi, dans l'humeur demandée. */
+const prank = (mood, foe = 3700, x = 3500) => {
+    const world = createWorld(CLEARING);
+    world.blots.forEach(blot => { blot.hp = 0; });
+    world.open = true;
+    Object.assign(world.foe, { mood, x: foe, time: 0 });
+    at(world, x);
+    return world;
+};
+
+test('chaque farce de Sumi finit par une ouverture', () => {
+    const world = prank('stroll'), seen = [];
+    for (let i = 0; i < 26 / STEP; i++) {
+        step(world, { ...IDLE_INPUT });
+        world.player.lives = LIVES;
+        if (seen.at(-1) !== world.foe.mood) seen.push(world.foe.mood);
+    }
+    for (const chain of [['pick', 'throw', 'laugh'], ['hide', 'hop', 'dizzy'], ['spell', 'doubles', 'laugh']]) assert.ok(seen.join().includes(chain.join()), `${chain} dans ${seen}`);
+});
+
+test('le chapeau pare les coups, le rire non', () => {
+    const hat = prank('hide', 3560, 3500);
+    assert.ok(play(hat, 0.1, {}, { strike: true }).some(e => e.type === 'clink'));
+    assert.equal(hat.foe.hp, SUMI.hp);
+    const open = prank('laugh', 3560, 3500);
+    play(open, 0.1, {}, { strike: true });
+    assert.equal(open.foe.hp, SUMI.hp - 1);
+});
+
+test('une feuille blesse, mais le pinceau la fauche en vol', () => {
+    for (const [strike, lives] of [[false, LIVES - 1], [true, LIVES]]) {
+        const world = prank('laugh', 4000, 3500);
+        world.foe.leaves.push({ x: 3590, y: GROUND - 40, vx: -SUMI.leafSpeed, vy: 0 });
+        play(world, 0.5, {}, { strike });
+        assert.equal(world.player.lives, lives);
+    }
+});
+
+test('frapper un double l’évapore sans toucher Sumi ; trouver le vrai l’étourdit', () => {
+    const world = prank('spell');
+    while (world.foe.mood !== 'doubles') step(world, { ...IDLE_INPUT });
+    assert.equal(world.foe.doubles.filter(d => d.real).length, 1);
+    const fake = world.foe.doubles.find(d => !d.real), real = world.foe.doubles.find(d => d.real);
+    at(world, fake.x - 60);
+    world.player.facing = 1;
+    play(world, 0.1, {}, { strike: true });
+    assert.deepEqual([fake.gone, world.foe.hp, world.foe.mood], [true, SUMI.hp, 'doubles']);
+    play(world, FEEL.strikeRest);
+    at(world, real.x - 60);
+    world.player.facing = 1;
+    play(world, 0.1, {}, { strike: true });
+    assert.deepEqual([world.foe.hp, world.foe.mood], [SUMI.hp - 1, 'dizzy']);
+});
+
+test('Sumi touché s’éclipse à l’autre bout de l’arène : on ne le coince pas dans un angle', () => {
+    const world = prank('pick', 4100, 4040);
+    play(world, 0.1, {}, { strike: true });
+    assert.equal(world.foe.hp, SUMI.hp - 1);
+    assert.ok(Math.abs(world.foe.x - world.player.x) > 400);
+    const laughing = prank('laugh', 3560, 3500);
+    let hits = 0;
+    for (let i = 0; i < SUMI.patience; i++) {
+        at(laughing, 3500);
+        hits += play(laughing, FEEL.strikeRest + 0.02 + FEEL.freeze, {}, { strike: true }).filter(e => e.type === 'claw').length;
+    }
+    assert.equal(hits, SUMI.patience);
+    assert.equal(laughing.foe.mood, 'stroll');
+});
+
+/** Pip dans l'arène du dragon, dans l'humeur demandée. */
+const storm = (mood, foe = {}, x = 3600) => {
+    const world = createWorld(SUMMIT);
+    world.blots.forEach(blot => { blot.hp = 0; });
+    world.open = true;
+    Object.assign(world.foe, { mood, x: 3790, y: 285, time: 0, ...foe });
+    at(world, x);
+    return world;
+};
+
+test('le vent pousse Pip en l’air pendant une rafale, jamais au sol ni pendant l’accalmie', () => {
+    const drift = (time, y) => {
+        const world = createWorld(SUMMIT);
+        world.time = time;
+        at(world, 1000, y);
+        const { x } = world.player;
+        play(world, 0.2);
+        return world.player.x - x;
+    };
+    assert.ok(drift(0, 300) > 10);
+    assert.equal(drift(GUST.blow + 0.1, 300), 0);
+    const grounded = createWorld(SUMMIT);
+    at(grounded, 910, 530);
+    play(grounded, 0.05);
+    const { x } = grounded.player;
+    play(grounded, 0.5);
+    assert.equal(grounded.player.x, x);
+});
+
+test('le dragon plonge, rase le sol et fait pleuvoir, puis redescend à portée', () => {
+    const world = storm('glide'), seen = [];
+    let lowest = Infinity;
+    for (let i = 0; i < 22 / STEP; i++) {
+        step(world, { ...IDLE_INPUT });
+        world.player.lives = LIVES;
+        const { foe } = world;
+        if (seen.at(-1) !== foe.mood) seen.push(foe.mood);
+        if (foe.mood === 'pant' && foe.time > 0.9) lowest = Math.min(lowest, GROUND - foe.y);
+    }
+    for (const chain of [['loom', 'dive', 'stuck'], ['aim', 'swoop', 'glide'], ['gather', 'rain', 'pant']]) assert.ok(seen.join().includes(chain.join()), `${chain} dans ${seen}`);
+    assert.ok(lowest < 80, `tête à ${lowest} du sol`);
+});
+
+test('le plongeon et la goutte d’encre s’évitent en s’écartant', () => {
+    for (const [move, lives] of [[0, LIVES - 1], [-1, LIVES]]) {
+        const dive = storm('loom', { x: 3600, time: DRAGON.windup + 0.25 });
+        play(dive, 0.9, { x: move });
+        assert.equal(dive.player.lives, lives);
+        const rain = storm('pant', { drops: [{ x: 3600, y: 150, wait: DRAGON.mark }] });
+        play(rain, 1.2, { x: move });
+        assert.equal(rain.player.lives, lives);
+    }
+});
+
+test('au repos le dragon encaisse quelques coups, puis reprend son vol', () => {
+    const world = storm('stuck', { x: 3670, y: GROUND - 28 });
+    let hits = 0;
+    for (let i = 0; i < DRAGON.patience; i++) {
+        at(world, 3600);
+        hits += play(world, FEEL.strikeRest + FEEL.freeze + 0.02, {}, { strike: true }).filter(e => e.type === 'claw').length;
+    }
+    assert.ok(hits >= 3, `${hits} coups`);
+    play(world, DRAGON.stuck);
+    assert.notEqual(world.foe.mood, 'stuck');
+});
+
+test('les neuf perles, et elles seules, ouvrent le chapitre secret', () => {
+    let progress = EMPTY;
+    for (const chapter of ['tiger', 'sumi', 'dragon']) for (const rank of [0, 1, 2]) {
+        assert.equal(secretOpen(progress), false);
+        progress = withPearl(withPearl(progress, chapter, rank), chapter, rank);
+    }
+    assert.equal(pearlCount(progress), ALL_PEARLS);
+    assert.ok(secretOpen(progress));
+    assert.equal(withPearl(EMPTY, 'batman', 0), EMPTY);
+    assert.deepEqual(parseProgress(JSON.stringify(progress)), progress);
+    for (const raw of [null, '', '{', '7', '[]', '{"tiger":[9,-1,"0",null],"sumi":4}']) assert.equal(pearlCount(parseProgress(raw)), 0, String(raw));
+    assert.equal(pearlCount(parseProgress('{"tiger":[1,1,1,1]}')), 1);
+});
+
+/** Pip dans l'arène de Batman, dans l'humeur demandée. */
+const lair = (mood, foe = {}, x = 3100) => {
+    const world = createWorld(HIDEOUT);
+    world.blots.forEach(blot => { blot.hp = 0; });
+    world.open = true;
+    Object.assign(world.foe, { mood, x: 3400, time: 0, ...foe });
+    at(world, x);
+    return world;
+};
+
+test('chaque tour de Batman finit par une faiblesse de chat', () => {
+    const world = lair('stalk'), seen = [];
+    for (let i = 0; i < 24 / STEP; i++) {
+        step(world, { ...IDLE_INPUT });
+        world.player.lives = LIVES;
+        if (seen.at(-1) !== world.foe.mood) seen.push(world.foe.mood);
+    }
+    for (const chain of [['duck', 'slide', 'bump'], ['type', 'lob', 'snack'], ['wink', 'shade', 'burst', 'yawn']]) assert.ok(seen.join().includes(chain.join()), `${chain} dans ${seen}`);
+});
+
+test('le carton pare les coups et se franchit d’une roulade ; l’ombre s’esquive en s’écartant', () => {
+    const box = lair('duck', { x: 3160 });
+    assert.ok(play(box, 0.1, {}, { strike: true }).some(e => e.type === 'clink'));
+    assert.equal(box.foe.hp, BATMAN.hp);
+    const slide = lair('slide', { x: 3330 });
+    play(slide, 0.08, { x: 1 });
+    play(slide, 0.5, { x: 1 }, { roll: true });
+    assert.equal(slide.player.lives, LIVES);
+    for (const [move, lives] of [[0, LIVES - 1], [-1, LIVES]]) {
+        const shade = lair('shade', { x: 3100, time: BATMAN.shade });
+        play(shade, 1, { x: move });
+        assert.equal(shade.player.lives, lives);
+    }
+});
+
+test('frappé hors de ses faiblesses, Batman s’éclipse ; vaincu, il rend la perle', () => {
+    const world = lair('stalk', { x: 3160 });
+    play(world, 0.1, {}, { strike: true });
+    assert.equal(world.foe.hp, BATMAN.hp - 1);
+    assert.ok(Math.abs(world.foe.x - world.player.x) > 300);
+    const last = lair('yawn', { x: 3160, hp: 1 });
+    assert.ok(play(last, 0.1, {}, { strike: true }).some(e => e.type === 'beaten'));
+    assert.ok(play(last, BATMAN.beaten + 0.2).some(e => e.type === 'won'));
+});
+
+test('Sumi rit assez longtemps pour être rejoint d’un bout à l’autre de l’arène', () => {
+    const world = createWorld(CLEARING), { from, to } = CLEARING.arena;
+    world.blots.forEach(blot => { blot.hp = 0; });
+    world.open = true;
+    at(world, from + 60);
+    Object.assign(world.foe, { mood: 'laugh', x: to - 150, time: 0 });
+    // Un temps de réaction, puis la course.
+    play(world, 0.3);
+    play(world, SUMI.laugh - 0.4, { x: 1 });
+    assert.equal(world.foe.mood, 'laugh');
+    assert.ok(Math.abs(world.foe.x - world.player.x) < 110, `encore ${world.foe.x - world.player.x}`);
+});
+
+test('la difficulté règle les souffles et le rythme du gardien, jamais sa guérison', () => {
+    const laughing = mode => {
+        const world = createWorld(CLEARING, mode);
+        world.open = true;
+        at(world, CLEARING.arena.from + 200);
+        Object.assign(world.foe, { mood: 'laugh', x: CLEARING.arena.to - 150, time: 0, hp: 4 });
+        return world;
+    };
+    const rhythm = MODES.map(mode => {
+        const world = laughing(mode);
+        play(world, 1);
+        return world.foe.time;
+    });
+    assert.ok(rhythm[0] < rhythm[1] && rhythm[1] < rhythm[2], String(rhythm));
+    for (const mode of MODES) {
+        const world = laughing(mode);
+        assert.equal(world.player.lives, RULES[mode].lives);
+        world.player.lives = 1;
+        world.foe.leaves = [{ x: world.player.x, y: world.player.y - 30, vx: 0, vy: 0 }];
+        assert.ok(play(world, 0.1).some(e => e.type === 'faint'));
+        assert.equal(world.foe.hp, 4);
+        assert.equal(world.player.lives, RULES[mode].lives);
+    }
+});
+
+test('changer de difficulté en pause garde la partie et n’évanouit jamais Pip', () => {
+    const world = createWorld(CLEARING, 'easy');
+    world.player.lives = 4;
+    changeMode(world, 'normal');
+    assert.equal(world.player.lives, 2);
+    changeMode(world, 'easy');
+    assert.equal(world.player.lives, 4);
+    world.player.lives = 1;
+    changeMode(world, 'hard');
+    assert.equal(world.player.lives, 1);
+    for (const raw of [null, '', 'expert']) assert.equal(parseMode(raw), 'normal');
+    assert.equal(parseMode('easy'), 'easy');
+});

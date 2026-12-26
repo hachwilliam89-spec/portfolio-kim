@@ -489,6 +489,7 @@ main:has(.ink-404-passage) ~ .ink-footer .ink-footer-seal { display: none; }
 .sumi-defi-arcade .sumi-arcade-tag { display: inline-block; margin-left: .4rem; padding: 0 .35rem; border: 1px solid currentColor; border-radius: .2rem; font-size: .62rem; letter-spacing: .16em; text-transform: uppercase; vertical-align: .2em; color: #f0b35c; }
 .sumi-defi-arcade:is(:hover, :focus-visible) { background-color: transparent; border-color: #c73e1d; filter: brightness(1.12); }
 .dark .sumi-defi-arcade { background: linear-gradient(100deg, rgb(240 237 232 / .1), rgb(199 62 29 / .35)); color: var(--color-ink); border-color: rgb(240 237 232 / .25); }
+.sumi-defi-night, .dark .sumi-defi-night { background: linear-gradient(100deg, #0f1b22, #24404a 60%, #5d7a7c); color: #f3ead8; }
 @media (max-width: 639px) { .sumi-defi-arcade .sumi-portrait { width: 5.5rem; } }
 
 body:has(.dragon-game[open]) { overflow: hidden; }
