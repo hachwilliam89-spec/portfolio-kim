@@ -21,7 +21,11 @@ function poseOf(b: Cat, angry: boolean, clock: number) {
         case 'wink': return 'catWink';
         case 'shade': case 'burst': return 'batLaugh';
         case 'yawn': return t < 0.25 ? 'catStretch' : t < 1 ? 'catYawn' : 'catRub';
-        case 'beaten': return t < 0.6 ? 'catStartle' : t < 1.6 ? 'catSulk' : 'boxUp';
+        case 'beaten':
+            if (t < 0.4) return 'catStartle';
+            if (t < 1.1) return 'catGrump';
+            if (t < 1.7) return 'catSulk';
+            return t < 2 ? 'catHide' : 'nap';
     }
 }
 
@@ -30,13 +34,23 @@ export function drawCat(c: CanvasRenderingContext2D, sprites: Sprites, b: Cat, a
     if (b.mood === 'shade') drawShade(c, b, angry, clock, still);
     else {
         const ready = b.mood === 'duck' || b.mood === 'type' || b.mood === 'wink';
-        const tremble = ready && !still ? Math.sin(clock * 55) * 1.5 : 0;
+        const fuming = b.mood === 'beaten' && b.time < 1.1;
+        const tremble = (ready || fuming) && !still ? Math.sin(clock * 55) * 1.5 : 0;
         const squash = b.mood === 'duck' ? 0.94 : b.mood === 'burst' ? 1.08 : 1;
         if (b.mood === 'burst') drawPuddle(c, b.x, 46);
         c.globalAlpha = b.flash > 0 ? 0.45 : 1;
         put(c, sprites.get(poseOf(b, angry, clock)), b.x + tremble, b.y + 4, PLACING, b.facing, b.mood === 'slide' && !still ? Math.sin(clock * 40) * 0.03 : 0, squash);
         c.globalAlpha = 1;
-        if (ready) drawOmen(c, b.x, b.y - 136, angry);
+        if (ready || fuming) drawOmen(c, b.x, b.y - 136, angry || fuming);
+        if (b.mood === 'beaten' && b.time >= 2) drawDoze(c, b, still ? 0 : clock);
+        if (b.mood === 'type' || b.mood === 'lob') {
+            c.save();
+            c.fillStyle = '#bdfada';
+            c.font = 'bold 16px monospace';
+            c.textAlign = 'center';
+            c.fillText('> dotnet run', b.x, b.y - 184);
+            c.restore();
+        }
         if (dozing(b) && b.mood === 'yawn') drawDoze(c, b, clock);
     }
     for (const piece of b.cheese) drawCheese(c, piece, clock);

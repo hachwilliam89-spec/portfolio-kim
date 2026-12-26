@@ -53,20 +53,20 @@ export function foeHazard(world: World, body: Box) {
 }
 
 /** Un coup de pinceau ; rend vrai si le pinceau a rencontré le gardien et doit rebondir. */
-export function strikeFoe(world: World, reach: Box, events: GameEvent[]): boolean {
+export function strikeFoe(world: World, reach: Box, events: GameEvent[], damage = world.player.gold ? 2 : 1): boolean {
     const { foe } = world;
     const hits = (box: Box) => overlaps(reach, box);
     if (!fighting(foe) || foe.mood === 'wake') return false;
     if (foe.kind === 'tiger' || foe.kind === 'dragon') {
         if (!hits(foe.kind === 'tiger' ? tigerBox(foe) : dragonBox(foe))) return false;
-        wound(world, events);
+        wound(world, events, damage);
         if (foe.kind === 'dragon') takeOff(foe);
         return true;
     }
     const outcome = foe.kind === 'sumi' ? strikeSumi(world, foe, hits, events) : strikeCat(foe, hits);
     if (outcome === 'block') events.push({ type: 'clink', x: foe.x, y: foe.y - 80 });
     if (outcome === 'wound') {
-        wound(world, events);
+        wound(world, events, damage);
         if (!fighting(foe)) return true;
         if (foe.kind === 'sumi') slipAway(world, foe, events);
         else vanish(world, foe, events);
@@ -103,10 +103,10 @@ export function sweepShots(world: World, reach: Box, events: GameEvent[]) {
 }
 
 /** À mi-vie, le gardien s'emporte et une pousse de bambou tombe pour Pip. */
-function wound(world: World, events: GameEvent[]) {
+function wound(world: World, events: GameEvent[], damage: number) {
     const { foe } = world;
     const calm = !angry(foe);
-    foe.hp = Math.max(0, foe.hp - (world.player.gold ? 2 : 1));
+    foe.hp = Math.max(0, foe.hp - damage);
     foe.flash = 0.12;
     if (foe.hp === 0) {
         if (foe.kind === 'tiger') foe.waves = [];

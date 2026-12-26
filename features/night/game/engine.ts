@@ -1,24 +1,32 @@
+import { controller } from './controller';
+import { canBloom } from './orchard';
+import { makeMist, canopy, reeds } from './breeze';
+import { panorama } from './panorama';
+import { orchard, weather, techniques, river, skies } from './atmosphere';
+import { expedition, passage, ROUTES, sample, type Ghost, type Trial, type RecordTime } from './journey';
+import type { Charm } from './arts';
 import { drawBlot, drawButterfly, drawDragon, drawPearl, drawPip, drawShoot, type Mime } from './actors';
 import { angry, fighting, foeHealth } from './foe';
 import { drawCat, paintBoxes, paintEars } from './feline';
 import { drawTiger } from './guardian';
 import { FOREST, GROUND, type Level } from './level';
 import { drawSumi, drawTrick, paintStall } from './prankster';
-import { drawPole, groundPainter, NIGHT, paintGate, paintLair, paintPlanes, paintSky, SKIES, type Plane } from './scenery';
+import { drawPole, groundPainter, NIGHT, paintGate, paintLair, paintPlanes, paintSky, type Plane } from './scenery';
 import { RULES, type Mode } from './mode';
 import { blowing, changeMode, createWorld, IDLE_INPUT, nextGoal, step, STEP, type GameEvent, type Input } from './simulation';
 import { drawWind, paintAltar, serpentPainter } from './serpent';
 import { loadSprites, put } from './sprites';
 
 /** Boucle, caméra et effets du jeu. Les règles sont dans simulation.ts, les dessins dans actors.ts et scenery.ts. */
-export type Hud = { charge: number; lives: number; most: number; snacks: number; pearls: number; blots: number; time: number; faints: number; /** Part de vie du gardien pendant son combat, sinon null. */ foe: number | null };
-export type Lines = { host: Partial<Record<Level['boss'], string>>; crane: string; batman: string; /** Le tigre, quand il remplace Batman au repos. */ tiger: string };
+export type Hud = { portal: number | null; ink: number; ready: boolean; wounds: number; charge: number; lives: number; most: number; snacks: number; pearls: number; blots: number; time: number; faints: number; /** Part de vie du gardien pendant son combat, sinon null. */ foe: number | null };
+export type Lines = { sprout: string; host: Partial<Record<Level['boss'], string>>; crane: string; batman: string; /** Le tigre, quand il remplace Batman au repos. */ tiger: string };
 export type NightEngine = {
     /** Commandes tenues, modifiées sur place par le clavier et le tactile. */
     held: { x: number; y: number; jump: boolean; strike: boolean };
-    press: (action: 'jump' | 'roll' | 'strike' | 'eat') => void;
+    press: (action: 'jump' | 'roll' | 'strike' | 'eat' | 'paint') => void;
     /** Recommence le chapitre, ou en ouvre un autre. */
-    restart: (level?: Level) => void;
+    restart: (route: number, trial: Trial, charms: Charm[], ghost: Ghost, travel: boolean) => void;
+    result: () => RecordTime;
     setMode: (mode: Mode) => void;
     pause: (on: boolean) => void;
     destroy: () => void;
@@ -26,13 +34,16 @@ export type NightEngine = {
 type Options = {
     /** Préfixe des images, vide sur le site. */
     root: string; still: boolean; lines: Lines; level?: Level;
+    onToggle: () => void;
     onHud: (hud: Hud) => void; onEvent: (event: GameEvent) => void;
 };
 type Drop = { x: number; y: number; vx: number; vy: number; r: number; life: number; color: string };
 
-export async function nightEngine(canvas: HTMLCanvasElement, { root, still, lines, level: first = FOREST, onHud, onEvent }: Options): Promise<NightEngine> {
+export async function nightEngine(canvas: HTMLCanvasElement, { root, still, lines, level: first = FOREST, onToggle, onHud, onEvent }: Options): Promise<NightEngine> {
     const c = canvas.getContext('2d', { alpha: false })!;
-    const sprites = await loadSprites(root);
+    const paper = panorama(root);
+    const mist = makeMist();
+    const [sprites] = await Promise.all([loadSprites(root),paper.load(0)]);
     const planes = paintPlanes();
     const drawSerpent = serpentPainter();
     let level = first;
@@ -40,14 +51,18 @@ export async function nightEngine(canvas: HTMLCanvasElement, { root, still, line
     let paintGround = drawn(level);
 
     let world = createWorld(level);
+    let route = 0, trial: Trial = 'story', trace: Ghost = [], ghost: Ghost = [];
+    const visits = new Map<number, { world: typeof world; trace: Ghost }>();
+    const pad = controller(onToggle);
     let vw = 0, vh = 0, dpr = 1, zoom = 1, pull = 1, veil = 1;
     const camera = { x: 0, y: 0, lead: 0 };
     const held = { x: 0, y: 0, jump: false, strike: false };
-    const tapped = { jump: false, roll: false, strike: false, eat: false };
+    const tapped = { jump: false, roll: false, strike: false, paint: false, eat: false };
     let drops: Drop[] = [];
     let stains: { x: number; r: number }[] = [];
     const butterfly = { x: 200, y: 460, facing: 1 as 1 | -1 };
     let mime: Mime = { waiting: 0, dazed: 0 };
+    let cinema = 0;
     let clock = 0, shake = 0, seal = 1, dragonAt = 6, bannerCrane = 0;
     let paused = true, frame = 0, last = 0, spare = 0, hudKey = '';
 
@@ -94,7 +109,11 @@ export async function nightEngine(canvas: HTMLCanvasElement, { root, still, line
 
     function react(event: GameEvent) {
         const { type, x, y } = event;
-        if (type === 'ready' || type === 'gold') splash(x, y, still ? 4 : 18, NIGHT.gold, 180);
+        if (type === 'wake' || type === 'beaten') cinema = type === 'wake' ? 1.4 : 1.8;
+        if (!still && (type === 'claw' || type === 'hurt' || type === 'splash')) pad.pulse(type === 'hurt');
+        if (type === 'bloom') splash(x,y,still ? 6 : 38,'#ffb1c2',235);
+        else if (type === 'paint' || type === 'flutter' || type === 'seal') splash(x,y,still ? 4 : 20,'#a8ffe1',185);
+        else if (type === 'ready' || type === 'gold') splash(x, y, still ? 4 : 18, NIGHT.gold, 180);
         else if (type === 'land' || type === 'jump') splash(x, y, 5, 'rgba(201,211,204,.6)', 60);
         else if (type === 'roll') splash(x, y - 34, 12, NIGHT.ink, 130);
         else if (type === 'hit') { splash(x, y, 14, NIGHT.ink, 230); shake = 5; }
@@ -121,14 +140,32 @@ export async function nightEngine(canvas: HTMLCanvasElement, { root, still, line
 
     function advance(dt: number) {
         clock += dt;
+        cinema = Math.max(0,cinema-dt);
         spare = Math.min(0.1, spare + dt);
         while (spare >= STEP) {
             spare -= STEP;
             const input: Input = { ...IDLE_INPUT, x: held.x, y: held.y, jumpHeld: held.jump, strikeHeld: held.strike, ...tapped };
+            pad.poll(input, paused);
+            if (paused) break;
             // Un appui bref pendant l'arrêt sur image ne se perd pas.
-            if (world.freeze === 0) tapped.roll = tapped.eat = false;
+            if (world.freeze === 0) tapped.paint = tapped.roll = tapped.eat = false;
             tapped.strike = tapped.jump = false;
-            for (const event of step(world, input)) react(event);
+            const events = step(world, input);
+            for (const event of events) react(event);
+            sample(world, trace);
+            if (trial === 'flawless' && world.art.wounds) {
+                world = expedition(route, world.mode, trial, world.art.charms);
+                drops = [];
+                stains = [];
+                seal = 1;
+                bannerCrane = 0;
+                butterfly.x = world.player.x;
+                butterfly.y = world.player.y-120;
+                trace = [];
+                follow(1);
+                break;
+            }
+            if (world.won) break;
         }
         const p = world.player;
         const busy = !p.grounded || Math.abs(p.vx) > 5 || p.strike > 0 || p.eating > 0 || p.hurt > 0;
@@ -169,11 +206,11 @@ export async function nightEngine(canvas: HTMLCanvasElement, { root, still, line
 
     function publish() {
         const hud: Hud = {
-            charge: world.player.charge, lives: world.player.lives, most: RULES[world.mode].lives, snacks: world.player.snacks, pearls: world.pearls.filter(Boolean).length,
+            portal: nearby(), ink: world.art.ink, ready: world.art.cooldown === 0, wounds: world.art.wounds, charge: world.player.charge, lives: world.player.lives, most: RULES[world.mode].lives, snacks: world.player.snacks, pearls: world.pearls.filter(Boolean).length,
             blots: world.blots.filter(b => b.hp > 0).length, time: world.time, faints: world.faints, foe: fighting(world.foe) ? foeHealth(world.foe) : null,
         };
         // React ne se redessine que si un compteur change, pas à chaque image.
-        const key = `${hud.charge}/${hud.lives}/${hud.most}/${hud.snacks}/${hud.pearls}/${hud.blots}/${hud.faints}/${hud.foe}/${world.won}`;
+        const key = `${hud.portal}/${hud.ink}/${hud.ready}/${hud.wounds}/${Math.floor(hud.time)}/${hud.charge}/${hud.lives}/${hud.most}/${hud.snacks}/${hud.pearls}/${hud.blots}/${hud.faints}/${hud.foe}/${world.won}`;
         if (key === hudKey) return;
         hudKey = key;
         onHud(hud);
@@ -210,7 +247,31 @@ export async function nightEngine(canvas: HTMLCanvasElement, { root, still, line
         rows.forEach((row, i) => c.fillText(row, left + w / 2, y - h + 27 + i * 21));
     }
 
+    function nearby() {
+        const gate = passage(route,world,trial);
+        return gate && Math.abs(world.player.x-gate.x) < 70 && world.player.grounded ? gate.to : null;
+    }
+
     function drawCast() {
+        const door = passage(route,world,trial);
+        if (door) {
+            c.save();
+            c.translate(door.x,GROUND-55);
+            c.lineWidth = 3;
+            c.strokeStyle = '#adffde';
+            c.shadowBlur = 12;
+            c.shadowColor = '#69ffd4';
+            c.fillStyle = '#19353195';
+            c.beginPath();
+            c.ellipse(0,0,29,53,0,0,Math.PI*2);
+            c.fill();
+            c.stroke();
+            c.fillStyle = '#dcffec';
+            c.font = '26px serif';
+            c.textAlign = 'center';
+            c.fillText('夢',0,8);
+            c.restore();
+        }
         const p = world.player;
         const near = (x: number, reach: number) => Math.abs(p.x - x) < reach;
         const { host, batman, lair, gate } = level;
@@ -252,9 +313,14 @@ export async function nightEngine(canvas: HTMLCanvasElement, { root, still, line
     function drawTalk() {
         const p = world.player;
         const { host } = level, welcome = lines.host[level.boss];
+        if (nearby() !== null) return;
+        if (canBloom(world)) {
+            bubble(lines.sprout,world.tree.x,GROUND-203);
+            return;
+        }
         if (welcome && Math.abs(p.x - host.x) < 190) bubble(welcome, host.x, GROUND - (level.boss === 'sumi' ? 112 : 146));
         else if (world.rested && Math.abs(p.x - level.batman.x) < 130) bubble(level.boss === 'batman' ? lines.tiger : lines.batman, level.batman.x, GROUND - 124);
-        else if (bannerCrane === 1 && Math.abs(p.x - level.crane.from) < 260 && p.x < level.crane.from) bubble(lines.crane, world.crane.x, world.crane.y - 128);
+        else if (!world.tree.bloomed && bannerCrane === 1 && Math.abs(p.x - level.crane.from) < 260 && p.x < level.crane.from) bubble(lines.crane, world.crane.x, world.crane.y - 128);
     }
 
     function draw() {
@@ -263,16 +329,19 @@ export async function nightEngine(canvas: HTMLCanvasElement, { root, still, line
         const scale = dpr * zoom * pull;
         c.setTransform(scale, 0, 0, scale, 0, 0);
         const moon = { x: w * 0.68 - (still ? 0 : camera.x * 0.03), y: h * (portrait() ? 0.2 : 0.25), r: Math.min(w, h) * 0.105 };
-        paintSky(c, w, h, moon, SKIES[level.boss]);
-        if (level.boss === 'batman') paintEars(c, moon);
+        const painted = paper.draw(c,w,h,camera.x / Math.max(1,level.width-w),still,clock);
+        if (!painted) {
+            paintSky(c, w, h, moon, skies[route]);
+            if (level.boss === 'batman') paintEars(c, moon);
+        }
         // Dans son propre chapitre, il quitte le ciel dès qu'il descend se battre.
-        if (sprites.dragon && !still && (foe.kind !== 'dragon' || foe.mood === 'asleep')) {
+        if (sprites.dragon && !still && route !== 3 && route !== 6 && (foe.kind !== 'dragon' || foe.mood === 'asleep')) {
             // Le dragon passe devant la lune de temps en temps, et quand le torii s'ouvre.
             const flight = (clock - dragonAt) / 11;
             if (flight > 3.2) dragonAt = clock;
             if (flight > 0 && flight < 1) drawDragon(c, sprites.dragon, w * 1.1 - flight * (w + 760), moon.y - 46 + Math.sin(flight * 5) * 26, 0.62, clock);
         }
-        for (const plane of planes.back) {
+        if (!painted && route === 0) for (const plane of planes.back) {
             drawPlane(plane);
             const mist = c.createLinearGradient(0, h * 0.35, 0, h);
             mist.addColorStop(0, 'rgba(140,162,158,0)');
@@ -281,12 +350,24 @@ export async function nightEngine(canvas: HTMLCanvasElement, { root, still, line
             c.fillRect(0, 0, w, h);
         }
         c.save();
+        if (!still) {
+            mist(c,w,h,camera.x,clock,route);
+            weather(c,w,h,camera.x,clock,route,world.player,camera.y);
+            // Les silhouettes du combat restent lisibles devant les papiers les plus clairs.
+            if (veil < .99) {
+                c.fillStyle = 'rgba(11,15,36,' + ((1-veil)*(angry(foe) ? .27 : .16)) + ')';
+                c.fillRect(0,0,w,h);
+            }
+        }
         const jolt = still ? 0 : shake;
         c.translate(-camera.x + (Math.random() - 0.5) * jolt, -camera.y + (Math.random() - 0.5) * jolt);
         for (const wind of level.winds ?? []) drawWind(c, wind, blowing(world.time), clock, still);
         for (const pole of level.poles) drawPole(c, pole.x, pole.top);
+        river(c,world,camera.x-20,camera.x+w+20,still ? 0 : clock,route);
+        orchard(c,world,camera.x,camera.x+w);
         drawCast();
         drawCrane();
+        if (!still) reeds(c,level,world.player,camera.x,w,clock,route);
         paintGround(c, camera.x - 60, camera.x + w + 60);
         c.fillStyle = 'rgba(0,0,0,.75)';
         for (const { x, r } of stains) {
@@ -297,6 +378,14 @@ export async function nightEngine(canvas: HTMLCanvasElement, { root, still, line
         level.solids.forEach((solid, i) => { if (solid.trick) drawTrick(c, solid, world.tricks[i], clock, still); });
         for (const shoot of world.shoots) if (!shoot.taken) drawShoot(c, shoot.x, GROUND, clock);
         level.pearls.forEach((pearl, i) => { if (!world.pearls[i]) drawPearl(c, pearl.x, pearl.y, clock); });
+        techniques(c,world,still ? 0 : clock,route);
+        const shadow = ghost[Math.floor(world.time*10)];
+        if (shadow) {
+            c.save();
+            c.globalAlpha = .32;
+            put(c,sprites.get('stand'),shadow[0],shadow[1],{ scale: .262, foot: 409 },shadow[2] > 0 ? 1 : -1);
+            c.restore();
+        }
         world.blots.forEach((blot, i) => { if (blot.hp > 0) drawBlot(c, blot, clock, i * 2.1); });
         if (foe.kind === 'tiger') drawTiger(c, sprites, foe, angry(foe), clock, still);
         else if (foe.kind === 'dragon') { if (sprites.serpent) drawSerpent(c, sprites.serpent, foe, angry(foe), clock, still); }
@@ -315,15 +404,30 @@ export async function nightEngine(canvas: HTMLCanvasElement, { root, still, line
         if (!world.won) drawButterfly(c, butterfly.x, butterfly.y, butterfly.facing, clock);
         c.restore();
         // Les tiges du premier plan resteraient devant l'action sur un écran étroit, et cacheraient les attaques du tigre.
-        if (vw / zoom > 700 && veil > 0.02) {
-            c.globalAlpha = 0.5 * veil;
+        if (route === 0 && vw / zoom > 700 && veil > 0.02) {
+            c.globalAlpha = 0.21 * veil;
             drawPlane(planes.front);
             c.globalAlpha = 1;
         }
+        if (!still) canopy(c,w,h,camera.x,clock,route,veil);
         c.translate(-camera.x, -camera.y);
         if (!paused) drawTalk();
+        if (cinema > 0 && !still) {
+            const bars = Math.min(1,cinema*3) * h * 0.054;
+            c.fillStyle = '#07090c';
+            c.fillRect(camera.x,camera.y,w,bars);
+            c.fillRect(camera.x,camera.y+h-bars,w,bars);
+        }
     }
 
+    // L'écran titre montre le paysage, sans démarrer le chrono ni réveiller les ennemis.
+    const preview = (now: number) => {
+        frame = requestAnimationFrame(preview);
+        if (document.hidden || now - last < 1000/24) return;
+        clock += Math.min(.09,(now-last)/1000);
+        last = now;
+        draw();
+    };
     const tick = (now: number) => {
         frame = requestAnimationFrame(tick);
         const dt = Math.min(0.05, (now - last) / 1000);
@@ -336,10 +440,11 @@ export async function nightEngine(canvas: HTMLCanvasElement, { root, still, line
         paused = on;
         cancelAnimationFrame(frame);
         if (on) {
-            Object.assign(tapped, { jump: false, roll: false, strike: false, eat: false });
+            Object.assign(tapped, { jump: false, roll: false, strike: false, paint: false, eat: false });
             world.player.pending = world.player.buffer = 0;
             return;
         }
+        pad.resume();
         last = performance.now();
         frame = requestAnimationFrame(tick);
     };
@@ -349,27 +454,45 @@ export async function nightEngine(canvas: HTMLCanvasElement, { root, still, line
     camera.lead = 80;
     publish();
     draw();
+    if (!still) frame = requestAnimationFrame(preview);
 
     return {
         held,
         press: action => { if (!paused) tapped[action] = true; },
-        restart: (next = level) => {
+        result: () => ({ seconds: world.time, wounds: world.art.wounds, ghost: trace.slice() }),
+        restart: (index, challenge, charms, record, travel) => {
+            const origin = route;
+            if (travel && !world.won && trial === 'story') visits.set(route, { world, trace });
+            const saved = travel && challenge === 'story' ? visits.get(index) : undefined;
+            visits.delete(index);
+            route = index;
+            trial = challenge;
+            const next = ROUTES[index];
             if (next !== level) {
                 level = next;
+                void paper.load(route).then(() => { if (paused && route === index) draw(); });
                 paintGround = drawn(level);
             }
-            world = createWorld(level, world.mode);
+            const mode = world.mode;
+            world = saved?.world ?? expedition(route, mode, trial, charms);
+            if (travel && trial === 'story' && !saved && origin === route + 4) {
+                Object.assign(world.player, { x: next.batman.x, y: GROUND });
+                world.player.safe = { x: next.batman.x, y: GROUND };
+            }
+            changeMode(world, mode);
+            trace = saved?.trace ?? [];
+            ghost = record;
             drops = [];
             stains = [];
             mime = { waiting: 0, dazed: 0 };
             seal = pull = veil = 1;
-            clock = shake = spare = bannerCrane = 0;
+            cinema = clock = shake = spare = bannerCrane = 0;
             dragonAt = 6;
-            butterfly.x = level.start.x + 80;
+            butterfly.x = world.player.x + 80;
             butterfly.y = level.start.y - 140;
             camera.lead = 80;
             hudKey = '';
-            Object.assign(tapped, { jump: false, roll: false, strike: false, eat: false });
+            Object.assign(tapped, { jump: false, roll: false, strike: false, paint: false, eat: false });
             follow(1);
             publish();
         },

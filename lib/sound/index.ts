@@ -18,6 +18,8 @@ const NATURE = {
 } as const;
 // Repères en secondes. Tanuki San tourne sur 32 mesures à 105 BPM, Dragon Snake sur 72 à 110 BPM.
 const MUSIC = {
+    forest: { file: 'night-forest', offset: 0, start: 0, end: 88.25, level: .64 },
+    duel: { file: 'night-duel', offset: 0, start: 0, end: 58.35, level: .64 },
     garden: { file: 'lofi', offset: 0, start: 10.71, end: 106.71, level: .9 },
     sumi: { file: 'tanuki-san', offset: 0, start: 4 * 240 / 105, end: 36 * 240 / 105, level: .56 },
     dragon: { file: 'dragon-snake', offset: 15.3, start: 8 * 240 / 110, end: 80 * 240 / 110, level: .6 },
@@ -153,12 +155,31 @@ function ensureContext() {
     return ctx;
 }
 
+// On replie la réverbération finale sur le début une seule fois au décodage.
+// Les fichiers du portfolio restent intacts.
+function joinTail(buffer: AudioBuffer, end: number) {
+    const cut = Math.round(end * buffer.sampleRate);
+    const length = buffer.length - cut;
+    if (length <= 0 || length >= cut) return;
+    for (let channel = 0; channel < buffer.numberOfChannels; channel++) {
+        const samples = buffer.getChannelData(channel);
+        for (let i = 0; i < length; i++) {
+            samples[i] = samples[i] * Math.min(1, i / 128) + samples[cut+i] * (1-i/length);
+        }
+    }
+}
+
 function load(name: string) {
     let pending = buffers.get(name);
     if (!pending) {
         pending = fetch(`/sound/${name}.mp3`)
             .then(response => response.ok ? response.arrayBuffer() : Promise.reject(new Error(String(response.status))))
             .then(data => new Promise<AudioBuffer>((resolve, reject) => ctx!.decodeAudioData(data, resolve, reject)))
+            .then(buffer => {
+                if (name === MUSIC.forest.file) joinTail(buffer, MUSIC.forest.end);
+                if (name === MUSIC.duel.file) joinTail(buffer, MUSIC.duel.end);
+                return buffer;
+            })
             .catch(() => { buffers.delete(name); return null; });
         buffers.set(name, pending);
     }
@@ -220,7 +241,7 @@ function stopLayer(layer: Layer, seconds = 2) {
 }
 
 function updateNature() {
-    const kind = isNight() ? 'night' : 'day';
+    const kind = isNight() || scene === 'forest' || scene === 'duel' ? 'night' : 'day';
     // En lo-fi, la nature reste un souffle lointain sous la musique.
     fade(natureBus.gain, scene === 'dragon' ? .06 : .35, 1.2);
     if (kind === natureKind) return;

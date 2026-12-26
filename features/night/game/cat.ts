@@ -6,7 +6,7 @@ import { GROUND } from './level.ts';
 import type { Box, GameEvent, World } from './simulation';
 
 export const BATMAN = {
-    hp: 16, w: 76, h: 92,
+    hp: 36, w: 76, h: 92,
     wake: 2.3, stalk: 0.75, stalkSpeed: 110,
     windup: 0.65, hurry: 0.8,
     slide: 640, bump: 1.25,

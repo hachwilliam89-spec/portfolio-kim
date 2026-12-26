@@ -653,3 +653,140 @@ test('un coup doré sur le dernier souffle du gardien termine le duel une seule 
     assert.equal(world.foe.hp, 0);
     assert.equal(events.filter(e => e.type === 'won').length, 1);
 });
+
+import { ROUTES, expedition, passage, parseJournal, sample } from '../features/night/game/journey.ts';
+
+test('les trois portails mènent à un détour praticable puis ramènent dans la bonne région', () => {
+    assert.equal(ROUTES.length, 7);
+    for (let i=0; i<3; i++) {
+        const world = expedition(i, 'normal', 'story', []);
+        const gate = passage(i, world, 'story');
+        const detour = expedition(gate.to, 'normal', 'story', []);
+        assert.equal(passage(gate.to, detour, 'story').to, i);
+        assert.equal(passage(i, world, 'rush'), null);
+        for (const blot of detour.blots) assert.ok(detour.level.solids.some(
+            s => s.y === GROUND && s.x < blot.from && s.x + s.w > blot.to));
+    }
+});
+
+test('la plateforme peinte permet de sauter au-dessus du ravin puis disparaît', () => {
+    const world = alone();
+    at(world, 1360, GROUND - 95);
+    play(world, 0.18, {}, { paint: true });
+    assert.ok(world.player.grounded);
+    assert.ok(world.art.bridge);
+    assert.ok(play(world, 0.1, { jumpHeld: true }, { jump: true }).some(e => e.type === 'jump'));
+    play(world, 2.5);
+    assert.equal(world.art.bridge, null);
+});
+
+test('l’aile accorde exactement un saut supplémentaire avant l’atterrissage', () => {
+    for (const wing of [true,false]) {
+        const world = expedition(0,'normal','story',wing ? ['wing'] : []);
+        play(world, 0.25, { jumpHeld: true }, { jump: true });
+        const jump = () => play(world, 0.15, { jumpHeld: true }, { jump: true }).some(e => e.type === 'flutter');
+        assert.equal(jump(), wing);
+        assert.equal(jump(), false);
+    }
+});
+
+test('le sceau coûte trois encres, frappe une fois et laisse le gardien en colère', () => {
+    const world = duel('land',3450);
+    world.foe.hp = TIGER.hp / 2 + 2;
+    world.art.ink = 3;
+    const events = play(world,0.3,{y:-1},{paint:true});
+    assert.equal(world.foe.hp,TIGER.hp / 2 - 2);
+    assert.equal(world.art.ink,0);
+    assert.equal(events.filter(e=>e.type === 'rage').length,1);
+});
+
+test('un croissant peut effacer la dernière tache et dénouer le torii', () => {
+    const world = createWorld();
+    world.blots.forEach((b,i) => { b.hp = i === 0 ? 2 : 0; });
+    world.art.ink = 1;
+    at(world,world.blots[0].x-190);
+    play(world,.45,{},{paint:true});
+    assert.ok(world.open);
+    assert.equal(world.blots[0].hp,0);
+});
+
+test('en ruée, chaque gardien attend derrière un torii ouvert', () => {
+    for (let i=0;i<4;i++) {
+        const world = expedition(i,'normal','rush',[]);
+        assert.equal(world.blots.length,0);
+        assert.ok(world.open);
+        assert.ok(play(world,1.3,{x:1}).some(e=>e.type === 'wake'));
+    }
+});
+
+test('une marque de colère prévient avant de frapper puis disparaît à la victoire', () => {
+    const world = duel('land',3480);
+    world.foe.hp = 2;
+    world.omenTime = STEP;
+    play(world,.1);
+    assert.ok(world.marks.length > 0);
+    assert.equal(world.player.lives,LIVES);
+    world.foe.mood = 'beaten';
+    play(world,.1);
+    assert.equal(world.marks.length,0);
+});
+
+test('un record conserve une trace bornée et ignore les coordonnées invalides', () => {
+    const ghost = [];
+    sample(alone(),ghost);
+    const key = '2-story-hard';
+    const record = {seconds: 12, wounds: 0, ghost: [...ghost, [0,0,9],null]};
+    const parsed = parseJournal(JSON.stringify({ [key]:record, invalid:record }));
+    assert.deepEqual(Object.keys(parsed),[key]);
+    assert.deepEqual(parsed[key].ghost, ghost);
+    assert.deepEqual(parseJournal('{'),{});
+});
+
+import { frame } from '../features/night/game/panorama.ts';
+
+test('le toit et la terrasse des deux pagodes restent cadrés ensemble sur tout le trajet', () => {
+    for (const [route,center] of [[1,.19],[4,.83]]) {
+        for (const [w,h] of [[390,844],[768,1024],[1280,800],[1440,900],[844,390]]) {
+            for (const progress of [0,.5,1]) {
+                const { x,y,dw,dh } = frame(route,w,h,1672,941,progress,false);
+                assert.ok(x <= 0 && x+dw >= w-0.01);
+                assert.ok(x+(center-.07)*dw > 0 && x+(center+.07)*dw < w, [route,w,progress].join(' '));
+                assert.ok(y+.03*dh >= 0 && y+.59*dh < h);
+                assert.ok(Math.abs(dw/dh-1672/941)<1e-6);
+            }
+        }
+    }
+});
+
+test('les cerisiers ont des racines sur la rive et leur raccourci porte Pip', () => {
+    for (const level of ROUTES) {
+        const world = createWorld(level);
+        const tree = world.tree;
+        assert.ok(level.solids.some(s => s.y === GROUND && s.x < tree.x && tree.x < s.x+s.w));
+        world.blots = [];
+        at(world, tree.x);
+        world.art.ink = 1;
+        const events = play(world, STEP, { y:1 }, { paint:true });
+        assert.ok(tree.bloomed);
+        assert.equal(events.filter(e => e.type === 'bloom').length,1);
+        assert.equal(world.art.ink,0);
+        for (const step of tree.steps) {
+            assert.ok(!level.solids.some(s => s.oneWay && s.x < step.x+step.w &&
+                s.x+s.w > step.x && Math.abs(s.y-step.y) < 40));
+        }
+        const s = tree.steps[0];
+        at(world, s.x+20, s.y-10);
+        play(world, .15);
+        assert.equal(world.player.y, s.y);
+        assert.ok(world.player.grounded);
+    }
+});
+
+test('un croissant à distance ne rend pas sa propre encre', () => {
+    const world = duel('land',3510);
+    world.art.ink = 1;
+    play(world,.4,{}, {paint:true});
+    assert.equal(world.art.ink,0);
+    assert.equal(world.foe.hp,TIGER.hp-2);
+    assert.equal(world.art.hits,0);
+});

@@ -6,7 +6,7 @@ import { GROUND } from './level.ts';
 import type { Box, GameEvent, World } from './simulation';
 
 export const TIGER = {
-    hp: 12, w: 140, h: 72,
+    hp: 32, w: 140, h: 72,
     wake: 1.7, prowl: 0.75, prowlSpeed: 95,
     /** Préparation d'une attaque ; plus courte une fois à mi-vie. */
     windup: 0.62, hurry: 0.8,

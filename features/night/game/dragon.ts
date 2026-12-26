@@ -6,7 +6,7 @@ import { GROUND } from './level.ts';
 import type { Box, GameEvent, World } from './simulation';
 
 export const DRAGON = {
-    hp: 14, w: 92, h: 62,
+    hp: 26, w: 92, h: 62,
     wake: 2, glide: 0.95, cruise: 560,
     windup: 0.7, hurry: 0.8,
     swoop: 590, dive: 980, lock: 0.24,

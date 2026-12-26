@@ -6,7 +6,7 @@ import { GROUND } from './level.ts';
 import type { Box, GameEvent, World } from './simulation';
 
 export const SUMI = {
-    hp: 10, w: 72, h: 104,
+    hp: 16, w: 72, h: 104,
     wake: 1.8, stroll: 0.7, strollSpeed: 80,
     windup: 0.75, hurry: 0.85,
     leaves: 3, leafGap: 0.45, leafSpeed: 290,

@@ -129,3 +129,42 @@
 @media (prefers-reduced-motion: reduce) {
   .night-foe i { transition: none; }
 }
+
+.night-kicker { text-transform: uppercase; letter-spacing: .22em; color: #ebcb8d; font-size: .79rem; }
+.night-ink { color: #9ff6e2; letter-spacing: .18em; margin-left: .5rem; }
+.night-hud time { font-size: .9rem; font-variant-numeric: tabular-nums; }
+.night-atlas[open] { display: grid; gap: .75rem; }
+.night-atlas p, .night-guide[open] p { font-size: .92rem; color: #c9ddd9; }
+.night-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: .4rem; }
+.night-panel .night-grid button, .night-panel .night-routes button {
+  padding: .4rem; font-size: .88rem; background: #10191e; border: 1px solid #576462;
+}
+.night-panel .night-grid button[aria-pressed=true] { border-color: #99e4cf; color: #bcffeb; background: #244442; }
+.night-routes { display: grid; gap: .25rem; }
+.night-panel .night-routes button { display: flex; align-items: center; justify-content: space-between; padding: 0 1rem; }
+.night-panel .night-routes button:hover { color: #ffe2a1; border-color: currentColor; }
+.night-game .night-paint { top: -13px; left: 0; width: 68px; height: 68px; border-color: #9ff6e2; }
+.night-game .night-eat { top: -94px; left: 0; width: 72px; height: 72px; }
+.night-buttons[data-ready=false] .night-paint { border-style: dotted; }
+.night-game .night-panel { overscroll-behavior: contain; }
+@media (max-width: 500px) {
+  .night-hud time { position: absolute; right: 1rem; top: 100%; }
+  .night-hud { padding-inline: .5rem; }
+  .night-foe { top: 5rem; }
+  .night-notice { top: 7.7rem; }
+}
+@media (max-height: 520px) {
+  .night-buttons { transform: scale(.8); transform-origin: bottom right; }
+  .night-notice { font-size: .86rem; top: 6.7rem; }
+}
+.night-game .night-portal {
+  position: absolute; top: 26%; left: 50%; transform: translateX(-50%); z-index: 1;
+  background: #102824ed; color: #bfffe8; border: 1px solid currentColor; padding: .65rem 1rem; border-radius: .6rem;
+}
+.night-nine { position: absolute; top: 0; margin-left: 12rem; font-size: .73rem; letter-spacing: .12em; }
+@media (max-width: 430px) { .night-nine { margin-left: 10rem; letter-spacing: 0; } }
+@media (max-width: 360px) {
+  .night-hud { gap: .3rem; }
+  .night-game .night-tool { width: 40px; }
+  .night-ring { left: .6rem; width: 98px; height: 98px; }
+}

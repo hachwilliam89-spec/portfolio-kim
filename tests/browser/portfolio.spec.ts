@@ -332,3 +332,56 @@ test('le carnet du pinceau affiche les parades et les perles déjà trouvées', 
     await page.keyboard.press('Escape');
     await expect(page.getByText("parer la pluie du dragon et charger le trait d’or", { exact: true })).toBeHidden();
 });
+
+test('les neuf perles ouvrent le duel de Batman et sa bande-son', async ({ page }) => {
+    await page.addInitScript(() => {
+        localStorage.setItem('night-pearls', JSON.stringify({ tiger: [0,1,2], sumi: [0,1,2], dragon: [0,1,2] }));
+        localStorage.setItem('ambiance-son', 'lofi');
+    });
+    const tracks = new Set<string>();
+    page.on('response', r => { if (r.ok()) tracks.add(new URL(r.url()).pathname); });
+    await page.goto('/nuit-du-pinceau');
+    await page.getByText(/Carte et défis/).click();
+    await page.getByRole('button', { name: 'Ruée des boss' }).click();
+    await page.getByRole('button', { name: 'Batman', exact: true }).click();
+    await expect.poll(() => tracks.has('/sound/night-forest.mp3')).toBeTruthy();
+    await page.keyboard.down('ArrowRight');
+    await expect(page.getByText(/Qui a mis du Java/)).toBeVisible();
+    await page.keyboard.up('ArrowRight');
+    await expect.poll(() => tracks.has('/sound/night-duel.mp3')).toBeTruthy();
+});
+
+test('la porte du sanctuaire ramène Pip à la forêt sans révéler le chapitre secret', async ({ page }) => {
+    await page.goto('/nuit-du-pinceau');
+    await page.getByText(/Carte et défis/).click();
+    await page.getByRole('button', { name: /Sanctuaire oublié/ }).click();
+    await page.keyboard.down('ArrowRight');
+    await expect(page.getByRole('button', { name: /Forêt des murmures/ })).toBeVisible();
+    await page.keyboard.up('ArrowRight');
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('p');
+    await expect(page.locator('.night-kicker')).toHaveText('Forêt des murmures');
+});
+
+test('le paysage du titre vit sans avancer la partie et se fige avec la préférence de mouvement réduit', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.goto('/nuit-du-pinceau');
+    const play = page.getByRole('button', { name: 'Jouer' });
+    await play.waitFor();
+    const sky = () => page.screenshot({clip:{ x: 25, y: 120, width: 280, height: 245 }});
+    const first = await sky();
+    await expect.poll(async () => !(await sky()).equals(first)).toBe(true);
+    await play.click();
+    await expect(page.locator('.night-hud time')).toHaveText('0:00');
+    await page.keyboard.press('p');
+    await expect(page.getByRole('heading', { name: 'Pause' })).toBeVisible();
+    const paused = await sky();
+    await page.waitForTimeout(300);
+    expect((await sky()).equals(paused)).toBe(true);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.reload();
+    await play.waitFor();
+    const reduced = await sky();
+    await page.waitForTimeout(300);
+    expect((await sky()).equals(reduced)).toBe(true);
+});

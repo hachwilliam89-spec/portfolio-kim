@@ -1,3 +1,6 @@
+import { grove } from './orchard.ts';
+import { omenHit, omens, type Omen } from './omens.ts';
+import { newArt, paint, moveArt, reward, type Art } from './arts.ts';
 import { FOREST, GROUND, type Level, type Solid } from './level.ts';
 import { overlaps, type Box } from './boxes.ts';
 import { RULES, type Mode } from './mode.ts';
@@ -41,6 +44,7 @@ export type Input = {
     /** Vrais une seule fois, au moment de l'appui. */
     jump: boolean;
     roll: boolean;
+    paint?: boolean;
     strikeHeld?: boolean;
     strike: boolean;
     eat: boolean;
@@ -71,13 +75,13 @@ export type Shoot = { x: number; taken: boolean };
 export type GameEvent =
     | { type: 'jump' | 'land' | 'roll' | 'strike' | 'hurt' | 'fall' | 'faint' | 'rest' | 'open' | 'won' | 'board' | 'pick' | 'eat' | 'healed'
         | 'wake' | 'growl' | 'pound' | 'roar' | 'claw' | 'rage' | 'beaten'
-        | 'ready' | 'gold' | 'clink' | 'poof' | 'throw' | 'pluck' | 'drip' | 'sink' | 'spring'; x: number; y: number }
+        | 'bloom' | 'paint' | 'seal' | 'flutter' | 'ready' | 'gold' | 'clink' | 'poof' | 'throw' | 'pluck' | 'drip' | 'sink' | 'spring'; x: number; y: number }
     | { type: 'hit' | 'splash' | 'alert' | 'pearl'; x: number; y: number; index: number };
 export type World = {
     level: Level; mode: Mode; time: number; freeze: number;
     player: Player; blots: Blot[]; crane: Crane; pearls: boolean[]; shoots: Shoot[];
     checkpoint: { x: number; y: number }; rested: boolean; open: boolean; won: boolean; faints: number;
-    foe: Foe;
+    tree: ReturnType<typeof grove>; marks: Omen[]; omenTime: number; art: Art; foe: Foe;
     /** Passerelles piégées par Sumi, au même rang que `level.solids` : temps depuis que Pip y a posé le pied (0 : intacte). */
     tricks: number[];
 };
@@ -96,7 +100,7 @@ export function createWorld(level: Level = FOREST, mode: Mode = 'normal'): World
         pearls: level.pearls.map(() => false),
         shoots: level.shoots.map(x => ({ x, taken: false })),
         checkpoint: { ...level.start }, rested: false, open: false, won: false, faints: 0,
-        foe: createFoe(level.boss, level.arena.foe), tricks: level.solids.map(() => 0),
+        tree: grove(level), marks: [], omenTime: 2, art: newArt(), foe: createFoe(level.boss, level.arena.foe), tricks: level.solids.map(() => 0),
     };
 }
 
@@ -139,12 +143,17 @@ export function step(world: World, input: Input, dt = STEP): GameEvent[] {
     world.time += dt;
     moveCrane(world, dt);
     moveTricks(world, dt, events);
+    paint(world, input, dt, events);
     movePlayer(world, input, dt, events);
     world.blots.forEach((blot, index) => { if (blot.hp > 0) moveBlot(world, blot, index, dt, events); });
     moveFoe(world, dt, events);
+    moveArt(world, dt, events);
+    const brushStart = events.length;
     strikeBlots(world, events);
     strikeGuardian(world, events);
+    omens(world, events, dt);
     touch(world, events);
+    reward(world, events, brushStart);
     return events;
 }
 
@@ -209,7 +218,7 @@ function movePlayer(world: World, input: Input, dt: number, events: GameEvent[])
         mark('roll');
     }
     if (p.roll > 0) {
-        p.vx = p.facing * FEEL.roll;
+        p.vx = p.facing * FEEL.roll * (p.strike && p.aim === 'side' ? 1.24 : 1);
         p.vy += FEEL.gravity * FEEL.rollFall * dt;
     } else {
         p.vx = Math.abs(p.vx) > FEEL.run && free ? Math.sign(p.vx) * FEEL.run : p.vx;
@@ -229,6 +238,20 @@ function movePlayer(world: World, input: Input, dt: number, events: GameEvent[])
         p.climbing = false;
         mark('jump');
     }
+    if (free && p.buffer > 0 && !p.roll && !p.grounded && !p.climbing && p.vy > -640 && !world.art.diving) {
+        const wall = world.level.solids.find(s => !s.oneWay && p.y > s.y && p.y < s.y + s.h &&
+            Math.abs(p.x - (p.x < s.x ? s.x : s.x + s.w)) <= BODY.w / 2 + 2);
+        // Un saut anticipé près du sol reste réservé à l’atterrissage.
+        const nearFloor = p.vy > 0 && world.level.solids.some(s => s.y >= p.y && s.y - p.y < 55 && p.x >= s.x && p.x <= s.x + s.w);
+        if (wall || (!nearFloor && world.art.hops > 0 && input.jump)) {
+            if (wall) p.vx = p.x < wall.x ? -FEEL.run : FEEL.run;
+            else world.art.hops--;
+            p.vy = -730;
+            p.buffer = 0;
+            p.rising = true;
+            events.push({ type: 'flutter', x: p.x, y: p.y });
+        }
+    }
     if (free && p.eating === 0 && (p.pending > 0 || input.strikeHeld) && p.strikeRest === 0) {
         p.aim = aimOf(p, p.pending > 0 ? p.pendingY : input.y);
         p.pending = 0;
@@ -238,9 +261,15 @@ function movePlayer(world: World, input: Input, dt: number, events: GameEvent[])
             p.charge = 0;
             events.push({ type: 'gold', x: p.x, y: p.y - 34 });
         }
+        if (p.roll > 0 && p.aim === 'side') {
+            p.vx *= 1.24;
+        }
         p.strike = FEEL.strikeTime;
         p.strikeRest = FEEL.strikeRest;
         p.struck = [];
+        if (world.art.charms.includes('leaf') && p.gold && !world.art.arc) {
+            world.art.arc = { x: p.x + 82 * p.facing, y: p.y - 40, dir: p.facing, life: 0.46, kind: 'echo' };
+        }
         mark('strike');
     }
 
@@ -249,7 +278,11 @@ function movePlayer(world: World, input: Input, dt: number, events: GameEvent[])
     if (p.onCrane) p.x += world.crane.dx;
     slide(world, (p.vx + windAt(world)) * dt);
     const crane = { x: world.crane.x - world.level.crane.w / 2, y: world.crane.y, w: world.level.crane.w, h: 20, oneWay: true };
-    const support = fall(p, [...world.level.solids.filter((_, i) => !isGone(world.tricks[i])), crane], p.vy * dt);
+    const platforms = world.level.solids.filter((_, i) => !isGone(world.tricks[i]));
+    if (world.tree.bloomed) platforms.push(...world.tree.steps);
+    if (world.art.bridge) platforms.push(world.art.bridge);
+    platforms.push(crane);
+    const support = fall(p, platforms, p.vy * dt);
     if (support?.trick) {
         const rank = world.level.solids.indexOf(support);
         world.tricks[rank] ||= dt;
@@ -404,10 +437,9 @@ function charge(p: Player, events: GameEvent[], perfect = false) {
 
 function strikeBlots(world: World, events: GameEvent[]) {
     const p = world.player;
-    if (p.strike === 0) return;
     const reach = strikeBox(p);
     world.blots.forEach((blot, index) => {
-        if (blot.hp <= 0 || p.struck.includes(index) || !overlaps(reach, blotBox(blot))) return;
+        if (!p.strike || blot.hp <= 0 || p.struck.includes(index) || !overlaps(reach, blotBox(blot))) return;
         charge(p, events);
         p.struck.push(index);
         blot.hp = Math.max(0, blot.hp - (p.gold ? 2 : 1));
@@ -421,7 +453,7 @@ function strikeBlots(world: World, events: GameEvent[]) {
         if (blot.hp === 0) world.shoots.push({ x: blot.x, taken: false });
         events.push({ type: blot.hp > 0 ? 'hit' : 'splash', x: blot.x, y: blot.y - 24, index });
     });
-    if (!world.open && world.blots.every(blot => blot.hp <= 0)) {
+    if (!world.open && (p.strike || events.some(e => e.type === 'splash')) && world.blots.every(blot => blot.hp <= 0)) {
         world.open = true;
         events.push({ type: 'open', x: world.level.gate.x, y: GROUND });
     }
@@ -447,7 +479,8 @@ function strikeGuardian(world: World, events: GameEvent[]) {
         if (p.aim === 'down') recoil(p);
     }
     const hp = world.foe.hp;
-    if (p.struck.includes(FOE_INDEX) || !strikeFoe(world, reach, events)) return;
+    const power = Number(p.gold) + 1 + Number(p.lives === 1 && world.art.charms.includes('claw'));
+    if (p.struck.includes(FOE_INDEX) || !strikeFoe(world, reach, events, power)) return;
     if (world.foe.hp < hp) charge(p, events);
     p.struck.push(FOE_INDEX);
     world.freeze = FEEL.freeze;
@@ -456,7 +489,7 @@ function strikeGuardian(world: World, events: GameEvent[]) {
 
 /** Ce qui blesse Pip à cet instant : une tache éveillée ou une attaque du gardien. */
 const danger = (world: World, body: Box): { x: number } | undefined =>
-    world.blots.find(b => b.hp > 0 && b.mood !== 'stun' && overlaps(body, blotBox(b))) ?? foeHazard(world, body);
+    world.blots.find(b => b.hp > 0 && b.mood !== 'stun' && overlaps(body, blotBox(b))) ?? foeHazard(world, body) ?? omenHit(world, body);
 
 /** Tout ce que Pip touche : ennemis, perles, ravin, Batman, torii. */
 function touch(world: World, events: GameEvent[]) {
@@ -464,7 +497,7 @@ function touch(world: World, events: GameEvent[]) {
     const body = playerBox(p);
     if (!p.dodged && p.roll >= FEEL.rollTime - FEEL.perfect && p.shield === 0) {
         const incoming = world.blots.some(b => b.hp > 0 && b.mood === 'lunge' && overlaps(body, blotBox(b)));
-        if (incoming || foeHazard(world, body)) {
+        if (incoming || foeHazard(world, body) || omenHit(world, body)) {
             p.dodged = true;
             charge(p, events, true);
         }
