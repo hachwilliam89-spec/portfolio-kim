@@ -325,6 +325,15 @@ export function finishDragonMusic() {
     music = { source, gain, scene: 'dragon', origin: ctx.currentTime };
 }
 
+/** Une nouvelle partie sans quitter le jeu : la note finale laisse la place à la boucle du vol. */
+export function restartDragonMusic() {
+    dragonPaused = false;
+    if (scene !== 'dragon' || !musicEnabled) return;
+    if (music?.scene === 'dragon' && !music.source.loop) stopMusic(.4);
+    if (music) pauseDragonMusic(false);
+    else syncMusic();
+}
+
 /* ---------- Petits bruits du décor et des jeux ---------- */
 
 export type Sfx =

@@ -505,10 +505,7 @@ body:has(.dragon-game[open]) { overflow: hidden; }
 .dragon-tools { display: flex; margin-left: auto; align-items: center; gap: .25rem; pointer-events: auto; }
 .dragon-tools .ink-sound-toggle { color: inherit; }
 .dragon-tools button:focus-visible { outline: 2px solid currentColor; outline-offset: 1px; }
-.dragon-game[data-stage="reveal"] .dragon-tools { pointer-events: none; }
 .dragon-game[data-night] .dragon-end { background: #211d1a; color: #f3ead8; }
-.dragon-game .dragon-break { box-shadow: 0 0 0 100vmax #140f0b52; }
-.dragon-break h2 { margin-bottom: .6rem; }
 .dragon-game .dragon-seal { display: grid; border: 1px solid currentColor; color: #bc421f; }
 .dragon-game[data-night] :is(.dragon-seal,.dragon-lives span[data-on]) { color: #ff9774; }
 .dragon-title { display: flex; align-items: center; gap: .55rem; }
@@ -524,8 +521,8 @@ body:has(.dragon-game[open]) { overflow: hidden; }
 .dragon-spirit { width: 6rem; height: .35rem; border-radius: 999px; background: rgb(214 150 40 / .25); overflow: hidden; }
 .dragon-spirit span { display: block; height: 100%; background: #e2a23a; transform-origin: left; }
 .dragon-time { font-variant-numeric: tabular-nums; opacity: .7; }
-.dragon-quit { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 999px; border: 1px solid color-mix(in srgb, currentColor 35%, transparent); background: color-mix(in srgb, #f3ead8 70%, transparent); color: #2a211b; font-weight: 600; cursor: pointer; }
-.dragon-game[data-night] .dragon-quit { background: rgb(20 18 24 / .6); color: #efe6d4; }
+.dragon-pause { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 999px; border: 1px solid color-mix(in srgb, currentColor 35%, transparent); background: color-mix(in srgb, #f3ead8 70%, transparent); color: #2a211b; font-weight: 600; cursor: pointer; }
+.dragon-game[data-night] .dragon-pause { background: rgb(20 18 24 / .6); color: #efe6d4; }
 .dragon-help { position: absolute; left: 50%; bottom: 12%; translate: -50% 0; width: min(34rem, calc(100% - 2rem)); text-align: center; font-size: .95rem; line-height: 1.45; padding: .6rem .9rem; border-radius: .5rem; background: color-mix(in srgb, #f3ead8 72%, transparent); color: #2a211b; pointer-events: none; animation: dragon-fade 4s ease-in forwards; }
 .dragon-help small { opacity: .7; font-size: .78rem; }
 @keyframes dragon-fade { 0%, 75% { opacity: 1; } 100% { opacity: 0; } }
@@ -545,7 +542,7 @@ body:has(.dragon-game[open]) { overflow: hidden; }
 .dragon-end { position: absolute; left: 50%; top: 50%; translate: -50% -50%; width: min(28rem, calc(100% - 2rem)); padding: 1.2rem 1.4rem; text-align: center; border-radius: .6rem; background: color-mix(in srgb, #f3ead8 90%, transparent); color: #2a211b; box-shadow: 0 10px 40px rgb(0 0 0 / .25); }
 .dragon-end p { margin-bottom: .8rem; line-height: 1.45; }
 .dragon-end .ink-game-seal { display: inline-grid; margin-right: .6rem; vertical-align: middle; }
-.dragon-end[data-ended="won"] { animation: dragon-bubble 3.6s ease-out forwards; }
+.dragon-end { animation: dragon-bubble 3.6s ease-out forwards; }
 @media (max-width: 639px) {
   .dragon-title strong { font-size: .95rem; }
   .dragon-title small, .dragon-time { display: none; }
@@ -589,7 +586,7 @@ body:has(.dragon-game[open]) { overflow: hidden; }
   .dragon-game:has(.dragon-help) .dragon-bubble { max-width: 29vw; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .dragon-bubble, .dragon-help, .dragon-end[data-ended="won"] { animation-name: dragon-fade; }
+  .dragon-bubble, .dragon-help, .dragon-end { animation-name: dragon-fade; }
 }
 
 /* Lavis léger derrière les compteurs, même quand les crêtes défilent tout en haut. */
@@ -605,6 +602,19 @@ body:has(.dragon-game[open]) { overflow: hidden; }
 @media (max-width: 380px) {
   .sumi-defi-arcade .sumi-arcade-tag { display: none; }
 }
+
+/* Le menu du vol (components/game-menu), sur le voile d'encre qui a couvert l'écran. */
+.dragon-game .game-menu { --veil: 20 17 14; }
+.dragon-flights { display: grid; }
+.dragon-flights div { display: flex; justify-content: space-between; gap: 1rem; padding: .45rem 0; border-bottom: 1px solid var(--line); }
+.dragon-flights dd { margin: 0; font-variant-numeric: tabular-nums; }
+.dragon-count {
+  position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none;
+  font: 700 clamp(6rem, 24vmin, 11rem)/1 var(--font-display, serif); text-shadow: 0 0 .35em #f6efdf, 0 0 .15em #f6efdf;
+}
+.dragon-game[data-night] .dragon-count { text-shadow: 0 0 .35em #111015, 0 0 .15em #111015; }
+@media (prefers-reduced-motion: no-preference) { .dragon-count { animation: dragon-count .55s ease-out; } }
+@keyframes dragon-count { from { opacity: 0; transform: scale(1.5); } 35% { opacity: 1; transform: none; } }
 
 /* Le sceau tombe sur le papier puis laisse filer un trait sous la légende. */
 .sumi-honour {
@@ -624,12 +634,12 @@ body:has(.dragon-game[open]) { overflow: hidden; }
   .sumi-honour .sumi-seal { animation: sumi-imprint .55s both; }
   .sumi-honour::after { animation: sumi-sign .42s .35s ease-out backwards; }
   /* La victoire se lit en haut du ciel pour laisser toute la spirale visible. */
-  .dragon-end[data-ended="won"] { top: max(4.5rem, 12%); translate: -50% 0; padding: .65rem; }
-  .dragon-end[data-ended="won"] .ink-game-seal { width: 2rem; height: 2rem; }
+  .dragon-end { top: max(4.5rem, 12%); translate: -50% 0; padding: .65rem; }
+  .dragon-end .ink-game-seal { width: 2rem; height: 2rem; }
   @media (max-height: 500px) {
-    .dragon-end[data-ended="won"] { top: 3.75rem; width: 30%; left: 1rem; translate: 0; font-size: .78rem; }
+    .dragon-end { top: 3.75rem; width: 30%; left: 1rem; translate: 0; font-size: .78rem; }
   }
-  .dragon-end[data-ended="won"] p { margin: 0; }
+  .dragon-end p { margin: 0; }
 }
 @keyframes sumi-imprint {
   0% { opacity: 0; transform: scale(1.7) rotate(12deg); }

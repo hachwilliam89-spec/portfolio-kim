@@ -14,7 +14,8 @@ import { useGrimaces } from './games/useGrimaces';
 import { PAS_SUMMIT, usePas } from './games/usePas';
 import SumiScroll from './SumiScroll';
 import { BonneteauHud, DragonPanel, GrimacesHud, PaperCrane, PasHud, SumiMenu } from './SumiHud';
-import CelestialDragon, { useDragon } from '@/features/dragon/game/CelestialDragon';
+import CelestialDragon from '@/features/dragon/game/CelestialDragon';
+import { useDragon } from '@/features/dragon/game/useDragon';
 import { CHALLENGES, FRAGMENTS, type Defi } from './progress';
 import { recordVictory, useSumi } from './storage';
 import { setMusicScene, sfx } from '@/lib/sound';
@@ -34,6 +35,8 @@ import { useLanguage } from '@/lib/i18n';
 /** Pour le miroir des grimaces, Sumi s'avance et grandit : ses mimiques doivent se lire. */
 const GRIMACE_PLACE = { ...TANUKI_HOME, height: TANUKI_HOME.height * 1.45 };
 
+const focusPanel = () => requestAnimationFrame(() => document.querySelector<HTMLElement>('.sumi-panel h2')?.focus({ preventScroll: true }));
+
 export default function NotFound() {
     const { lang, home } = useLanguage();
     const t = (lang === 'fr' ? fr : en).notFound;
@@ -44,24 +47,37 @@ export default function NotFound() {
     const progress = useSumi();
     const [preview, setPreview] = useState<Defi | null>(null);
     const [award, setAward] = useState<'seal' | 'record' | null>(null);
-    const win = useCallback((name: Defi, score: number) => {
+    /** Inscrit la victoire. `again` : une autre partie de la même visite, dont on garde déjà le sceau et les fragments. */
+    const save = useCallback((name: Defi, score: number, again = false) => {
         const { fresh: found, firstSeal, record } = recordVictory(name, score, window.location.pathname);
+        const honour = firstSeal ? 'seal' : record ? 'record' : null;
+        setAward(before => again ? before ?? honour : honour);
+        setFresh(before => again ? [...before, ...found] : found);
+        return { firstSeal, record };
+    }, []);
+    const celebrate = useCallback(() => {
         // Victoire : gong, puis la grue de papier s'envole sur deux notes de shakuhachi.
         sfx('victory');
-        setAward(firstSeal ? 'seal' : record ? 'record' : null);
-        setFresh(found);
         setCrane(run => run + 1);
     }, []);
+    const win = useCallback((name: Defi, score: number) => {
+        save(name, score);
+        celebrate();
+    }, [save, celebrate]);
     const onCacheWin = useCallback((time: number) => win('cache', time), [win]);
     const onBonneteauWin = useCallback((misses: number) => win('bonneteau', misses), [win]);
     const onGrimacesWin = useCallback((misses: number) => win('grimaces', misses), [win]);
     const onPasWin = useCallback((time: number) => win('pas', time), [win]);
-    const onDragonWin = useCallback((time: number) => win('dragon', time), [win]);
+    const onDragonSave = useCallback((time: number, again: boolean) => save('dragon', time, again), [save]);
     const cache = useTanukiGame(TANUKI_HOME, TANUKI_SUMMIT, onCacheWin);
     const bonneteau = useBonneteau(TANUKI_HOME, onBonneteauWin);
     const grimaces = useGrimaces(GRIMACE_PLACE, onGrimacesWin);
     const pas = usePas(PAS_SUMMIT, onPasWin);
-    const dragon = useDragon(onDragonWin);
+    const onDragonReturn = useCallback(() => {
+        celebrate();
+        focusPanel();
+    }, [celebrate]);
+    const dragon = useDragon(onDragonSave, onDragonReturn);
     useEffect(() => {
         setMusicScene(dragon.open ? 'dragon' : 'sumi');
     }, [dragon.open]);
@@ -78,7 +94,7 @@ export default function NotFound() {
         setFresh([]);
         setDefi(name);
         games[name].start();
-        if (name !== 'dragon') requestAnimationFrame(() => document.querySelector<HTMLElement>('.sumi-panel h2')?.focus({ preventScroll: true }));
+        if (name !== 'dragon') focusPanel();
     };
     const toMenu = () => {
         setFresh([]);
@@ -232,7 +248,7 @@ export default function NotFound() {
             </div>
             <SumiScroll open={scrollOpen} onClose={() => setScrollOpen(false)} progress={progress} fresh={fresh} words={t.sumi} lang={lang} score={score} />
             <PaperCrane run={crane} />
-            <CelestialDragon game={dragon} words={t} onQuit={toMenu} />
+            <CelestialDragon game={dragon} words={t} progress={progress} onQuit={toMenu} />
         </main>
     );
 }

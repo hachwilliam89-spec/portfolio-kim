@@ -123,9 +123,51 @@ test('Pip réagit au défilement et le torii ouvre les cinq défis sur une vraie
         await page.getByRole('button', { name: /Changer de défi/ }).click();
     }
     await page.locator('[data-defi="dragon"]').click();
-    await expect(page.locator('.dragon-game[data-stage="play"]')).toBeVisible({ timeout: 13000 });
-    await page.locator('.dragon-quit').last().click();
+    const flight = page.locator('.dragon-game');
+    await expect(flight).toHaveAttribute('data-stage', 'title', { timeout: 13000 });
+    await flight.getByRole('button', { name: 'Retour chez Sumi' }).click();
     await expect(page.locator('[data-defi]')).toHaveCount(5);
+    await expect(page.locator('[data-defi="dragon"]')).toBeFocused();
+});
+
+test('le menu du Dragon céleste se parcourt au clavier, puis la pause reprend après un décompte', async ({ page }) => {
+    await page.goto('/passage-du-tanuki?jeu=1');
+    await page.locator('[data-defi="dragon"]').click();
+    const flight = page.locator('.dragon-game');
+    await expect(flight).toHaveAttribute('data-stage', 'title', { timeout: 13000 });
+    await expect(flight.getByRole('button', { name: 'Jouer' })).toBeFocused();
+    await page.keyboard.press('ArrowDown');
+    await expect(flight.getByRole('button', { name: 'Commandes' })).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(flight.getByRole('heading', { name: 'Commandes' })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(flight.getByRole('button', { name: 'Commandes' })).toBeFocused();
+    await page.keyboard.press('ArrowUp');
+    await page.keyboard.press('Enter');
+    await expect(flight).toHaveAttribute('data-stage', 'play');
+    await page.keyboard.press('Escape');
+    await expect(flight).toHaveAttribute('data-stage', 'paused');
+    await expect(flight.getByRole('button', { name: 'Reprendre le vol' })).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(flight).toHaveAttribute('data-stage', 'count');
+    await expect(flight).toHaveAttribute('data-stage', 'play');
+});
+
+test('le menu du Dragon céleste tient sur un petit téléphone', async ({ page }) => {
+    for (const size of [{ width: 360, height: 640 }, { width: 740, height: 360 }]) {
+        await page.setViewportSize(size);
+        await page.goto('/en/passage-du-tanuki?jeu=1');
+        await page.locator('[data-defi="dragon"]').click();
+        const flight = page.locator('.dragon-game');
+        await expect(flight).toHaveAttribute('data-stage', 'title', { timeout: 13000 });
+        for (const button of await flight.locator('.game-menu-list > *').all()) {
+            await button.scrollIntoViewIfNeeded();
+            const box = (await button.boundingBox())!;
+            expect(box.x).toBeGreaterThanOrEqual(0);
+            expect(box.x + box.width).toBeLessThanOrEqual(size.width);
+            expect(box.height).toBeGreaterThanOrEqual(40);
+        }
+    }
 });
 
 for (const width of [390, 1440]) {
@@ -442,7 +484,7 @@ test('la porte du sanctuaire ramène Pip à la forêt sans révéler le chapitre
     await expect(door).toBeVisible();
     await page.keyboard.press('Enter');
     await page.keyboard.press('p');
-    await expect(page.locator('.night-kicker')).toHaveText('Forêt des murmures');
+    await expect(page.locator('.game-menu-kicker')).toHaveText('Forêt des murmures');
 });
 
 test('le paysage du titre vit sans avancer la partie et se fige avec la préférence de mouvement réduit', async ({ page }) => {
