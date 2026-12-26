@@ -7,6 +7,7 @@ import { autopilot } from '../features/dragon/game/pilot.ts';
 import { BOLT_RADIUS, BOLT_WARNING, drift } from '../features/dragon/game/hazards.ts';
 import { bestIn, EMPTY_LOG, FLIGHT_RULES, isOpen, logVictory, parseLog } from '../features/dragon/game/rules.ts';
 import { flightControls } from '../features/dragon/game/controls.ts';
+import { createLens, lookWithin } from '../features/dragon/game/perspective.ts';
 
 test('le dragon prend le virage court en traversant la limite ±π', () => {
     const motion = steer(Math.PI - .1, 0, false, -Math.PI + .1, 75);
@@ -312,4 +313,36 @@ test('la difficulté change la vitesse du vol, pas les règles', () => {
     };
     assert.ok(Math.abs(reach(FLIGHT_RULES.hard.pace) / reach(1) - FLIGHT_RULES.hard.pace) < .01);
     assert.ok(FLIGHT_RULES.easy.pace < 1 && FLIGHT_RULES.easy.lives > FLIGHT_RULES.normal.lives);
+});
+
+test('la perspective : le point visé reste au centre, le lointain rapetisse, et la vue se lit dans les deux sens', () => {
+    const lens = createLens({ x: 1100, y: 750 }, 1200, 800);
+    assert.deepEqual(lens.see(1100, 750), { x: 600, y: 400, depth: 1 });
+    assert.ok(lens.see(1100, 500).depth < 1 && lens.see(1100, 1000).depth > 1);
+    for (const [x, y] of [[0, 0], [600, 400], [1200, 800], [90, 700]]) {
+        const ground = lens.find(x, y);
+        const back = lens.see(ground.x, ground.y);
+        assert.ok(Math.hypot(back.x - x, back.y - y) < 1e-6);
+    }
+});
+
+test('la perspective : un cap choisi à l’écran est bien celui que l’on voit prendre', () => {
+    const lens = createLens({ x: 1100, y: 750 }, 1200, 800);
+    const at = { x: 1100, y: 640 };
+    const from = lens.see(at.x, at.y);
+    for (let aim = -3; aim <= 3; aim += .5) {
+        const world = lens.heading(aim, at);
+        const to = lens.see(at.x + Math.cos(world), at.y + Math.sin(world));
+        const seen = Math.atan2(to.y - from.y, to.x - from.x);
+        assert.ok(Math.abs(Math.atan2(Math.sin(seen - aim), Math.cos(seen - aim))) < .02);
+    }
+});
+
+test('la caméra ne montre jamais plus que la marge au-delà du haut et du bas du pays', () => {
+    const world = { w: 2200, h: 1500 };
+    for (const y of [-500, 0, 750, 1500, 3000]) {
+        const look = lookWithin({ x: 1100, y }, 1200, 800, world, 60);
+        const lens = createLens(look, 1200, 800);
+        assert.ok(lens.find(0, 0).y >= -60.001 && lens.find(0, 800).y <= 1560.001);
+    }
 });

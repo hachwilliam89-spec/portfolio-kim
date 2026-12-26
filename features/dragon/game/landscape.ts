@@ -1,5 +1,5 @@
 import { seeded } from '@/lib/ink/ink-brush';
-import { CLOUDS, PAGODA_WINDOWS, PEAKS } from './peaks-atlas';
+import { CLOUDS, PEAKS } from './peaks-atlas';
 import { WORLD_W, WORLD_H, type Mountain, type Random } from './simulation';
 import type { Sky } from './skies';
 
@@ -69,38 +69,46 @@ export function layLakes(peaks: readonly Mountain[], random: Random): Lake[] {
     return lakes;
 }
 
+/** Le pays se prolonge au-delà de ses bords : de biais, on voit plus loin que le terrain de vol. */
+export const MARGIN = 460;
+const SEA_W = WORLD_W + 2 * MARGIN, SEA_H = WORLD_H + 2 * MARGIN;
+
 /** La mer de nuages : la matière du papier, les trouées d'eau, puis les volutes peintes. */
-function paintSea(p: CanvasRenderingContext2D, light: Light, lakes: readonly Lake[], paintings: Paintings | null, random: Random) {
+export function paintSea(light: Light, lakes: readonly Lake[], paintings: Paintings | null, scale: number) {
+    const random = seeded(11);
+    const p = easel(SEA_W * scale, SEA_H * scale);
+    p.scale(scale, scale);
+    p.translate(MARGIN, MARGIN);
     p.fillStyle = light.mist;
-    p.fillRect(0, 0, WORLD_W, WORLD_H);
-    for (let i = 0; i < 9; i++) wash(p, random() * WORLD_W, random() * WORLD_H, 300 + random() * 300, 130 + random() * 120, light.deep, .3);
+    p.fillRect(-MARGIN, -MARGIN, SEA_W, SEA_H);
+    for (let i = 0; i < 14; i++) wash(p, random() * SEA_W - MARGIN, random() * SEA_H - MARGIN, 300 + random() * 300, 130 + random() * 120, light.deep, .3);
     for (const { x, y, rx, ry } of lakes) {
         wash(p, x, y, rx * 1.5, ry * 1.6, light.deep, .95);
         wash(p, x, y + ry * .1, rx, ry, light.deep, .9);
     }
-    if (!paintings) return;
+    if (!paintings) return p.canvas;
     const { sheet, mist } = paintings;
     // La matière se raccorde d'abord sur sa propre toile : posée carreau par carreau, elle marquerait ses joints.
-    const grain = easel(WORLD_W / 2, WORLD_H / 2);
+    const grain = easel(SEA_W / 2, SEA_H / 2);
     grain.scale(.5, .5);
-    const tile = { w: WORLD_W / 2, h: WORLD_H / 3 };
+    const tile = { w: SEA_W / 2, h: SEA_H / 3 };
     for (let col = 0; col < 2; col++) for (let row = 0; row < 3; row++) {
         // Une colonne sur deux est retournée : les bords se rejoignent.
         grain.save();
-        grain.translate(col ? WORLD_W : 0, row * tile.h);
+        grain.translate(col ? SEA_W : 0, row * tile.h);
         grain.scale(col ? -1 : 1, 1);
         grain.drawImage(mist, 0, 0, tile.w + 4, tile.h + 4);
         grain.restore();
     }
     p.save();
     p.globalCompositeOperation = 'soft-light';
-    p.drawImage(grain.canvas, 0, 0, WORLD_W, WORLD_H);
+    p.drawImage(grain.canvas, -MARGIN, -MARGIN, SEA_W, SEA_H);
     p.restore();
     const clouds = CLOUDS.map(frame => glazed(sheet, frame, light.cloud, .72));
-    for (let i = 0; i < 26; i++) {
+    for (let i = 0; i < 40; i++) {
         const art = clouds[i % 3 ? 0 : 1];
         const w = 380 + random() * 460, h = w * art.height / art.width;
-        const x = random() * WORLD_W, y = random() * WORLD_H;
+        const x = random() * SEA_W - MARGIN, y = random() * SEA_H - MARGIN;
         const over = lakes.some(lake => Math.hypot(lake.x - x, (lake.y - y) * 2) < lake.rx * .9);
         p.save();
         p.globalAlpha = (over ? .22 : .5) + random() * .3;
@@ -109,73 +117,73 @@ function paintSea(p: CanvasRenderingContext2D, light: Light, lakes: readonly Lak
         p.drawImage(art, -w / 2, -h / 2, w, h);
         p.restore();
     }
+    return p.canvas;
 }
 
 /** La peinture déborde un peu du disque des chocs : un frôlement sur l'encre ne blesse pas. */
 const COVER = 1.12;
-type Painted = { m: Mountain; name: keyof typeof PEAKS; flip: number };
+/** Une montagne prête à dessiner : son dessin, son pied dans le plan du vol, son échelle. */
+export type Painted = { m: Mountain; name: keyof typeof PEAKS; flip: number; k: number };
 
-/** Le même tirage sert de jour et de nuit : seule la lumière change entre les deux peintures. */
-function choose(peaks: readonly Mountain[], sky: Sky): Painted[] {
+/** Les chaînes qui continuent hors du terrain. Elles ne se heurtent pas : le bord du ciel arrête le dragon avant. */
+function layBeyond(random: Random): Mountain[] {
+    const beyond: Mountain[] = [];
+    const add = (x: number, y: number) => {
+        const cr = 58 + random() * 50;
+        beyond.push({ x, y, r: cr / .6, h: 1, lean: 0, cx: x, cy: y, cr, seed: Math.floor(random() * 1e6) });
+    };
+    for (let x = -MARGIN; x < WORLD_W + MARGIN; x += 130 + random() * 90) {
+        for (const y of [-330, -190, -70]) add(x + random() * 90, y + random() * 60);
+        add(x + random() * 80, WORLD_H + 120 + random() * 60);
+    }
+    for (let y = -40; y < WORLD_H + 100; y += 130 + random() * 70) for (const out of [90, 260]) {
+        add(-out - random() * 70, y + random() * 60);
+        add(WORLD_W + out + random() * 70, y + random() * 60);
+    }
+    return beyond;
+}
+
+/** Le dessin de chaque montagne, du plus loin au plus près. La roche peinte couvre le disque des chocs : on heurte ce que l'on voit. */
+export function choosePeaks(peaks: readonly Mountain[], sky: Sky, random: Random): Painted[] {
     const inner = peaks.filter(m => m.x > 260 && m.x < WORLD_W - 260 && m.y > 300 && m.y < WORLD_H - 160);
     const holy = sky.shrine ? inner.reduce<Mountain | null>((best, m) => !best || m.r > best.r ? m : best, null) : null;
-    return peaks.map(m => {
-        const random = seeded(m.seed);
+    return [...peaks, ...layBeyond(random)].map(m => {
+        const draw = seeded(m.seed);
         // Un petit dessin trop agrandi devient flou : les grands massifs gardent les grandes peintures.
         const sharp = sky.peaks.filter(name => m.cr * COVER / PEAKS[name][6] < 1.4);
         const names = sharp.length ? sharp : ['cliff'] as const;
-        return { m, name: m === holy ? 'pagoda' : names[Math.floor(random() * names.length)], flip: random() < .5 && m !== holy ? -1 : 1 };
-    });
+        const name = m === holy ? 'pagoda' : names[Math.floor(draw() * names.length)];
+        return { m, name, flip: draw() < .5 && m !== holy ? -1 : 1, k: m.cr * (m === holy ? 1.3 : COVER) / PEAKS[name][6] };
+    }).sort((a, b) => a.m.cy - b.m.cy);
 }
 
-/** La roche peinte couvre le disque des chocs : on heurte ce que l'on voit. */
-function placement({ m, name, flip }: Painted) {
-    const [, , w, h, cx, cy, radius] = PEAKS[name];
-    const k = m.cr * (name === 'pagoda' ? 1.3 : COVER) / radius;
-    return { x: m.cx, y: m.cy, k, flip, w, h, cx, cy };
+/** Les montagnes d'un ciel dans une lumière, et la brume qui mange leur pied, préparées une fois. */
+export function paintPeaks(sky: Sky, light: Light, paintings: Paintings | null) {
+    const names = [...new Set([...sky.peaks, 'cliff', ...(sky.shrine ? ['pagoda'] : [])])] as (keyof typeof PEAKS)[];
+    const arts = new Map(names.map(name => [name, paintings
+        ? glazed(paintings.sheet, PEAKS[name], light.glaze, name === 'pagoda' ? light.strength * .6 : light.strength)
+        : plainPeak(name, light)]));
+    const puff = (color: string, alpha: number) => {
+        const p = easel(128, 32);
+        wash(p, 64, 16, 64, 16, color, alpha);
+        return p.canvas;
+    };
+    return { arts, shade: puff(light.deep, .5), veil: puff(light.mist, .6), curl: puff(light.cloud, .22) };
 }
 
 /** Le lavis de secours, si la planche peinte n'a pas pu se charger : la crête reste lisible. */
-function paintPlainPeak(p: CanvasRenderingContext2D, m: Mountain, light: Light) {
-    const top = m.y - m.r * m.h;
-    const fill = p.createLinearGradient(0, top, 0, m.y);
-    fill.addColorStop(0, light.glaze);
-    fill.addColorStop(1, `${light.glaze}00`);
+function plainPeak(name: keyof typeof PEAKS, light: Light) {
+    const [, , w, h] = PEAKS[name];
+    const p = easel(w, h);
+    const fill = p.createLinearGradient(0, 0, 0, h);
+    fill.addColorStop(0, light.deep);
+    fill.addColorStop(1, `${light.deep}00`);
     p.fillStyle = fill;
     p.beginPath();
-    p.moveTo(m.x - m.r, m.y);
-    p.quadraticCurveTo(m.x - m.r * .3, m.y - m.r * .4, m.x + m.lean * m.r, top);
-    p.quadraticCurveTo(m.x + m.r * .5, m.y - m.r * .5, m.x + m.r, m.y);
+    p.moveTo(0, h);
+    p.quadraticCurveTo(w * .35, h * .6, w * .5, 0);
+    p.quadraticCurveTo(w * .7, h * .5, w, h);
     p.fill();
-}
-
-export type Lamp = { x: number; y: number };
-
-/** Le pays entier, peint une fois par lumière. `lamps` reçoit les fenêtres à éclairer la nuit. */
-export function paintLand(peaks: Mountain[], sky: Sky, light: Light, lakes: readonly Lake[], paintings: Paintings | null, scale: number, lamps?: Lamp[]) {
-    const p = easel(WORLD_W * scale, WORLD_H * scale);
-    p.scale(scale, scale);
-    paintSea(p, light, lakes, paintings, seeded(11));
-    const arts = new Map<string, HTMLCanvasElement>();
-    for (const painted of choose(peaks, sky)) {
-        const { m, name } = painted;
-        if (!paintings) {
-            paintPlainPeak(p, m, light);
-            continue;
-        }
-        if (!arts.has(name)) arts.set(name, glazed(paintings.sheet, PEAKS[name], light.glaze, name === 'pagoda' ? light.strength * .6 : light.strength));
-        const { x, y, k, flip, w, h, cx, cy } = placement(painted);
-        // Son ombre dans la brume, la roche, puis un voile qui remonte sur son pied.
-        wash(p, x + m.cr * .3, y + m.cr * .75, m.cr * 1.7, m.cr * .55, light.deep, .5);
-        p.save();
-        p.translate(x, y);
-        p.scale(flip * k, k);
-        p.drawImage(arts.get(name)!, -cx, -cy, w, h);
-        p.restore();
-        wash(p, x, y + m.cr * 1.1, m.cr * 2.1, m.cr * .5, light.mist, .8);
-        wash(p, x - flip * m.cr * .4, y + m.cr * 1.05, m.cr * 1.3, m.cr * .26, light.cloud, .3);
-        if (name === 'pagoda') lamps?.push(...PAGODA_WINDOWS.map(([wx, wy]) => ({ x: x + (wx - cx) * k, y: y + (wy - cy) * k })));
-    }
     return p.canvas;
 }
 

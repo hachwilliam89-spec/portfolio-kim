@@ -1,6 +1,7 @@
 import { BOLT_GLOW, BOLT_RADIUS, BOLT_WARNING, gust, type Wind } from './hazards';
 import { MOON } from './peaks-atlas';
-import { wash, type Lake, type Lamp } from './landscape';
+import { wash, type Lake } from './landscape';
+import type { Lens, Point } from './perspective';
 import { smooth } from './simulation';
 import type { Flight } from './flight';
 import type { Sky } from './skies';
@@ -11,10 +12,16 @@ const { sin, cos, PI } = Math;
 const TAU = PI * 2;
 
 /** La lune, ou le soleil, posée sur l'eau : des éclats courts qui s'élargissent vers le bas. */
-export function paintWater(c: Pen, lakes: readonly Lake[], clock: number, night: number, sheet?: HTMLImageElement) {
+export function paintWater(c: Pen, lens: Lens, lakes: readonly Lake[], clock: number, night: number, sheet?: HTMLImageElement) {
     const t = clock / 1000;
     c.save();
-    lakes.forEach(({ x, y, rx, ry }, lake) => {
+    lakes.forEach(({ x: lakeX, y: lakeY, rx, ry }, lake) => {
+        const at = lens.see(lakeX, lakeY);
+        if (at.y < -lens.h * .3 || at.y > lens.h * 1.3 || Math.abs(at.x - lens.w / 2) > lens.w / 2 + rx * 2) return;
+        c.save();
+        c.translate(at.x, at.y);
+        c.scale(at.depth, at.depth);
+        const x = 0, y = 0;
         const main = lake === 0;
         if (main) {
             // Le reflet de l'astre : un halo qui éclaire l'eau, puis le disque un peu écrasé.
@@ -45,17 +52,18 @@ export function paintWater(c: Pen, lakes: readonly Lake[], clock: number, night:
             c.ellipse(px, py, 4 + 7 * k + 3 * sin(t * 2 + i * 8), .7 + k, 0, 0, TAU);
             c.fill();
         }
+        c.restore();
     });
     c.restore();
 }
 
-export function paintLamps(c: Pen, lamps: readonly Lamp[], clock: number, night: number) {
+export function paintLamps(c: Pen, lamps: readonly Point[], clock: number, night: number) {
     if (night < .05) return;
     lamps.forEach(({ x, y }, i) => wash(c, x, y, 30, 30, '#ffb35b', night * (.55 + .15 * sin(clock / 500 + i * 3))));
 }
 
 /** Un vol de grues traverse le pays de temps en temps, sous le dragon. */
-export function paintFlock(c: Pen, clock: number, width: number, height: number, night: number) {
+export function paintFlock(c: Pen, lens: Lens, clock: number, width: number, height: number, night: number) {
     const t = clock / 1000;
     const turn = Math.floor(t / 26);
     const k = (t % 26) / 22;
@@ -63,7 +71,11 @@ export function paintFlock(c: Pen, clock: number, width: number, height: number,
     const way = turn % 2 ? -1 : 1;
     const x0 = way > 0 ? -120 + k * (width + 240) : width + 120 - k * (width + 240);
     const y0 = height * (.25 + .5 * ((turn * .37) % 1)) + 60 * sin(k * PI * 2);
+    const at = lens.see(x0, y0);
     c.save();
+    c.translate(at.x, at.y);
+    c.scale(at.depth, at.depth);
+    c.translate(-x0, -y0);
     c.fillStyle = night > .5 ? '#dfe9ff' : '#fffdf6';
     c.strokeStyle = night > .5 ? '#101c38' : '#3b332b';
     c.lineWidth = .5;
@@ -85,40 +97,45 @@ export function paintFlock(c: Pen, clock: number, width: number, height: number,
 }
 
 /** Le vent se lit au sol : des filets qui filent dans le sens de la dérive, plus denses quand il force. */
-export function paintWinds(c: Pen, winds: readonly Wind[], clock: number, night: number) {
+export function paintWinds(c: Pen, lens: Lens, winds: readonly Wind[], clock: number, night: number) {
+    c.save();
+    c.lineCap = 'round';
     for (const wind of winds) {
         const force = gust(wind, clock);
-        c.save();
-        c.translate(wind.x, wind.y);
-        c.rotate(wind.angle);
+        const cos = Math.cos(wind.angle), sin = Math.sin(wind.angle);
+        /** Du couloir (le long, en travers) vers la vue. */
+        const place = (along: number, across: number) => lens.see(wind.x + along * cos - across * sin, wind.y + along * sin + across * cos);
         // Hors rafale, le couloir reste deviné : on sait où il soufflera.
-        for (const at of [-.24, 0, .24]) wash(c, at * wind.length, 0, wind.length * .3, wind.width * .62, night > .5 ? '#beffef' : '#ffffff', .12 + .16 * force);
+        for (const at of [-.3, -.1, .1, .3]) {
+            const { x, y, depth } = place(at * wind.length, 0);
+            wash(c, x, y, wind.width * .72 * depth, wind.width * .72 * lens.flat(depth) * depth, night > .5 ? '#beffef' : '#ffffff', .12 + .14 * force);
+        }
         c.strokeStyle = night > .5 ? '#d7fff5' : '#ffffff';
-        c.lineCap = 'round';
         for (let i = 0; i < 20; i++) {
             const k = (clock / 1000 * (.42 + (i % 5) * .07) + i * .377) % 1;
-            const x = (k - .5) * wind.length, y = (((i * .618) % 1) - .5) * wind.width * .84;
+            const along = (k - .5) * wind.length, across = (((i * .618) % 1) - .5) * wind.width * .84;
             const long = 34 + (i % 4) * 16;
-            c.globalAlpha = sin(k * PI) * (.12 + .75 * force);
-            c.lineWidth = 1.2 + (i % 3) * .7;
+            const head = place(along, across), bend = place(along - long * .4, across - 5 * Math.sin(i * 3 + k * 6)), tail = place(along - long, across + 3 * Math.sin(i + k * 9));
+            c.globalAlpha = Math.sin(k * PI) * (.12 + .75 * force);
+            c.lineWidth = (1.2 + (i % 3) * .7) * head.depth;
             c.beginPath();
-            c.moveTo(x - long, y + 3 * sin(i + k * 9));
-            c.quadraticCurveTo(x - long * .4, y - 5 * sin(i * 3 + k * 6), x, y);
-            // Une volute, comme sur les vagues peintes.
-            if (i % 4 === 0) c.arc(x, y - 6, 6, PI / 2, -PI * .8, true);
+            c.moveTo(tail.x, tail.y);
+            c.quadraticCurveTo(bend.x, bend.y, head.x, head.y);
             c.stroke();
         }
-        c.restore();
     }
+    c.restore();
 }
 
 /** Le cercle qui annonce la foudre : il se referme jusqu'à l'éclair. */
-export function paintOmens(c: Pen, { bolts, clock }: Flight) {
+export function paintOmens(c: Pen, lens: Lens, { bolts, clock }: Flight) {
     for (const bolt of bolts) {
         const k = (clock - bolt.born) / BOLT_WARNING;
         if (k >= 1) continue;
+        const { x, y, depth } = lens.see(bolt.x, bolt.y);
         c.save();
-        c.translate(bolt.x, bolt.y);
+        c.translate(x, y);
+        c.scale(depth, depth * lens.flat(depth));
         wash(c, 0, 0, BOLT_RADIUS * 1.25, BOLT_RADIUS * 1.25, '#ffd46b', .22 + .4 * k);
         c.strokeStyle = '#fff0b8';
         c.lineWidth = 3;
@@ -138,11 +155,15 @@ export function paintOmens(c: Pen, { bolts, clock }: Flight) {
 }
 
 /** L'éclair, au pinceau. La lumière reste près de l'impact : pas de flash plein écran. */
-export function paintBolts(c: Pen, { bolts, clock }: Flight) {
+export function paintBolts(c: Pen, lens: Lens, { bolts, clock }: Flight) {
     for (const bolt of bolts) {
         const k = (clock - bolt.born - BOLT_WARNING) / BOLT_GLOW;
         if (k < 0 || k >= 1) continue;
+        const at = lens.see(bolt.x, bolt.y);
         c.save();
+        c.translate(at.x, at.y);
+        c.scale(at.depth, at.depth);
+        c.translate(-bolt.x, -bolt.y);
         c.globalAlpha = 1 - smooth(k);
         wash(c, bolt.x, bolt.y, BOLT_RADIUS * 1.9, BOLT_RADIUS * 1.5, '#fff2c0', .8);
         c.lineJoin = 'round';

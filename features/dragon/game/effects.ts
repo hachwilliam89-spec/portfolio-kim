@@ -1,19 +1,20 @@
 import { css, wash } from './landscape';
-import { angleTo, GOLDEN_MS, pearlY, smooth, type Pearl, type Random } from './simulation';
+import { angleTo, GOLDEN_MS, smooth, type Pearl, type Random } from './simulation';
 import { HEAD_SEGMENTS, SEGMENTS, type Flight } from './flight';
+import type { SeenPearl } from './vision';
 
 type Point = { x: number; y: number };
 export type Drop = { x: number; y: number; vx: number; vy: number; r: number; life: number; age: number; stain: boolean };
 
 export function paintPearls(
-    g: CanvasRenderingContext2D, pearls: Pearl[], clock: number, night: number, inkTone: readonly number[],
+    g: CanvasRenderingContext2D, pearls: SeenPearl[], clock: number, night: number, inkTone: readonly number[],
 ) {
     // Perles.
     for (const pearl of pearls) {
-        const y = pearlY(pearl, clock);
+        const { y } = pearl;
         const appear = smooth((clock - pearl.born) / 500);
         const fading = pearl.gold ? 1 - smooth((clock - pearl.born - GOLDEN_MS + 1600) / 1600) : 1;
-        const r = (pearl.gold ? 12 : 10) * appear;
+        const r = (pearl.gold ? 12 : 10) * appear * pearl.depth;
         g.globalCompositeOperation = 'screen';
         if (appear > 0) wash(g, pearl.x, y, r * 6.5, r * 6.5, pearl.gold ? '#ffb030' : night > .5 ? '#fff0b8' : '#ffffff', (.42 + .1 * Math.sin(clock / 420 + pearl.bob)) * appear * fading);
         g.globalCompositeOperation = 'source-over';
