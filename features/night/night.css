@@ -1,4 +1,4 @@
-/* Prototype « La nuit du pinceau » : toujours de nuit, quel que soit le thème du site. */
+/* « La nuit du pinceau » : toujours de nuit, quel que soit le thème du site. */
 .night-game {
   --cream: #f3ead2; --night: #0b1014; --red: #c73e1d;
   position: fixed; inset: 0; z-index: 1000; overflow: hidden; background: var(--night); color: var(--cream);

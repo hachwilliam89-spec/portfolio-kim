@@ -10,7 +10,7 @@ import { blowing, changeMode, createWorld, IDLE_INPUT, nextGoal, step, STEP, typ
 import { drawWind, paintAltar, serpentPainter } from './serpent';
 import { loadSprites, put } from './sprites';
 
-/** Boucle, caméra et effets du prototype. Les règles sont dans simulation.ts, les dessins dans actors.ts et scenery.ts. */
+/** Boucle, caméra et effets du jeu. Les règles sont dans simulation.ts, les dessins dans actors.ts et scenery.ts. */
 export type Hud = { lives: number; most: number; snacks: number; pearls: number; blots: number; time: number; faints: number; /** Part de vie du gardien pendant son combat, sinon null. */ foe: number | null };
 export type Lines = { host: Partial<Record<Level['boss'], string>>; crane: string; batman: string; /** Le tigre, quand il remplace Batman au repos. */ tiger: string };
 export type NightEngine = {

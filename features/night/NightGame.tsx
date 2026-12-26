@@ -27,7 +27,7 @@ const TAPPED: Record<string, 'jump' | 'roll' | 'strike' | 'eat'> = {
     Space: 'jump', KeyC: 'roll', ShiftLeft: 'roll', ShiftRight: 'roll', KeyX: 'strike', KeyJ: 'strike', KeyK: 'roll', KeyE: 'eat',
 };
 
-/** Le prototype en plein écran : textes, compteurs et commandes. Le jeu lui-même vit dans game/engine.ts. */
+/** Le jeu en plein écran : textes, compteurs et commandes. Le jeu lui-même vit dans game/engine.ts. */
 export default function NightGame({ lang, root = '', home }: { lang: 'fr' | 'en'; root?: string; home?: string }) {
     const words = WORDS[lang];
     const canvas = useRef<HTMLCanvasElement>(null);
@@ -200,7 +200,6 @@ export default function NightGame({ lang, root = '', home }: { lang: 'fr' | 'en'
                     </>}
                 </>}
                 {home && <a href={home}>{words.quit}</a>}
-                <small>{words.chapter}</small>
             </section>}
         </main>
     );
@@ -217,27 +216,20 @@ function ModeChoice({ words, mode }: { words: (typeof WORDS)['fr' | 'en']; mode:
     </fieldset>;
 }
 
-/** Combien de fois insister sur le carton fermé pour l'ouvrir sans les perles : réservé au prototype, pour l'essayer. */
-const KNOCKS = 5;
-
 /** Les quatre gardiens. Le secret garde son visage caché tant qu'il manque des perles. */
 function ChapterList({ words, chapter, choose, found }: { words: (typeof WORDS)['fr' | 'en']; chapter: number; choose: (chapter: number) => void; found: number }) {
-    const [knocks, setKnocks] = useState(0);
+    const [asked, setAsked] = useState(false);
     const open = found === ALL_PEARLS;
-    const knock = (i: number) => {
-        if (knocks + 1 >= KNOCKS) choose(i);
-        else setKnocks(knocks + 1);
-    };
     return <>
         <h2>{words.choose}</h2>
         <ol className="night-bosses">{CHAPTERS.map(({ boss, seal, secret }, i) => {
             const closed = secret && !open && i !== chapter;
-            return <li key={boss}><button type="button" data-closed={closed || undefined} aria-current={i === chapter || undefined} onClick={() => closed ? knock(i) : choose(i)}>
+            return <li key={boss}><button type="button" data-closed={closed || undefined} aria-current={i === chapter || undefined} onClick={() => closed ? setAsked(true) : choose(i)}>
                 <b aria-hidden="true">{closed ? '？' : seal}</b>{closed ? words.secret : words.boss[boss]}
             </button></li>;
         })}</ol>
         <p className="night-found"><i className="night-pearl" aria-hidden="true" />{words.pearls} {found}/{ALL_PEARLS}</p>
-        <p role="status">{open ? words.unlocked : knocks > 0 ? words.hint : ''}</p>
+        <p role="status">{open ? words.unlocked : asked ? words.hint : ''}</p>
     </>;
 }
 

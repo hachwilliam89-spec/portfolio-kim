@@ -6,6 +6,9 @@ import { MISSES, WINS, type Bonneteau } from './games/useBonneteau';
 import { GRIMACE_MISSES, GRIMACE_ROUNDS, type Grimaces } from './games/useGrimaces';
 import { PAS_CATCHES, type Pas } from './games/usePas';
 import { DEFIS, FRAGMENTS, CHALLENGES, type Defi, type SumiProgress } from './progress';
+import { NIGHT_PATH } from '@/features/night/route';
+import { useLanguage } from '@/lib/i18n';
+import { localizedPath } from '@/lib/i18n/routes';
 import type { Translations } from '@/lib/i18n/fr';
 
 /**
@@ -43,6 +46,23 @@ function Portrait({ defi }: { defi: Defi }) {
     );
 }
 
+/** L'aventure de Pip a sa propre page : un lien, et non un défi de Sumi avec son sceau. */
+function NightEntry({ words }: { words: NotFoundWords['sumi']['night'] }) {
+    const { lang } = useLanguage();
+    return (
+        <a href={localizedPath(NIGHT_PATH, lang)} className="sumi-defi sumi-defi-arcade sumi-defi-night" aria-label={`${words.title}. ${words.hint}`}>
+            <svg className="sumi-portrait" viewBox="0 0 384 200" overflow="hidden" aria-hidden="true">
+                <circle cx="236" cy="92" r="74" fill="#f3ead8" fillOpacity=".9" />
+                <image href="/pip-ink/kim/00.webp" x="10" y="8" width="230" height="230" />
+            </svg>
+            <span>
+                <strong className="font-display">{words.title}<span className="sumi-arcade-tag">{words.tag}</span></strong>
+                <span className="sumi-objective">{words.hint}</span>
+            </span>
+        </a>
+    );
+}
+
 export function SumiMenu({ words, trick, progress, onPick, onPreview, onLegend, back }: {
     words: NotFoundWords; onPreview: (name: Defi | null) => void;
     trick: string; progress: SumiProgress; onPick: (defi: Defi) => void; onLegend: () => void; back: ReactNode;
@@ -66,8 +86,10 @@ export function SumiMenu({ words, trick, progress, onPick, onPreview, onLegend, 
                         <DefiSeal defi={defi} won={progress.seals[defi] !== undefined} />
                     </button>
                 ))}
+                <NightEntry words={sumi.night} />
             </div>
-            <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1">
+            {/* Sur grand écran, Pip est assis dans ce coin : la ligne lui laisse sa place. */}
+            <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 lg:pl-14">
                 <button type="button" onClick={onLegend} className="sumi-legend-link">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h12a2 2 0 0 1 0 4H7M5 4a2 2 0 0 0 0 4h2v10a2 2 0 0 0 2 2h10a2 2 0 0 0 0-4h-2V8" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
                     {sumi.legend} {progress.fragments.length}/{FRAGMENTS}

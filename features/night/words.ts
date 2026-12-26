@@ -1,12 +1,12 @@
 import type { Boss } from './game/level';
 
-/** Textes du prototype. À déplacer dans lib/i18n si le jeu rejoint le site. */
+/** Textes du jeu. Ils restent ici pour ne pas alourdir le dictionnaire chargé par toutes les pages. */
 export const WORDS = {
     fr: {
-        title: 'La nuit du pinceau', chapter: 'Prototype, quatre chapitres', choose: 'Choisir un chapitre', next: 'Chapitre suivant', secret: 'Encore fermé', hint: 'Il s’ouvrira avec les neuf perles de lune.', unlocked: 'Un carton vient de s’ouvrir quelque part…',
+        title: 'La nuit du pinceau', choose: 'Choisir un chapitre', next: 'Chapitre suivant', secret: 'Encore fermé', hint: 'Il s’ouvrira avec les neuf perles de lune.', unlocked: 'Un carton vient de s’ouvrir quelque part…',
         intro: 'Des taches d’encre ont noué le torii de la forêt. Efface\u2011les, et la voie s’ouvrira.',
         play: 'Jouer', loading: 'L’encre sèche…', failed: 'Le jeu n’a pas pu se charger. Recharge la page.',
-        pause: 'Pause', resume: 'Reprendre', restart: 'Recommencer', quit: 'Quitter', sound: 'Son',
+        pause: 'Pause', resume: 'Reprendre', restart: 'Recommencer', quit: 'Retour chez Sumi', sound: 'Son',
         lives: 'Souffles', pearls: 'Perles de lune', blots: 'Taches restantes',
         keys: [['← →', 'courir'], ['Espace', 'sauter (tenir : plus haut)'], ['X', 'coup de pinceau'], ['C ou Maj', 'roulade, qui traverse les taches'], ['E', 'manger un bambou, sans bouger'], ['↑ ↓', 'grimper au grand bambou'], ['↑ ↓ + X', 'frapper en haut, ou dessous en l’air pour rebondir'], ['P', 'pause']],
         touch: 'Glisse le pouce à gauche pour bouger. Les boutons sautent, frappent et font la roulade. Un quatrième apparaît quand Pip peut manger un bambou. En l’air, tire le pouce vers le bas en frappant pour rebondir.',
@@ -53,7 +53,7 @@ export const WORDS = {
         boss: { tiger: 'Le tigre', sumi: 'Sumi', dragon: 'Le dragon', batman: 'Batman' } satisfies Record<Boss, string>,
     },
     en: {
-        title: 'Night of the brush', chapter: 'Prototype, four chapters', choose: 'Choose a chapter', next: 'Next chapter', secret: 'Still closed', hint: 'It will open with all nine moon pearls.', unlocked: 'Somewhere, a box has just opened…',
+        title: 'The Night of the Brush', choose: 'Choose a chapter', next: 'Next chapter', secret: 'Still closed', hint: 'It will open with all nine moon pearls.', unlocked: 'Somewhere, a box has just opened…',
         intro: 'Ink blots have knotted the forest torii shut. Wipe them out and the way will open.',
         play: 'Play', loading: 'The ink is drying…', failed: 'The game could not load. Please reload the page.',
         pause: 'Pause', resume: 'Resume', restart: 'Start over', quit: 'Quit', sound: 'Sound',

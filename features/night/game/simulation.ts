@@ -4,7 +4,7 @@ import { RULES, type Mode } from './mode.ts';
 import { createFoe, fighting, foeHazard, moveFoe, strikeFoe, sweepShots, type Foe } from './foe.ts';
 
 /**
- * Règles du prototype, sans navigateur ni dessin : `step` avance le monde d'un pas fixe et rend ce qui s'est passé.
+ * Règles du jeu, sans navigateur ni dessin : `step` avance le monde d'un pas fixe et rend ce qui s'est passé.
  * Les tolérances (rebord, saut anticipé, saut court) font la sensation du jeu : les régler ici.
  */
 export const STEP = 1 / 120;

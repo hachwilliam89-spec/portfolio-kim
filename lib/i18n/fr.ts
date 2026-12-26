@@ -129,6 +129,7 @@ export const fr = {
             choose: 'Choisis ton défi',
             defis: { cache: 'Cache-cache', bonneteau: 'Bonneteau des bouilloires', grimaces: 'Miroir des grimaces', pas: 'Un, deux, trois… tanuki !', dragon: 'Le Dragon céleste' },
             defisShort: { cache: 'Cache-cache', bonneteau: 'Bouilloires', grimaces: 'Grimaces', pas: '1, 2, 3…', dragon: 'Le Dragon céleste' },
+            night: { title: 'La nuit du pinceau', tag: 'Aventure', hint: 'Pars avec Pip, son pinceau et sa roulade.' },
             menu: 'Changer de défi',
             defiHints: { cache: 'Démasque Sumi parmi les objets.', bonneteau: 'Suis la bouilloire où il se cache.', grimaces: 'Imite Sumi dans le bon ordre.', pas: 'Monte quand il tourne le dos.', dragon: 'Récupère les perles de lune entre les crêtes.' },
             legend: 'Légende',
