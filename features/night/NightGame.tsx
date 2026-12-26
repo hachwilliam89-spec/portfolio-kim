@@ -5,6 +5,8 @@ import { cycleSoundMode, getServerSoundMode, getSoundMode, sfx, subscribeSound, 
 import type { Hud, NightEngine } from './game/engine';
 import { CHAPTERS, LEVELS } from './game/level';
 import type { GameEvent } from './game/simulation';
+import { ALL_PEARLS, pearlCount, secretOpen } from './progress';
+import { savePearl, useNightProgress } from './storage';
 import { WORDS } from './words';
 import './night.css';
 
@@ -15,7 +17,7 @@ const SOUND_OF: Partial<Record<GameEvent['type'], Sfx>> = {
     pearl: 'pearl', hurt: 'turn', fall: 'turn', faint: 'lose', rest: 'bell', open: 'gong', won: 'victory', board: 'crane',
     pick: 'leaves', eat: 'wood', healed: 'golden',
     wake: 'gong', growl: 'step', pound: 'wood', roar: 'gong', claw: 'found', rage: 'gong', beaten: 'hit',
-    clink: 'clink', poof: 'wings', throw: 'miss', pluck: 'leaves', drip: 'step',
+    clink: 'clink', poof: 'wings', throw: 'miss', pluck: 'leaves', drip: 'step', sink: 'wings', spring: 'hit',
 };
 const HELD: Record<string, 'left' | 'right' | 'up' | 'down' | 'jump'> = {
     ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', Space: 'jump',
@@ -33,13 +35,16 @@ export default function NightGame({ lang, root = '', home }: { lang: 'fr' | 'en'
     const [hud, setHud] = useState<Hud>({ lives: 3, snacks: 0, pearls: 0, blots: 3, time: 0, faints: 0, foe: null });
     const [chapter, setChapter] = useState(0);
     const level = LEVELS[chapter];
-    const tale = words.foe[level.boss as keyof typeof words.foe];
+    const tale = words.foe[level.boss];
     // Les annonces du moteur lisent le chapitre en cours sans relancer le jeu.
     const current = useRef({ level, tale });
     useEffect(() => { current.current = { level, tale }; }, [level, tale]);
     const [notice, setNotice] = useState('');
     const [score, setScore] = useState(0);
     const sound = useSyncExternalStore(subscribeSound, getSoundMode, getServerSoundMode);
+    const pearls = useNightProgress();
+    // Le chapitre suivant existe toujours, mais le dernier demande les neuf perles.
+    const following = chapter + 1 < LEVELS.length && (!CHAPTERS[chapter + 1].secret || secretOpen(pearls)) ? chapter + 1 : null;
     const main = useRef<HTMLButtonElement>(null);
 
     useEffect(() => {
@@ -57,13 +62,14 @@ export default function NightGame({ lang, root = '', home }: { lang: 'fr' | 'en'
                 const name = SOUND_OF[event.type];
                 if (name) sfx(name, 'index' in event ? event.index / 3 : 0);
                 if (event.type === 'open') say(words.open);
+                if (event.type === 'pearl') savePearl(current.current.level.boss, event.index);
                 if (event.type === 'wake') say(current.current.tale.wake);
                 if (event.type === 'rage') say(current.current.tale.rage);
                 if (event.type === 'beaten') say(current.current.tale.beaten);
                 // L'endroit du réveil dit qui a ramené Pip.
                 if (event.type === 'faint') {
-                    const { batman } = current.current.level;
-                    say(event.x > batman.x ? current.current.tale.faint : event.x === batman.x ? words.faint : words.faintStart);
+                    const { batman, boss } = current.current.level;
+                    say(event.x > batman.x ? current.current.tale.faint : event.x === batman.x ? (boss === 'batman' ? words.faintTiger : words.faint) : words.faintStart);
                 }
                 if (event.type === 'won') wonTimer = window.setTimeout(() => setStage('won'), 900);
             },
@@ -170,9 +176,9 @@ export default function NightGame({ lang, root = '', home }: { lang: 'fr' | 'en'
                     <h1>{tale.won}</h1>
                     <p>{tale.text}</p>
                     <p className="night-score">{words.time} <b>{time(score)}</b> · {words.pearls} <b>{hud.pearls}/3</b> · {words.falls} <b>{hud.faints}</b></p>
-                    <ChapterList words={words} chapter={chapter} choose={restart} />
-                    {chapter + 1 < LEVELS.length && <button ref={main} type="button" onClick={() => restart(chapter + 1)}>{words.next}</button>}
-                    <button ref={chapter + 1 < LEVELS.length ? undefined : main} type="button" className={chapter + 1 < LEVELS.length ? 'night-quiet' : undefined} onClick={() => restart()}>{words.restart}</button>
+                    <ChapterList words={words} chapter={chapter} choose={restart} found={pearlCount(pearls)} />
+                    {following !== null && <button ref={main} type="button" onClick={() => restart(following)}>{words.next}</button>}
+                    <button ref={following !== null ? undefined : main} type="button" className={following !== null ? 'night-quiet' : undefined} onClick={() => restart()}>{words.restart}</button>
                 </> : <>
                     <h1>{stage === 'paused' ? words.pause : words.title}</h1>
                     {stage !== 'paused' && <p>{words.intro}</p>}
@@ -181,7 +187,7 @@ export default function NightGame({ lang, root = '', home }: { lang: 'fr' | 'en'
                     {stage === 'loading' && <p role="status">{words.loading}</p>}
                     {stage === 'failed' && <p role="alert">{words.failed}</p>}
                     {stage === 'intro' && <button ref={main} type="button" onClick={() => go('play')}>{words.play}</button>}
-                    {stage === 'intro' && <ChapterList words={words} chapter={chapter} choose={restart} />}
+                    {stage === 'intro' && <ChapterList words={words} chapter={chapter} choose={restart} found={pearlCount(pearls)} />}
                     {stage === 'paused' && <>
                         <button ref={main} type="button" onClick={() => go('play')}>{words.resume}</button>
                         <button type="button" className="night-quiet" onClick={() => restart()}>{words.restart}</button>
@@ -194,16 +200,27 @@ export default function NightGame({ lang, root = '', home }: { lang: 'fr' | 'en'
     );
 }
 
-/** Les quatre gardiens ; ceux dont le chapitre existe ouvrent leur niveau. */
-function ChapterList({ words, chapter, choose }: { words: (typeof WORDS)['fr' | 'en']; chapter: number; choose: (chapter: number) => void }) {
+/** Combien de fois insister sur le carton fermé pour l'ouvrir sans les perles : réservé au prototype, pour l'essayer. */
+const KNOCKS = 5;
+
+/** Les quatre gardiens. Le secret garde son visage caché tant qu'il manque des perles. */
+function ChapterList({ words, chapter, choose, found }: { words: (typeof WORDS)['fr' | 'en']; chapter: number; choose: (chapter: number) => void; found: number }) {
+    const [knocks, setKnocks] = useState(0);
+    const open = found === ALL_PEARLS;
+    const knock = (i: number) => {
+        if (knocks + 1 >= KNOCKS) choose(i);
+        else setKnocks(knocks + 1);
+    };
     return <>
         <h2>{words.choose}</h2>
         <ol className="night-bosses">{CHAPTERS.map(({ boss, seal, secret }, i) => {
-            const content = <><b aria-hidden="true">{secret ? '？' : seal}</b>{words.boss[boss]}</>;
-            return <li key={boss}>{i < LEVELS.length
-                ? <button type="button" aria-current={i === chapter || undefined} onClick={() => choose(i)}>{content}</button>
-                : <span>{content}<small>{words.soon}</small></span>}</li>;
+            const closed = secret && !open && i !== chapter;
+            return <li key={boss}><button type="button" data-closed={closed || undefined} aria-current={i === chapter || undefined} onClick={() => closed ? knock(i) : choose(i)}>
+                <b aria-hidden="true">{closed ? '？' : seal}</b>{closed ? words.secret : words.boss[boss]}
+            </button></li>;
         })}</ol>
+        <p className="night-found"><i className="night-pearl" aria-hidden="true" />{words.pearls} {found}/{ALL_PEARLS}</p>
+        <p role="status">{open ? words.unlocked : knocks > 0 ? words.hint : ''}</p>
     </>;
 }
 

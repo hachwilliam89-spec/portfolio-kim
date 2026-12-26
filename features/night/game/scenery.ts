@@ -65,7 +65,7 @@ type Tones = readonly [string, string, string];
 /** Une heure de la nuit par chapitre : bleu froid pour le tigre, braises des lanternes pour Sumi. */
 export const SKIES: Record<Boss, Tones> = {
     tiger: ['#17222b', '#41565c', '#7d908c'], sumi: ['#1d1f33', '#5a4c5e', '#a8836c'],
-    dragon: ['#0e1526', '#2c4560', '#8ba6b2'], batman: ['#17222b', '#41565c', '#7d908c'],
+    dragon: ['#0e1526', '#2c4560', '#8ba6b2'], batman: ['#130f1d', '#432d3f', '#96604c'],
 };
 
 /** Ciel, lune et brumes, dans le repère de l'écran. */

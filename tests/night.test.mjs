@@ -1,7 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createWorld, step, STEP, FEEL, LIVES, IDLE_INPUT, nextGoal, TRICK, GUST } from '../features/night/game/simulation.ts';
-import { GROUND, FOREST, CLEARING, SUMMIT, LEVELS } from '../features/night/game/level.ts';
+import { GROUND, FOREST, CLEARING, SUMMIT, HIDEOUT, LEVELS } from '../features/night/game/level.ts';
+import { BATMAN } from '../features/night/game/cat.ts';
+import { ALL_PEARLS, EMPTY, parseProgress, pearlCount, secretOpen, withPearl } from '../features/night/progress.ts';
 import { DRAGON } from '../features/night/game/dragon.ts';
 import { SUMI } from '../features/night/game/trickster.ts';
 import { TIGER } from '../features/night/game/tiger.ts';
@@ -468,4 +470,63 @@ test('au repos le dragon encaisse quelques coups, puis reprend son vol', () => {
     assert.ok(hits >= 3, `${hits} coups`);
     play(world, DRAGON.stuck);
     assert.notEqual(world.foe.mood, 'stuck');
+});
+
+test('les neuf perles, et elles seules, ouvrent le chapitre secret', () => {
+    let progress = EMPTY;
+    for (const chapter of ['tiger', 'sumi', 'dragon']) for (const rank of [0, 1, 2]) {
+        assert.equal(secretOpen(progress), false);
+        progress = withPearl(withPearl(progress, chapter, rank), chapter, rank);
+    }
+    assert.equal(pearlCount(progress), ALL_PEARLS);
+    assert.ok(secretOpen(progress));
+    assert.equal(withPearl(EMPTY, 'batman', 0), EMPTY);
+    assert.deepEqual(parseProgress(JSON.stringify(progress)), progress);
+    for (const raw of [null, '', '{', '7', '[]', '{"tiger":[9,-1,"0",null],"sumi":4}']) assert.equal(pearlCount(parseProgress(raw)), 0, String(raw));
+    assert.equal(pearlCount(parseProgress('{"tiger":[1,1,1,1]}')), 1);
+});
+
+/** Pip dans l'arène de Batman, dans l'humeur demandée. */
+const lair = (mood, foe = {}, x = 3100) => {
+    const world = createWorld(HIDEOUT);
+    world.blots.forEach(blot => { blot.hp = 0; });
+    world.open = true;
+    Object.assign(world.foe, { mood, x: 3400, time: 0, ...foe });
+    at(world, x);
+    return world;
+};
+
+test('chaque tour de Batman finit par une faiblesse de chat', () => {
+    const world = lair('stalk'), seen = [];
+    for (let i = 0; i < 24 / STEP; i++) {
+        step(world, { ...IDLE_INPUT });
+        world.player.lives = LIVES;
+        if (seen.at(-1) !== world.foe.mood) seen.push(world.foe.mood);
+    }
+    for (const chain of [['duck', 'slide', 'bump'], ['type', 'lob', 'snack'], ['wink', 'shade', 'burst', 'yawn']]) assert.ok(seen.join().includes(chain.join()), `${chain} dans ${seen}`);
+});
+
+test('le carton pare les coups et se franchit d’une roulade ; l’ombre s’esquive en s’écartant', () => {
+    const box = lair('duck', { x: 3160 });
+    assert.ok(play(box, 0.1, {}, { strike: true }).some(e => e.type === 'clink'));
+    assert.equal(box.foe.hp, BATMAN.hp);
+    const slide = lair('slide', { x: 3330 });
+    play(slide, 0.08, { x: 1 });
+    play(slide, 0.5, { x: 1 }, { roll: true });
+    assert.equal(slide.player.lives, LIVES);
+    for (const [move, lives] of [[0, LIVES - 1], [-1, LIVES]]) {
+        const shade = lair('shade', { x: 3100, time: BATMAN.shade });
+        play(shade, 1, { x: move });
+        assert.equal(shade.player.lives, lives);
+    }
+});
+
+test('frappé hors de ses faiblesses, Batman s’éclipse ; vaincu, il rend la perle', () => {
+    const world = lair('stalk', { x: 3160 });
+    play(world, 0.1, {}, { strike: true });
+    assert.equal(world.foe.hp, BATMAN.hp - 1);
+    assert.ok(Math.abs(world.foe.x - world.player.x) > 300);
+    const last = lair('yawn', { x: 3160, hp: 1 });
+    assert.ok(play(last, 0.1, {}, { strike: true }).some(e => e.type === 'beaten'));
+    assert.ok(play(last, BATMAN.beaten + 0.2).some(e => e.type === 'won'));
 });

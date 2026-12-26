@@ -1,6 +1,6 @@
 import { FOREST, GROUND, type Level, type Solid } from './level.ts';
 import { overlaps, type Box } from './boxes.ts';
-import { createFoe, fighting, foeHazard, moveFoe, strikeFoe, sweepLeaves, type Foe } from './foe.ts';
+import { createFoe, fighting, foeHazard, moveFoe, strikeFoe, sweepShots, type Foe } from './foe.ts';
 
 /**
  * Règles du prototype, sans navigateur ni dessin : `step` avance le monde d'un pas fixe et rend ce qui s'est passé.
@@ -68,7 +68,7 @@ export type Shoot = { x: number; taken: boolean };
 export type GameEvent =
     | { type: 'jump' | 'land' | 'roll' | 'strike' | 'hurt' | 'fall' | 'faint' | 'rest' | 'open' | 'won' | 'board' | 'pick' | 'eat' | 'healed'
         | 'wake' | 'growl' | 'pound' | 'roar' | 'claw' | 'rage' | 'beaten'
-        | 'clink' | 'poof' | 'throw' | 'pluck' | 'drip'; x: number; y: number }
+        | 'clink' | 'poof' | 'throw' | 'pluck' | 'drip' | 'sink' | 'spring'; x: number; y: number }
     | { type: 'hit' | 'splash' | 'alert' | 'pearl'; x: number; y: number; index: number };
 export type World = {
     level: Level; time: number; freeze: number;
@@ -409,7 +409,7 @@ function strikeGuardian(world: World, events: GameEvent[]) {
     const { player: p } = world;
     if (p.strike === 0) return;
     const reach = strikeBox(p);
-    sweepLeaves(world, reach, events);
+    sweepShots(world, reach, events);
     if (p.struck.includes(FOE_INDEX) || !strikeFoe(world, reach, events)) return;
     p.struck.push(FOE_INDEX);
     world.freeze = FEEL.freeze;

@@ -27,7 +27,9 @@ export type Level = {
     /** Pousses de bambou à cueillir ; chaque tache effacée en laisse une de plus. */
     shoots: number[];
     /** Qui accueille Pip : Sumi, puis le tigre une fois apaisé, puis Sumi de nouveau. */
-    host: { x: number }; batman: { x: number }; gate: { x: number }; lair: { x: number };
+    host: { x: number };
+    /** Le repos : Batman dans son carton, sauf dans son propre chapitre, où le tigre le remplace. */
+    batman: { x: number }; gate: { x: number }; lair: { x: number };
     /** Le combat du gardien, entre le torii et sa tanière ; `foe` est l'endroit où il dort. */
     arena: { from: number; to: number; foe: number };
 };
@@ -141,5 +143,37 @@ export const SUMMIT: Level = {
     arena: { from: 3320, to: 4260, foe: 3790 },
 };
 
-/** Les chapitres jouables, dans l'ordre. */
-export const LEVELS: Level[] = [FOREST, CLEARING, SUMMIT];
+/** La cachette : un court chemin où tout ce que Pip a appris revient, puis le gardien secret. */
+export const HIDEOUT: Level = {
+    boss: 'batman',
+    width: 4000,
+    abyss: 900,
+    start: { x: 120, y: GROUND },
+    solids: [
+        { x: -200, y: GROUND, w: 900, h: 760 },
+        { x: 1320, y: GROUND, w: 260, h: 760 },
+        { x: 2080, y: GROUND, w: 2120, h: 760 },
+        // Fausses passerelles et vent, ensemble.
+        { x: 790, y: 540, w: 120, h: 18, oneWay: true, trick: true },
+        { x: 1000, y: 470, w: 120, h: 18, oneWay: true, trick: true },
+        { x: 1770, y: 440, w: 120, h: 18, oneWay: true, trick: true },
+        // En haut du bambou.
+        { x: 2350, y: 290, w: 140, h: 18, oneWay: true },
+        { x: 2990, y: 484, w: 120, h: 18, oneWay: true },
+        { x: 3310, y: 484, w: 120, h: 18, oneWay: true },
+    ],
+    crane: { from: 1640, to: 2020, y: 572, w: 120 },
+    blots: [{ x: 500, from: 380, to: 630 }, { x: 1460, from: 1380, to: 1520 }, { x: 2460, from: 2380, to: 2540 }],
+    pearls: [{ x: 1060, y: 345 }, { x: 1830, y: 330 }, { x: 2420, y: 235 }],
+    winds: [{ x: 720, w: 590, force: 60 }],
+    poles: [{ x: 2290, top: 300 }],
+    shoots: [320, 2610],
+    host: { x: 250 },
+    batman: { x: 2190 },
+    gate: { x: 2680 },
+    lair: { x: 3800 },
+    arena: { from: 2780, to: 3680, foe: 3480 },
+};
+
+/** Les chapitres jouables, dans l'ordre ; le dernier est secret. */
+export const LEVELS: Level[] = [FOREST, CLEARING, SUMMIT, HIDEOUT];

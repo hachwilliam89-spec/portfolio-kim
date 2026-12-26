@@ -1,0 +1,145 @@
+import { BATMAN, dozing, type Cat, type Cheese } from './cat';
+import { GROUND } from './level';
+import { NIGHT } from './scenery';
+import { put, type Sprites } from './sprites';
+
+/** Batman, son carton, son fromage et son ombre. */
+const PLACING = { scale: 0.33, foot: 378 };
+const WEDGE = new Path2D('M-17 7L-15-3L6-13Q17-9 17-1V9Z');
+
+function poseOf(b: Cat, angry: boolean, clock: number) {
+    const t = b.time, beat = (rate: number) => Math.floor(clock * rate) % 2;
+    switch (b.mood) {
+        case 'asleep': return 'nap';
+        case 'wake': return t < 0.7 ? 'boxUp' : t < 1.3 ? 'box' : 'catGrump';
+        case 'stalk': return b.vx === 0 ? (angry ? 'catGrump' : 'catStare') : `catWalk${Math.floor(clock * 9) % 6}`;
+        case 'duck': case 'slide': return 'catHide';
+        case 'bump': return t < 0.9 ? 'catStartle' : 'catSulk';
+        case 'type': return beat(8) ? 'catType' : 'catType2';
+        case 'lob': return t % BATMAN.lobGap < 0.17 ? 'catSend' : 'catType';
+        case 'snack': return t < 0.3 ? 'catCheese' : beat(4) ? 'catBite' : 'catYum';
+        case 'wink': return 'catWink';
+        case 'shade': case 'burst': return 'batLaugh';
+        case 'yawn': return t < 0.25 ? 'catStretch' : t < 1 ? 'catYawn' : 'catRub';
+        case 'beaten': return t < 0.6 ? 'catStartle' : t < 1.6 ? 'catSulk' : 'boxUp';
+    }
+}
+
+export function drawCat(c: CanvasRenderingContext2D, sprites: Sprites, b: Cat, angry: boolean, clock: number, still: boolean) {
+    for (const piece of b.cheese) drawTarget(c, piece.goal);
+    if (b.mood === 'shade') drawShade(c, b, angry, clock, still);
+    else {
+        const ready = b.mood === 'duck' || b.mood === 'type' || b.mood === 'wink';
+        const tremble = ready && !still ? Math.sin(clock * 55) * 1.5 : 0;
+        const squash = b.mood === 'duck' ? 0.94 : b.mood === 'burst' ? 1.08 : 1;
+        if (b.mood === 'burst') drawPuddle(c, b.x, 46);
+        c.globalAlpha = b.flash > 0 ? 0.45 : 1;
+        put(c, sprites.get(poseOf(b, angry, clock)), b.x + tremble, b.y + 4, PLACING, b.facing, b.mood === 'slide' && !still ? Math.sin(clock * 40) * 0.03 : 0, squash);
+        c.globalAlpha = 1;
+        if (ready) drawOmen(c, b.x, b.y - 136, angry);
+        if (dozing(b) && b.mood === 'yawn') drawDoze(c, b, clock);
+    }
+    for (const piece of b.cheese) drawCheese(c, piece, clock);
+}
+
+function drawPuddle(c: CanvasRenderingContext2D, x: number, half: number) {
+    c.fillStyle = '#05070a';
+    c.strokeStyle = 'rgba(214,224,216,.6)';
+    c.lineWidth = 2;
+    c.beginPath();
+    c.ellipse(x, GROUND + 3, half, 8, 0, 0, Math.PI * 2);
+    c.fill();
+    c.stroke();
+}
+
+/** L'ombre au sol, deux oreilles et deux yeux qui dépassent ; tout s'aplatit juste avant qu'il jaillisse. */
+function drawShade(c: CanvasRenderingContext2D, b: Cat, angry: boolean, clock: number, still: boolean) {
+    const locked = b.time > BATMAN.shade;
+    drawPuddle(c, b.x, locked ? 58 : 46 + (still ? 0 : Math.sin(clock * 9) * 4));
+    if (locked) { drawOmen(c, b.x, GROUND - 40, angry); return; }
+    c.fillStyle = '#05070a';
+    c.fill(new Path2D(`M${b.x - 26} ${GROUND + 2}L${b.x - 22} ${GROUND - 24}L${b.x - 8} ${GROUND - 13}H${b.x + 8}L${b.x + 22} ${GROUND - 24}L${b.x + 26} ${GROUND + 2}Z`));
+    c.fillStyle = angry ? NIGHT.vermillon : NIGHT.gold;
+    for (const side of [-1, 1]) {
+        c.beginPath();
+        c.ellipse(b.x + side * 10, GROUND - 5, 5, 2.6, side * 0.3, 0, Math.PI * 2);
+        c.fill();
+    }
+}
+
+function drawOmen(c: CanvasRenderingContext2D, x: number, y: number, angry: boolean) {
+    c.strokeStyle = angry ? NIGHT.vermillon : NIGHT.gold;
+    c.lineWidth = 4;
+    c.lineCap = 'round';
+    c.beginPath();
+    for (const lean of [-0.6, 0, 0.6]) {
+        c.moveTo(x + Math.sin(lean) * 8, y - Math.cos(lean) * 8);
+        c.lineTo(x + Math.sin(lean) * 23, y - Math.cos(lean) * 23);
+    }
+    c.stroke();
+}
+
+function drawTarget(c: CanvasRenderingContext2D, x: number) {
+    c.strokeStyle = NIGHT.vermillon;
+    c.lineWidth = 2.5;
+    c.beginPath();
+    c.ellipse(x, GROUND + 2, 24, 6, 0, 0, Math.PI * 2);
+    c.stroke();
+}
+
+function drawCheese(c: CanvasRenderingContext2D, piece: Cheese, clock: number) {
+    c.save();
+    c.translate(piece.x, piece.y);
+    c.rotate(clock * 7 * (Math.sign(piece.vx) || 1));
+    c.lineJoin = 'round';
+    c.lineWidth = 4;
+    c.strokeStyle = NIGHT.ink;
+    c.stroke(WEDGE);
+    c.fillStyle = '#f0c14b';
+    c.fill(WEDGE);
+    c.fillStyle = '#c48e22';
+    for (const [x, y, r] of [[-5, 2, 2.6], [5, -4, 3.2], [9, 4, 2.2]]) {
+        c.beginPath();
+        c.arc(x, y, r, 0, Math.PI * 2);
+        c.fill();
+    }
+    c.restore();
+}
+
+function drawDoze(c: CanvasRenderingContext2D, b: Cat, clock: number) {
+    c.font = '700 18px "Source Sans 3", system-ui, sans-serif';
+    c.textAlign = 'center';
+    c.fillStyle = NIGHT.cream;
+    for (let i = 0; i < 2; i++) {
+        const k = (clock * 0.8 + i / 2) % 1;
+        c.globalAlpha = 1 - k;
+        c.fillText('z', b.x + 42 + k * 20, b.y - 96 - k * 34);
+    }
+    c.globalAlpha = 1;
+}
+
+/** Deux oreilles sur la lune : le signal de Batman. */
+export function paintEars(c: CanvasRenderingContext2D, { x, y, r }: { x: number; y: number; r: number }) {
+    c.fillStyle = NIGHT.cream;
+    for (const side of [-1, 1]) {
+        c.beginPath();
+        c.moveTo(x + side * r * 0.96, y - r * 0.3);
+        c.quadraticCurveTo(x + side * r * 1.04, y - r * 1.05, x + side * r * 0.86, y - r * 1.42);
+        c.quadraticCurveTo(x + side * r * 0.45, y - r * 1.2, x + side * r * 0.2, y - r * 0.95);
+        c.fill();
+    }
+}
+
+/** Sa cachette : une montagne de cartons. */
+export function paintBoxes(c: CanvasRenderingContext2D, x: number) {
+    c.strokeStyle = NIGHT.ink;
+    c.lineWidth = 3;
+    for (const [dx, y, w, h, tone] of [[-92, 0, 96, 78, '#8a6237'], [8, 0, 112, 92, '#7a5630'], [-48, 78, 90, 70, '#966c3e'], [44, 92, 74, 58, '#84602f'], [-14, 148, 70, 54, '#9c7243']] as const) {
+        const top = GROUND + 4 - y - h;
+        c.fillStyle = tone;
+        c.fillRect(x + dx, top, w, h);
+        c.strokeRect(x + dx, top, w, h);
+        c.fillStyle = 'rgba(240,214,160,.4)';
+        c.fillRect(x + dx + w / 2 - 7, top + 1, 14, h - 2);
+    }
+}
