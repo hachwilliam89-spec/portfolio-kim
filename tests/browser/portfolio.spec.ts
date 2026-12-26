@@ -11,6 +11,23 @@ test.beforeEach(async ({ page }) => {
     page.on('pageerror', error => { throw error; });
 });
 
+/**
+ * Ouvre une page et laisse finir le préchargement de l'accueil avant d'en partir ou de la recharger : s'il est coupé par la
+ * navigation, WebKit le refuse et le signale comme une erreur. `networkidle` ne suffit pas : sur une machine lente,
+ * il arrive avant que la requête ne parte.
+ */
+async function openCalm(page: Page, path: string) {
+    let started = 0, settled = 0, last = 0;
+    const prefetch = (request: Request) => request.url().includes('_rsc=');
+    const settle = (request: Request) => { if (prefetch(request)) { settled++; last = Date.now(); } };
+    page.on('request', request => { if (prefetch(request)) started++; });
+    page.on('requestfinished', settle);
+    page.on('requestfailed', settle);
+    await page.goto(path);
+    // Une réponse peut en appeler une autre : on attend une demi-seconde de calme après la dernière.
+    await expect.poll(() => started > 0 && started === settled && Date.now() - last > 500).toBe(true);
+}
+
 test('la fiche se prépare au survol, se partage et rend le focus', async ({ page }) => {
     const requests: string[] = [];
     page.on('request', request => {
@@ -265,7 +282,7 @@ test('le chapitre de Sumi s’ouvre depuis l’accueil du jeu, au clavier', asyn
 });
 
 test('la difficulté du jeu se choisit au clavier et reste choisie après un rechargement', async ({ page }) => {
-    await page.goto('/nuit-du-pinceau');
+    await openCalm(page, '/nuit-du-pinceau');
     await page.getByRole('button', { name: 'Options' }).press('Enter');
     await expect(page.getByRole('radio', { name: 'Normal' })).toBeChecked();
     await page.getByRole('radio', { name: 'Normal' }).press('ArrowLeft');
@@ -357,25 +374,8 @@ test('la manette parcourt le menu, lance la partie et la met en pause', async ({
     await expect(page.getByRole('heading', { name: 'Pause' })).toBeHidden();
 });
 
-/**
- * Ouvre le passage et laisse finir le préchargement de l'accueil avant d'en partir : s'il démarre alors que la navigation
- * est déjà lancée, WebKit le refuse et le signale comme une erreur. `networkidle` ne suffit pas : sur une machine lente,
- * il arrive avant que la requête ne parte.
- */
-async function openPassage(page: Page) {
-    let started = 0, settled = 0, last = 0;
-    const prefetch = (request: Request) => request.url().includes('_rsc=');
-    const settle = (request: Request) => { if (prefetch(request)) { settled++; last = Date.now(); } };
-    page.on('request', request => { if (prefetch(request)) started++; });
-    page.on('requestfinished', settle);
-    page.on('requestfailed', settle);
-    await page.goto('/passage-du-tanuki?jeu=1');
-    // Une réponse peut en appeler une autre : on attend une demi-seconde de calme après la dernière.
-    await expect.poll(() => started > 0 && started === settled && Date.now() - last > 500).toBe(true);
-}
-
 test('Sumi ouvre La nuit du pinceau, et Batman reste caché sans les neuf perles', async ({ page }) => {
-    await openPassage(page);
+    await openCalm(page, '/passage-du-tanuki?jeu=1');
     await page.getByRole('link', { name: /La nuit du pinceau/ }).press('Enter');
     await expect(page).toHaveURL(/\/nuit-du-pinceau$/);
     await page.getByRole('button', { name: 'Carte et défis' }).click();
@@ -391,7 +391,7 @@ test('Sumi ouvre La nuit du pinceau, et Batman reste caché sans les neuf perles
 
 test('l’entrée anglaise du passage ouvre le jeu en anglais', async ({ page }) => {
     await page.addInitScript(() => localStorage.setItem('lang', 'en'));
-    await openPassage(page);
+    await openCalm(page, '/passage-du-tanuki?jeu=1');
     await page.getByRole('link', { name: /The Night of the Brush/ }).click();
     await expect(page).toHaveURL(/\/en\/nuit-du-pinceau$/);
     await expect(page.getByRole('button', { name: 'Play' })).toBeVisible();
@@ -447,7 +447,7 @@ test('la porte du sanctuaire ramène Pip à la forêt sans révéler le chapitre
 
 test('le paysage du titre vit sans avancer la partie et se fige avec la préférence de mouvement réduit', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'no-preference' });
-    await page.goto('/nuit-du-pinceau');
+    await openCalm(page, '/nuit-du-pinceau');
     const play = page.getByRole('button', { name: 'Jouer' });
     await play.waitFor();
     const sky = () => page.screenshot({clip:{ x: 25, y: 120, width: 280, height: 245 }});
