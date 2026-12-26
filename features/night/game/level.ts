@@ -1,3 +1,4 @@
+import type { Species } from './bestiary';
 /**
  * Les salles du jeu, la nuit. Unités du monde : Pip mesure 64 de haut, le sol est à y = 600
  * et y descend. Les appuis `oneWay` se traversent par-dessous.
@@ -23,6 +24,8 @@ export type Level = {
     /** Bambous à grimper : du sol jusqu'à `top`. */
     poles: { x: number; top: number }[];
     crane: { from: number; to: number; y: number; w: number };
+    detour?: boolean;
+    species: [Species, Species, Species];
     blots: BlotSpot[]; pearls: Spot[]; winds?: Wind[];
     /** Pousses de bambou à cueillir ; chaque tache effacée en laisse une de plus. */
     shoots: number[];
@@ -58,6 +61,7 @@ export const FOREST: Level = {
     ],
     /** La grue attend au bord, traverse avec Pip sur le dos, puis revient le chercher. */
     crane: { from: 1240, to: 1690, y: 572, w: 120 },
+    species: ['drop', 'frog', 'drop'],
     blots: [
         { x: 960, from: 740, to: 1120 },
         { x: 2180, from: 2040, to: 2330 },
@@ -99,6 +103,7 @@ export const CLEARING: Level = {
         { x: 3790, y: 484, w: 120, h: 18, oneWay: true },
     ],
     crane: { from: 2130, to: 2510, y: 572, w: 120 },
+    species: ['lantern', 'drop', 'lantern'],
     blots: [{ x: 680, from: 520, to: 840 }, { x: 1800, from: 1690, to: 2000 }, { x: 2900, from: 2790, to: 3030 }],
     pearls: [{ x: 1295, y: 330 }, { x: 1790, y: 215 }, { x: 2325, y: 335 }],
     poles: [{ x: 1640, top: 280 }],
@@ -106,7 +111,7 @@ export const CLEARING: Level = {
     host: { x: 270 },
     batman: { x: 2680 },
     gate: { x: 3160 },
-    lair: { x: 4270 },
+    lair: { x: 4160 },
     arena: { from: 3260, to: 4150, foe: 3980 },
 };
 
@@ -131,6 +136,7 @@ export const SUMMIT: Level = {
         { x: 3940, y: 484, w: 130, h: 18, oneWay: true },
     ],
     crane: { from: 1960, to: 2550, y: 572, w: 120 },
+    species: ['kite', 'frog', 'kite'],
     blots: [{ x: 540, from: 420, to: 690 }, { x: 1740, from: 1600, to: 1830 }, { x: 2980, from: 2890, to: 3090 }],
     pearls: [{ x: 1147, y: 335 }, { x: 1620, y: 165 }, { x: 2267, y: 330 }],
     winds: [{ x: 780, w: 540, force: 85 }, { x: 1920, w: 680, force: -75 }],
@@ -163,6 +169,7 @@ export const HIDEOUT: Level = {
         { x: 3310, y: 484, w: 120, h: 18, oneWay: true },
     ],
     crane: { from: 1640, to: 2020, y: 572, w: 120 },
+    species: ['mouse', 'lantern', 'mouse'],
     blots: [{ x: 500, from: 380, to: 630 }, { x: 1460, from: 1380, to: 1520 }, { x: 2460, from: 2380, to: 2540 }],
     pearls: [{ x: 1060, y: 345 }, { x: 1830, y: 330 }, { x: 2420, y: 235 }],
     winds: [{ x: 720, w: 590, force: 60 }],

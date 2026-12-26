@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="256" viewBox="0 0 160 128">
+  <defs>
+    <radialGradient id="clay" cx=".46" cy=".35" r=".7">
+      <stop stop-color="#fffef3"/><stop offset=".65" stop-color="#fff4d9"/><stop offset=".88" stop-color="#e7c89e"/><stop offset="1" stop-color="#ad7660"/>
+    </radialGradient>
+    <linearGradient id="lacquer" x2="0" y2="1">
+      <stop stop-color="#ff7047"/><stop offset=".55" stop-color="#d02d1b"/><stop offset="1" stop-color="#89202a"/>
+    </linearGradient>
+    <g id="brush">
+      <path d="M22 49Q12 32 13 13 Q34 24 43 40L30 33 33 45 22 32Z" fill="url(#lacquer)"/>
+      <path d="M17 21L36 36 28 31 24 37Z" fill="#ffb05d"/>
+      <path d="M12 70Q17 50 42 46L28 55Q50 46 62 61Q39 52 12 70ZM16 81Q24 96 48 100Q30 99 24 95L31 104Q18 96 16 81Z" fill="url(#lacquer)"/>
+      <path d="M18 60L32 51M22 90L34 97" fill="none" stroke="#ffe293" stroke-width="2"/>
+      <path d="M17 62Q37 69 47 64Q61 63 72 77Q46 66 30 77Z" fill="#3c1522"/>
+      <path d="M31 84Q39 96 59 91Q45 101 31 84Z" fill="#983221"/>
+      <path d="M51 40Q54 31 65 34Q61 41 51 40Z" fill="#ca321f"/>
+      <circle cx="22" cy="76" r="3" fill="#ba281e"/>
+      <path d="M51 104Q65 91 69 95L64 102 66 97Z" fill="#b42920"/>
+    </g>
+    <g id="tie">
+      <path d="M18 69Q0 68 6 84Q11 97 8 108" stroke="#8f1820" stroke-width="4" fill="none"/>
+      <path d="M8 99L2 118 9 116 11 124 15 119Z" fill="#ba2920" stroke="#6b2326"/>
+      <circle cx="9" cy="98" r="4.3" fill="#ffd47a" stroke="#702e24" stroke-width="1.5"/>
+    </g>
+  </defs>
+  <use href="#tie"/><use href="#tie" transform="translate(160) scale(-1 1)"/>
+  <path fill="url(#clay)" fill-rule="evenodd" stroke="#421f25" stroke-linejoin="round" stroke-width="3" d="M80 25Q65 24 48 32Q28 10 8 4Q4 29 18 55C4 80 20 106 48 110L63 102Q72 93 80 98Q88 93 97 102L112 110C140 106 156 80 142 55Q156 29 152 4Q132 10 112 32Q95 24 80 25Z
+     M28 71Q53 58 71 80Q57 102 35 89Q29 84 28 71Z
+     M132 71Q107 58 89 80Q103 102 125 89Q131 84 132 71Z"/>
+  <use href="#brush"/><use href="#brush" transform="translate(160) scale(-1 1)"/>
+  <path fill="url(#lacquer)" d="M80 32C59 50 69 53 80 72C91 53 101 50 80 32Z"/>
+  <path fill="#ffe39b" d="M81 38A10 10 0 1 0 89 51A9 9 0 0 1 81 38Z"/>
+  <path fill="#8e2923" d="M77 84L80 76 83 84 80 90Z"/>
+  <path fill="#60723b" stroke="#334832" stroke-width="1.6" d="M95 29Q104 10 125 14Q117 30 95 29L113 18Z"/>
+</svg>

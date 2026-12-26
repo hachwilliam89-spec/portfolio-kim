@@ -1,3 +1,6 @@
+import type { Outfit } from '@/lib/threads';
+import { silk } from './silk';
+import { familiar, warning } from './familiars';
 import { dryArc, seeded } from '@/lib/ink/ink-brush';
 import { FEEL, type Blot, type Player } from './simulation';
 import { put, type Placing, type Sprites } from './sprites';
@@ -76,7 +79,7 @@ const slash = dryArc(seeded(2026), [0, 0], -SWEEP / 2, SWEEP / 2, s => 92 + 6 * 
     s => 34 * Math.sin(Math.PI * s) ** 0.7, { bristle: 2.6, dryness: s => 0.1 + 0.7 * s, streaks: 3, splay: 0.15, steps: 40 });
 let slashPaths: Path2D[] | null = null;
 
-export function drawPip(c: Pen, sprites: Sprites, p: Player, time: number, won: boolean, mime: Mime) {
+export function drawPip(c: Pen, sprites: Sprites, p: Player, time: number, won: boolean, mime: Mime, outfit: Outfit, still: boolean) {
     const [pose, placing] = pipPose(p, time, won, mime);
     const stretch = p.grounded ? 1 : 1 + Math.min(0.07, Math.abs(p.vy) / 9000);
     const swing = p.strike > 0 ? 1 - p.strike / FEEL.strikeTime : -1;
@@ -89,7 +92,16 @@ export function drawPip(c: Pen, sprites: Sprites, p: Player, time: number, won: 
     const seated = p.eating > 0 || mime.waiting > 5 || mime.dazed > 0 && p.grounded;
     if (swing < 0 && p.roll === 0 && !seated) brush(c, p.facing > 0 ? -2.25 : -0.9, 78);
     c.restore();
-    put(c, sprites.get(pose), p.x, p.y + 3, placing, /^(roll|dizzy|climb)/.test(pose) ? (p.facing > 0 ? -1 : 1) : p.facing, 0, stretch);
+    const moving = pose.startsWith('run');
+    const tucked = pose.startsWith('roll') || pose.startsWith('dizzy');
+    const high = moving ? 53 : pose.startsWith('climb') ? 50 : pose === 'leap' ? 35 : 39;
+    const flow = still ? 0 : .065*Math.sin(time*(moving ? 15 : 4)) - .19*Math.abs(p.vx)/300 - .0003*p.vy;
+    const cape = (back: boolean) => {
+        if (outfit.game) silk(c,'pip',back,p.x,p.y-high,p.facing,moving ? .42 : .5,flow,tucked);
+    };
+    cape(true);
+    put(c, sprites.get(pose, outfit.game ? outfit.mask : 'off'), p.x, p.y + 3, placing, /^(roll|dizzy|climb)/.test(pose) ? (p.facing > 0 ? -1 : 1) : p.facing, 0, stretch);
+    cape(false);
     c.globalAlpha = 1;
     if (swing < 0) {
         if (p.charge === 2) {
@@ -139,15 +151,13 @@ export function drawBlot(c: Pen, blot: Blot, time: number, seed: number) {
     const wide = blot.mood === 'lunge' ? 1.32 : 2 - squash;
     c.save();
     c.translate(blot.x, blot.y + 3);
-    if (blot.mood === 'windup') {
-        c.save();
-        c.scale(blot.facing, 1);
-        c.fillStyle = '#ff845e';
-        c.globalAlpha = 0.45 + blot.time;
-        c.fill(path('M28 -9 L165 -8 L157 -14 L185 -6 L157 1 L165 -4 L28 -3 Z'));
-        c.restore();
-    }
+    if (blot.mood === 'windup') warning(c, blot);
     c.scale(wide * blot.facing, squash);
+    if (blot.kind !== 'drop') {
+        familiar(c, blot, time + seed);
+        c.restore();
+        return;
+    }
     const size = 0.86 + blot.hp * 0.05;
     c.beginPath();
     for (let i = 0; i <= 72; i++) {
@@ -239,6 +249,8 @@ export function drawShoot(c: Pen, x: number, y: number, time: number) {
         c.fill();
     }
     c.shadowBlur = 0;
+    c.fillStyle = '#dbed91';
+    c.fill(path('M-7 -4 Q-18 -26 0 -35 Q-8 -21 -7 -4 M1 -4 Q6 -24 22 -28 Q11 -24 1 -4'));
     c.strokeStyle = '#4c6236';
     c.lineWidth = 1.8;
     for (const y1 of [-11, -23]) {
@@ -257,7 +269,24 @@ export function drawPearl(c: Pen, x: number, y: number, time: number) {
     glow.addColorStop(1, 'rgba(255,243,212,0)');
     c.fillStyle = glow;
     c.fillRect(x - 44, bob - 44, 88, 88);
-    c.fillStyle = '#fff8e6';
+    c.save();
+    c.translate(x,bob);
+    c.rotate(time*.7 + x);
+    c.lineWidth = 1.6;
+    c.strokeStyle = '#ffe4a8';
+    for (const side of [0,Math.PI]) {
+        c.beginPath();
+        c.arc(0,0,17,side,side+2.25);
+        c.stroke();
+        c.fillStyle = '#fff6db';
+        c.fillRect(17*Math.cos(side)-2,-2,4,4);
+    }
+    c.restore();
+    const pearl = c.createRadialGradient(x-4,bob-5,1,x,bob,11);
+    pearl.addColorStop(0,'#ffffff');
+    pearl.addColorStop(.58,'#fff6d2');
+    pearl.addColorStop(1,'#d5a367');
+    c.fillStyle = pearl;
     c.beginPath();
     c.arc(x, bob, 11, 0, Math.PI * 2);
     c.fill();

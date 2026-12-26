@@ -29,6 +29,7 @@ export type Trickster = {
 };
 
 type Prank = 'pick' | 'hide' | 'spell';
+const DETOUR: Prank[] = ['spell','pick','hide','spell'];
 const CALM: Prank[] = ['pick', 'hide', 'spell'];
 const ANGRY: Prank[] = ['hide', 'pick', 'spell', 'pick'];
 
@@ -61,7 +62,7 @@ export function moveSumi(world: World, s: Trickster, angry: boolean, dt: number,
             const gap = Math.abs(p.x - s.x);
             s.vx = gap > 320 ? s.facing * SUMI.strollSpeed : gap < 200 ? -s.facing * SUMI.strollSpeed : 0;
             if (s.time > SUMI.stroll) {
-                const order = angry ? ANGRY : CALM;
+                const order = world.level.detour ? DETOUR : angry ? ANGRY : CALM;
                 enter(order[s.turn++ % order.length]);
                 events.push({ type: 'growl', x: s.x, y: s.y });
             }
@@ -150,11 +151,12 @@ function spring(world: World, s: Trickster) {
     s.vy = -gravity * SUMI.hopTime / 2;
 }
 
-/** Trois Sumi se partagent l'arène ; l'heure du tour décide où se cache le vrai. */
+/** Les reflets de Sumi se partagent l'arène ; l'heure du tour décide où se cache le vrai. */
 function split(world: World, s: Trickster) {
     const { from, to } = world.level.arena;
-    const chosen = Math.floor(world.time * 97) % 3;
-    s.doubles = [0.18, 0.5, 0.82].map((at, i) => ({ x: from + (to - from) * at, real: i === chosen, gone: false }));
+    const places = world.level.detour ? [.12,.37,.63,.88] : [.18,.5,.82];
+    const chosen = Math.floor(world.time * 97) % places.length;
+    s.doubles = places.map((at, i) => ({ x: from + (to - from) * at, real: i === chosen, gone: false }));
     s.x = s.doubles[chosen].x;
 }
 

@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="416" height="416" viewBox="0 0 208 208">
+  <defs>
+    <radialGradient id="paper" cx=".4" cy=".35" r=".7">
+      <stop stop-color="#fffefb"/><stop offset=".68" stop-color="#fff2d6"/><stop offset="1" stop-color="#d59b72"/>
+    </radialGradient>
+    <linearGradient id="red" x2=".28" y2="1">
+      <stop stop-color="#ff7453"/><stop offset=".46" stop-color="#ed3724"/><stop offset="1" stop-color="#971633"/>
+    </linearGradient>
+    <linearGradient id="gold" x2=".7" y2="1">
+      <stop stop-color="#fff7a4"/><stop offset=".54" stop-color="#ffc33e"/><stop offset="1" stop-color="#bd5313"/>
+    </linearGradient>
+    <g id="flower" fill="url(#red)" stroke="#ffdda5" stroke-width="1.8">
+      <path d="M-5 -5C-21 -23 12 -30 6 -8C19 -24 33 4 9 4C30 17 2 32 0 9C-8 32 -32 11 -9 3C-32 1 -18 -25 -5 -5Z"/>
+      <circle r="6" fill="url(#gold)"/>
+    </g>
+    <g id="cord">
+      <path d="M130 82Q167 81 162 122Q158 148 185 173" stroke="#63242f" stroke-width="13" fill="none"/>
+      <path d="M130 82Q167 81 162 122Q158 148 185 173" stroke="#ed3020" stroke-width="9" fill="none"/>
+      <path d="M130 82Q167 81 162 122Q158 148 185 173" stroke="#fff4cc" stroke-width="9" stroke-dasharray="7 8" fill="none"/>
+      <path d="M181 162Q199 170 204 187L196 183 200 195 184 187 179 191 172 170Z" fill="url(#red)" stroke="#7d1930" stroke-width="3"/>
+      <path d="M181 170L193 184 180 176Z" fill="#ffb24c"/>
+      <circle cx="168" cy="148" r="17" fill="url(#gold)" stroke="#753024" stroke-width="4"/>
+      <path d="M156 159L166 149 171 162 M151 146L176 131" stroke="#73331c" stroke-width="4" fill="none"/>
+      <circle cx="165" cy="151" r="4" fill="#4a2126"/>
+      <circle cx="161" cy="141" r="4" fill="#fffde6"/>
+    </g>
+    <g id="cheek">
+      <path d="M23 56Q9 35 13 14Q39 23 48 44L28 32 30 47 20 33Z" fill="url(#red)"/>
+      <path d="M15 74Q23 50 53 53Q38 56 34 66Q52 58 66 73Q44 65 29 82L29 69Z" fill="url(#red)"/>
+      <path d="M29 77Q40 85 64 79Q53 100 29 77Z" fill="#261422"/>
+      <path d="M17 85Q25 95 50 95L38 102 59 112Q33 115 17 85Z" fill="url(#red)"/>
+      <path d="M26 104L48 119 35 117Z" fill="#e99c28"/>
+      <path d="M42 43Q56 30 65 48Q54 41 42 43Z" fill="#ae2631"/>
+    </g>
+  </defs>
+  <use href="#cord"/>
+  <!-- Raccourci de la coque dans l’axe de la tête, sans déformer le cordon. -->
+  <g transform="translate(80 80) rotate(-36) scale(.82 1) rotate(36) translate(-80 -80)">
+    <path d="M80 27Q61 25 48 31Q25 9 7 6Q1 35 16 60Q3 97 36 119Q56 132 66 144Q80 154 94 144Q104 132 124 119Q157 97 144 60Q159 35 153 6Q135 9 112 31Q99 25 80 27Z" fill="url(#paper)" stroke="#621d24" stroke-linejoin="round" stroke-width="4"/>
+    <use href="#cheek"/><use href="#cheek" transform="translate(160) scale(-1 1)"/>
+    <path d="M80 30C73 43 56 49 80 76C104 49 87 43 80 30Z" fill="url(#red)"/>
+    <path d="M81 41A10 10 0 1 0 88 55A9 9 0 0 1 81 41Z" fill="#ffe999"/>
+    <path d="M79 87L84 102H76Z" fill="#c02d1b"/>
+    <path d="M68 111Q80 105 92 111Q83 129 68 111Z" fill="#271321"/>
+    <path d="M62 122Q79 135 98 122Q80 147 62 122Z" fill="#b32a2a"/>
+    <path d="M104 44Q94 11 124 10Q126 29 104 44L114 21Z" fill="#48805a" stroke="#284530" stroke-width="2"/>
+    <use href="#flower" transform="translate(129 49) rotate(17)"/>
+  </g>
+</svg>

@@ -103,36 +103,3 @@ export function drawTrick(c: CanvasRenderingContext2D, s: Solid, trick: number, 
     paintLeaf(c, 0.95);
     c.restore();
 }
-
-/** Son échoppe : un toit de paille, un comptoir et deux lanternes. */
-export function paintStall(c: CanvasRenderingContext2D, x: number, clock: number, still: boolean) {
-    const y = GROUND;
-    c.fillStyle = '#1b2226';
-    c.fillRect(x - 96, y - 150, 10, 154);
-    c.fillRect(x + 86, y - 150, 10, 154);
-    c.fillStyle = '#0d1216';
-    c.fillRect(x - 88, y - 140, 176, 90);
-    c.fillStyle = '#4a3a28';
-    c.fillRect(x - 104, y - 62, 208, 12);
-    c.fillStyle = '#2b241c';
-    c.fillRect(x - 96, y - 50, 192, 54);
-    c.fillStyle = '#8b7446';
-    c.strokeStyle = NIGHT.ink;
-    c.lineWidth = 3;
-    const roof = new Path2D(`M${x - 136} ${y - 134}Q${x - 60} ${y - 176} ${x - 26} ${y - 214}H${x + 26}Q${x + 60} ${y - 176} ${x + 136} ${y - 134}Q${x} ${y - 146} ${x - 136} ${y - 134}Z`);
-    c.fill(roof);
-    c.stroke(roof);
-    for (const side of [-1, 1]) {
-        const sway = still ? 0 : Math.sin(clock * 1.4 + side) * 3, lx = x + side * 112 + sway, ly = y - 104;
-        const glow = c.createRadialGradient(lx, ly, 4, lx, ly, 62);
-        glow.addColorStop(0, 'rgba(255,196,110,.5)');
-        glow.addColorStop(1, 'rgba(255,196,110,0)');
-        c.fillStyle = glow;
-        c.fillRect(lx - 62, ly - 62, 124, 124);
-        c.fillStyle = '#e8a04c';
-        c.beginPath();
-        c.ellipse(lx, ly, 15, 20, 0, 0, Math.PI * 2);
-        c.fill();
-        c.stroke();
-    }
-}

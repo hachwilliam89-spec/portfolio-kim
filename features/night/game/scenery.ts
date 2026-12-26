@@ -1,3 +1,4 @@
+import { strata } from './relief';
 import { leaf, seeded, stalk, type Point } from '@/lib/ink/ink-brush';
 import { GROUND, type Solid, type Boss } from './level';
 
@@ -137,6 +138,16 @@ export function raft(c: CanvasRenderingContext2D, s: Solid) {
     }
     c.fillStyle = NIGHT.ink;
     for (const at of [0.12, 0.36, 0.62, 0.88]) c.fillRect(s.x + s.w * at, s.y - 1, at > 0.2 && at < 0.8 ? 2 : 6, 13);
+    for (const at of [.12,.88]) {
+        c.save();
+        c.translate(s.x+s.w*at,s.y);
+        c.rotate(at < .5 ? -.12 : .12);
+        for (let i=0;i<3;i++) {
+            c.fillStyle = i === 1 ? '#c99d59' : '#826239';
+            c.fillRect(i*3-4,-2,2.7,21);
+        }
+        c.restore();
+    }
     c.strokeStyle = 'rgba(243,234,210,.55)';
     c.lineWidth = 1.6;
     c.beginPath();
@@ -165,16 +176,17 @@ export function drawPole(c: CanvasRenderingContext2D, x: number, top: number) {
     }
 }
 
-export function groundPainter(solids: Solid[]) {
-    const lands = solids.filter(s => !s.oneWay).map((s, i) => ({ s, art: groundArt(s, 90 + i) }));
+export function groundPainter(solids: Solid[], route: number) {
+    const lands = solids.filter(s => !s.oneWay).map((s, i) => ({ s, relief: strata(s, route), art: groundArt(s, 90 + i) }));
     const rafts = solids.filter(s => s.oneWay);
     return (c: CanvasRenderingContext2D, left: number, right: number) => {
         const seen = (s: Solid) => s.x < right && s.x + s.w > left;
-        for (const { s, art } of lands) {
+        for (const { s, art, relief } of lands) {
             if (!seen(s)) continue;
             c.fillStyle = NIGHT.ink;
             c.fill(art.grass);
             c.fill(art.mass);
+            relief(c);
             c.strokeStyle = 'rgba(201,211,204,.5)';
             c.lineWidth = 2;
             c.stroke(art.edge);
@@ -187,6 +199,21 @@ export function groundPainter(solids: Solid[]) {
 export function paintLair(c: CanvasRenderingContext2D, x: number) {
     c.fillStyle = '#121c22';
     c.fill(new Path2D(`M${x - 150} ${GROUND + 6}q14-70 52-84q10-62 66-74q48-30 92 8q58 10 64 70q34 22 40 80z`));
+    c.save();
+    c.translate(x,GROUND);
+    c.fillStyle = '#30414a';
+    c.fill(new Path2D('M-140 -21 L-99 -77 L-75 -121 L-33 -146 L-69 -94 L-88 -84Z M-62 -106 L-23 -153 L12 -161 L53 -137 L5 -140Z M31 -125 L79 -126 L114 -80 L76 -99Z'));
+    c.fillStyle = '#496453';
+    c.fill(new Path2D('M-93 -90 Q-69 -146 -30 -151 L-53 -131 L-47 -115 L-63 -122Z M-20 -151 Q18 -182 71 -129 L44 -138 L38 -126 L12 -151Z'));
+    c.strokeStyle = '#c48753';
+    c.lineWidth = 2;
+    for (let i=0;i<3;i++) {
+        c.beginPath();
+        c.moveTo(81+i*10,-74);
+        c.quadraticCurveTo(75+i*10,-48,51+i*10,-30);
+        c.stroke();
+    }
+    c.restore();
     c.fillStyle = '#060a0d';
     c.fill(new Path2D(`M${x - 104} ${GROUND + 6}q-4-92 58-104q74-8 78 104z`));
     c.strokeStyle = 'rgba(201,211,204,.28)';
@@ -230,6 +257,29 @@ export function paintGate(c: CanvasRenderingContext2D, x: number, seal: number, 
     beam(118, top + 8, 15, 7);
     c.fillStyle = NIGHT.ink;
     beam(126, top - 6, 13, 8);
+    c.fillStyle = '#c79751';
+    beam(116, top + 6, 2, 7);
+    for (const side of [-1,1]) {
+        c.fillStyle = '#1c1c25';
+        c.fillRect(side*72-13,GROUND-28,26,34);
+        c.fillStyle = '#e2af62';
+        c.fillRect(side*72-13,GROUND-28,26,3);
+        c.fillRect(side*63-9,top+62,18,3);
+    }
+    c.strokeStyle = '#d9ac69';
+    c.lineWidth = 4;
+    c.beginPath();
+    c.moveTo(-63,top+65);
+    c.quadraticCurveTo(0,top+104,63,top+65);
+    c.stroke();
+    for (let i=-2;i<=2;i++) {
+        c.save();
+        c.translate(24*i,top+84-i*i*2.7);
+        c.rotate(Math.sin(time*1.6+i)*.13);
+        c.fillStyle = '#f6e5bb';
+        c.fill(new Path2D('M-4 0 H4 V8 L0 10 L5 17 L-2 23 L-5 15 L-1 10 L-4 8Z'));
+        c.restore();
+    }
     if (seal > 0) {
         // L'encre noue les piliers ; elle respire tant que des taches vivent.
         c.globalAlpha = seal;

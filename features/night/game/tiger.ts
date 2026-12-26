@@ -22,6 +22,7 @@ export type Tiger = { kind: 'tiger'; x: number; y: number; vx: number; vy: numbe
 export type Wave = { x: number; dir: 1 | -1 };
 
 type Attack = 'crouch' | 'brace' | 'inhale';
+const DETOUR: Attack[] = ['inhale','crouch','inhale','brace'];
 const CALM: Attack[] = ['crouch', 'brace', 'crouch', 'inhale'];
 const ANGRY: Attack[] = ['crouch', 'crouch', 'brace', 'inhale', 'brace'];
 
@@ -55,7 +56,7 @@ export function moveTiger(world: World, t: Tiger, angry: boolean, dt: number, ev
             const gap = Math.abs(p.x - t.x);
             t.vx = gap > 230 ? t.facing * TIGER.prowlSpeed : gap < 150 ? -t.facing * TIGER.prowlSpeed : 0;
             if (t.time > TIGER.prowl) {
-                const order = angry ? ANGRY : CALM;
+                const order = world.level.detour ? DETOUR : angry ? ANGRY : CALM;
                 t.vx = 0;
                 enter(order[t.turn++ % order.length]);
                 events.push({ type: 'growl', x: t.x, y: t.y });
@@ -103,7 +104,7 @@ export function moveTiger(world: World, t: Tiger, angry: boolean, dt: number, ev
             }
             break;
         case 'roar':
-            if (t.roars < (angry ? 2 : 1) && t.time >= t.roars * TIGER.waveGap) {
+            if (t.roars < (world.level.detour || angry ? 2 : 1) && t.time >= t.roars * TIGER.waveGap) {
                 t.roars++;
                 for (const dir of [-1, 1] as const) t.waves.push({ x: t.x + dir * 60, dir });
                 events.push({ type: 'roar', x: t.x, y: t.y });
@@ -119,7 +120,7 @@ export function moveTiger(world: World, t: Tiger, angry: boolean, dt: number, ev
             break;
     }
     t.x = Math.min(high, Math.max(low, t.x + t.vx * dt));
-    for (const wave of t.waves) wave.x += wave.dir * TIGER.waveSpeed * dt;
+    for (const wave of t.waves) wave.x += wave.dir * TIGER.waveSpeed * (world.level.detour ? .83 : 1) * dt;
     t.waves = t.waves.filter(({ x }) => x > from && x < to);
 }
 

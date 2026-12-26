@@ -1,3 +1,6 @@
+import { masks, maskFit, odori } from '@/lib/masks';
+import type { Companion, Mask } from '@/lib/threads';
+
 /**
  * Les dessins déjà présents sur le site, préparés pour la nuit : chaque pose reçoit une fois un halo de papier,
  * sinon l'encre noire de Pip et du tigre se perd dans le fond. Les poses regardent vers la gauche, sauf la roulade, l'étourdissement et l'escalade.
@@ -94,7 +97,7 @@ function halo(source: HTMLImageElement | HTMLCanvasElement, color: string) {
     return image;
 }
 
-export type Sprites = { get: (name: string) => Sprite | undefined; dragon: HTMLCanvasElement | null; /** Le dragon de l'arène : encré, puis lavé de son encre. */ serpent: Serpent | null };
+export type Sprites = { get: (name: string, mask?: Mask) => Sprite | undefined; dragon: HTMLCanvasElement | null; /** Le dragon de l'arène : encré, puis lavé de son encre. */ serpent: Serpent | null };
 export type Serpent = { ink: HTMLCanvasElement; pale: HTMLCanvasElement; pad: number };
 
 export async function loadSprites(root: string): Promise<Sprites> {
@@ -104,6 +107,11 @@ export async function loadSprites(root: string): Promise<Sprites> {
         return images.get(src)!;
     };
     const baked = new Map<string, Sprite>();
+    const loadMasks = async (paths: typeof masks) => ({
+        pip: await image(paths.pip).catch(() => null),
+        cat: await image(paths.cat).catch(() => null),
+    });
+    const loadingMasks = Promise.all([loadMasks(masks),loadMasks(odori)]);
     // Une planche manquante ne bloque pas la partie : le personnage n'est simplement pas dessiné.
     await Promise.all(Object.entries(SHEETS).map(async ([name, sheet]) => {
         try {
@@ -123,7 +131,39 @@ export async function loadSprites(root: string): Promise<Sprites> {
         p.fillRect(0, 0, dragon.width, dragon.height);
         serpent = { ink: halo(strip, 'rgba(236,226,200,.95)'), pale: halo(dragon, 'rgba(255,226,150,.9)'), pad: PAD };
     } catch { /* le ciel reste vide */ }
-    return { get: name => baked.get(name), dragon, serpent };
+    const [front, festival] = await loadingMasks;
+    // Seule la pose demandée est habillée. Une nouvelle position invalide le calque précédent.
+    const layers = new Map<string, { mode: Mask; sprite: Sprite }>();
+    function get(name: string, mode: Mask = 'off') {
+        const base = baked.get(name);
+        if (!base || mode === 'off') return base;
+        const cached = layers.get(name);
+        if (cached?.mode === mode) return cached.sprite;
+        const [,folder,file] = SHEETS[name].src.match(/([^/]+)\/(\d+)\.webp$/) ?? [];
+        if (!folder) return base;
+        const companion: Companion = folder.startsWith('kim') ? 'pip' : 'cat';
+        const fit = maskFit(companion,folder,Number(file),mode);
+        if (!fit) return base;
+        const paint = (fit.side ? festival : front)[companion];
+        if (!paint) return base;
+        const image = document.createElement('canvas');
+        image.width = base.image.width;
+        image.height = base.image.height;
+        const pen = image.getContext('2d')!;
+        pen.drawImage(base.image,0,0);
+        const ratio = base.w / 128;
+        pen.translate(PAD+ratio*fit.x,PAD+ratio*fit.y);
+        pen.rotate(fit.angle*Math.PI/180);
+        pen.scale(ratio*fit.scale,ratio*fit.scale);
+        if (fit.side) {
+            pen.scale(fit.side,1);
+            pen.drawImage(paint,-80,-80,208,208);
+        } else pen.drawImage(paint,-80,-80,160,128);
+        const sprite = { ...base,image };
+        layers.set(name,{mode,sprite});
+        return sprite;
+    }
+    return { get, dragon, serpent };
 }
 
 /** Pose un dessin : (x, y) est le point d'appui, `foot` la ligne des pattes dans la planche. */

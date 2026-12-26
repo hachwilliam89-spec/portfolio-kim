@@ -3,13 +3,15 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type PointerEvent } from 'react';
 import { cycleSoundMode, setMusicScene, getServerSoundMode, getSoundMode, sfx, subscribeSound, type Sfx } from '@/lib/sound';
 import type { Hud, NightEngine } from './game/engine';
+import { recordWins, useWardrobe } from '@/features/pip/Outfit';
+import { DressingRoom } from './DressingRoom';
 import { Atlas } from './Atlas';
 import { NAMES, ROUTES, parseJournal, type Journal, type Trial } from './game/journey';
 import type { Charm } from './game/arts';
 import { CHAPTERS, LEVELS } from './game/level';
 import { MODES, type Mode } from './game/mode';
 import type { GameEvent } from './game/simulation';
-import { ALL_PEARLS, pearlCount, secretOpen } from './progress';
+import { ALL_PEARLS, PAGES, pearlCount, secretOpen } from './progress';
 import { saveMode, savePearl, useNightMode, useNightProgress } from './storage';
 import { WORDS } from './words';
 import './night.css';
@@ -36,7 +38,9 @@ export default function NightGame({ lang, root = '', home }: { lang: 'fr' | 'en'
     const canvas = useRef<HTMLCanvasElement>(null);
     const engine = useRef<NightEngine | null>(null);
     const [stage, setStage] = useState<Stage>('loading');
-    const [hud, setHud] = useState<Hud>({ portal: null, ready: true, ink: 0, wounds: 0, charge: 0, lives: 3, most: 3, snacks: 0, pearls: 0, blots: 3, time: 0, faints: 0, foe: null });
+    const loading = stage === 'loading';
+    const titleScreen = loading || stage === 'intro';
+    const [hud, setHud] = useState<Hud>({ rested: false, portal: null, ready: true, ink: 0, wounds: 0, charge: 0, lives: 3, most: 3, snacks: 0, pearls: 0, blots: 3, time: 0, faints: 0, foe: null });
     const mode = useNightMode();
     const [chapter, setChapter] = useState(0);
     const level = ROUTES[chapter];
@@ -48,16 +52,29 @@ export default function NightGame({ lang, root = '', home }: { lang: 'fr' | 'en'
     const inBattle = hud.foe !== null;
     useEffect(() => { setMusicScene(inBattle ? 'duel' : 'forest'); }, [inBattle]);
     useEffect(() => () => setMusicScene('garden'), []);
-    const tale = words.foe[level.boss];
-    // Les annonces du moteur lisent le chapitre en cours sans relancer le jeu.
-    const current = useRef({ level, tale });
-    useEffect(() => { current.current = { level, tale }; }, [level, tale]);
-    const [notice, setNotice] = useState('');
+    const tale = words.scenes[chapter];
+    const [message, setMessage] = useState<{ text: string } | null>(null);
+    const notice = message?.text ?? '';
+    // La pause laisse le temps de finir de lire un souvenir, même après un changement d’onglet.
+    useEffect(() => {
+        if (!message || stage !== 'play') return;
+        const timer = window.setTimeout(() => setMessage(null), Math.max(3200, message.text.length * 55));
+        return () => window.clearTimeout(timer);
+    }, [message, stage]);
     const [rush, setRush] = useState(0);
     const sound = useSyncExternalStore(subscribeSound, getSoundMode, getServerSoundMode);
     const pearls = useNightProgress();
+    const wardrobe = useWardrobe();
+    const nine = secretOpen(pearls);
+    useEffect(() => {
+        if (stage !== 'loading') engine.current?.dress(wardrobe.pip, wardrobe.cat);
+    }, [wardrobe.pip, wardrobe.cat, stage]);
+    useEffect(() => {
+        recordWins(Object.keys(journal).map(key => Number(key.split('-')[0])), nine);
+    }, [journal, nine, wardrobe.wins.length]);
     // Le chapitre suivant existe toujours, mais le dernier demande les neuf perles.
-    const following = chapter + 1 < LEVELS.length && (!CHAPTERS[chapter + 1].secret || secretOpen(pearls)) ? chapter + 1 : null;
+    const following = chapter + 1 < LEVELS.length && (!CHAPTERS[chapter + 1].secret || nine) ? chapter + 1 : null;
+    const returnRoute = chapter >= 4 && trial === 'story' ? chapter - 4 : null;
     const gate = useRef<HTMLButtonElement>(null);
     const main = useRef<HTMLButtonElement>(null);
 
@@ -67,12 +84,7 @@ export default function NightGame({ lang, root = '', home }: { lang: 'fr' | 'en'
             try { return parseJournal(localStorage.getItem('night-records')); } catch { return {}; }
         };
         const book = read();
-        let noticeTimer = 0;
-        const say = (text: string) => {
-            window.clearTimeout(noticeTimer);
-            setNotice(text);
-            noticeTimer = window.setTimeout(() => setNotice(''), 3200);
-        };
+        const say = (text: string) => setMessage({ text });
         import('./game/engine').then(({ nightEngine }) => nightEngine(canvas.current!, {
             root, still: window.matchMedia('(prefers-reduced-motion: reduce)').matches, lines: words,
             onToggle: () => {
@@ -82,26 +94,31 @@ export default function NightGame({ lang, root = '', home }: { lang: 'fr' | 'en'
             },
             onHud: next => { if (alive) setHud(next); },
             onEvent: event => {
+                if (!alive) return;
+                const route = run.current.chapter;
+                const scene = words.scenes[route];
                 const name = SOUND_OF[event.type];
                 if (name) sfx(name, 'index' in event ? event.index / 3 : 0);
-                if ((event.type === 'fall' || event.type === 'hurt') && run.current.trial === 'flawless') say(words.retry);
+                if (run.current.trial === 'flawless' && (event.type === 'fall' || event.type === 'hurt')) say(words.retry);
                 if (event.type === 'bloom') say(words.bloom);
                 if (event.type === 'open') say(words.open);
                 if (event.type === 'pearl') {
-                    const { boss } = current.current.level;
-                    if (run.current.chapter < 3) savePearl(boss, event.index);
-                    say(words.echoes[boss][event.index]);
+                    savePearl(PAGES[route], event.index);
+                    say(scene.echoes[event.index]);
                 }
-                if (event.type === 'wake') say(current.current.tale.wake);
-                if (event.type === 'rage') say(current.current.tale.rage);
-                if (event.type === 'beaten') say(current.current.tale.beaten);
+                if (event.type === 'wake') say(event.again ? scene.again : scene.wake);
+                if (event.type === 'rage') say(scene.rage);
+                if (event.type === 'beaten') say(scene.beaten);
                 // L'endroit du réveil dit qui a ramené Pip.
-                if (event.type === 'faint') {
-                    const { batman, boss } = current.current.level;
-                    say(event.x > batman.x ? `${current.current.tale.faint} ${words.kept}` : event.x === batman.x ? (boss === 'batman' ? words.faintTiger : words.faint) : words.faintStart);
+                if (event.type === 'faint' && run.current.trial !== 'flawless') {
+                    const { batman, boss } = ROUTES[route];
+                    if (event.x > batman.x) say(`${scene.faint} ${words.kept}`);
+                    else if (event.x === batman.x) say(boss === 'batman' ? words.faintTiger : words.faint);
+                    else say(words.faintStart);
                 }
                 if (event.type === 'won') {
                     const { chapter, trial, mode, ranked } = run.current;
+                    recordWins([chapter], false);
                     const key = `${chapter}-${trial}-${mode}`;
                     const result = engine.current?.result();
                     if (ranked && result && (!book[key] || result.seconds < book[key].seconds)) {
@@ -120,7 +137,6 @@ export default function NightGame({ lang, root = '', home }: { lang: 'fr' | 'en'
         }).catch(() => { if (alive) setStage('failed'); });
         return () => {
             alive = false;
-            window.clearTimeout(noticeTimer);
             engine.current?.destroy();
             engine.current = null;
         };
@@ -138,6 +154,8 @@ export default function NightGame({ lang, root = '', home }: { lang: 'fr' | 'en'
     // Le bouton principal prend le focus à l'ouverture d'un panneau : Entrée suffit pour jouer.
     useEffect(() => {
         if (stage === 'won') engine.current?.pause(true);
+        // On peut déjà consulter les commandes ou choisir sa tenue pendant le chargement.
+        if (stage === 'intro' && document.activeElement !== document.body) return;
         if (stage !== 'play') main.current?.focus({ preventScroll: true });
     }, [stage]);
 
@@ -205,7 +223,7 @@ export default function NightGame({ lang, root = '', home }: { lang: 'fr' | 'en'
 
     const restart = (next = chapter, travel = false, chain = false) => {
         setRush(chain && trial === 'rush' ? rush + hud.time : 0);
-        setNotice('');
+        setMessage(null);
         release();
         setChapter(next);
         run.current = { chapter: next, trial, mode, ranked: !travel };
@@ -216,9 +234,11 @@ export default function NightGame({ lang, root = '', home }: { lang: 'fr' | 'en'
     const time = (seconds: number) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;
 
 
+    const ending = nine ? words.full : pearlCount(pearls) ? words.normal : words.dark;
+    const dressing = <DressingRoom lang={lang} count={pearlCount(pearls)} root={root} victory={stage === 'won'} />;
     const atlas = <Atlas lang={lang} mode={mode} trial={trial} chooseTrial={setTrial} charms={charms} equip={equip}
-        journal={journal} open={secretOpen(pearls)} ghost={ghost} toggleGhost={() => setGhost(!ghost)} pearls={pearls}
-        travel={i => restart(i, stage === 'paused' && trial === 'story' && i !== chapter)} />;
+        journal={journal} open={nine} ghost={ghost} toggleGhost={() => setGhost(!ghost)} pearls={pearls}
+        travel={loading ? undefined : i => restart(i, stage === 'paused' && trial === 'story' && i !== chapter)} />;
     return (
         <main className="night-game" data-stage={stage}>
             <canvas ref={canvas} className="night-canvas" aria-label={words.title} role="img" />
@@ -256,31 +276,52 @@ export default function NightGame({ lang, root = '', home }: { lang: 'fr' | 'en'
                 {stage === 'won' ? <>
                     <span className="night-seal" aria-hidden="true">{CHAPTERS[chapter]?.seal ?? '夢'}</span>
                     <h1>{tale.won}</h1>
-                    <p>{chapter >= 4 ? words.side[chapter-4] : tale.text}</p>
-                    {chapter === 2 && !secretOpen(pearls) && <p className="night-tip">{pearlCount(pearls) === 0 ? words.dark : words.normal}</p>}
+                    <p className="night-story">{tale.text}</p>
+                    {chapter === 2 && <p className="night-tip">{ending}</p>}
+                    {nine && wardrobe.earned && <details className="night-guide night-notebook">
+                        <summary>{words.afterword}</summary>
+                        <p className="night-story">{words.lastPage}</p>
+                    </details>}
                     {hud.wounds === 0 && <strong>✦ {words.perfect}</strong>}
                     <p className="night-score">{words.time} <b>{time(hud.time + rush)}</b> · {words.pearls} <b>{hud.pearls}/3</b> · {words.falls} <b>{hud.faints}</b></p>
-                    <ChapterList words={words} chapter={chapter} choose={restart} pearls={pearls} />
-                    {atlas}
+                    {returnRoute !== null && <button ref={main} type="button" onClick={() => restart(returnRoute, true)}>↶ {NAMES[lang][returnRoute]}</button>}
                     {following !== null && <button ref={main} type="button" onClick={() => restart(following, false, true)}>{words.next}</button>}
-                    <button ref={following !== null ? undefined : main} type="button" className={following !== null ? 'night-quiet' : undefined} onClick={() => restart()}>{words.restart}</button>
+                    <button ref={following !== null || returnRoute !== null ? undefined : main} type="button" className={following !== null ? 'night-quiet' : undefined} onClick={() => restart()}>{words.restart}</button>
+                    <ChapterList words={words} chapter={chapter} choose={restart} pearls={pearls} />
+                    {dressing}
+                    {atlas}
                 </> : <>
                     <div className="night-kicker">{stage === 'paused' ? NAMES[lang][chapter] : words.subtitle}</div>
                     <h1>{stage === 'paused' ? words.pause : words.title}</h1>
                     {stage !== 'paused' && <p>{words.intro}</p>}
-                    <p className="night-tip">{stage === 'paused' && hud.foe !== null ? words.hints[level.boss] : words.tip}</p>
-                    <details key={stage} className="night-guide">
+                    <p className="night-tip">{stage === 'paused' ? hud.foe !== null ? words.hints[level.boss] : tale.guide : words.tip}</p>
+                    {stage === 'paused' && <details className="night-guide night-notebook">
+                        <summary>{words.notebook} · {pearls[PAGES[chapter]].length}/3</summary>
+                        <blockquote>
+                            <p>{tale.host}</p><p>{tale.reply}</p>
+                            {hud.rested && <p>{tale.rest}</p>}
+                            {notice && !tale.echoes.includes(notice) && <p>{notice}</p>}
+                        </blockquote>
+                        {tale.echoes.map((echo, i) => <p key={i}>
+                            {pearls[PAGES[chapter]].includes(i) ? '✧ ' + echo : '◇ · · ·'}
+                        </p>)}
+                    </details>}
+                    <details key={titleScreen ? 'intro' : stage} className="night-guide">
                         <summary>{words.controls}</summary>
                         <dl className="night-keys">{words.keys.map(([key, what]) => <div key={key}><dt>{key}</dt><dd>{what}</dd></div>)}</dl>
                         <p>{words.pad}</p>
                         <p className="night-thumbs">{words.touch}</p>
                     </details>
-                    {stage === 'loading' && <p role="status">{words.loading}</p>}
                     {stage === 'failed' && <p role="alert">{words.failed}</p>}
-                    {stage === 'intro' && <button ref={main} type="button" onClick={() => restart()}>{words.play}</button>}
-                    {(stage === 'intro' || stage === 'paused') && atlas}
-                    {(stage === 'intro' || stage === 'paused') && <ModeChoice words={words} mode={mode} />}
-                    {stage === 'intro' && <ChapterList words={words} chapter={chapter} choose={restart} pearls={pearls} />}
+                    {titleScreen && <button ref={main} type="button" disabled={loading} aria-live="polite" onClick={() => restart()}>
+                        {loading ? words.loading : words.play}
+                    </button>}
+                    {(titleScreen || stage === 'paused') && <>
+                        {dressing}
+                        {atlas}
+                        <ModeChoice words={words} mode={mode} />
+                    </>}
+                    {titleScreen && <ChapterList words={words} chapter={chapter} choose={loading ? undefined : restart} pearls={pearls} />}
                     {stage === 'paused' && <>
                         <button ref={main} type="button" onClick={() => go('play')}>{words.resume}</button>
                         <button type="button" className="night-quiet" onClick={() => restart()}>{words.restart}</button>
@@ -304,7 +345,7 @@ function ModeChoice({ words, mode }: { words: (typeof WORDS)['fr' | 'en']; mode:
 }
 
 /** Les quatre gardiens. Le secret garde son visage caché tant qu'il manque des perles. */
-function ChapterList({ words, chapter, choose, pearls }: { words: (typeof WORDS)['fr' | 'en']; chapter: number; choose: (chapter: number) => void; pearls: ReturnType<typeof useNightProgress> }) {
+function ChapterList({ words, chapter, choose, pearls }: { words: (typeof WORDS)['fr' | 'en']; chapter: number; choose?: (chapter: number) => void; pearls: ReturnType<typeof useNightProgress> }) {
     const [asked, setAsked] = useState(false);
     const found = pearlCount(pearls);
     const open = found === ALL_PEARLS;
@@ -312,15 +353,18 @@ function ChapterList({ words, chapter, choose, pearls }: { words: (typeof WORDS)
         <h2>{words.choose}</h2>
         <ol className="night-bosses">{CHAPTERS.map(({ boss, seal, secret }, i) => {
             const closed = secret && !open && i !== chapter;
-            return <li key={boss}><button type="button" data-closed={closed || undefined} aria-current={i === chapter || undefined} onClick={() => closed ? setAsked(true) : choose(i)}>
+            return <li key={boss}><button type="button" disabled={!choose} data-closed={closed || undefined} aria-current={i === chapter || undefined} onClick={() => closed ? setAsked(true) : choose?.(i)}>
                 <b aria-hidden="true">{closed ? '？' : seal}</b>{closed ? words.secret : words.boss[boss]}
                 {boss !== 'batman' && <span className="night-ranks" aria-hidden="true">
                     {[0, 1, 2].map(rank => <i key={rank} data-lit={pearls[boss].includes(rank) || undefined} />)}
                 </span>}
             </button></li>;
         })}</ol>
-        <p className="night-found"><i className="night-pearl" aria-hidden="true" />{words.pearls} {found}/{ALL_PEARLS}</p>
-        <p role="status">{open ? words.unlocked : asked ? words.hint : ''}</p>
+        <p className="night-found" role="status">
+            <i className="night-pearl" aria-hidden="true" />
+            <span>{words.pearls} {found}/{ALL_PEARLS}</span>
+            {(open || asked) && <span>{open ? words.unlocked : words.hint}</span>}
+        </p>
     </>;
 }
 

@@ -26,6 +26,7 @@ export type Dragon = {
 };
 
 type Attack = 'aim' | 'loom' | 'gather';
+const DETOUR: Attack[] = ['gather','loom','aim','gather','aim'];
 const CALM: Attack[] = ['loom', 'aim', 'gather'];
 const ANGRY: Attack[] = ['aim', 'loom', 'gather', 'loom'];
 /** Hauteurs de la tête : en vol, au ras du sol. */
@@ -69,7 +70,7 @@ export function moveDragon(world: World, d: Dragon, angry: boolean, dt: number, 
             // Du côté opposé à Pip, pour laisser voir la suite.
             fly(p.x < middle ? high - 60 : low + 60, SKY);
             if (d.time > DRAGON.glide) {
-                const order = angry ? ANGRY : CALM;
+                const order = world.level.detour ? DETOUR : angry ? ANGRY : CALM;
                 enter(order[d.turn++ % order.length]);
                 d.count = 0;
                 events.push({ type: 'growl', x: d.x, y: d.y });
@@ -132,7 +133,7 @@ export function moveDragon(world: World, d: Dragon, angry: boolean, dt: number, 
             const total = DRAGON.drops + (angry ? 3 : 0);
             if (d.count < total && d.time >= d.count * DRAGON.dropGap) {
                 // Une goutte sur deux vise Pip ; les autres tombent autour de lui.
-                const spread = d.count % 2 ? ((d.count * 97) % 5 - 2) * 85 + 30 : 0;
+                const spread = world.level.detour ? (d.count % 5 - 2) * 112 : d.count % 2 ? ((d.count * 97) % 5 - 2) * 85 + 30 : 0;
                 d.drops.push({ x: Math.min(high, Math.max(low, p.x + spread)), y: 150, wait: DRAGON.mark });
                 d.count++;
             }

@@ -1,15 +1,16 @@
+import { useWardrobe } from '@/features/pip/Outfit';
 import { CHARMS, type Charm } from './game/arts';
 import { trials, NAMES, type Trial, type Journal } from './game/journey';
 import type { Mode } from './game/mode';
 import { WORDS } from './words';
-import type { NightProgress } from './progress';
+import { PAGES, type NightProgress } from './progress';
 
 const labels = {
     fr: {
         map: 'Carte et défis', charms: 'Talismans', ghost: 'Suivre mon meilleur parcours',
-        routes: 'Chemins de traverse', records: 'Records sur cet appareil', memories: 'Souvenirs',
+        records: 'Records sur cet appareil',
         trials: ['Aventure','Ruée des boss','Sans dégâts','Nuit +'],
-        guide: ['Explore les sept régions. Les chemins de traverse ne comptent pas pour les neuf perles.',
+        guide: ['Cherche trois perles dans la forêt, trois au village et trois sur les cimes. Les détours ajoutent des pages au carnet.',
             'Départ devant le torii. Enchaîne les gardiens avec Chapitre suivant.',
             'Au premier dégât, tu repars du début de la région.', 'Les taches résistent à un coup de plus. Les gardiens changent leur première attaque.'],
         names: ['Aile · double saut','Griffe · dernier souffle renforcé','Bambou · soin en six touches','Lune · croissant puissant','Feuille · double du trait d’or','Fromage · encre pleine en quatre touches'],
@@ -18,9 +19,9 @@ const labels = {
     },
     en: {
         map: 'Map and challenges', charms: 'Charms', ghost: 'Follow my best run',
-        routes: 'Side paths', records: 'Records on this device', memories: 'Memories',
+        records: 'Records on this device',
         trials: ['Story','Boss rush','No damage','Night +'],
-        guide: ['Explore seven regions. Side paths do not count towards the nine pearls.',
+        guide: ['Find three pearls in the forest, three in the village and three in the peaks. Side paths add pages to the notebook.',
             'Start at the gate. Choose Next chapter to chain guardians.', 'Taking damage restarts the region.',
             'Blots take an extra hit. Guardians change their opening attack.'],
         names: ['Wing · double jump','Claw · last breath power','Bamboo · heal in six hits','Moon · stronger crescent','Leaf · gold echo','Cheese · full ink in four hits'],
@@ -31,7 +32,7 @@ const labels = {
 
 export function Atlas({ lang, mode, trial, chooseTrial, charms, equip, journal, travel, open, ghost, toggleGhost, pearls }: {
     lang: 'fr' | 'en'; mode: Mode; trial: Trial; chooseTrial: (t: Trial) => void; charms: Charm[];
-    equip: (c: Charm[]) => void; journal: Journal; travel: (i: number) => void; open: boolean;
+    equip: (c: Charm[]) => void; journal: Journal; travel?: (i: number) => void; open: boolean;
     ghost: boolean; toggleGhost: () => void; pearls: NightProgress;
 }) {
     const l = labels[lang];
@@ -52,13 +53,41 @@ export function Atlas({ lang, mode, trial, chooseTrial, charms, equip, journal, 
         <div className="night-routes">{[0,4,1,5,2,6,3].map(i => {
             if (i === 3 && !open) return null;
             const best = journal[`${i}-${trial}-${mode}`];
-            return <button type="button" key={i} onClick={() => travel(i)}>
+            return <button type="button" key={i} disabled={!travel} onClick={() => travel?.(i)}>
                 <span>{i >= 4 ? '↳ ' : '◆ '}{NAMES[lang][i]}</span>
                 <small>{best ? `${best.wounds === 0 ? '✦ ' : ''}${best.seconds.toFixed(2)} s` : '—'}</small>
             </button>;
         })}</div>
-        <h2>{l.memories}</h2>
-        {(['tiger','sumi','dragon'] as const).map(boss => pearls[boss].map(i =>
-            <p key={boss+i}>{WORDS[lang].echoes[boss][i]}</p>))}
+        <Notebook lang={lang} pearls={pearls} open={open} />
     </details>;
+}
+
+function Notebook({ lang, pearls, open }: { lang: 'fr' | 'en'; pearls: NightProgress; open: boolean }) {
+    const words = WORDS[lang];
+    const { wins, earned } = useWardrobe();
+    const pages = PAGES.flatMap((page, route) => {
+        if (route === 3 && !open) return [];
+        const found = pearls[page];
+        const won = wins.includes(route);
+        return won || found.length ? [{ page, route, found, won }] : [];
+    });
+    if (!pages.length) return null;
+    return <>
+        <h2>{words.notebook}</h2>
+        {pages.map(({ page, route, found, won }) => {
+            const scene = words.scenes[route];
+            return <details key={page} className="night-notebook">
+                <summary>{NAMES[lang][route]} · {found.length}/3</summary>
+                {found.map(i => <p key={i}>✧ {scene.echoes[i]}</p>)}
+                {won && <>
+                    <h3>{scene.won}</h3>
+                    <p className="night-story">{scene.text}</p>
+                </>}
+            </details>;
+        })}
+        {earned && open && <details className="night-notebook">
+            <summary>{words.afterword}</summary>
+            <p className="night-story">{words.lastPage}</p>
+        </details>}
+    </>;
 }

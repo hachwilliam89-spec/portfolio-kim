@@ -25,7 +25,8 @@ export function moveFoe(world: World, elapsed: number, events: GameEvent[]) {
     foe.flash = Math.max(0, foe.flash - dt);
     if (foe.mood === 'asleep' && world.open && p.x > level.arena.from + 90) {
         Object.assign(foe, { mood: 'wake', time: 0, facing: p.x < foe.x ? -1 : 1 });
-        events.push({ type: 'wake', x: foe.x, y: foe.y });
+        world.duels++;
+        events.push({ type: 'wake', x: foe.x, y: foe.y, again: world.duels > 1 });
     }
     switch (foe.kind) {
         case 'tiger': moveTiger(world, foe, angry(foe), dt, events); break;

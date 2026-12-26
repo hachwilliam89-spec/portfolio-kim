@@ -1,3 +1,5 @@
+import type { Outfit } from '@/lib/threads';
+import { silk } from './silk';
 import { BATMAN, dozing, type Cat, type Cheese } from './cat';
 import { GROUND } from './level';
 import { NIGHT } from './scenery';
@@ -29,7 +31,7 @@ function poseOf(b: Cat, angry: boolean, clock: number) {
     }
 }
 
-export function drawCat(c: CanvasRenderingContext2D, sprites: Sprites, b: Cat, angry: boolean, clock: number, still: boolean) {
+export function drawCat(c: CanvasRenderingContext2D, sprites: Sprites, b: Cat, angry: boolean, clock: number, still: boolean, outfit: Outfit) {
     for (const piece of b.cheese) drawTarget(c, piece.goal);
     if (b.mood === 'shade') drawShade(c, b, angry, clock, still);
     else {
@@ -39,7 +41,16 @@ export function drawCat(c: CanvasRenderingContext2D, sprites: Sprites, b: Cat, a
         const squash = b.mood === 'duck' ? 0.94 : b.mood === 'burst' ? 1.08 : 1;
         if (b.mood === 'burst') drawPuddle(c, b.x, 46);
         c.globalAlpha = b.flash > 0 ? 0.45 : 1;
-        put(c, sprites.get(poseOf(b, angry, clock)), b.x + tremble, b.y + 4, PLACING, b.facing, b.mood === 'slide' && !still ? Math.sin(clock * 40) * 0.03 : 0, squash);
+        const pose = poseOf(b, angry, clock);
+        const box = pose === 'nap' || pose === 'catHide' || pose.startsWith('box');
+        const walking = pose.startsWith('catWalk');
+        const cape = (back: boolean) => {
+            if (outfit.game) silk(c,'cat',back,b.x+tremble+(walking ? b.facing*19 : 0),b.y-(box ? 19 : 42)*squash,
+                b.facing,box ? .78 : walking ? .49 : .63,still ? 0 : .07*Math.sin(clock*6),box);
+        };
+        cape(true);
+        put(c, sprites.get(pose, outfit.game ? outfit.mask : 'off'), b.x + tremble, b.y + 4, PLACING, b.facing, b.mood === 'slide' && !still ? Math.sin(clock * 40) * 0.03 : 0, squash);
+        cape(false);
         c.globalAlpha = 1;
         if (ready || fuming) drawOmen(c, b.x, b.y - 136, angry || fuming);
         if (b.mood === 'beaten' && b.time >= 2) drawDoze(c, b, still ? 0 : clock);
@@ -155,5 +166,13 @@ export function paintBoxes(c: CanvasRenderingContext2D, x: number) {
         c.strokeRect(x + dx, top, w, h);
         c.fillStyle = 'rgba(240,214,160,.4)';
         c.fillRect(x + dx + w / 2 - 7, top + 1, 14, h - 2);
+        c.fillStyle = '#291a262e';
+        c.fillRect(x+dx+2,top+3,w-4,9);
+        c.fillStyle = '#eed39a';
+        c.fillRect(x+dx+7,top+h-24,24,16);
+        c.fillStyle = '#30212a';
+        c.font = 'bold 12px monospace';
+        c.textAlign = 'left';
+        c.fillText(y === 148 ? 'C#' : '↑↑',x+dx+11,top+h-12);
     }
 }

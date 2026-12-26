@@ -1,3 +1,4 @@
+import { FestivalMask, Silk, useWardrobe } from '../Outfit';
 import { transformLeaf } from '@/features/sumi/ink-hideouts';
 import { useId, useSyncExternalStore } from 'react';
 import { motion } from 'framer-motion';
@@ -62,6 +63,7 @@ type BodyProps = Playback & {
 };
 
 export function PipBody({ sumiLeaf, pose, track, still, landing, facingLeftEdge, size, mirrorFace, gaze, cardGaze, hurryLook }: BodyProps) {
+    const { pip } = useWardrobe();
     const screenGlowId = useId();
     const drawing = useDrawing(track, pose, still);
     const currentFrame = pose === 'mirror' ? mirrorFace : landing?.sprite ?? drawing;
@@ -80,6 +82,15 @@ export function PipBody({ sumiLeaf, pose, track, still, landing, facingLeftEdge,
     const shownSprite = sheet && `${sheet}/${currentFrame}`;
     const glassesAnchor = shownSprite && (pose === 'work' || pose === 'work-tired' || pose === 'think' || pose === 'stow' || pose === 'unstow')
         ? eyeAnchors[shownSprite] : undefined;
+    const bundled = ['roll','travel-roll','doze','wake'].includes(pose);
+    const wardrobe = {
+        name: 'pip' as const, folded: pose === 'sleep', display: bundled && pip.display === 'wear' ? 'pin' as const : pip.display,
+        x: glassesAnchor ? (glassesAnchor[0]+glassesAnchor[2])/2 : 96,
+        y: walking ? 97 : glassesAnchor ? glassesAnchor[1]+35 : 124,
+        flip: pose.endsWith('-right'), scale: walking ? .77 : .9,
+    };
+    const mirrored = ((walking || sheet === 'kim-elan') && (pose.endsWith('-right') || (pose === 'winded' && facingLeftEdge)))
+                    || (pose === 'portal-look' && landing?.left && currentFrame < 3);
     const screenLit = shownSprite !== null && screenLitSprites.has(shownSprite);
     return (
         <motion.div
@@ -91,12 +102,15 @@ export function PipBody({ sumiLeaf, pose, track, still, landing, facingLeftEdge,
         >
             {/* Le reflet et les lunettes restent solidaires du dessin. */}
             <div className="pointer-events-none relative h-full w-full" style={sheet && !(pose === 'wake' && currentFrame >= 30) ? pipFraming(sheet, currentFrame) : undefined}>
+            <Silk {...wardrobe} back />
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={pose === 'hurry' ? gazeFile(hurryLook ?? (facingLeftEdge ? 4 : 0))
                 : gazing ? gazeFile(gaze) : spriteSource(pose, currentFrame)} alt=""
-                style={((walking || sheet === 'kim-elan') && (pose.endsWith('-right') || (pose === 'winded' && facingLeftEdge)))
-                    || (pose === 'portal-look' && landing?.left && currentFrame < 3) ? { transform: 'scaleX(-1)' } : undefined}
-                draggable={false} className="block h-full w-full object-contain" />
+                style={mirrored ? { transform: 'scaleX(-1)' } : undefined}
+                draggable={false} className="relative block h-full w-full object-contain" />
+            <Silk {...wardrobe} />
+            {pip.display === 'wear' && <FestivalMask name="pip" mode={pip.mask} sheet={sheet ?? 'kim'}
+                frame={currentFrame} flip={mirrored} eyes={glassesAnchor || undefined} />}
             {(screenLit || glassesAnchor) && (
                 <svg data-pip-screen aria-hidden="true" viewBox="0 0 192 208" className="pointer-events-none absolute inset-0 h-full w-full">
                     <defs>

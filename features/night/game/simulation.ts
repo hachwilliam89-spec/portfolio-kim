@@ -1,3 +1,4 @@
+import { flight, species, type Species } from './bestiary.ts';
 import { grove } from './orchard.ts';
 import { omenHit, omens, type Omen } from './omens.ts';
 import { newArt, paint, moveArt, reward, type Art } from './arts.ts';
@@ -34,7 +35,7 @@ export const FEEL = {
     freeze: 0.055,
 };
 
-const BLOT = { w: 54, h: 46, hp: 3, stroll: 62, sight: 250, windup: 0.5, lunge: 0.42, lungeSpeed: 430, rest: 0.75, stun: 0.24 };
+const BLOT = { w: 54, h: 46, sight: 250, stun: 0.24 };
 
 export type Input = {
     /** Direction, de -1 à 1 ; `y` négatif vers le haut. */
@@ -59,7 +60,7 @@ export type Player = {
     /** Il a lâché la commande et glisse encore. */
     braking: boolean;
     coyote: number; buffer: number; rising: boolean;
-    roll: number; rollRest: number; airRoll: boolean;
+    roll: number; rollBuffer: number; rollRest: number; airRoll: boolean;
     strike: number; strikeRest: number; aim: Aim; struck: number[];
     pending: number; pendingY: number;
     charge: number; backhand: boolean; gold: boolean; dodged: boolean;
@@ -69,18 +70,19 @@ export type Player = {
     safe: { x: number; y: number };
 };
 export type Mood = 'stroll' | 'windup' | 'lunge' | 'rest' | 'stun';
-export type Blot = { x: number; y: number; vx: number; facing: 1 | -1; hp: number; mood: Mood; time: number; from: number; to: number };
+export type Blot = { kind: Species; origin: number; x: number; y: number; vx: number; facing: 1 | -1; hp: number; mood: Mood; time: number; from: number; to: number };
 export type Crane = { x: number; y: number; dx: number; goal: number; facing: 1 | -1; wait: number };
 export type Shoot = { x: number; taken: boolean };
 export type GameEvent =
     | { type: 'jump' | 'land' | 'roll' | 'strike' | 'hurt' | 'fall' | 'faint' | 'rest' | 'open' | 'won' | 'board' | 'pick' | 'eat' | 'healed'
-        | 'wake' | 'growl' | 'pound' | 'roar' | 'claw' | 'rage' | 'beaten'
+        | 'growl' | 'pound' | 'roar' | 'claw' | 'rage' | 'beaten'
         | 'bloom' | 'paint' | 'seal' | 'flutter' | 'ready' | 'gold' | 'clink' | 'poof' | 'throw' | 'pluck' | 'drip' | 'sink' | 'spring'; x: number; y: number }
+    | { type: 'wake'; x: number; y: number; again: boolean }
     | { type: 'hit' | 'splash' | 'alert' | 'pearl'; x: number; y: number; index: number };
 export type World = {
     level: Level; mode: Mode; time: number; freeze: number;
     player: Player; blots: Blot[]; crane: Crane; pearls: boolean[]; shoots: Shoot[];
-    checkpoint: { x: number; y: number }; rested: boolean; open: boolean; won: boolean; faints: number;
+    checkpoint: { x: number; y: number }; rested: boolean; open: boolean; won: boolean; faints: number; duels: number;
     tree: ReturnType<typeof grove>; marks: Omen[]; omenTime: number; art: Art; foe: Foe;
     /** Passerelles piégées par Sumi, au même rang que `level.solids` : temps depuis que Pip y a posé le pied (0 : intacte). */
     tricks: number[];
@@ -91,15 +93,18 @@ export function createWorld(level: Level = FOREST, mode: Mode = 'normal'): World
         level, mode, time: 0, freeze: 0,
         player: {
             ...level.start, vx: 0, vy: 0, facing: 1, grounded: true, onCrane: false, climbing: false, braking: false,
-            coyote: 0, buffer: 0, rising: false, roll: 0, rollRest: 0, airRoll: true,
+            coyote: 0, buffer: 0, rising: false, roll: 0, rollBuffer: 0, rollRest: 0, airRoll: true,
             pending: 0, pendingY: 0, charge: 0, backhand: false, gold: false, dodged: false,
             strike: 0, strikeRest: 0, aim: 'side', struck: [], hurt: 0, shield: 0, lives: RULES[mode].lives, snacks: 0, eating: 0, safe: { ...level.start },
         },
-        blots: level.blots.map(({ x, from, to }) => ({ x, y: GROUND, vx: 0, facing: -1, hp: BLOT.hp, mood: 'stroll', time: 0, from, to })),
+        blots: level.blots.map(({ x, from, to }, i) => {
+            const kind = level.species[i];
+            return { kind, origin: x, x, y: GROUND - species[kind].altitude, vx: 0, facing: -1, hp: species[kind].hp, mood: 'stroll', time: 0, from, to };
+        }),
         crane: { x: level.crane.from, y: level.crane.y, dx: 0, goal: level.crane.from, facing: 1, wait: 0 },
         pearls: level.pearls.map(() => false),
         shoots: level.shoots.map(x => ({ x, taken: false })),
-        checkpoint: { ...level.start }, rested: false, open: false, won: false, faints: 0,
+        checkpoint: { ...level.start }, rested: false, open: false, won: false, faints: 0, duels: 0,
         tree: grove(level), marks: [], omenTime: 2, art: newArt(), foe: createFoe(level.boss, level.arena.foe), tricks: level.solids.map(() => 0),
     };
 }
@@ -131,6 +136,7 @@ export function step(world: World, input: Input, dt = STEP): GameEvent[] {
     const events: GameEvent[] = [];
     const p = world.player;
     // Un appui pendant l'arrêt sur image reste en mémoire.
+    if (input.roll) p.rollBuffer = .10;
     if (input.jump) p.buffer = FEEL.buffer;
     if (input.strike) {
         p.pending = FEEL.strikeBuffer;
@@ -195,7 +201,7 @@ function windAt({ level, time, player: p }: World) {
 
 function movePlayer(world: World, input: Input, dt: number, events: GameEvent[]) {
     const p = world.player;
-    for (const timer of ['roll', 'rollRest', 'strike', 'strikeRest', 'hurt', 'shield', 'pending', 'buffer', 'coyote'] as const) p[timer] = cool(p[timer], dt);
+    for (const timer of ['roll', 'rollBuffer', 'rollRest', 'strike', 'strikeRest', 'hurt', 'shield', 'pending', 'buffer', 'coyote'] as const) p[timer] = cool(p[timer], dt);
     const mark = (type: 'jump' | 'land' | 'roll' | 'strike' | 'board') => events.push({ type, x: p.x, y: p.y });
     const free = p.hurt === 0;
     if (nibble(p, RULES[world.mode].lives, input, dt, events)) input = IDLE_INPUT;
@@ -207,8 +213,9 @@ function movePlayer(world: World, input: Input, dt: number, events: GameEvent[])
         // Pendant un coup, Pip garde sa direction : reculer ne retourne pas le pinceau.
         if (Math.abs(input.x) > 0.2 && p.strike === 0) p.facing = input.x > 0 ? 1 : -1;
     }
-    if (free && input.roll && p.rollRest === 0 && (p.grounded || p.airRoll)) {
+    if (free && p.rollBuffer > 0 && p.rollRest === 0 && (p.grounded || p.airRoll)) {
         if (Math.abs(input.x) > 0.2) p.facing = input.x > 0 ? 1 : -1;
+        p.rollBuffer = 0;
         p.dodged = false;
         p.roll = FEEL.rollTime;
         p.rollRest = FEEL.rollTime + FEEL.rollRest;
@@ -392,16 +399,21 @@ function fall(p: Player, solids: Solid[], distance: number): Solid | null {
 /** La tache flâne, se tasse avant de bondir (le signal), charge droit devant, puis reste un instant sans défense. */
 function moveBlot(world: World, blot: Blot, index: number, dt: number, events: GameEvent[]) {
     const p = world.player;
+    const profile = species[blot.kind];
     const enter = (mood: Mood) => { blot.mood = mood; blot.time = 0; };
     blot.time += dt;
     switch (blot.mood) {
         case 'stroll': {
             if (blot.x <= blot.from) blot.facing = 1;
             if (blot.x >= blot.to) blot.facing = -1;
-            blot.vx = blot.facing * BLOT.stroll;
+            blot.vx = blot.facing * profile.speed;
+            blot.y = toward(blot.y, GROUND - profile.altitude, 290 * dt);
             const dx = p.x - blot.x;
-            if (blot.time > 0.3 && Math.abs(dx) < BLOT.sight && Math.abs(p.y - blot.y) < 90 && p.x > blot.from - 80 && p.x < blot.to + 80) {
+            if (blot.time > 0.3 && Math.abs(dx) < (blot.kind === 'shade' ? 78 : BLOT.sight) &&
+                Math.abs(p.y - blot.y) < 90 + profile.altitude && p.x > blot.from - 80 && p.x < blot.to + 80) {
                 blot.facing = dx > 0 ? 1 : -1;
+                blot.origin = blot.x;
+                blot.vx = 0;
                 enter('windup');
                 events.push({ type: 'alert', x: blot.x, y: blot.y, index });
             }
@@ -409,17 +421,20 @@ function moveBlot(world: World, blot: Blot, index: number, dt: number, events: G
         }
         case 'windup':
             blot.vx = 0;
-            if (blot.time > BLOT.windup) enter('lunge');
+            blot.y = toward(blot.y, GROUND - profile.altitude, 380 * dt);
+            if (blot.time >= profile.warn) enter('lunge');
             break;
-        case 'lunge':
-            blot.vx = blot.facing * BLOT.lungeSpeed;
-            if (blot.time > BLOT.lunge) enter('rest');
+        case 'lunge': {
+            const t = Math.min(1, blot.time / profile.duration);
+            Object.assign(blot, flight(blot, t));
+            if (t === 1) enter('rest');
             break;
+        }
         case 'rest':
-            blot.vx = toward(blot.vx, 0, 1800 * dt);
-            if (blot.time > BLOT.rest) enter('stroll');
+            if (blot.time > profile.rest) enter('stroll');
             break;
         case 'stun':
+            blot.y = toward(blot.y, GROUND, 800 * dt);
             blot.vx = toward(blot.vx, 0, 1300 * dt);
             if (blot.time > BLOT.stun) enter('stroll');
             break;
@@ -440,7 +455,9 @@ function strikeBlots(world: World, events: GameEvent[]) {
     const reach = strikeBox(p);
     world.blots.forEach((blot, index) => {
         if (!p.strike || blot.hp <= 0 || p.struck.includes(index) || !overlaps(reach, blotBox(blot))) return;
-        charge(p, events);
+        const counter = blot.mood === 'lunge' && p.strike >= FEEL.strikeTime - FEEL.perfect && !p.gold;
+        charge(p, events, counter);
+        if (counter) events.push({ type: 'clink', x: blot.x, y: blot.y - 24 });
         p.struck.push(index);
         blot.hp = Math.max(0, blot.hp - (p.gold ? 2 : 1));
         blot.mood = 'stun';
@@ -462,6 +479,7 @@ function strikeBlots(world: World, events: GameEvent[]) {
 /** Rebond d'un coup vers le bas, léger recul d'un coup de côté. */
 function recoil(p: Player) {
     if (p.aim === 'down') {
+        p.rollRest = 0;
         p.vy = -FEEL.pogo;
         p.airRoll = true;
         p.rising = false;
@@ -539,7 +557,7 @@ function touch(world: World, events: GameEvent[]) {
 /** Sans vie, Pip se réveille au dernier repos ; les taches effacées et les perles restent acquises. */
 function wound(world: World, type: 'hurt' | 'fall', events: GameEvent[]) {
     const p = world.player;
-    p.pending = p.charge = p.strike = 0;
+    p.rollBuffer = p.pending = p.charge = p.strike = 0;
     p.lives--;
     p.eating = 0;
     p.hurt = FEEL.hurtTime;

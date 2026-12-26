@@ -165,7 +165,27 @@ export function paintAltar(c: CanvasRenderingContext2D, x: number, clock: number
     for (const [half, y, h] of [[96, 24, 30], [66, 50, 28], [26, 118, 70]]) {
         c.fillRect(x - half, GROUND - y, half * 2, h);
         c.strokeRect(x - half, GROUND - y, half * 2, h);
+        c.save();
+        c.fillStyle = '#465775';
+        c.fillRect(x-half+1,GROUND-y+2,half*2-2,5);
+        c.fillStyle = '#cca973';
+        c.fillRect(x-half+3,GROUND-y+10,half*2-6,1.5);
+        c.restore();
     }
+    c.save();
+    c.translate(x,GROUND-145);
+    c.strokeStyle = '#ccb17d';
+    c.lineWidth = 3;
+    c.beginPath();
+    c.arc(0,0,45,-Math.PI*.2,Math.PI*1.2);
+    c.stroke();
+    c.rotate(still ? 0 : clock*.26);
+    for (let i=0;i<9;i++) {
+        c.rotate(Math.PI*2/9);
+        c.fillStyle = '#afe7fc';
+        c.fillRect(-2,-38,4,7);
+    }
+    c.restore();
     const y = GROUND - 142 + (still ? 0 : Math.sin(clock * 1.6) * 4);
     const glow = c.createRadialGradient(x, y, 6, x, y, 80);
     glow.addColorStop(0, 'rgba(255,240,200,.55)');

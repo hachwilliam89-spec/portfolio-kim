@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="256" viewBox="0 0 160 128">
+  <defs>
+    <linearGradient id="night" x2=".28" y2="1">
+      <stop stop-color="#17122d"/><stop offset=".44" stop-color="#513777"/><stop offset=".75" stop-color="#211633"/><stop offset="1" stop-color="#120f23"/>
+    </linearGradient>
+    <linearGradient id="leaf" x2=".2" y2="1">
+      <stop stop-color="#fff8b6"/><stop offset=".52" stop-color="#f8c46a"/><stop offset="1" stop-color="#b46535"/>
+    </linearGradient>
+    <g id="fur">
+      <path d="M19 54L9 14 43 32 27 32 35 41 19 35Z" fill="#ce5044"/>
+      <path d="M12 19L25 29 18 26 20 39Z" fill="#ffce74"/>
+      <path d="M13 68L30 51 23 54Q46 32 67 59L48 51 53 57Q31 54 13 68Z" fill="#9475c8"/>
+      <path d="M16 66Q32 52 69 68Q60 57 43 51L48 56Q24 50 16 66Z" fill="url(#leaf)"/>
+      <path d="M21 98Q31 100 48 96L32 106 40 104 31 111Z" fill="#9562ad"/>
+      <path d="M44 97Q17 90 2 93Q15 84 44 97ZM39 101Q21 99 5 107Q27 102 39 101ZM14 74L19 78 14 82 10 78Z" fill="#ffda91"/>
+      <path d="M52 32L67 45 65 30Z" fill="url(#leaf)"/>
+      <circle cx="23" cy="108" r="4" fill="#bb5641" stroke="#ffd681" stroke-width="2"/>
+      <path d="M23 112L17 123 22 121 26 126 27 116Z" fill="#c59ade" stroke="#542955"/>
+    </g>
+  </defs>
+  <path fill="url(#night)" stroke="#ffda88" stroke-linejoin="round" stroke-width="3" fill-rule="evenodd" d="M80 23Q63 22 46 29Q20 9 5 8Q5 32 14 52Q1 75 13 97L18 92Q28 111 42 112Q64 94 80 94Q96 94 118 112Q132 111 142 92L147 97Q159 75 146 52Q155 32 155 8Q140 9 114 29Q97 22 80 23Z
+     M24 69Q46 64 72 75Q67 96 39 92Q27 90 24 69Z
+     M136 69Q114 64 88 75Q93 96 121 92Q133 90 136 69Z"/>
+  <use href="#fur"/><use href="#fur" transform="translate(160) scale(-1 1)"/>
+  <path d="M80 23L95 43 80 65 65 43Z" fill="#20172f" stroke="#ae74af" stroke-width="2"/>
+  <path d="M78 33L74 53M86 33L82 53M71 40H89M70 47H88" fill="none" stroke="#ffdf94" stroke-linecap="round" stroke-width="3"/>
+  <path fill="url(#leaf)" d="M76 85L80 70 84 85 80 89Z"/>
+</svg>

@@ -49,7 +49,8 @@
 .night-panel button {
   min-height: 48px; padding: 0 2rem; border: 0; border-radius: .45rem; background: #b43618; color: #fffdfa; font-weight: 700;
 }
-.night-panel button:hover { background: #992b12; }
+.night-panel button:disabled { cursor: progress; }
+.night-panel button:where(:enabled):hover { background: #992b12; }
 .night-panel button.night-quiet { background: none; border: 1px solid rgb(243 234 210 / .4); }
 .night-panel a { padding: .5rem 1rem; color: inherit; }
 .night-panel small { opacity: .75; }
@@ -70,8 +71,8 @@
 .night-modes label:has(:checked) { background: #b43618; border-color: transparent; font-weight: 700; }
 .night-modes label:has(:focus-visible) { outline: 3px solid var(--cream); outline-offset: 3px; }
 .night-modes p { grid-column: 1 / -1; font-size: .95rem; }
-.night-found { display: flex; align-items: center; gap: .45rem; font-size: .95rem; }
-.night-panel [role="status"]:empty { display: none; }
+.night-found { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: .45rem; font-size: .95rem; }
+.night-found .night-pearl { flex: none; }
 .night-bosses b { font-size: 1.7rem; line-height: 1.5; border: 1px solid rgb(243 234 210 / .35); border-radius: .35rem; }
 .night-bosses button:hover b { background: rgb(243 234 210 / .14); }
 .night-bosses button[aria-current] b { background: #b43618; border-color: transparent; }
@@ -167,4 +168,45 @@
   .night-hud { gap: .3rem; }
   .night-game .night-tool { width: 40px; }
   .night-ring { left: .6rem; width: 98px; height: 98px; }
+}
+
+.night-panel .night-story {
+  white-space: pre-line; text-align: left; line-height: 1.65; text-wrap: pretty; overflow-wrap: anywhere;
+}
+.night-notebook h3 { margin: .9rem 0 .3rem; font: bold 1.1rem Georgia, serif; color: #ffe2a1; }
+.night-notebook[open] {
+  box-sizing: border-box;
+  padding: .6rem 1rem 1rem;
+  background: linear-gradient(110deg, #f8df9410, #9fb3ab08);
+  border-block: 1px solid #dfb97752;
+  text-align: left;
+}
+.night-notebook summary { text-align: center; color: #ffe2a1; }
+.night-notebook blockquote {
+  padding-inline-start: .8rem;
+  border-inline-start: 2px solid #d5ab6991;
+  margin: .55rem 0 .85rem;
+}
+.night-notebook[open] blockquote p { color: #f3ead2; font-family: Georgia, serif; }
+.night-notebook p + p { padding-top: .3rem; }
+
+.night-silks[open] { display: grid; gap: .6rem; }
+.night-silks summary { color: #ffe2a1; }
+.night-silks fieldset {
+  min-width: 0; border: 1px solid #e2b86554; border-radius: .6rem;
+  padding: .6rem; background: radial-gradient(ellipse at 30% 50%, #43525180, #06151955);
+}
+.night-silks legend { margin: auto; padding: 0 .45rem; color: #ffe2a1; }
+.night-fitting { display: block; position: relative; width: 128px; margin: auto; }
+.night-fitting img { position: relative; width: 100%; }
+.night-silks label { display: inline-block; padding: .6rem; cursor: pointer; }
+.night-silks input { accent-color: #db643b; }
+.night-panel .night-silks button { padding: .4rem .65rem; margin: .2rem; background: #10191c; border: 1px solid #e2b86555; }
+.night-panel .night-silks button[aria-pressed=true] { border-color: #efbe6f; background: #704221; }
+
+.night-silks strong { display: block; color: #ffdd9c; font-family: Georgia, serif; margin: .25rem auto; }
+.night-silks [role="group"] { display: flex; justify-content: center; flex-wrap: wrap; margin-top: .35rem; }
+.night-silks [role="group"] p { flex-basis: 100%; }
+@media (max-width: 470px) {
+  .night-panel .night-silks button { font-size: .85rem; padding-inline: .4rem; margin-inline: .1rem; }
 }

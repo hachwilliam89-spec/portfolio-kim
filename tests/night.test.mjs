@@ -654,7 +654,7 @@ test('un coup doré sur le dernier souffle du gardien termine le duel une seule 
     assert.equal(events.filter(e => e.type === 'won').length, 1);
 });
 
-import { ROUTES, expedition, passage, parseJournal, sample } from '../features/night/game/journey.ts';
+import { ROUTES, expedition, nearbyPassage, passage, parseJournal, sample } from '../features/night/game/journey.ts';
 
 test('les trois portails mènent à un détour praticable puis ramènent dans la bonne région', () => {
     assert.equal(ROUTES.length, 7);
@@ -789,4 +789,179 @@ test('un croissant à distance ne rend pas sa propre encre', () => {
     assert.equal(world.art.ink,0);
     assert.equal(world.foe.hp,TIGER.hp-2);
     assert.equal(world.art.hits,0);
+});
+
+import { STORY } from '../features/night/story.ts';
+import { PAGES } from '../features/night/progress.ts';
+import { flight, species } from '../features/night/game/bestiary.ts';
+
+test('chaque région a son dialogue, son épilogue et trois souvenirs dans chaque langue', () => {
+    for (const scenes of Object.values(STORY)) {
+        assert.equal(scenes.length, ROUTES.length);
+        for (const key of ['host','reply','rest','wake','again','rage','beaten','faint','won','text','guide']) {
+            assert.equal(new Set(scenes.map(s => s[key])).size, ROUTES.length);
+        }
+        assert.equal(new Set(scenes.flatMap(s => s.echoes)).size, ROUTES.length*3);
+        for (const scene of scenes) {
+            assert.notEqual(scene.again, scene.wake);
+            assert.ok(scene.text.includes('\n'));
+            for (const line of [scene.wake, scene.again, scene.rage, scene.beaten, scene.faint]) {
+                assert.ok(line.length <= 52, line);
+            }
+        }
+        assert.match(scenes[3].wake, /Java/);
+        assert.match(scenes[3].text, /C#/);
+    }
+});
+
+test('les pages annexes survivent à la sauvegarde et ne déverrouillent jamais le carton', () => {
+    let found = parseProgress('{"tiger":[1],"lake":[9,-2]}');
+    assert.deepEqual(found.lake, []);
+    for (const page of PAGES.slice(3)) {
+        for (let rank=0; rank<3; rank++) found = withPearl(found,page,rank);
+    }
+    assert.equal(pearlCount(found),1);
+    assert.equal(secretOpen(found),false);
+    assert.deepEqual(parseProgress(JSON.stringify(found)),found);
+});
+
+test('les présages suivent les trajectoires des six familles et restent sur leur rive', () => {
+    const seen = new Set();
+    for (const level of ROUTES) {
+        const world = createWorld(level);
+        for (const b of world.blots) {
+            seen.add(b.kind);
+            const { duration } = species[b.kind];
+            Object.assign(b,{mood:'lunge', time:0, vx:0});
+            b.origin = b.x;
+            world.player.shield = 20;
+            for (let i=0;i<Math.ceil(duration/STEP);i++) {
+                step(world,IDLE_INPUT);
+                const pos = flight(b,Math.min(1,(i+1)*STEP/duration));
+                assert.ok(Math.abs(pos.x-b.x)<.001 && Math.abs(pos.y-b.y)<.001);
+                assert.ok(level.solids.some(s => s.y === GROUND && s.x < b.x && b.x < s.x+s.w));
+            }
+            assert.ok(Math.abs(b.y-GROUND)<.001);
+            if (b.kind === 'mouse') assert.ok(Math.abs(b.x-b.origin)<.001);
+        }
+    }
+    assert.equal(seen.size,6);
+});
+
+test('un contre au départ du coup charge l’or, une frappe tardive reste normale', () => {
+    for (const early of [false,true]) {
+        const w = createWorld();
+        const b = w.blots[0];
+        at(w,b.x-80);
+        b.mood = 'lunge';
+        if (!early) w.player.strike = .04;
+        const events = step(w,{...IDLE_INPUT,strike:early});
+        assert.equal(w.player.charge,early ? 2 : 1);
+        assert.equal(events.some(e => e.type === 'clink'),early);
+    }
+});
+
+test('une roulade anticipée passe à la fin de la récupération sans se répéter', () => {
+    const w = alone();
+    w.player.rollRest = .07;
+    const events = play(w,.8,{}, {roll:true});
+    assert.equal(events.filter(e => e.type === 'roll').length,1);
+});
+
+import { award, initialWardrobe, readWardrobe } from '../lib/threads.ts';
+
+test('les soies demandent les sept victoires distinctes et les neuf perles, dans les deux ordres', () => {
+    const six = award(initialWardrobe,[0,1,1,2,3,4,5,7,-1],true);
+    assert.equal(six.earned,false);
+    assert.equal(award(six,[6],true).earned,true);
+    const seven = award(six,[6],false);
+    assert.equal(seven.earned,false);
+    const both = award(seven,[],true);
+    assert.equal(both.earned,true);
+    assert.equal(award(both,[],false),both);
+});
+
+test('les tenues du site sont facultatives et indépendantes de celles du jeu', () => {
+    assert.equal(readWardrobe('oops'),initialWardrobe);
+    assert.equal(readWardrobe('{"pip":{"display":"wear"}}').pip.display,'off');
+    const chosen = readWardrobe('{"earned":true,"pip":{"game":false,"display":"wear"},"cat":{"display":"pin"}}');
+    assert.deepEqual(chosen.pip,{game:false,mask:'side',display:'wear'});
+    assert.deepEqual(chosen.cat,{game:true,mask:'side',display:'pin'});
+    assert.deepEqual(readWardrobe(JSON.stringify(chosen)),chosen);
+});
+
+import { maskFit } from '../lib/masks.ts';
+
+test('le masque de chaque compagnon se règle séparément, sans changer le verrou', () => {
+    const choices = readWardrobe('{"pip":{"mask":"off"},"cat":{"mask":"side","display":"wear"}}');
+    assert.equal(choices.pip.mask,'off');
+    assert.equal(choices.cat.mask,'side');
+    assert.equal(choices.cat.display,'off');
+    assert.deepEqual(readWardrobe(JSON.stringify(choices)),choices);
+    assert.equal(readWardrobe('{"pip":{"mask":0}}').pip.mask,'side');
+});
+
+test('les masques suivent les yeux et se relèvent pour les mimiques et les lunettes', () => {
+    assert.equal(maskFit('pip','kim',0,'off'),null);
+    const face = maskFit('pip','kim-depart',6,'face');
+    assert.equal(face.x,55);
+    assert.ok(maskFit('pip','kim-depart',6,'side').y < face.y);
+    assert.ok(maskFit('pip','kim-travail',6,'face',[66,94,112,92]).angle > 20);
+    assert.ok(maskFit('cat','laugh',0,'face').angle > 20);
+    assert.equal(maskFit('cat','nap',1,'face').y,90);
+    for (let frame=0;frame<12;frame++) {
+        const running = maskFit('pip','kim-foulee',frame,'face');
+        assert.ok(running.y >= 40 && running.y < 51);
+    }
+});
+
+test('les masques se portent à la tempe par défaut et laissent les yeux libres', () => {
+    for (const name of ['pip','cat']) {
+        assert.equal(initialWardrobe[name].mask,'side');
+        assert.equal(readWardrobe('{}')[name].mask,'side');
+        const pose = name === 'pip' ? 'kim-depart' : 'idle';
+        const front = maskFit(name,pose,0,'face');
+        const tilted = maskFit(name,pose,0,'side');
+        assert.ok(tilted.x > front.x + 30);
+        assert.ok(tilted.y < front.y - 23);
+        assert.equal(tilted.angle - front.angle,36);
+    }
+    const stretch = maskFit('cat','stretch',0,'side');
+    assert.ok(stretch.x < 80 && stretch.y > 50);
+    const landing = maskFit('pip','kim-elan',6,'side');
+    assert.ok(landing.y > 45);
+    assert.equal(readWardrobe('{"pip":{"mask":"face"}}').pip.mask,'face');
+});
+
+
+test('la porte reste à portée le temps de freiner devant le sanctuaire, au niveau du sol seulement', () => {
+    const world = expedition(4, 'normal', 'story', []);
+    const gate = passage(4, world, 'story');
+    assert.equal(nearbyPassage(4, world, 'story', null), null);
+    play(world, .85, { x: 1 });
+    const destination = nearbyPassage(4, world, 'story', null);
+    assert.equal(destination, 0);
+    play(world, .29, { x: 1 });
+    play(world, .1);
+    assert.ok(world.player.x > gate.x + 70);
+    assert.equal(nearbyPassage(4, world, 'story', destination), 0);
+    assert.equal(nearbyPassage(4, world, 'story', null), null);
+    assert.equal(nearbyPassage(4, world, 'rush', destination), null);
+    world.player.x = gate.x + 150;
+    assert.equal(nearbyPassage(4, world, 'story', destination), null);
+    Object.assign(world.player, { x: gate.x, y: GROUND - 160, grounded: true });
+    assert.equal(nearbyPassage(4, world, 'story', destination), null);
+});
+
+test('après la défaite, le gardien reconnaît Pip même sans avoir reçu un coup', () => {
+    const world = expedition(0, 'normal', 'rush', []);
+    world.player.x = FOREST.arena.from + 95;
+    const wake = () => step(world, IDLE_INPUT).find(e => e.type === 'wake');
+    assert.equal(wake()?.again, false);
+    world.player.lives = 1;
+    world.player.y = FOREST.abyss + 5;
+    world.player.grounded = false;
+    assert.ok(step(world, IDLE_INPUT).some(e => e.type === 'faint'));
+    world.player.x = FOREST.arena.from + 95;
+    assert.equal(wake()?.again, true);
 });
