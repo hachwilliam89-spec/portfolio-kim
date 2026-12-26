@@ -6,6 +6,7 @@ import { MISSES, WINS, type Bonneteau } from './games/useBonneteau';
 import { GRIMACE_MISSES, GRIMACE_ROUNDS, type Grimaces } from './games/useGrimaces';
 import { PAS_CATCHES, type Pas } from './games/usePas';
 import { DEFIS, FRAGMENTS, CHALLENGES, type Defi, type SumiProgress } from './progress';
+import { DRAGON_GOAL } from '@/features/dragon/game/useDragon';
 import { NIGHT_PATH } from '@/features/night/route';
 import { useLanguage } from '@/lib/i18n';
 import { localizedPath } from '@/lib/i18n/routes';
@@ -226,7 +227,7 @@ export function DragonPanel({ game, words, back, extra, score }: { game: { phase
     return (
         <div className="ink-game-hud mt-3" data-phase={game.phase}>
             <p className="mt-2 min-h-[2.5rem] text-sm text-ink/70" aria-live="polite">
-                {done ? <Outcome game={game} words={words} won={words.dragon.won} lost={words.dragon.lost} score={score} /> : words.dragon.goal(12)}
+                {done ? <Outcome game={game} words={words} won={words.dragon.won} lost={words.dragon.lost} score={score} /> : words.dragon.goal(DRAGON_GOAL)}
             </p>
             <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-2 md:mt-3">
                 {done && <button type="button" onClick={game.start} className="ink-game-button brush-action"><BrushFill />{words.dragon.replay}</button>}

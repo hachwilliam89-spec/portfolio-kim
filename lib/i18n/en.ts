@@ -199,6 +199,7 @@ export const en: Translations = {
                 dawn: ['Dawn is coming…'],
                 won: ['The mountain guardian! You’ve earned your page.'],
                 lost: ['Out of breath. Your page stays with me!'],
+                omen: ['Thunder… get out of the circle!', 'It’s rumbling. Turn!'],
             },
         },
         pas: {

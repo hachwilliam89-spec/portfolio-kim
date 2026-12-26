@@ -197,6 +197,7 @@ export const fr = {
                 dawn: ['L’aube arrive…'],
                 won: ['Le gardien de la montagne ! Tu as gagné ta page.'],
                 lost: ['Plus de souffle. Ta page reste avec moi !'],
+                omen: ['Le tonnerre… sors du cercle !', 'Ça gronde. Tourne !'],
             },
         },
         pas: {

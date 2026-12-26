@@ -123,9 +123,73 @@ test('Pip réagit au défilement et le torii ouvre les cinq défis sur une vraie
         await page.getByRole('button', { name: /Changer de défi/ }).click();
     }
     await page.locator('[data-defi="dragon"]').click();
-    await expect(page.locator('.dragon-game[data-stage="play"]')).toBeVisible({ timeout: 13000 });
-    await page.locator('.dragon-quit').last().click();
+    const flight = page.locator('.dragon-game');
+    await expect(flight).toHaveAttribute('data-stage', 'title', { timeout: 13000 });
+    await flight.getByRole('button', { name: 'Retour chez Sumi' }).click();
     await expect(page.locator('[data-defi]')).toHaveCount(5);
+    await expect(page.locator('[data-defi="dragon"]')).toBeFocused();
+});
+
+test('le menu du Dragon céleste se parcourt au clavier, puis la pause reprend après un décompte', async ({ page }) => {
+    await page.goto('/passage-du-tanuki?jeu=1');
+    await page.locator('[data-defi="dragon"]').click();
+    const flight = page.locator('.dragon-game');
+    await expect(flight).toHaveAttribute('data-stage', 'title', { timeout: 13000 });
+    await expect(flight.getByRole('button', { name: /^Jouer/ })).toBeFocused();
+    for (const name of [/^Ciels/, /^Difficulté/, 'Commandes']) {
+        await page.keyboard.press('ArrowDown');
+        await expect(flight.getByRole('button', { name })).toBeFocused();
+    }
+    await page.keyboard.press('Enter');
+    await expect(flight.getByRole('heading', { name: 'Commandes' })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(flight.getByRole('button', { name: 'Commandes' })).toBeFocused();
+    for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowUp');
+    await page.keyboard.press('Enter');
+    await expect(flight).toHaveAttribute('data-stage', 'play');
+    await page.keyboard.press('Escape');
+    await expect(flight).toHaveAttribute('data-stage', 'paused');
+    await expect(flight.getByRole('button', { name: 'Reprendre le vol' })).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(flight).toHaveAttribute('data-stage', 'count');
+    await expect(flight).toHaveAttribute('data-stage', 'play');
+});
+
+test('un ciel fermé attend sa victoire, et le ciel choisi lance le vol', async ({ page }) => {
+    await page.addInitScript(() => {
+        if (!localStorage.getItem('dragon-flights')) localStorage.setItem('dragon-flights', JSON.stringify({ sky: 'moon', mode: 'normal', best: { moon: { normal: 41000 } } }));
+    });
+    await page.goto('/passage-du-tanuki?jeu=1');
+    await page.locator('[data-defi="dragon"]').click();
+    const flight = page.locator('.dragon-game');
+    await expect(flight).toHaveAttribute('data-stage', 'title', { timeout: 13000 });
+    await flight.getByRole('button', { name: /^Difficulté/ }).click();
+    await flight.getByRole('radio', { name: 'Facile' }).check();
+    await page.keyboard.press('Escape');
+    await expect(flight.getByRole('button', { name: /^Difficulté/ })).toContainText('Facile');
+    await flight.getByRole('button', { name: /^Ciels/ }).click();
+    await expect(flight.getByRole('button', { name: /^Orage d’encre/ })).toBeDisabled();
+    await flight.getByRole('button', { name: /^Vallée des vents/ }).click();
+    await expect(flight).toHaveAttribute('data-stage', 'play');
+    await expect(flight.getByRole('img', { name: 'Souffles 5/5' })).toBeVisible();
+    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('dragon-flights')!))).toMatchObject({ sky: 'wind', mode: 'easy' });
+});
+
+test('le menu du Dragon céleste tient sur un petit téléphone', async ({ page }) => {
+    for (const size of [{ width: 360, height: 640 }, { width: 740, height: 360 }]) {
+        await page.setViewportSize(size);
+        await page.goto('/en/passage-du-tanuki?jeu=1');
+        await page.locator('[data-defi="dragon"]').click();
+        const flight = page.locator('.dragon-game');
+        await expect(flight).toHaveAttribute('data-stage', 'title', { timeout: 13000 });
+        for (const button of await flight.locator('.game-menu-list > *').all()) {
+            await button.scrollIntoViewIfNeeded();
+            const box = (await button.boundingBox())!;
+            expect(box.x).toBeGreaterThanOrEqual(0);
+            expect(box.x + box.width).toBeLessThanOrEqual(size.width);
+            expect(box.height).toBeGreaterThanOrEqual(40);
+        }
+    }
 });
 
 for (const width of [390, 1440]) {
@@ -257,7 +321,7 @@ test('Pip attend la réactivation des animations avant de préparer la course', 
 
 test('La nuit du pinceau se lance, se joue au clavier et se met en pause', async ({ page }) => {
     await page.goto('/nuit-du-pinceau');
-    await page.getByRole('button', { name: 'Jouer' }).press('Enter');
+    await page.getByRole('button', { name: /^Jouer/ }).press('Enter');
     await expect(page.getByLabel('Taches restantes 3')).toBeVisible();
     // Une pousse de bambou attend entre Sumi et le premier rocher.
     await page.keyboard.down('ArrowRight');
@@ -291,7 +355,7 @@ test('la difficulté du jeu se choisit au clavier et reste choisie après un rec
     await page.getByRole('button', { name: 'Options' }).press('Enter');
     await expect(page.getByRole('radio', { name: 'Facile' })).toBeChecked();
     await page.keyboard.press('Escape');
-    await page.getByRole('button', { name: 'Jouer' }).press('Enter');
+    await page.getByRole('button', { name: /^Jouer/ }).press('Enter');
     await expect(page.getByLabel('Souffles 5/5')).toBeVisible();
     await page.keyboard.press('p');
     await page.getByRole('button', { name: 'Options' }).click();
@@ -305,14 +369,14 @@ test('avec cinq souffles, la pause reste à l’écran sur un petit téléphone'
     await page.getByRole('button', { name: 'Options' }).click();
     await page.getByRole('radio', { name: 'Facile' }).check();
     await page.getByRole('button', { name: 'Retour', exact: true }).click();
-    await page.getByRole('button', { name: 'Jouer' }).press('Enter');
+    await page.getByRole('button', { name: /^Jouer/ }).press('Enter');
     await expect(page.getByLabel('Souffles 5/5')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Pause' })).toBeInViewport({ ratio: 1 });
 });
 
 test('le menu du jeu se parcourt aux flèches, et Échap revient sur le choix ouvert', async ({ page }) => {
     await page.goto('/nuit-du-pinceau');
-    const play = page.getByRole('button', { name: 'Jouer' });
+    const play = page.getByRole('button', { name: /^Jouer/ });
     const map = page.getByRole('button', { name: 'Carte et défis' });
     const charms = page.getByRole('button', { name: 'Talismans' });
     await expect(play).toBeFocused();
@@ -355,7 +419,7 @@ test('la manette parcourt le menu, lance la partie et la met en pause', async ({
     }, [button, pressed]);
     const tap = async (button: number) => { await hold(button, true); await hold(button, false); };
     await page.goto('/nuit-du-pinceau');
-    const play = page.getByRole('button', { name: 'Jouer' });
+    const play = page.getByRole('button', { name: /^Jouer/ });
     await expect(play).toBeFocused();
     await page.waitForTimeout(120);
     await tap(13);
@@ -384,7 +448,7 @@ test('Sumi ouvre La nuit du pinceau, et Batman reste caché sans les neuf perles
     await expect(page.getByText('Il s’ouvrira avec les neuf perles de lune.')).toBeVisible();
     await expect(page.getByText('Batman')).toHaveCount(0);
     await page.getByRole('button', { name: 'Retour', exact: true }).click();
-    await expect(page.getByRole('button', { name: 'Jouer' })).toBeVisible();
+    await expect(page.getByRole('button', { name: /^Jouer/ })).toBeVisible();
     await page.getByRole('link', { name: 'Retour chez Sumi' }).click();
     await expect(page.locator('[data-defi="cache"]')).toBeVisible();
 });
@@ -406,7 +470,7 @@ test('le carnet du pinceau affiche les parades et les perles déjà trouvées', 
     await page.getByRole('button', { name: 'Commandes' }).press('Enter');
     await expect(page.getByText("parer la pluie du dragon et charger le trait d’or", { exact: true })).toBeVisible();
     await page.keyboard.press('Escape');
-    await page.getByRole('button', { name: 'Jouer' }).press('Enter');
+    await page.getByRole('button', { name: /^Jouer/ }).press('Enter');
     await expect(page.getByRole('meter', { name: 'Trait d’or' })).toHaveAttribute('aria-valuenow', '0');
     await page.keyboard.press('Escape');
     await expect(page.getByText("parer la pluie du dragon et charger le trait d’or", { exact: true })).toBeHidden();
@@ -442,13 +506,13 @@ test('la porte du sanctuaire ramène Pip à la forêt sans révéler le chapitre
     await expect(door).toBeVisible();
     await page.keyboard.press('Enter');
     await page.keyboard.press('p');
-    await expect(page.locator('.night-kicker')).toHaveText('Forêt des murmures');
+    await expect(page.locator('.game-menu-kicker')).toHaveText('Forêt des murmures');
 });
 
 test('le paysage du titre vit sans avancer la partie et se fige avec la préférence de mouvement réduit', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'no-preference' });
     await openCalm(page, '/nuit-du-pinceau');
-    const play = page.getByRole('button', { name: 'Jouer' });
+    const play = page.getByRole('button', { name: /^Jouer/ });
     await play.waitFor();
     const sky = () => page.screenshot({clip:{ x: 25, y: 120, width: 280, height: 245 }});
     const first = await sky();

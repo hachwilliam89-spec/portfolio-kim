@@ -4,7 +4,8 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type Po
 import { cycleSoundMode, setMusicScene, getServerSoundMode, getSoundMode, sfx, subscribeSound, type Sfx } from '@/lib/sound';
 import type { Hud, NightEngine } from './game/engine';
 import { recordWins, useWardrobe } from '@/features/pip/Outfit';
-import { Menu, type Action } from './menu/Menu';
+import type { Action } from '@/components/game-menu/GameMenu';
+import { Menu } from './menu/Menu';
 import { trialName } from './menu/RegionMap';
 import { NAMES, ROUTES, parseJournal, type Journal, type Trial } from './game/journey';
 import type { Charm } from './game/arts';
@@ -272,20 +273,20 @@ export default function NightGame({ lang, root = '', home }: { lang: 'fr' | 'en'
                 heard={paused ? { chapter, rested: hud.rested, notice } : null}
                 tips={paused ? [hud.foe !== null ? words.hints[level.boss] : tale.guide, words.tip] : [words.tip]}>
                 {won ? <>
-                    <span className="night-seal" aria-hidden="true">{CHAPTERS[chapter]?.seal ?? '夢'}</span>
+                    <span className="game-menu-seal" aria-hidden="true">{CHAPTERS[chapter]?.seal ?? '夢'}</span>
                     <h1>{tale.won}</h1>
-                    <p className="night-story">{tale.text}</p>
-                    {chapter === 2 && <p className="night-tip">{ending}</p>}
+                    <p className="game-menu-story">{tale.text}</p>
+                    {chapter === 2 && <p className="game-menu-tip">{ending}</p>}
                     {nine && wardrobe.earned && <details className="night-notebook">
                         <summary>{words.afterword}</summary>
-                        <p className="night-story">{words.lastPage}</p>
+                        <p className="game-menu-story">{words.lastPage}</p>
                     </details>}
                     {hud.wounds === 0 && <strong>✦ {words.perfect}</strong>}
-                    <p className="night-score">{words.time} <b>{time(hud.time + rush)}</b> · {words.pearls} <b>{hud.pearls}/3</b> · {words.falls} <b>{hud.faints}</b></p>
+                    <p className="game-menu-score">{words.time} <b>{time(hud.time + rush)}</b> · {words.pearls} <b>{hud.pearls}/3</b> · {words.falls} <b>{hud.faints}</b></p>
                 </> : <>
-                    <div className="night-kicker">{paused ? NAMES[lang][chapter] : words.subtitle}</div>
+                    <div className="game-menu-kicker">{paused ? NAMES[lang][chapter] : words.subtitle}</div>
                     <h1>{paused ? words.pause : words.title}</h1>
-                    {paused ? <p className="night-tip">{hud.foe !== null ? words.hints[level.boss] : tale.guide}</p> : <p className="night-pitch">{words.intro}</p>}
+                    {paused ? <p className="game-menu-tip">{hud.foe !== null ? words.hints[level.boss] : tale.guide}</p> : <p className="game-menu-pitch">{words.intro}</p>}
                     {stage === 'failed' && <p role="alert">{words.failed}</p>}
                 </>}
             </Menu>}

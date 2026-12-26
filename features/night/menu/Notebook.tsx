@@ -16,7 +16,7 @@ export function Notebook({ lang, words, pearls, heard }: { lang: 'fr' | 'en'; wo
         return here || won || found.length ? [{ page, route, found, won, here }] : [];
     }).sort((a, b) => Number(b.here) - Number(a.here));
     return <>
-        <p className="night-story">{words.intro}</p>
+        <p className="game-menu-story">{words.intro}</p>
         {pages.length === 0 && <p>{words.blank}</p>}
         {pages.map(({ page, route, found, won, here }) => {
             const scene = words.scenes[route];
@@ -30,13 +30,13 @@ export function Notebook({ lang, words, pearls, heard }: { lang: 'fr' | 'en'; wo
                 {scene.echoes.map((echo, i) => found.includes(i) ? <p key={i}>✧ {echo}</p> : here && <p key={i}>◇ · · ·</p>)}
                 {won && <>
                     <h3>{scene.won}</h3>
-                    <p className="night-story">{scene.text}</p>
+                    <p className="game-menu-story">{scene.text}</p>
                 </>}
             </details>;
         })}
         {earned && open && <details className="night-notebook">
             <summary>{words.afterword}</summary>
-            <p className="night-story">{words.lastPage}</p>
+            <p className="game-menu-story">{words.lastPage}</p>
         </details>}
     </>;
 }

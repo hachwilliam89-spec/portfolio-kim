@@ -71,7 +71,7 @@ for (const viewport of [{ width: 1440, height: 1100 }, { width: 390, height: 844
             await route.continue();
         });
         await page.goto('/nuit-du-pinceau', { waitUntil: 'domcontentloaded' });
-        const panel = page.locator('.night-panel');
+        const panel = page.locator('.game-menu');
         await page.locator('[data-stage="loading"]').waitFor();
         await page.evaluate(async () => { await document.fonts.ready; });
         const size = await panel.boundingBox();
@@ -97,7 +97,7 @@ test('le carnet garde les récits gagnés et réserve la dernière page aux sept
         localStorage.setItem('night-pearls', JSON.stringify({ sumi: [1] }));
     });
     await page.reload();
-    const atlas = page.locator('.night-screen');
+    const atlas = page.locator('.game-menu-screen');
     const notebook = page.getByRole('button', { name: /Carnet de Pip|Pip’s notebook/ });
     await notebook.click();
     await atlas.getByText('Forêt des murmures · 0/3').click();
@@ -122,6 +122,6 @@ test('le carnet garde les récits gagnés et réserve la dernière page aux sept
     await expect(atlas.getByText(/I’ll delete your save/)).toBeVisible();
     await atlas.getByText('Grandpa’s Box · 0/3').click();
     await expect(atlas.getByText(/grumbles himself to sleep/)).toBeVisible();
-    const panel = page.locator('.night-panel');
+    const panel = page.locator('.game-menu');
     expect(await panel.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
 });

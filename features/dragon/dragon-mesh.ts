@@ -1,4 +1,4 @@
-import DRAGON from './dragon-spine';
+import DRAGON from './dragon-spine.ts';
 
 /**
  * Le corps du dragon du ciel (SkyDragon), plié en continu le long de sa colonne vertébrale.

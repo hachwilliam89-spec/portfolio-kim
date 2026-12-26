@@ -1,19 +1,23 @@
-import { css } from './landscape';
-import { GOLDEN_MS, pearlY, smooth, type Pearl } from './simulation';
+import { css, wash } from './landscape';
+import { angleTo, GOLDEN_MS, smooth, type Pearl, type Random } from './simulation';
+import { HEAD_SEGMENTS, SEGMENTS, type Flight } from './flight';
+import type { SeenPearl } from './vision';
 
 type Point = { x: number; y: number };
 export type Drop = { x: number; y: number; vx: number; vy: number; r: number; life: number; age: number; stain: boolean };
-export type Cloud = { x: number; y: number; w: number; h: number; drift: number; seed: number };
 
 export function paintPearls(
-    g: CanvasRenderingContext2D, pearls: Pearl[], clock: number, night: number, inkTone: readonly number[],
+    g: CanvasRenderingContext2D, pearls: SeenPearl[], clock: number, night: number, inkTone: readonly number[],
 ) {
     // Perles.
     for (const pearl of pearls) {
-        const y = pearlY(pearl, clock);
+        const { y } = pearl;
         const appear = smooth((clock - pearl.born) / 500);
         const fading = pearl.gold ? 1 - smooth((clock - pearl.born - GOLDEN_MS + 1600) / 1600) : 1;
-        const r = (pearl.gold ? 12 : 10) * appear;
+        const r = (pearl.gold ? 12 : 10) * appear * pearl.depth;
+        g.globalCompositeOperation = 'screen';
+        if (appear > 0) wash(g, pearl.x, y, r * 6.5, r * 6.5, pearl.gold ? '#ffb030' : night > .5 ? '#fff0b8' : '#ffffff', (.42 + .1 * Math.sin(clock / 420 + pearl.bob)) * appear * fading);
+        g.globalCompositeOperation = 'source-over';
         const halo = g.createRadialGradient(pearl.x, y, 0, pearl.x, y, r * (3.4 + night * 1.6));
         halo.addColorStop(0, pearl.gold ? `rgba(255,196,84,${0.6 * fading})` : night > 0.5 ? `rgba(255,246,214,${0.8 * fading})` : `rgba(255,255,255,${0.9 * fading})`);
         halo.addColorStop(1, 'rgba(255,240,200,0)');
@@ -55,8 +59,7 @@ export function paintParticles(
 ) {
     // Gouttelettes d'encre.
     for (const d of drops) {
-        const life = d.stain ? 7 : d.life;
-        const t = d.age / life;
+        const t = d.age / lifeOf(d);
         a.globalAlpha = d.stain ? 0.55 * (1 - smooth((t - 0.6) / 0.4)) : (1 - t) ** 0.7;
         a.fillStyle = css(inkTone);
         a.beginPath();
@@ -116,4 +119,118 @@ export function pointToPearl(
             a.restore();
         }
     }
+}
+
+/** Au choc, tout le corps se disperse en gouttelettes. */
+export function burst({ heading, angles, spineX, spineY, scale }: Flight, speed: number, random: Random): Drop[] {
+    const drops: Drop[] = [];
+    const s = scale();
+    const vx = Math.cos(heading) * speed * 0.35, vy = Math.sin(heading) * speed * 0.35;
+    for (let i = 0; i <= SEGMENTS; i++) {
+        const along = angles[Math.min(i, SEGMENTS - 1)];
+        const nx = -Math.sin(along), ny = Math.cos(along);
+        const per = i < HEAD_SEGMENTS + 4 ? 9 : 5;
+        for (let k = 0; k < per; k++) {
+            const off = (random() * 2 - 1) * 20 * s;
+            const force = 40 + random() * 260;
+            const dir = random() * Math.PI * 2;
+            drops.push({
+                x: spineX[i] + nx * off, y: spineY[i] + ny * off,
+                vx: vx + Math.cos(dir) * force + nx * off * 3, vy: vy + Math.sin(dir) * force + ny * off * 3,
+                r: (0.8 + random() ** 2 * 4.2) * (1 + s), life: 0.7 + random() * 1.5, age: 0, stain: random() < 0.18,
+            });
+        }
+    }
+    return drops;
+}
+
+const lifeOf = (drop: Drop) => drop.stain ? 7 : drop.life;
+
+/** Les gouttelettes fusent, freinent, puis sèchent (quelques-unes restent en taches). */
+export function dry(drops: Drop[], dt: number) {
+    const drag = Math.exp(-2.6 * dt / 1000);
+    for (const d of drops) {
+        d.age += dt / 1000;
+        d.vx *= drag;
+        d.vy *= drag;
+        d.x += d.vx * dt / 1000;
+        d.y += d.vy * dt / 1000;
+    }
+    return drops.filter(d => d.age < lifeOf(d));
+}
+
+/** L'ombre du dragon sur la mer de nuages : trois passes de plus en plus étroites, sans filtre, donnent un bord doux. */
+export function paintShadow(g: CanvasRenderingContext2D, { spineX, spineY, scale }: Flight, color: string, born: number) {
+    const width = 15 * scale() * 1.6;
+    g.save();
+    g.translate(30, 58);
+    g.strokeStyle = color;
+    g.lineCap = 'round';
+    g.lineJoin = 'round';
+    for (const [spread, alpha] of [[2.6, .12], [1.8, .16], [1, .22]]) {
+        g.globalAlpha = alpha * born;
+        // Le corps s'amincit vers la queue, son ombre aussi.
+        for (const [end, thin] of [[SEGMENTS - 4, .55], [Math.round(SEGMENTS * .62), 1]]) {
+            g.lineWidth = width * spread * thin;
+            g.beginPath();
+            g.moveTo(spineX[0], spineY[0]);
+            for (let i = 1; i < end; i++) g.lineTo(spineX[i], spineY[i]);
+            g.stroke();
+        }
+    }
+    g.restore();
+}
+
+/** Filets effilés à l'extérieur du virage, le long de la colonne réelle. */
+export function paintBank(g: CanvasRenderingContext2D, { angles, spineX, spineY, spin }: Flight, bank: number, inkTone: readonly number[]) {
+    if (bank <= 0) return;
+    g.save();
+    // Une silhouette par filet, sans raccords sombres entre les segments.
+    for (let k = 0; k < 3; k++) {
+        const end = Math.floor(SEGMENTS * (.54 - k * .08));
+        const start = HEAD_SEGMENTS + k * 2;
+        g.beginPath();
+        for (let j = 0; j <= 2 * (end - start); j++) {
+            const i = end - Math.abs(end - start - j);
+            const t = (i - start) / (end - start);
+            const edge = j <= end - start ? 1 : -1;
+            const width = Math.sin(t * Math.PI) * (1.3 - k * .35) * (1 - .7 * t);
+            const offset = Math.sign(spin) * (22 + k * 7 + t * 9) + edge * width;
+            const angle = angles[i - 1] + angleTo(angles[i - 1], angles[i]) / 2;
+            g.lineTo(spineX[i] - Math.sin(angle) * offset, spineY[i] + Math.cos(angle) * offset);
+        }
+        g.fillStyle = css(inkTone, bank * (.48 - .1 * k));
+        g.fill();
+    }
+    g.restore();
+}
+
+/** Traînée d'encre de l'esprit doré. */
+export function paintTrail(g: CanvasRenderingContext2D, { ink, clock, scale }: Flight, inkTone: readonly number[]) {
+    const s = scale();
+    g.lineCap = 'round';
+    for (let i = 1; i < ink.length; i++) {
+        const age = (clock - ink[i].at) / 2600;
+        if (Math.hypot(ink[i].x - ink[i - 1].x, ink[i].y - ink[i - 1].y) > 60) continue;
+        g.strokeStyle = css(inkTone, 0.42 * (1 - age) ** 1.5);
+        g.lineWidth = (22 * s + 3) * (1 - age * 0.6) * (0.75 + 0.25 * Math.sin(i * 1.7));
+        g.beginPath();
+        g.moveTo(ink[i - 1].x, ink[i - 1].y);
+        g.lineTo(ink[i].x, ink[i].y);
+        g.stroke();
+    }
+}
+
+/** La manette sous le pouce. */
+export function paintStick(a: CanvasRenderingContext2D, stick: { x: number; y: number; dx: number; dy: number }, inkTone: readonly number[]) {
+    a.strokeStyle = css(inkTone, .5);
+    a.lineWidth = 2;
+    a.beginPath();
+    a.arc(stick.x, stick.y, 36, 0, Math.PI * 2);
+    a.stroke();
+    const k = Math.min(1, 34 / (Math.hypot(stick.dx, stick.dy) || 1));
+    a.beginPath();
+    a.arc(stick.x + k * stick.dx, stick.y + k * stick.dy, 9, 0, Math.PI * 2);
+    a.fillStyle = '#ce502b';
+    a.fill();
 }
