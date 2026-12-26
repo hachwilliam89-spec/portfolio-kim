@@ -1,4 +1,5 @@
-import { victoryArt } from './landscape';
+import { dryArc, seeded } from '@/lib/ink/ink-brush';
+import { MOON, SUN } from '@/lib/ink/ink-sky';
 import { smooth } from './simulation';
 import type { Flight } from './flight';
 
@@ -39,4 +40,44 @@ export function paintFinale(g: CanvasRenderingContext2D, { orbit }: Flight, vict
         g.fill();
     }
     g.restore();
+}
+
+/** Le même papier et les mêmes réserves que dans le ciel du portfolio.
+ * On peint une fois les deux calques : l’astre reste fixe, le pinceau suit le sens de la spirale. */
+export function victoryArt(moon: boolean) {
+    const layer = () => {
+        const canvas = document.createElement('canvas');
+        canvas.width = canvas.height = 384;
+        const ctx = canvas.getContext('2d')!;
+        ctx.translate(192, 192);
+        ctx.scale(2, 2);
+        return ctx;
+    };
+    const sky = layer();
+    sky.scale(.61, .61);
+    sky.translate(-1180, -230);
+    const fill = (path: string, color: string) => {
+        sky.fillStyle = color;
+        sky.fill(new Path2D(path));
+    };
+    const disc = sky.createLinearGradient(1150, 156, 1200, 306);
+    disc.addColorStop(0, moon ? '#655245' : '#f78b59');
+    disc.addColorStop(1, moon ? '#352b2e' : '#aa2c16');
+    sky.fillStyle = disc;
+    sky.fill(new Path2D(SUN.disc));
+    fill(SUN.pools, moon ? '#ffebbd22' : '#8a241055');
+    fill(SUN.grains, '#8a241033');
+    SUN.grain.forEach((group, i) => fill(group, ['#fff8df75', '#fff8df54', '#fff8df31'][i]));
+    if (moon) fill(MOON, '#fff1cb');
+
+    const ring = layer();
+    const strokes = dryArc(seeded(20261221), [0, 0], 0, 352,
+        t => 61 + 1.6 * Math.sin(t * 11), t => 9 * (1 - .85 * t), {
+            bristle: 1.25, dryness: t => .06 + .66 * t * t, streaks: 3, steps: 100,
+        });
+    for (const [i, stroke] of strokes.entries()) {
+        ring.fillStyle = i % 2 ? '#f5bc62be' : '#bd7734ce';
+        ring.fill(new Path2D(stroke.d));
+    }
+    return { sky: sky.canvas, ring: ring.canvas };
 }

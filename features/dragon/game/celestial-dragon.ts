@@ -1,4 +1,4 @@
-import { burst, dry, paintBank, paintParticles, paintPearls, paintStick, paintTrail, pointToPearl, type Cloud, type Drop } from './effects';
+import { burst, dry, paintBank, paintParticles, paintPearls, paintStick, paintShadow, paintTrail, pointToPearl, type Drop } from './effects';
 import { body, SPINE, type DragonBody } from '@/features/dragon/dragon-mesh';
 import { crest, face } from '@/features/dragon/guardian-ink';
 import { seeded } from '@/lib/ink/ink-brush';
@@ -6,9 +6,13 @@ import { WORLD_W, WORLD_H, TURN, smooth, lay, flightSpeed, type Mountain, type R
 import { createFlight, HEAD_SEGMENTS, REFORM_MS, SEGMENTS, SPIRIT_MS, type DragonEvent, type Flight } from './flight';
 import { autopilot } from './pilot';
 import { flightControls } from './controls';
-import { FINALE_MS, paintFinale } from './finale';
+import { FINALE_MS, paintFinale, victoryArt } from './finale';
 import { rider } from './rider';
-import { mix, mixInk, css, paperAt, paintLand, paintCloud, victoryArt } from './landscape';
+import { mix, mixInk, css, loadPaintings, type Paintings } from './landscape';
+import { createCountry } from './country';
+import { paintBolts, paintOmens } from './ambiance';
+import { FLIGHT_RULES, type Mode } from './rules';
+import { SKIES, type SkyName } from './skies';
 
 /**
  * « Le Dragon céleste », cinquième défi de Sumi : le jeu à l'écran, en Canvas 2D (plus le corps en WebGL).
@@ -27,17 +31,16 @@ export type DragonOptions = {
     /** Le thème du site : la partie part du jour vers la nuit, ou de la nuit vers l'aube. */
     dark: boolean;
     goal: number;
-    lives: number;
     onEvent: (event: DragonEvent) => void;
     onHud: (hud: DragonHud) => void;
     /** Le bouton Start de la manette, en plein vol. */
     onPause: () => void;
 };
 export type DragonGame = {
-    /** Peint un pays neuf : le dragon s'y promène en attendant la partie. */
-    start: () => Promise<void>;
-    /** Donne les commandes au joueur ; après une partie, dans un pays neuf. */
-    play: () => void;
+    /** Peint un pays neuf sous ce ciel : le dragon s'y promène en attendant la partie. */
+    start: (sky: SkyName) => Promise<void>;
+    /** Donne les commandes au joueur ; après une partie, ou sous un autre ciel, dans un pays neuf. */
+    play: (sky: SkyName, mode: Mode) => void;
     /** Arrête le temps (menu ouvert). */
     pause: (on: boolean) => void;
     /** Écoute déjà le joueur pendant le compte à rebours, avant de relancer le temps. */
@@ -68,16 +71,21 @@ export function celestialDragon(
 
     let dragon: DragonBody | null = null;
     let drawing: HTMLImageElement | null = null;
-    let art: Promise<void> | null = null;
+    let art: Promise<unknown> | null = null;
+    let paintings: Paintings | null = null;
     const embody = () => { dragon = gl && drawing && !gl.isContextLost() ? body(gl, drawing) : null; };
-    const loadArt = () => art ??= (async () => {
-        pip.load();
+    const loadDragon = async () => {
         const image = new Image();
         image.src = '/yokai/dragon-vol.webp';
         await image.decode();
         drawing = image;
         embody();
-    })();
+    };
+    // Sans son dessin, le dragon se trace au pinceau ; sans les peintures, les crêtes se posent au lavis.
+    const loadArt = () => {
+        pip.load();
+        return art ??= Promise.allSettled([loadDragon(), loadPaintings().then(sheets => { paintings = sheets; })]);
+    };
     // Un téléphone reprend parfois la carte graphique à un onglet en veille : le pinceau tient le relais.
     const onLost = (event: Event) => {
         event.preventDefault();
@@ -92,7 +100,7 @@ export function celestialDragon(
     flesh.addEventListener('webglcontextrestored', onRestored);
 
     // Écran : zoom (le monde paraît plus petit sur téléphone), densité de pixels plafonnée pour Safari et Firefox.
-    let vw = 0, vh = 0, dpr = 1, zoom = 1, landScale = 1;
+    let vw = 0, vh = 0, dpr = 1, zoom = 1;
     function measure() {
         vw = air.clientWidth || window.innerWidth;
         vh = air.clientHeight || window.innerHeight;
@@ -107,9 +115,9 @@ export function celestialDragon(
     let random: Random = seeded(1);
     let peaks: Mountain[] = [];
     let flight: Flight;
-    let dayLand: HTMLCanvasElement | null = null;
-    let nightLand: HTMLCanvasElement | null = null;
-    let clouds: (Cloud & { art: HTMLCanvasElement })[] = [];
+    let country: ReturnType<typeof createCountry>;
+    let skyName: SkyName = 'moon';
+    let mode: Mode = 'normal';
     let drops: Drop[] = [];
     let flies: { x: number; y: number; phase: number }[] = [];
     let paused = true;
@@ -125,17 +133,12 @@ export function celestialDragon(
     function build() {
         random = seeded((Date.now() & 0xffff) + 7);
         peaks = lay(random);
-        landScale = Math.min(1.25, zoom * dpr);
-        dayLand = paintLand(peaks, DAY_INK, false, landScale, seeded(11));
-        nightLand = paintLand(peaks, NIGHT_INK, true, landScale, seeded(11));
-        clouds = Array.from({ length: 7 }, (_, i) => {
-            const w = 360 + random() * 380, h = 150 + random() * 120;
-            return { x: random() * WORLD_W, y: random() * WORLD_H, w, h, drift: 6 + random() * 10, seed: i * 31 + 5, art: paintCloud(Math.round(w / 2), Math.round(h / 2), i * 31 + 5) };
-        });
+        country = createCountry(skyName, peaks, paintings, Math.min(1.25, zoom * dpr), random);
         flies = Array.from({ length: 26 }, () => ({ x: random() * WORLD_W, y: random() * WORLD_H, phase: random() * 100 }));
         drops = [];
         pip.settle();
-        flight = createFlight({ goal: options.goal, lives: options.lives, peaks, random, emit, still: () => reduced.matches });
+        const { lives, pace } = FLIGHT_RULES[mode];
+        flight = createFlight({ goal: options.goal, lives, pace, danger: SKIES[skyName].danger, peaks, random, emit, still: () => reduced.matches });
     }
 
     // Pilote automatique (développement seulement : vidéos et tests).
@@ -193,9 +196,9 @@ export function celestialDragon(
     function render(dt = 0) {
         const { clock, state, head, spin, roll, angles, steps, spineX, spineY } = flight;
         const n = cycle();
-        const night = smooth((n - 0.45) / 0.4);
-        const paper = paperAt(n);
-        const inkTone = mixInk(DAY_INK, NIGHT_INK, night);
+        const night = smooth((n - 0.35) / 0.5);
+        // L'encre du dragon bascule vite : au crépuscule, elle ne se fond pas dans le pays.
+        const inkTone = mixInk(DAY_INK, NIGHT_INK, smooth((n - 0.52) / 0.12));
         const spirit = flight.spirit();
         const spiritFade = spirit ? Math.min(1, (flight.spiritUntil - clock) / 900) : 0;
         const flicker = spirit && flight.spiritUntil - clock < 1400 ? 0.5 + 0.5 * Math.cos(clock / 60) : 1;
@@ -208,23 +211,8 @@ export function celestialDragon(
 
         // Sol.
         g.setTransform(1, 0, 0, 1, 0, 0);
-        g.fillStyle = css(paper);
-        g.fillRect(0, 0, ground.width, ground.height);
-        if (dayLand && nightLand) {
-            // En fin de partie la caméra suit l’astre, mais le papier reste dans le cadre du rouleau.
-            const sx = clampX(cam.x) * landScale, sy = clampY(cam.y) * landScale;
-            const sw = viewW * landScale, sh = viewH * landScale;
-            const contrast = 1 - .52 * center;
-            if (night < 1) {
-                g.globalAlpha = (1 - night) * contrast;
-                g.drawImage(dayLand, sx, sy, sw, sh, 0, 0, ground.width, ground.height);
-            }
-            if (night > 0) {
-                g.globalAlpha = night * contrast;
-                g.drawImage(nightLand, sx, sy, sw, sh, 0, 0, ground.width, ground.height);
-            }
-            g.globalAlpha = 1;
-        }
+        // En fin de partie la caméra suit l'astre, mais le papier reste dans le cadre du rouleau.
+        country.paintGround(g, { x: clampX(cam.x), y: clampY(cam.y), w: viewW, h: viewH }, night, 1 - .4 * center);
         g.setTransform(R, 0, 0, R, -cam.x * R, -cam.y * R);
         const s = flight.scale();
         // De face, le corps garde un peu d'épaisseur au lieu de disparaître.
@@ -232,24 +220,15 @@ export function celestialDragon(
         const visible = state !== 'scattered' && state !== 'lost';
         const born = state === 'reforming' ? smooth(age / REFORM_MS) : finale ? 1 - smooth((age - 2520) / 760) : 1;
         const bank = !reduced.matches && state === 'flying' ? smooth((Math.abs(spin) / TURN - .36) / .56) : 0;
+        // Le ciel garde son mouvement tant que le jeu n'est pas en mouvement réduit.
+        const beat = reduced.matches ? 0 : clock;
+        country.paintLife(g, flight.winds, clock, beat, night);
         if (finale) paintFinale(g, flight, victory, age, night);
+        paintOmens(g, flight);
         paintBank(g, flight, bank, inkTone);
         paintTrail(g, flight, inkTone);
         paintPearls(g, flight.pearls, clock, night, inkTone);
-        // Ombre portée du dragon : on le voit voler au-dessus du pays.
-        if (visible && born > 0.2) {
-            g.save();
-            g.translate(24, 46);
-            g.strokeStyle = css(inkTone.map(v => v * 0.4), 0.13 * born);
-            g.lineCap = 'round';
-            g.lineJoin = 'round';
-            g.lineWidth = 15 * s * 1.6;
-            g.beginPath();
-            g.moveTo(spineX[0], spineY[0]);
-            for (let i = 1; i < SEGMENTS - 4; i++) g.lineTo(spineX[i], spineY[i]);
-            g.stroke();
-            g.restore();
-        }
+        if (visible && born > 0.2) paintShadow(g, flight, country.light(night).deep, born * (1 - .7 * center));
 
         // Corps (WebGL) : un seul dessin plié le long de la colonne.
         const tint = spirit ? mixInk(inkTone, GOLD_INK, 0.75 * spiritFade * flicker) : inkTone;
@@ -307,7 +286,7 @@ export function celestialDragon(
             const flash = clock - flight.goldenEaten < 900 ? 4310 + (clock - flight.goldenEaten) : 500 + (clock % 3000);
             face(a, spine, clock, 1, night > 0.5, 0, flash);
             a.restore();
-            pip.paint(a, flight, { bank, born, tint, still: reduced.matches });
+            pip.paint(a, flight, { bank, born, tint, still: !beat });
             if (spirit) {
                 // Halo doré autour de la tête.
                 const glow = a.createRadialGradient(head.x, head.y, 0, head.x, head.y, 80 * s + 30);
@@ -327,14 +306,8 @@ export function celestialDragon(
             }
         }
         paintParticles(a, drops, flies, clock, night, inkTone);
-        // Brumes qui passent au-dessus du dragon (plus proches de l'œil : elles glissent plus vite).
-        a.setTransform(R, 0, 0, R, -cam.x * R * 1.25, -cam.y * R * 1.25);
-        for (const cloud of clouds) {
-            const x = ((cloud.x + clock / 1000 * cloud.drift) % (WORLD_W * 1.25 + cloud.w)) - cloud.w;
-            a.globalAlpha = 0.7 - night * 0.5;
-            a.drawImage(cloud.art, x, cloud.y, cloud.w, cloud.h);
-        }
-        a.globalAlpha = 1;
+        paintBolts(a, flight);
+        country.paintAir(a, cam, R, dpr, beat, night);
         // Lumière : vignette chaude au crépuscule, froide la nuit.
         a.setTransform(1, 0, 0, 1, 0, 0);
         const W = air.width, H = air.height;
@@ -406,20 +379,23 @@ export function celestialDragon(
     }
 
     return {
-        async start() {
+        async start(sky) {
             const id = ++generation;
             ready = false;
             cancelAnimationFrame(frame);
-            rebuild();
-            // Sans son dessin, le dragon se trace au pinceau.
-            await loadArt().catch(() => {});
+            await loadArt();
             if (generation !== id) return;
+            skyName = sky;
+            rebuild();
             ready = true;
             render();
             run();
         },
-        play() {
-            if (!flight.stroll) rebuild();
+        play(sky, nextMode) {
+            const fresh = flight.stroll && sky === skyName && nextMode === mode;
+            skyName = sky;
+            mode = nextMode;
+            if (!fresh) rebuild();
             flight.begin();
             publish();
             paused = false;

@@ -2,7 +2,6 @@ import { useCallback, useRef, useState } from 'react';
 import type { Phase } from '@/features/sumi/games/useTanukiGame';
 
 export const DRAGON_GOAL = 12;
-export const DRAGON_LIVES = 3;
 
 export type Honour = { firstSeal: boolean; record: boolean };
 export type Dragon = {

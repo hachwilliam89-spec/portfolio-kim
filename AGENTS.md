@@ -52,7 +52,7 @@ Points d’entrée :
 - **Projets** : `features/projects/data/catalog.ts` est la source des cartes, des fiches et du sitemap.
 - **Pip** : priorités des gestes dans `features/pip/animation/transitions.ts`.
 - **Sumi** : règles et récompenses dans `features/sumi/progress.ts`, sauvegarde dans `features/sumi/storage.ts`.
-- **Dragon** : règles du jeu dans `features/dragon/game/simulation.ts`.
+- **Dragon** : vol dans `features/dragon/game/simulation.ts` et `flight.ts`, vent et foudre dans `hazards.ts`, ciels dans `skies.ts`, difficultés et déblocages dans `rules.ts`. Les montagnes viennent de `scripts/dragon-paysages.py`.
 - **Dessin et décor** : primitives dans `lib/ink/ink-brush.ts`, règles de mouvement dans `lib/decor-motion.ts`, choix des sprites dans `lib/sprite-root.ts`.
 - **Partagé** : textes et routes dans `lib/i18n/`, son dans `lib/sound/`, événements dans `lib/scene-events.ts`, domaine et identité dans `lib/seo.ts`.
 - **Contact** : validation et échappement dans `lib/contact.ts`, envoi dans `app/api/contact/route.ts`.

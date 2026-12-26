@@ -1,9 +1,11 @@
+import { BOLT_WARNING, boltPeak, type Bolt } from './hazards.ts';
 import { WORLD_W, WORLD_H, angleTo, type Mountain, type Pearl } from './simulation.ts';
 
-type Sky = { head: { x: number; y: number }; heading: number; pearls: Pearl[]; spirit: () => boolean };
+type Sky = { head: { x: number; y: number }; heading: number; pearls: Pearl[]; spirit: () => boolean; clock?: number; bolts?: Bolt[] };
 
 /** Le cap que prend le dragon livré à lui-même : la perle la plus proche (l'or d'abord), en évitant les crêtes. */
-export function autopilot({ head, heading, pearls, spirit }: Sky, peaks: readonly Mountain[]) {
+export function autopilot({ head, heading, pearls, spirit, clock = 0, bolts = [] }: Sky, mountains: readonly Mountain[]) {
+    const peaks = [...mountains, ...bolts.filter(bolt => clock - bolt.born < BOLT_WARNING).map(boltPeak)];
     const far = (p: Pearl) => Math.hypot(p.x - head.x, p.y - head.y);
     const target = pearls.find(p => p.gold) ?? pearls.reduce<Pearl | null>((best, p) => !best || far(p) < far(best) ? p : best, null);
     const aim = target ? Math.atan2(target.y - head.y, target.x - head.x) : heading;

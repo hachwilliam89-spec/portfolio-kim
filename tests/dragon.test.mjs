@@ -4,6 +4,8 @@ import { steer, collision, lay, WORLD_W, WORLD_H, flightSpeed } from '../feature
 import { seeded } from '../lib/ink/ink-brush.ts';
 import { createFlight, EXIT_MS } from '../features/dragon/game/flight.ts';
 import { autopilot } from '../features/dragon/game/pilot.ts';
+import { BOLT_RADIUS, BOLT_WARNING, drift } from '../features/dragon/game/hazards.ts';
+import { bestIn, EMPTY_LOG, FLIGHT_RULES, isOpen, logVictory, parseLog } from '../features/dragon/game/rules.ts';
 import { flightControls } from '../features/dragon/game/controls.ts';
 
 test('le dragon prend le virage court en traversant la limite ±π', () => {
@@ -219,4 +221,95 @@ test('la manette guide le dragon et Start doit être relâché avant de mettre e
     assert.equal(heading(), Math.PI);
     controls.destroy();
     delete globalThis.navigator;
+});
+
+test('le vent emporte le dragon sans tourner sa tête, et l’esprit doré ne le sent pas', () => {
+    const { flight, settle } = fly([], { danger: 'wind' });
+    settle();
+    const { x, y } = flight.head;
+    flight.winds = [{ x, y, angle: flight.heading + Math.PI / 2, length: 600, width: 200, phase: .25 - flight.clock / 6400 }];
+    const heading = flight.heading;
+    const aside = () => -(flight.head.x - x) * Math.sin(heading) + (flight.head.y - y) * Math.cos(heading);
+    for (let t = 0; t < 320; t += 16) flight.step(16, null);
+    assert.ok(aside() > 20, `dérive ${aside()}`);
+    assert.ok(Math.abs(flight.heading - heading) < 1e-9);
+    const drifted = aside();
+    flight.spiritUntil = flight.clock + 5000;
+    for (let t = 0; t < 320; t += 16) flight.step(16, null);
+    assert.ok(Math.abs(aside() - drifted) < 1e-6);
+});
+
+test('hors du couloir et pendant l’accalmie, l’air est immobile', () => {
+    const wind = { x: 0, y: 0, angle: 0, length: 400, width: 100, phase: 0 };
+    assert.deepEqual(drift([wind], { x: 0, y: 51 }, 1600), { x: 0, y: 0 });
+    assert.ok(drift([wind], { x: 0, y: 0 }, 1600).x > 100);
+    assert.equal(drift([wind], { x: 0, y: 0 }, 4800).x, 0);
+});
+
+test('la foudre prévient, puis coûte un souffle à qui reste dans son cercle', () => {
+    const { flight, events, settle } = fly([], { danger: 'storm' });
+    settle();
+    const strikeAt = distance => {
+        flight.bolts = [{ x: flight.head.x + distance, y: flight.head.y, born: flight.clock - BOLT_WARNING + 20, struck: false }];
+        events.length = 0;
+        flight.step(10, null);
+        assert.deepEqual(events, [], 'rien avant la fin de l’avertissement');
+        flight.step(16, null);
+    };
+    strikeAt(BOLT_RADIUS + 30);
+    assert.deepEqual(events, ['bolt']);
+    assert.equal(flight.lives, 3);
+    strikeAt(0);
+    assert.deepEqual(events, ['bolt', 'crash']);
+    assert.equal(flight.lives, 2);
+    flight.step(16, null);
+    assert.equal(flight.lives, 2, 'un même éclair ne frappe qu’une fois');
+});
+
+test('la foudre vise devant le dragon : garder son cap le blesse, tourner l’évite', () => {
+    const outcome = target => {
+        const { flight, run, settle } = fly([], { danger: 'storm', random: () => .5 });
+        settle();
+        // Il tourne en rond, loin des perles, jusqu'au premier avertissement.
+        for (let t = 0; t < 12_000 && !flight.bolts.length; t += 16) {
+            Object.assign(flight.head, { x: 600, y: 900 });
+            flight.step(16, null);
+        }
+        assert.equal(flight.bolts.length, 1);
+        const heading = flight.heading;
+        run(BOLT_WARNING + 40, target === null ? null : heading + target);
+        return flight.lives;
+    };
+    assert.equal(outcome(null), 2);
+    assert.equal(outcome(Math.PI / 2), 3);
+});
+
+test('chaque ciel s’ouvre quand le précédent est gagné, et un ancien sceau ouvre le deuxième', () => {
+    assert.equal(isOpen(EMPTY_LOG, 'moon', false), true);
+    assert.equal(isOpen(EMPTY_LOG, 'wind', false), false);
+    assert.equal(isOpen(EMPTY_LOG, 'wind', true), true);
+    assert.equal(isOpen(EMPTY_LOG, 'storm', true), false);
+    const log = logVictory({ ...EMPTY_LOG, sky: 'wind', mode: 'easy' }, 60_000);
+    assert.equal(isOpen(log, 'storm', false), true);
+    assert.equal(bestIn(logVictory(log, 70_000), 'wind'), 60_000);
+    assert.equal(bestIn(log, 'moon'), undefined);
+});
+
+test('un carnet de vol abîmé garde ses temps lisibles et ne rouvre pas un ciel fermé', () => {
+    for (const raw of [null, '', '{', '4', '[]', '{"best":7}']) assert.equal(parseLog(raw, false).sky, 'moon');
+    const log = parseLog(JSON.stringify({ sky: 'storm', mode: 'turbo', best: { moon: { normal: 40_000, hard: 'vite' }, abime: { easy: 1 } } }), false);
+    assert.deepEqual(log, { sky: 'moon', mode: 'normal', best: { moon: { normal: 40_000 } } });
+    assert.equal(parseLog(JSON.stringify({ sky: 'wind', mode: 'hard', best: log.best }), false).sky, 'wind');
+});
+
+test('la difficulté change la vitesse du vol, pas les règles', () => {
+    const reach = pace => {
+        const { flight, run, settle } = fly([], { pace });
+        settle();
+        const { x, y } = flight.head;
+        run(480);
+        return Math.hypot(flight.head.x - x, flight.head.y - y);
+    };
+    assert.ok(Math.abs(reach(FLIGHT_RULES.hard.pace) / reach(1) - FLIGHT_RULES.hard.pace) < .01);
+    assert.ok(FLIGHT_RULES.easy.pace < 1 && FLIGHT_RULES.easy.lives > FLIGHT_RULES.normal.lives);
 });

@@ -1,14 +1,16 @@
+import type { Sky } from './skies.ts';
 import { SPINE } from '../dragon-mesh.ts';
 import {
     WORLD_W, WORLD_H, GOLDEN_MS, collision, flightSpeed, pearlY, smooth, steer,
     type Mountain, type Pearl, type Random,
 } from './simulation.ts';
+import { aimBolt, BOLT_GLOW, BOLT_WARNING, drift, inBolt, layWinds, nextBolt, type Bolt, type Wind } from './hazards.ts';
 
 /**
  * Une partie du Dragon céleste, sans écran ni clavier : le vol, le corps qui suit la tête, les perles et les chocs.
  * `step` reçoit le temps écoulé et le cap voulu, et signale ce qui arrive par `emit`.
  */
-export type DragonEvent = 'pearl' | 'gold' | 'golden-pearl' | 'spirit-end' | 'crash' | 'tail' | 'reform' | 'won' | 'lost' | 'close-call';
+export type DragonEvent = 'pearl' | 'gold' | 'golden-pearl' | 'spirit-end' | 'crash' | 'tail' | 'reform' | 'won' | 'lost' | 'close-call' | 'omen' | 'bolt';
 
 /** Taille du dragon au départ (le dessin fait 864 px de long). */
 export const BASE_SCALE = 0.28;
@@ -45,13 +47,16 @@ const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 
 type Options = {
     goal: number; lives: number; peaks: Mountain[]; random: Random; emit: (event: DragonEvent) => void;
+    /** Vitesse du vol : c'est elle que règle la difficulté. */
+    pace?: number;
+    danger?: Sky['danger'];
     /** Mouvement réduit : pas de spirale à la victoire. */
     still?: () => boolean;
 };
 
 export type Flight = ReturnType<typeof createFlight>;
 
-export function createFlight({ goal, lives, peaks, random, emit, still = () => false }: Options) {
+export function createFlight({ goal, lives, peaks, random, emit, pace = 1, danger = 'none', still = () => false }: Options) {
     const flight = {
         /** Derrière le menu, le dragon se promène : rien ne compte et rien ne le blesse. */
         stroll: true,
@@ -71,6 +76,8 @@ export function createFlight({ goal, lives, peaks, random, emit, still = () => f
         pearls: [] as Pearl[],
         /** Traînée d'encre de l'esprit doré. */
         ink: [] as { x: number; y: number; at: number }[],
+        winds: danger === 'wind' ? layWinds(random) : [] as Wind[],
+        bolts: [] as Bolt[],
         orbit: { x: 0, y: 0, angle: 0, side: 1 },
         spiritUntil: -1,
         goldenEaten: -Infinity,
@@ -93,6 +100,7 @@ export function createFlight({ goal, lives, peaks, random, emit, still = () => f
     /** Il sort d'une protection sans être encore dégagé des crêtes. */
     let leaving = false;
     let exitUntil = 0;
+    let boltDue = Infinity;
 
     // La trajectoire de la tête (le corps la suit) : points et longueur cumulée.
     let trailX: number[] = [], trailY: number[] = [], trailD: number[] = [];
@@ -186,6 +194,7 @@ export function createFlight({ goal, lives, peaks, random, emit, still = () => f
     function begin() {
         flight.stroll = false;
         flight.playTime = 0;
+        if (danger === 'storm') boltDue = nextBolt(flight.clock + 1200, pace, random);
         flight.shieldUntil = Math.max(flight.shieldUntil, flight.clock + SHIELD_MS);
     }
 
@@ -230,6 +239,7 @@ export function createFlight({ goal, lives, peaks, random, emit, still = () => f
         flight.spiritUntil = flight.shieldUntil = -1;
         flight.ink = [];
         flight.pearls = [];
+        flight.bolts = [];
         emit('won');
     }
 
@@ -273,15 +283,41 @@ export function createFlight({ goal, lives, peaks, random, emit, still = () => f
         // Pilotage : on vise une direction, le dragon y tourne avec un peu d'inertie.
         Object.assign(flight, steer(flight.heading, flight.spin, flight.gripping, target, dt));
         const speed = (state === 'reforming' ? 0.35 + 0.65 * smooth((clock - flight.stateAt) / REFORM_MS) : 1)
-            * flightSpeed(flight.eaten, flight.spirit());
-        head.x += Math.cos(flight.heading) * speed * dt / 1000;
-        head.y += Math.sin(flight.heading) * speed * dt / 1000;
+            * pace * flightSpeed(flight.eaten, flight.spirit());
+        // Le vent déplace le dragon sans changer son cap. L'esprit doré ne le sent pas.
+        const wind = flight.spirit() ? { x: 0, y: 0 } : drift(flight.winds, head, clock);
+        head.x += (Math.cos(flight.heading) * speed + wind.x) * dt / 1000;
+        head.y += (Math.sin(flight.heading) * speed + wind.y) * dt / 1000;
         if (!flight.stroll && !flight.spirit() && !flight.sheltered()) return;
         // Protégé, il traverse les crêtes, mais rebondit au bord du rouleau.
         if (head.x < 22 || head.x > WORLD_W - 22) flight.heading = Math.PI - flight.heading;
         if (head.y < 22 || head.y > WORLD_H - 22) flight.heading = -flight.heading;
         head.x = Math.max(22, Math.min(WORLD_W - 22, head.x));
         head.y = Math.max(22, Math.min(WORLD_H - 22, head.y));
+    }
+
+    function wound(cause: 'crash' | 'tail') {
+        leaving = false;
+        flight.lives--;
+        flight.state = 'scattered';
+        flight.stateAt = flight.clock;
+        emit(cause);
+    }
+
+    /** L'orage prévient, frappe, puis choisit le prochain point. */
+    function storm() {
+        const { clock } = flight;
+        flight.bolts = flight.bolts.filter(bolt => clock - bolt.born < BOLT_WARNING + BOLT_GLOW);
+        for (const bolt of flight.bolts) {
+            if (bolt.struck || clock - bolt.born < BOLT_WARNING) continue;
+            bolt.struck = true;
+            emit('bolt');
+            if (flight.state === 'flying' && !flight.spirit() && !flight.sheltered() && inBolt(bolt, head)) wound('crash');
+        }
+        if (flight.state !== 'flying' || clock < boltDue) return;
+        boltDue = nextBolt(clock, pace, random);
+        flight.bolts.push(aimBolt(head, flight.heading, pace * flightSpeed(flight.eaten, flight.spirit()), clock, random));
+        emit('omen');
     }
 
     function strike() {
@@ -293,11 +329,7 @@ export function createFlight({ goal, lives, peaks, random, emit, still = () => f
         const contact = collision(head, flight.scale(), peaks, spineX, spineY);
         if (contact === 'crash' || contact === 'tail') {
             if (leaving && flight.clock < exitUntil) return;
-            leaving = false;
-            flight.lives--;
-            flight.state = 'scattered';
-            flight.stateAt = flight.clock;
-            emit(contact);
+            wound(contact);
             return;
         }
         leaving = false;
@@ -311,6 +343,7 @@ export function createFlight({ goal, lives, peaks, random, emit, still = () => f
         const { clock } = flight;
         flight.ink = flight.ink.filter(dot => clock - dot.at < 2600);
         if (flight.state === 'lost') return;
+        if (danger === 'storm' && !flight.stroll && flight.state !== 'won') storm();
         if (flight.state === 'scattered') {
             if (clock - flight.stateAt <= SCATTER_MS) return;
             if (flight.lives > 0) return reform();

@@ -20,6 +20,19 @@ export const WORDS = {
         treasure: 'Trésor du dragon',
         locked: 'Rapporte les douze perles une première fois pour gagner le sceau 龍 et un trésor sur l’accueil.',
         unlocked: 'Sceau 龍 gagné. Sur l’accueil, le dragon du ciel garde une perle dorée dans sa serre et Pip a reçu la sienne.',
+        skies: 'Ciels', pick: 'Choisis un ciel : le vol commence aussitôt.', next: 'Ciel suivant',
+        closed: (sky: string) => `Gagne d’abord « ${sky} ».`,
+        sky: {
+            moon: ['Crêtes de lune', 'Des montagnes, douze perles, et ta queue qui s’allonge.'],
+            wind: ['Vallée des vents', 'Trois courants t’emportent. Attends l’accalmie, ou laisse-toi porter.'],
+            storm: ['Orage d’encre', 'Un cercle annonce la foudre. Change de cap avant qu’il se referme.'],
+        },
+        mode: 'Difficulté', later: 'S’applique au prochain vol.',
+        modes: {
+            easy: ['Facile', 'Cinq souffles et un dragon plus lent.'],
+            normal: ['Normal', 'Trois souffles, à vitesse normale.'],
+            hard: ['Difficile', 'Deux souffles et un dragon plus rapide.'],
+        },
         flights: 'Derniers vols gagnés', none: 'Aucun pour l’instant.',
     },
     en: {
@@ -42,6 +55,19 @@ export const WORDS = {
         treasure: 'The dragon’s treasure',
         locked: 'Bring back all twelve pearls once to earn the 龍 seal and a treasure on the home page.',
         unlocked: '龍 seal earned. On the home page, the sky dragon holds a golden pearl in his claw and Pip has received his own.',
+        skies: 'Skies', pick: 'Pick a sky and the flight starts right away.', next: 'Next sky',
+        closed: (sky: string) => `Win “${sky}” first.`,
+        sky: {
+            moon: ['Moon Ridges', 'Mountains, twelve pearls, and a tail that keeps growing.'],
+            wind: ['Valley of Winds', 'Three currents carry you off. Wait for a lull, or ride them.'],
+            storm: ['Ink Storm', 'A circle warns of lightning. Change course before it closes.'],
+        },
+        mode: 'Difficulty', later: 'Applies to your next flight.',
+        modes: {
+            easy: ['Easy', 'Five breaths and a slower dragon.'],
+            normal: ['Normal', 'Three breaths, at normal speed.'],
+            hard: ['Hard', 'Two breaths and a faster dragon.'],
+        },
         flights: 'Latest winning flights', none: 'None yet.',
     },
 } as const;

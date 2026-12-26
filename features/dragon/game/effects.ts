@@ -1,10 +1,9 @@
-import { css } from './landscape';
+import { css, wash } from './landscape';
 import { angleTo, GOLDEN_MS, pearlY, smooth, type Pearl, type Random } from './simulation';
 import { HEAD_SEGMENTS, SEGMENTS, type Flight } from './flight';
 
 type Point = { x: number; y: number };
 export type Drop = { x: number; y: number; vx: number; vy: number; r: number; life: number; age: number; stain: boolean };
-export type Cloud = { x: number; y: number; w: number; h: number; drift: number; seed: number };
 
 export function paintPearls(
     g: CanvasRenderingContext2D, pearls: Pearl[], clock: number, night: number, inkTone: readonly number[],
@@ -15,6 +14,9 @@ export function paintPearls(
         const appear = smooth((clock - pearl.born) / 500);
         const fading = pearl.gold ? 1 - smooth((clock - pearl.born - GOLDEN_MS + 1600) / 1600) : 1;
         const r = (pearl.gold ? 12 : 10) * appear;
+        g.globalCompositeOperation = 'screen';
+        if (appear > 0) wash(g, pearl.x, y, r * 6.5, r * 6.5, pearl.gold ? '#ffb030' : night > .5 ? '#fff0b8' : '#ffffff', (.42 + .1 * Math.sin(clock / 420 + pearl.bob)) * appear * fading);
+        g.globalCompositeOperation = 'source-over';
         const halo = g.createRadialGradient(pearl.x, y, 0, pearl.x, y, r * (3.4 + night * 1.6));
         halo.addColorStop(0, pearl.gold ? `rgba(255,196,84,${0.6 * fading})` : night > 0.5 ? `rgba(255,246,214,${0.8 * fading})` : `rgba(255,255,255,${0.9 * fading})`);
         halo.addColorStop(1, 'rgba(255,240,200,0)');
@@ -154,6 +156,28 @@ export function dry(drops: Drop[], dt: number) {
         d.y += d.vy * dt / 1000;
     }
     return drops.filter(d => d.age < lifeOf(d));
+}
+
+/** L'ombre du dragon sur la mer de nuages : trois passes de plus en plus étroites, sans filtre, donnent un bord doux. */
+export function paintShadow(g: CanvasRenderingContext2D, { spineX, spineY, scale }: Flight, color: string, born: number) {
+    const width = 15 * scale() * 1.6;
+    g.save();
+    g.translate(30, 58);
+    g.strokeStyle = color;
+    g.lineCap = 'round';
+    g.lineJoin = 'round';
+    for (const [spread, alpha] of [[2.6, .12], [1.8, .16], [1, .22]]) {
+        g.globalAlpha = alpha * born;
+        // Le corps s'amincit vers la queue, son ombre aussi.
+        for (const [end, thin] of [[SEGMENTS - 4, .55], [Math.round(SEGMENTS * .62), 1]]) {
+            g.lineWidth = width * spread * thin;
+            g.beginPath();
+            g.moveTo(spineX[0], spineY[0]);
+            for (let i = 1; i < end; i++) g.lineTo(spineX[i], spineY[i]);
+            g.stroke();
+        }
+    }
+    g.restore();
 }
 
 /** Filets effilés à l'extérieur du virage, le long de la colonne réelle. */

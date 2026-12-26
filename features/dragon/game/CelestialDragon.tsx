@@ -12,7 +12,10 @@ import { DragonHud } from './DragonHud';
 import { DragonMenu, type MenuStage } from './DragonMenu';
 import { inkSplash, veilInk } from './ink-splash';
 import { LINE_OF, Spectator, useSpectator } from './Spectator';
-import { DRAGON_GOAL, DRAGON_LIVES, type Dragon, type Honour } from './useDragon';
+import { DRAGON_GOAL, type Dragon, type Honour } from './useDragon';
+import { FLIGHT_RULES } from './rules';
+import type { SkyName } from './skies';
+import { readFlights, recordFlight, saveFlightChoice, useFlights } from './storage';
 import { WORDS } from './words';
 
 /**
@@ -27,7 +30,7 @@ const COUNT = 3;
 const COUNT_MS = 550;
 /** Le temps de savourer la spirale avant le menu de victoire. */
 const FINALE_MS = 3600;
-const EMPTY_HUD: Hud = { pearls: 0, lives: DRAGON_LIVES, spirit: 0, time: 0, night: 0 };
+const EMPTY_HUD: Hud = { pearls: 0, lives: 0, spirit: 0, time: 0, night: 0 };
 const isStill = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const wait = (ms: number) => new Promise(resolve => window.setTimeout(resolve, ms));
 
@@ -48,6 +51,9 @@ export default function CelestialDragon({ game, words, progress, onQuit }: Props
     const [hud, setHud] = useState<Hud>(EMPTY_HUD);
     const hudRef = useRef(hud);
     const nightSaid = useRef(false);
+    const log = useFlights();
+    /** Le ciel et la difficulté du vol en cours : le menu peut déjà préparer le suivant. */
+    const [flown, setFlown] = useState(log);
     const [honour, setHonour] = useState<Honour | null>(null);
     const { remark, speak } = useSpectator(d.sumi);
 
@@ -66,6 +72,8 @@ export default function CelestialDragon({ game, words, progress, onQuit }: Props
         if (event === 'pearl') sfx('pearl', hudRef.current.pearls / DRAGON_GOAL);
         else if (event === 'gold') sfx('golden');
         else if (event === 'golden-pearl') sfx('bell');
+        else if (event === 'omen') sfx('turn');
+        else if (event === 'bolt') sfx('gong');
         else if (event === 'crash' || event === 'tail') sfx('hit');
         else if (event === 'lost') sfx('lose');
         const line = LINE_OF[event];
@@ -76,6 +84,7 @@ export default function CelestialDragon({ game, words, progress, onQuit }: Props
         }
         if (event === 'won') {
             finishDragonMusic();
+            recordFlight(hudRef.current.time, flown);
             setHonour(game.win(hudRef.current.time));
             setStage('finale');
         }
@@ -115,10 +124,10 @@ export default function CelestialDragon({ game, words, progress, onQuit }: Props
             if (!engineModule) return onBroken();
             const created = engineModule.celestialDragon(layers, {
                 dark: document.documentElement.classList.contains('dark'),
-                goal: DRAGON_GOAL, lives: DRAGON_LIVES, onHud, onEvent, onPause: onPadPause,
+                goal: DRAGON_GOAL, onHud, onEvent, onPause: onPadPause,
             });
             engine.current = created;
-            await created.start();
+            await created.start(readFlights().sky);
             if (gone()) return;
             setStage('reveal');
             await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
@@ -139,12 +148,15 @@ export default function CelestialDragon({ game, words, progress, onQuit }: Props
         };
     }, [game.open]);
 
-    const play = () => {
+    const play = (sky: SkyName = log.sky) => {
         if (leaving.current || !engine.current) return;
         nightSaid.current = false;
         setHonour(null);
         setStage('play');
-        engine.current.play();
+        if (sky !== log.sky) saveFlightChoice({ sky });
+        const { mode } = readFlights();
+        setFlown({ ...log, sky, mode });
+        engine.current.play(sky, mode);
         restartDragonMusic();
         air.current?.focus({ preventScroll: true });
         speak('start', true);
@@ -227,9 +239,9 @@ export default function CelestialDragon({ game, words, progress, onQuit }: Props
             <canvas ref={ground} className="dragon-layer" aria-hidden="true" />
             <canvas ref={flesh} className="dragon-layer" aria-hidden="true" />
             <canvas ref={air} className="dragon-layer dragon-air" tabIndex={-1} aria-label={d.controls} />
-            {flying && <DragonHud hud={hud} clock={seconds(hud.time)} title={words.sumi.defis.dragon} words={d} onPause={stage === 'play' ? pause : undefined} />}
+            {flying && <DragonHud hud={hud} breaths={FLIGHT_RULES[flown.mode].lives} clock={seconds(hud.time)} title={words.sumi.defis.dragon} words={d} onPause={stage === 'play' ? pause : undefined} />}
             {stage === 'play' && hud.time < 4000 && hud.pearls === 0 && (
-                <p className="dragon-help">{d.goal(DRAGON_GOAL)}
+                <p className="dragon-help">{flown.sky === 'moon' ? d.goal(DRAGON_GOAL) : WORDS[lang].sky[flown.sky][1]}
                     <small className="dragon-pointer">{d.steer}</small>
                     <small className="dragon-touch">{d.glide}</small>
                 </p>
@@ -239,7 +251,7 @@ export default function CelestialDragon({ game, words, progress, onQuit }: Props
             {stage === 'finale' && <div className="dragon-end">
                 <p><span className="ink-game-seal" aria-hidden="true">龍</span>{d.won}<br /><small>{seconds(hud.time)}</small></p>
             </div>}
-            {isMenu(stage) && <DragonMenu {...{ stage, lang, words, progress, hud, seconds, honour, play, resume, quit }} />}
+            {isMenu(stage) && <DragonMenu {...{ stage, lang, words, progress, log, hud, seconds, honour, play, resume, quit }} />}
             <canvas ref={veil} className="dragon-veil" aria-hidden="true" />
         </dialog>,
         document.body,

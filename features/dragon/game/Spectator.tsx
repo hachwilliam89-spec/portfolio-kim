@@ -19,11 +19,11 @@ const MOODS: Record<string, [string, number, number]> = {
 };
 const MOOD_OF: Record<Line, keyof typeof MOODS> = {
     start: 'start', pearl: 'cheer', goldenPearl: 'wow', gold: 'wow', spiritEnd: 'fright', close: 'fright',
-    crash: 'shock', tail: 'laugh', reform: 'calm', night: 'calm', dawn: 'calm', won: 'cheer', lost: 'smug',
+    crash: 'shock', tail: 'laugh', reform: 'calm', night: 'calm', dawn: 'calm', won: 'cheer', lost: 'smug', omen: 'fright',
 };
 export const LINE_OF: Partial<Record<DragonEvent, Line>> = {
     pearl: 'pearl', 'golden-pearl': 'goldenPearl', gold: 'gold', 'spirit-end': 'spiritEnd', 'close-call': 'close',
-    crash: 'crash', tail: 'tail', reform: 'reform', won: 'won', lost: 'lost',
+    crash: 'crash', tail: 'tail', reform: 'reform', won: 'won', lost: 'lost', omen: 'omen',
 };
 
 type Remark = { text: string; mood: keyof typeof MOODS; at: number };
