@@ -146,6 +146,7 @@ export const projects: Project[] = [
             '**Ce que montre la démonstration.** Un entrepôt fictif de 12 salariés (caristes, préparateurs de commandes, réceptionnaire), avec deux créneaux par jour du lundi au vendredi et un le samedi. Chaque visiteur a le sien, sans inscription : le planning de la semaine suivante est calculé à l’entrée, on peut revenir au scénario initial à tout moment et les données sont effacées après 24 heures. Les chiffres cités décrivent ce jeu de démonstration, pas une limite de capacité ni un banc de performance.\n\n' +
             '**Disponible aujourd’hui :**\n' +
             '- **Modifier le scénario** : absences, besoins par jour et par poste, horaires des créneaux, règles du site. Une règle peut devenir plus stricte que la loi, jamais plus souple.\n' +
+            '- **Importer son équipe** : un modèle Excel à remplir, jusqu’à 40 salariés désignés par des repères au lieu de leurs noms. Le fichier est lu dans le navigateur, qui n’envoie que ses données à l’API ; chaque erreur est signalée avec sa feuille, sa ligne et sa colonne.\n' +
             '- **Optimiser** : un calcul asynchrone, avec suivi de la progression, au plus près du planning affiché.\n' +
             '- **Comparer** : bascule Avant / Après dans la grille, puis une page qui donne la modification, les salariés concernés, la couverture et la preuve de chaque calcul.\n' +
             '- Vues **Semaine, Jour et Par poste**, recherche d’un salarié et fiche individuelle : créneaux, habilitations et heures face aux bornes du contrat.\n' +
@@ -168,6 +169,7 @@ export const projects: Project[] = [
             '**What the demo shows.** A fictional warehouse with 12 employees (forklift drivers, order pickers, a receiver), two shifts a day from Monday to Friday and one on Saturday. Each visitor gets their own, with no sign-up: the following week’s schedule is computed on entry, the initial scenario can be restored at any time, and the data is erased after 24 hours. The figures quoted describe this demo dataset, not a capacity limit or a benchmark.\n\n' +
             '**Available today:**\n' +
             '- **Edit the scenario**: absences, staffing needs by day and position, shift times, site rules. A rule can be made stricter than the law, never looser.\n' +
+            '- **Import your team**: an Excel template to fill in, for up to 40 employees identified by codes instead of names. The file is read in the browser, which sends only its data to the API; each error is reported with its sheet, row and column.\n' +
             '- **Optimize**: an asynchronous run, with progress tracking, that stays close to the displayed schedule.\n' +
             '- **Compare**: a Before / After switch in the grid, then a page with the change, the employees affected, the coverage and the proof of each run.\n' +
             '- **Week, Day and Position** views, employee search and individual details: shifts, qualifications and hours against the contract bounds.\n' +
