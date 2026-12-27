@@ -510,11 +510,14 @@ main:has(.ink-404-passage) ~ .ink-footer .ink-footer-seal { display: none; }
 
 .sumi-legend-link {
   display: inline-flex; align-items: center; gap: .35rem; min-height: 2.75rem; font-size: .875rem; font-weight: 600;
-  color: var(--color-ink); text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--color-ink) 30%, transparent);
-  text-underline-offset: .25em;
+  color: var(--color-ink);
+  /* Trait en fond : Safari dessine le soulignement d'un bouton flex bien plus bas que son texte. */
+  --rule: color-mix(in srgb, currentColor 30%, transparent);
+  background: linear-gradient(var(--rule), var(--rule)) right calc(50% + .75em) / 100% 1px no-repeat;
 }
+.sumi-legend-link:has(svg) { background-size: calc(100% - 1.35rem) 1px; }
 .sumi-legend-link svg { width: 1rem; height: 1rem; }
-.sumi-legend-link:hover { text-decoration-color: currentColor; }
+.sumi-legend-link:hover { --rule: currentColor; }
 @media (max-width: 1023px) {
   .sumi-legend-link { text-shadow: 0 0 4px var(--color-washi), 0 0 8px var(--color-washi), 0 0 12px var(--color-washi); }
 }

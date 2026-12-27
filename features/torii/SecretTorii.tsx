@@ -45,11 +45,12 @@ export default function SecretTorii() {
     const [dive, setDive] = useState<CrossingPath | null>(null);
     const [host, setHost] = useState<HTMLElement | null>(null);
 
+    // Placer le lien demande qu'il soit monté : cet effet suit donc `host`. Lancé une image après `setHost`,
+    // le placement devançait parfois React dans Safari, et le lien restait invisible.
     useEffect(() => {
         const node = marker.current;
-        const section = node?.closest<HTMLElement>('.ink-hero');
         const plane = node?.ownerSVGElement;
-        if (!node || !section || !plane) return;
+        if (!node || !host || !plane) return;
 
         let frame = 0;
         const position = () => {
@@ -57,7 +58,7 @@ export default function SecretTorii() {
             const anchor = link.current;
             if (!anchor) return;
             const mark = node.getBoundingClientRect();
-            const parent = section.getBoundingClientRect();
+            const parent = host.getBoundingClientRect();
             anchor.hidden = !mark.width || !mark.height;
             if (anchor.hidden) return;
             anchor.style.left = (mark.left + mark.width / 2 - parent.left) + 'px';
@@ -71,10 +72,22 @@ export default function SecretTorii() {
         const transform = new MutationObserver(schedule);
         transform.observe(plane, { attributes: true, attributeFilter: ['style'] });
         const resize = new ResizeObserver(schedule);
-        resize.observe(section);
+        resize.observe(host);
         resize.observe(plane);
-        const attach = requestAnimationFrame(() => { setHost(section); schedule(); });
         window.addEventListener('resize', schedule);
+        schedule();
+        return () => {
+            cancelAnimationFrame(frame);
+            transform.disconnect();
+            resize.disconnect();
+            window.removeEventListener('resize', schedule);
+        };
+    }, [host]);
+
+    useEffect(() => {
+        const section = marker.current?.closest<HTMLElement>('.ink-hero');
+        if (!section) return;
+        const attach = requestAnimationFrame(() => setHost(section));
 
         const still = decorStill();
         const random = seeded(7481351);
@@ -115,10 +128,6 @@ export default function SecretTorii() {
             window.clearTimeout(evaporate);
             window.clearTimeout(diveTimer.current);
             cancelAnimationFrame(attach);
-            cancelAnimationFrame(frame);
-            transform.disconnect();
-            resize.disconnect();
-            window.removeEventListener('resize', schedule);
             window.removeEventListener('pageshow', resetDive);
             still.removeEventListener('change', sync);
             document.removeEventListener('visibilitychange', sync);

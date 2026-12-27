@@ -38,3 +38,16 @@ test('Les filtres affichent les projets sur mobile avec leurs technos et un comp
     await group.getByRole('button', { name: 'Tous' }).click();
     await expect(cards).toHaveCount(3);
 });
+
+test('Sur téléphone, le paifang de l’accueil apparaît et ouvre le passage', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    // Le défaut dépendait de l'ordre entre React et l'image suivante : plusieurs chargements le révèlent.
+    for (let visit = 0; visit < 4; visit++) {
+        await page.goto('/');
+        const gate = page.locator('.ink-secret-link');
+        await expect(gate).toBeVisible();
+        await expect(gate.locator('.ink-paifang')).toBeVisible();
+    }
+    await page.locator('.ink-secret-link').click();
+    await expect(page).toHaveURL(/\/passage-du-tanuki/);
+});

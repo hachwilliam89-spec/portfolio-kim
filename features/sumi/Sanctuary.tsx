@@ -43,7 +43,8 @@ export const Valley = memo(function Valley({ id }: { id: string }) {
                 <use href={'#' + id + '-peak'} transform="translate(1127 418) scale(.77 .67)" />
                 <use href={'#' + id + '-peak'} transform="translate(1344 332) scale(-1.32 1.2)" />
             </g>
-            <path fill={`url(#${id}-fade)`} d="M315 542Q532 431 705 517T1002 556Q1092 525 1132 497L1161 480 1185 452 1257 452 1288 470 1360 416 1530 366V689H315Z"/>
+            {/* Le cadre du téléphone montre plus de paysage sur les côtés quand la scène est basse. */}
+            <path fill={`url(#${id}-fade)`} d={`${id === 'narrow' ? 'M-420 566L-250 520 -60 552 120 516 315 542' : 'M315 542'}Q532 431 705 517T1002 556Q1092 525 1132 497L1161 480 1185 452 1257 452 1288 470 1360 416 1530 366 1640 402 1745 380 1880 446 2040 418 2420 470V689H${id === 'narrow' ? -420 : 315}Z`}/>
             <use href={'#' + id + '-grove'} transform="translate(1128 487) rotate(-17) scale(.7)" />
             <use href={'#' + id + '-grove'} transform="translate(1260 458) rotate(-12) scale(.92)" />
             <use href={'#' + id + '-grove'} transform="translate(634 490) rotate(12) scale(.93)" />
@@ -116,8 +117,8 @@ export const StairGarden = memo(function StairGarden({ id }: { id: string }) {
             <path id={id + '-reed'} fill="currentColor" d="M0 1Q-9-31-32-33-20-44-2-9-5-49-23-61-4-55 2-13 5-46 17-58L6-16Q27-44 42-35 22-34 7-8L28-17 7 0Z"/>
         </defs>
         <g className="sumi-bank">
-            <path fill="currentColor" d="M80 940Q564 816 642 748L681 721 729 716 806 648 881 618 918 615 648 940ZM1362 940 1101 630 1140 612 1241 654 1321 641 1610 686V940Z" opacity=".21"/>
-            <path fill="currentColor" d="M388 940 533 873 615 832 708 728 772 707 818 647 875 644 676 940ZM1398 940 1206 706 1267 685 1300 662 1380 708 1554 691V940Z" opacity=".23"/>
+            <path fill="currentColor" d="M80 940Q564 816 642 748L681 721 729 716 806 648 881 618 918 615 648 940ZM1362 940 1101 630 1140 612 1241 654 1321 641 1610 686 1850 668 2420 702V940Z" opacity=".21"/>
+            <path fill="currentColor" d="M388 940 533 873 615 832 708 728 772 707 818 647 875 644 676 940ZM1398 940 1206 706 1267 685 1300 662 1380 708 1554 691 1800 716 2420 694V940Z" opacity=".23"/>
             {STEPS.slice(0, 10).map(({ x, y, half, depth }, i) => [-1, 1].map(side =>
                 <g key={i + ':' + side} transform={`translate(${x + side * (half + 24 * depth)} ${y}) scale(${side * depth} ${depth})`}>
                     <path fill="currentColor" d="M-14 0-5-13 20-16 31-31 45-30 55-17 81-24 96-12 104-2 89-3 72 3 39 5 34 2Z"/>

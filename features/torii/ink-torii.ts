@@ -123,6 +123,7 @@ export const TORII = {
 
 // Graine indépendante pour conserver les mêmes reliefs quand le dessin de la porte change.
 const landscapeRandom = seeded(1354053814);
+const edgeRandom = seeded(2420689);
 
 /**
  * Crêtes sans fin : du premier plan (à hauteur du pied du paifang) jusqu'en haut de la page, chaque crête est plus
@@ -152,6 +153,14 @@ export const RIDGES = Array.from({ length: 7 }, (_, index) => {
         x += 30 + landscapeRandom() * 70;
         peaks.push([x, base - amplitude * (0.12 + landscapeRandom() * 0.25)]);
     }
+    // Suite des crêtes hors du cadre de l'ordinateur, visible sur téléphone. Sa graine à part garde le reste en place.
+    const drawn = peaks.length;
+    while (x < 2420) {
+        x += 100 + edgeRandom() * 120;
+        peaks.push([x, base - amplitude * (0.25 + 0.5 * edgeRandom())]);
+        x += 50 + edgeRandom() * 60;
+        peaks.push([x, base - amplitude * (0.12 + edgeRandom() * 0.25)]);
+    }
     // Le passage reste ouvert : les crêtes du premier plan s'abaissent derrière le paifang.
     const opened = peaks.map(([px, py]): Point => {
         const gap = Math.exp(-Math.pow((px - PASSAGE.x) / 170, 2)) * (index < 3 ? 0.6 : 0.2);
@@ -162,7 +171,8 @@ export const RIDGES = Array.from({ length: 7 }, (_, index) => {
     opened.forEach((point, k) => {
         detailed.push(point);
         const next = opened[k + 1];
-        if (next) detailed.push([(point[0] + next[0]) / 2 + (landscapeRandom() - 0.5) * 10, (point[1] + next[1]) / 2 + (landscapeRandom() - 0.5) * 6 * (1 - far * 0.5)]);
+        const jitter = k < drawn - 1 ? landscapeRandom : edgeRandom;
+        if (next) detailed.push([(point[0] + next[0]) / 2 + (jitter() - 0.5) * 10, (point[1] + next[1]) / 2 + (jitter() - 0.5) * 6 * (1 - far * 0.5)]);
     });
     const crest = smooth(detailed);
     const under = smooth([...detailed].reverse().map(([px, py]) => [px, py + 3 + 7 * (1 - far)] as Point)).replace(/^M/, 'L');
