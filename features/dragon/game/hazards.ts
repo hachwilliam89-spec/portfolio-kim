@@ -4,7 +4,7 @@ type Point = { x: number; y: number };
 
 /** Un courant : un couloir droit où l'air emporte le dragon, avec des reprises et des accalmies. */
 export type Wind = Point & { angle: number; length: number; width: number; phase: number };
-const WIND_SPEED = 118;
+export const WIND_SPEED = 118;
 const WIND_PERIOD = 6400;
 
 /** Force du moment, entre 0 et 1 : l'accalmie dure assez pour traverser. */

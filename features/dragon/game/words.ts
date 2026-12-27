@@ -2,6 +2,18 @@
 export const WORDS = {
     fr: {
         menu: { name: 'Menu du jeu', back: 'Retour', legend: [['↑ ↓', 'Choisir'], ['Entrée', 'Valider'], ['Échap', 'Retour']] },
+        challenge: 'Défi', endless: 'Vol infini', high: 'Record', graze: 'Frôlements',
+        chase: 'Vole jusqu’au dernier souffle. Enchaîne perles et frôlements pour multiplier tes points.',
+        scoring: 'Perle 100 pts · Or 200 pts · Frôlement 50 pts. Moins de 5 s entre deux actions augmente le multiplicateur jusqu’à ×5. Un choc brise la série.',
+        continue: 'Le vol continue après douze perles. Pour gagner le sceau et ouvrir les ciels, joue au défi.',
+        captions: {
+            skies: 'Choisis ton ciel. Au-delà des crêtes, les vents se lèvent et l’orage gronde.',
+            mode: 'Choisis la vitesse du dragon et le nombre de souffles.',
+            controls: 'Apprends à lire les courants et à éveiller l’esprit doré.',
+            feats: 'Retrouve tes meilleurs temps et le trésor du gardien.',
+            sound: 'Éveille les cordes et les cloches du ciel, ou vole en silence.',
+            home: 'Reviens sous le torii retrouver Sumi.',
+        },
         subtitle: 'Le défi du gardien',
         play: 'Jouer', restart: 'Recommencer', home: 'Retour chez Sumi', claim: 'Récupérer ma page',
         sound: 'Son', on: 'Activé', off: 'Coupé',
@@ -10,7 +22,9 @@ export const WORDS = {
         time: 'Temps', best: 'Meilleur temps', firstSeal: 'Premier sceau du dragon', record: 'Nouveau record',
         ready: (n: number) => `Reprise dans ${n}`,
         tips: [
-            'Chaque perle de lune allonge le dragon. Avec la longueur, garde de la place pour tourner.',
+            'Le dragon grandit jusqu’à la douzième perle. Laisse-lui de la place pour tourner.',
+            'Un fil d’étoiles relie les perles en constellation. Suis sa courbe pour les cueillir à la suite.',
+            'Frôle trois crêtes sans les heurter pour éveiller l’esprit doré. Tu as sept secondes entre deux passages.',
             'La perle dorée apparaît toutes les quatre perles et ne reste que neuf secondes. Elle laisse traverser les montagnes et la queue.',
             'Une petite perle au bord de l’écran indique la plus proche.',
         ],
@@ -24,7 +38,7 @@ export const WORDS = {
         closed: (sky: string) => `Gagne d’abord « ${sky} ».`,
         sky: {
             moon: ['Crêtes de lune', 'Des montagnes, douze perles, et ta queue qui s’allonge.'],
-            wind: ['Vallée des vents', 'Trois courants t’emportent. Attends l’accalmie, ou laisse-toi porter.'],
+            wind: ['Vallée des vents', 'Vole dans le sens du courant pour prendre de la vitesse.'],
             storm: ['Orage d’encre', 'Un cercle annonce la foudre. Change de cap avant qu’il se referme.'],
         },
         mode: 'Difficulté', later: 'S’applique au prochain vol.',
@@ -37,6 +51,18 @@ export const WORDS = {
     },
     en: {
         menu: { name: 'Game menu', back: 'Back', legend: [['↑ ↓', 'Choose'], ['Enter', 'Confirm'], ['Esc', 'Back']] },
+        challenge: 'Challenge', endless: 'Endless flight', high: 'Best score', graze: 'Near misses',
+        chase: 'Fly to your last breath. Chain pearls and near misses to multiply your score.',
+        scoring: 'Pearl 100 pts · Gold 200 pts · Near miss 50 pts. Keep each gap under 5 s to build up to ×5. A crash breaks the chain.',
+        continue: 'Keep flying past twelve pearls. Play the challenge to earn the seal and unlock skies.',
+        captions: {
+            skies: 'Choose your sky. Beyond the ridges, winds rise and thunder rolls.',
+            mode: 'Choose the dragon’s speed and number of breaths.',
+            controls: 'Learn to ride the currents and awaken the golden spirit.',
+            feats: 'View your best times and the guardian’s treasure.',
+            sound: 'Let the bells and strings play, or fly in silence.',
+            home: 'Meet Sumi back under the gate.',
+        },
         subtitle: 'The guardian’s challenge',
         play: 'Play', restart: 'Start over', home: 'Back to Sumi', claim: 'Take my page back',
         sound: 'Sound', on: 'On', off: 'Off',
@@ -45,7 +71,9 @@ export const WORDS = {
         time: 'Time', best: 'Best time', firstSeal: 'First dragon seal', record: 'New record',
         ready: (n: number) => `Resuming in ${n}`,
         tips: [
-            'Every moon pearl makes the dragon longer. The longer he gets, the more room he needs to turn.',
+            'The dragon grows until the twelfth pearl. Leave him enough room to turn.',
+            'A thread of stars joins pairs of pearls. Follow its curve to pick them up in quick succession.',
+            'Skim past three ridges without a scratch to awaken the golden spirit. You have seven seconds between passes.',
             'A golden pearl appears after every four pearls and only stays for nine seconds. It lets him fly through mountains and his own tail.',
             'A small pearl at the edge of the screen points to the nearest one.',
         ],
@@ -59,7 +87,7 @@ export const WORDS = {
         closed: (sky: string) => `Win “${sky}” first.`,
         sky: {
             moon: ['Moon Ridges', 'Mountains, twelve pearls, and a tail that keeps growing.'],
-            wind: ['Valley of Winds', 'Three currents carry you off. Wait for a lull, or ride them.'],
+            wind: ['Valley of Winds', 'Fly with the current to gain speed.'],
             storm: ['Ink Storm', 'A circle warns of lightning. Change course before it closes.'],
         },
         mode: 'Difficulty', later: 'Applies to your next flight.',

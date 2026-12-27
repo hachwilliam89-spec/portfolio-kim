@@ -15,7 +15,40 @@ type PipPose = keyof typeof PIP_POSES;
 
 /** Sa vertèbre (juste derrière la crinière) et sa taille dans le monde, au départ. */
 const PIP_VERTEBRA = 13;
-const PIP_HEIGHT = 31;
+const PIP_HEIGHT = 33;
+
+/** Deux pans de soie qui suivent le tangage du cou. Le nœud reste derrière Pip. */
+function scarf(c: CanvasRenderingContext2D, angle: number, size: number, t: number) {
+    c.save();
+    c.translate(0,-size*.27);
+    c.rotate(angle);
+    c.scale(size/33,size/33);
+    for (const side of [-1,1]) {
+        c.save();
+        c.rotate(side*.18);
+        const sway = 4*Math.sin(t*.008+side);
+        const lift = 5*Math.sin(t*.009-1+side);
+        c.beginPath();
+        c.moveTo(0,-3);
+        c.bezierCurveTo(15,-5+sway,21,5-sway,35,lift);
+        c.lineTo(32,lift+3);
+        c.lineTo(37,lift+5);
+        c.bezierCurveTo(24,12-sway,15,sway,0,3);
+        c.closePath();
+        c.fillStyle = side>0 ? '#cd3e29' : '#932136';
+        c.strokeStyle = '#671922';
+        c.lineWidth = .9;
+        c.fill();
+        c.stroke();
+        c.strokeStyle = '#ffcb79';
+        c.beginPath();
+        c.moveTo(4,-1);
+        c.bezierCurveTo(14,-3+sway,22,7-sway,31,lift+3);
+        c.stroke();
+        c.restore();
+    }
+    c.restore();
+}
 const REACTIONS: Partial<Record<DragonEvent, [PipPose, number]>> = {
     pearl: ['cheer', 900], gold: ['gold', 1800], 'spirit-end': ['fright', 900], 'close-call': ['fright', 900],
     reform: ['dizzy', 2600], won: ['gold', 3600],
@@ -60,8 +93,9 @@ export function rider() {
             a.save();
             a.globalAlpha = born;
             a.translate(spineX[i], spineY[i] + bob + bank * height * .16);
+            scarf(a,along,height,still ? 0 : clock);
             a.rotate(-Math.sign(spin) * bank * .38);
-            a.rotate(Math.max(-0.3, Math.min(0.3, Math.sin(along) * Math.cos(along) * 0.6)) + (pose === 'dizzy' ? Math.sin(clock / 140) * 0.15 : 0));
+            a.rotate(Math.max(-0.3, Math.min(0.3, Math.sin(along) * Math.cos(along) * 0.6)) + (!still && pose === 'dizzy' ? Math.sin(clock / 140) * 0.15 : 0));
             // Ombre douce sous lui, sur le dos du dragon.
             a.fillStyle = 'rgba(0,0,0,.18)';
             a.beginPath();

@@ -558,6 +558,10 @@ body:has(.dragon-game[open]) { overflow: hidden; }
   .dragon-pearls span { width: .55rem; height: .55rem; }
 }
 
+@media (max-width: 639px) and (min-height: 481px) {
+  .dragon-help[data-below] { top: auto; bottom: max(8rem, 19%); }
+}
+
 @media (max-width: 359px) {
   .dragon-hud { left: .25rem; right: .25rem; gap: .25rem; }
   .dragon-pearls span { width: .47rem; height: .47rem; }

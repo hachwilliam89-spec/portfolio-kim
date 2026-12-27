@@ -1,15 +1,15 @@
-import { BOLT_GLOW, BOLT_RADIUS, BOLT_WARNING, gust, type Wind } from './hazards';
+import { gust, type Wind } from './hazards';
 import { MOON } from './peaks-atlas';
 import { wash, type Lake } from './landscape';
 import type { Lens, Point } from './perspective';
-import { smooth } from './simulation';
-import type { Flight } from './flight';
+import { sparkle } from './gilding';
 import type { Sky } from './skies';
 
 /** Ce qui bouge dans le pays : l'eau, les fenêtres, les oiseaux, le vent, l'orage et le temps qu'il fait. */
 type Pen = CanvasRenderingContext2D;
 const { sin, cos, PI } = Math;
 const TAU = PI * 2;
+const blossom = new Path2D('M-7 0 Q-3 -6 7 -3 L4 0 L7 2 Q-3 5 -7 0Z');
 
 /** La lune, ou le soleil, posée sur l'eau : des éclats courts qui s'élargissent vers le bas. */
 export function paintWater(c: Pen, lens: Lens, lakes: readonly Lake[], clock: number, night: number, sheet?: HTMLImageElement) {
@@ -97,7 +97,7 @@ export function paintFlock(c: Pen, lens: Lens, clock: number, width: number, hei
 }
 
 /** Le vent se lit au sol : des filets qui filent dans le sens de la dérive, plus denses quand il force. */
-export function paintWinds(c: Pen, lens: Lens, winds: readonly Wind[], clock: number, night: number) {
+export function paintWinds(c: Pen, lens: Lens, winds: readonly Wind[], clock: number, night: number, beat: number) {
     c.save();
     c.lineCap = 'round';
     for (const wind of winds) {
@@ -112,7 +112,7 @@ export function paintWinds(c: Pen, lens: Lens, winds: readonly Wind[], clock: nu
         }
         c.strokeStyle = night > .5 ? '#d7fff5' : '#ffffff';
         for (let i = 0; i < 20; i++) {
-            const k = (clock / 1000 * (.42 + (i % 5) * .07) + i * .377) % 1;
+            const k = (beat / 1000 * (.42 + (i % 5) * .07) + i * .377) % 1;
             const along = (k - .5) * wind.length, across = (((i * .618) % 1) - .5) * wind.width * .84;
             const long = 34 + (i % 4) * 16;
             const head = place(along, across), bend = place(along - long * .4, across - 5 * Math.sin(i * 3 + k * 6)), tail = place(along - long, across + 3 * Math.sin(i + k * 9));
@@ -122,63 +122,37 @@ export function paintWinds(c: Pen, lens: Lens, winds: readonly Wind[], clock: nu
             c.moveTo(tail.x, tail.y);
             c.quadraticCurveTo(bend.x, bend.y, head.x, head.y);
             c.stroke();
+            if (i%2===0) {
+                c.save();
+                c.translate(head.x,head.y);
+                c.rotate(Math.atan2(head.y-bend.y,head.x-bend.x)+k*5);
+                c.scale(head.depth,head.depth);
+                c.fillStyle = i%4 ? '#f38791' : '#fff3d4';
+                c.fill(blossom);
+                c.restore();
+            }
+        }
+        // Les pointes et la poussière de lumière indiquent la dérive, même sur la brume blanche.
+        for (let j=0;j<3;j++) {
+            const k = (beat/2450+j/3)%1;
+            const y = (j-1)*wind.width*.23;
+            c.globalAlpha = (.22+.63*force)*Math.sin(PI*k);
+            c.beginPath();
+            for (let i=0;i<26;i++) {
+                const a = i/25;
+                const p = place((k-.5-a*.22)*wind.length,y+11*Math.sin(k*13-a*4+j));
+                c.lineTo(p.x,p.y);
+                if (i===0) sparkle(c,p.x,p.y,p.depth,'#fff5b4');
+            }
+            c.strokeStyle = night>.5 ? '#61cbbb' : '#35716f';
+            c.lineWidth = 3.4;
+            c.stroke();
+            c.strokeStyle = '#fffbd9';
+            c.lineWidth = 1.8;
+            c.stroke();
         }
     }
     c.restore();
-}
-
-/** Le cercle qui annonce la foudre : il se referme jusqu'à l'éclair. */
-export function paintOmens(c: Pen, lens: Lens, { bolts, clock }: Flight) {
-    for (const bolt of bolts) {
-        const k = (clock - bolt.born) / BOLT_WARNING;
-        if (k >= 1) continue;
-        const { x, y, depth } = lens.see(bolt.x, bolt.y);
-        c.save();
-        c.translate(x, y);
-        c.scale(depth, depth * lens.flat(depth));
-        wash(c, 0, 0, BOLT_RADIUS * 1.25, BOLT_RADIUS * 1.25, '#ffd46b', .22 + .4 * k);
-        c.strokeStyle = '#fff0b8';
-        c.lineWidth = 3;
-        c.setLineDash([16, 9]);
-        c.lineDashOffset = -clock / 30;
-        c.beginPath();
-        c.arc(0, 0, BOLT_RADIUS, 0, TAU);
-        c.stroke();
-        c.setLineDash([]);
-        c.strokeStyle = '#d2431f';
-        c.lineWidth = 3.5;
-        c.beginPath();
-        c.arc(0, 0, BOLT_RADIUS * (1 - smooth(k)) + 5, 0, TAU);
-        c.stroke();
-        c.restore();
-    }
-}
-
-/** L'éclair, au pinceau. La lumière reste près de l'impact : pas de flash plein écran. */
-export function paintBolts(c: Pen, lens: Lens, { bolts, clock }: Flight) {
-    for (const bolt of bolts) {
-        const k = (clock - bolt.born - BOLT_WARNING) / BOLT_GLOW;
-        if (k < 0 || k >= 1) continue;
-        const at = lens.see(bolt.x, bolt.y);
-        c.save();
-        c.translate(at.x, at.y);
-        c.scale(at.depth, at.depth);
-        c.translate(-bolt.x, -bolt.y);
-        c.globalAlpha = 1 - smooth(k);
-        wash(c, bolt.x, bolt.y, BOLT_RADIUS * 1.9, BOLT_RADIUS * 1.5, '#fff2c0', .8);
-        c.lineJoin = 'round';
-        c.lineCap = 'round';
-        for (const [color, width] of [['#8f7bff', 13], ['#fffbe8', 5]] as const) {
-            c.strokeStyle = color;
-            c.beginPath();
-            c.moveTo(bolt.x + 60, bolt.y - 520);
-            for (let i = 1; i < 9; i++) c.lineTo(bolt.x + (60 - i * 7) + 34 * sin(i * 5 + bolt.born), bolt.y - 520 + i * 60);
-            c.lineTo(bolt.x, bolt.y);
-            c.lineWidth = width * (1 - k * .6);
-            c.stroke();
-        }
-        c.restore();
-    }
 }
 
 /** Pétales, pluie ou poussières de lumière, à l'écran. Le décalage de la caméra leur donne de la profondeur. */
@@ -205,9 +179,15 @@ export function paintWeather(c: Pen, kind: Sky['weather'], w: number, h: number,
         }
         const petal = kind === 'petals';
         c.globalAlpha = petal ? .85 : .25 + .5 * (.5 + .5 * sin(i * 3 + t * 2.2));
-        c.beginPath();
-        c.ellipse(x, y, (petal ? 7 : 2.4) * depth, (petal ? 1.6 + 1.8 * Math.abs(cos(i + t * 2.4)) : 2) * depth, t + i, 0, TAU);
-        c.fill();
+        if (petal) {
+            c.save();
+            c.translate(x,y);
+            c.rotate(i+t);
+            c.scale(depth,depth*(.25+.75*Math.abs(cos(i+t*2.4))));
+            c.fillStyle = i%3 ? '#ffc2c8' : '#e98798';
+            c.fill(blossom);
+            c.restore();
+        } else sparkle(c,x,y,depth*.53);
     }
     c.restore();
 }

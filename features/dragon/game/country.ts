@@ -1,3 +1,4 @@
+import { offerings } from './offerings';
 import { paintFlock, paintLamps, paintWater, paintWeather, paintWinds } from './ambiance';
 import type { Wind } from './hazards';
 import { choosePeaks, layLakes, MARGIN, paintClouds, paintPeaks, paintSea, type Painted, type Paintings } from './landscape';
@@ -88,6 +89,7 @@ export function createCountry(name: SkyName, peaks: Mountain[], paintings: Paint
             paintGround(g, lens, dark);
             g.restore();
             paintWater(g, lens, lakes, beat, dark, paintings?.sheet);
+            offerings(g,lens,lakes,name,beat,dark);
             g.globalAlpha = strength;
             for (const item of painted) {
                 paintPeak(g, item, lens, dark);
@@ -103,7 +105,7 @@ export function createCountry(name: SkyName, peaks: Mountain[], paintings: Paint
             }
             g.fillStyle = air;
             g.fillRect(0, 0, lens.w, lens.h * .42);
-            paintWinds(g, lens, winds, clock, dark);
+            paintWinds(g, lens, winds, clock, dark, beat);
             if (beat) paintFlock(g, lens, beat, WORLD_W, WORLD_H, dark);
         },
         /** Les cimes plus proches que le dragon repassent devant lui : il vole derrière elles, pas dessus. */

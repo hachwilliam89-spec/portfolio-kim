@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import { readSumi } from '@/features/sumi/storage';
-import { EMPTY_LOG, logVictory, parseLog, type FlightLog } from './rules';
+import { EMPTY_LOG, logScore, logVictory, parseLog, type FlightLog } from './rules';
 
 const KEY = 'dragon-flights';
 const EVENT = 'dragon:flights';
@@ -33,8 +33,14 @@ export const saveFlightChoice = (choice: Partial<Pick<FlightLog, 'sky' | 'mode'>
 /** Inscrit le vol gagné. `flown` : le ciel et la difficulté du départ, que le joueur a pu changer depuis. */
 export const recordFlight = (time: number, flown: Pick<FlightLog, 'sky' | 'mode'>) => {
     const { sky, mode } = readFlights();
-    write({ ...logVictory({ ...readFlights(), ...flown }, time), sky, mode });
+    write({ ...logVictory({ ...readFlights(), sky: flown.sky, mode: flown.mode }, time), sky, mode });
 };
+
+export function recordScore(score: number, flown: Pick<FlightLog, 'sky' | 'mode'>) {
+    const log = readFlights();
+    const next = logScore(log, flown, score);
+    if (log !== next) write(next);
+}
 
 const subscribe = (onChange: () => void) => {
     window.addEventListener(EVENT, onChange);

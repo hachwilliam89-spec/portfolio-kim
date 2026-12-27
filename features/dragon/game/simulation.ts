@@ -65,7 +65,7 @@ export function steer(heading: number, spin: number, gripping: boolean, target: 
 }
 
 export function flightSpeed(eaten: number, spirit = false) {
-    return BASE_SPEED * (1 + 0.012 * eaten) * (spirit ? 1.2 : 1);
+    return BASE_SPEED * (1 + 0.012 * Math.min(eaten, 28)) * (spirit ? 1.2 : 1);
 }
 
 /** Les collisions graves priment sur un frôlement. Les extrémités de la colonne sont exclues. */
@@ -89,8 +89,9 @@ export function collision(
     return close ? 'close-call' : null;
 }
 
+export const STAR_MS = 6500;
 export const GOLDEN_MS = 9000;
-export type Pearl = { x: number; y: number; born: number; gold: boolean; bob: number };
+export type Pearl = { x: number; y: number; born: number; gold: boolean; bob: number; star?: number };
 
 /** Le dessin et le test de collecte doivent suivre le même flottement. */
 export function pearlY(pearl: Pearl, clock: number) {

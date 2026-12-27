@@ -49,3 +49,23 @@
 .night-game:has([data-screen="home"]) .night-hud { z-index: 3; }
 @media (max-width: 1000px) { .night-game[data-stage="paused"] .game-menu[data-screen="home"] { padding-top: 4.2rem; } }
 @media (max-width: 500px) { .night-game[data-stage="paused"] .game-menu[data-screen="home"] { padding-top: 5.8rem; } }
+
+/* Sur la carte, le fil du voyage relie les sceaux et se décale sur les détours. */
+.night-routes { position: relative; }
+.night-routes::before { content: ''; position: absolute; inset: 1.8rem auto 1.8rem 2rem; width: 1px; background: var(--line); pointer-events: none; }
+.night-routes li { position: relative; border-color: #ffda921c; }
+.night-routes li[data-detour]::before { content: ''; position: absolute; left: -1rem; top: 50%; width: 2rem; height: 1px; background: var(--line); }
+.night-routes button:hover, .night-routes button:focus-visible { background: linear-gradient(90deg, #b4361844, transparent); }
+.night-routes b, .night-charms b { position: relative; background: #261b24; color: var(--gold); border-color: #c39051; border-radius: 48% 54% 46% 52%; box-shadow: inset 0 0 0 3px #160f18, inset 0 0 0 4px var(--line); }
+.night-routes button[aria-current] { color: var(--gold); }
+.night-routes button[aria-current] b, .night-charms button[aria-pressed="true"] b { background: var(--wash); color: #fff3d4; border-color: var(--gold); box-shadow: inset 0 0 0 2px var(--wash), inset 0 0 0 3px #ffda92b8, 0 0 16px #ed541c5c; }
+.night-charms button { background: linear-gradient(105deg, #3f272c88, transparent); min-height: 5.4rem; }
+.night-charms b { width: 3rem; height: 3.25rem; border-radius: 42% 42% 18% 18%; }
+.night-charms button[aria-pressed="true"] { border-color: #ffc574ad; background: linear-gradient(105deg, #76221c, #371922); }
+.night-silks fieldset, .night-notebook[open] { background: linear-gradient(120deg, #3c212b85, transparent); }
+.night-silks legend { font: 700 1.3rem var(--font-display), serif; }
+.night-notebook[open] { padding-inline: 1rem; }
+@media (max-width: 760px), (orientation: portrait) {
+  .night-routes::before { left: 1.54rem; }
+  .night-routes li[data-detour]::before { left: .34rem; width: 1rem; }
+}

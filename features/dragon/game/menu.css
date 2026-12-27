@@ -20,3 +20,45 @@
   .dragon-skies button:not(:disabled):hover { background: linear-gradient(90deg, rgb(var(--veil)) 30%, var(--sky)); }
   .dragon-skies i { left: auto; right: .5rem; top: 50%; translate: 0 -50%; scale: .85; transform-origin: right; }
 }
+
+.dragon-game [data-screen-of="arcade"] { color: var(--gold); }
+.dragon-score, .dragon-charge {
+  position: relative; display: flex; align-items: center; gap: .45rem; padding-block: .2rem;
+  font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+.dragon-score strong { font-size: 1.08rem; }
+.dragon-score span { padding: .08rem .36rem; border-radius: .7rem .22rem; background: rgb(70 47 28 / .12); font-weight: 700; }
+.dragon-score span[data-active] { color: #fff3cc; background: #ad3619; }
+.dragon-charge { padding: .4rem .18rem; }
+.dragon-charge span { width: .56rem; height: .56rem; transform: rotate(45deg); border: 1px solid currentColor; }
+.dragon-charge span[data-on] { background: #ffcd5a; border-color: #995515; box-shadow: 0 0 .45rem #ffc653; }
+.dragon-score i, .dragon-charge i { position: absolute; inset: auto 0 0; height: 2px; background: currentColor; transform-origin: left; }
+@media (prefers-reduced-motion: no-preference) {
+  .dragon-score i, .dragon-charge i { transition: transform .12s linear; }
+}
+@media (max-width: 700px) {
+  .dragon-charge { position: absolute; top: 100%; left: 0; }
+  .dragon-score strong { font-size: .94rem; }
+}
+
+/* Le contour de jade reprend la couleur du vent. La montagne reste au-dessus du texte. */
+.dragon-skies button {
+  min-height: 18rem; padding: 1rem; border-radius: 6rem 6rem .5rem .5rem; border-color: #e6ca8c80;
+  background: radial-gradient(ellipse at 50% 20%, var(--sky), transparent 65%), #071a25;
+}
+.dragon-skies button:not(:disabled):is(:focus, :hover) {
+  background: radial-gradient(ellipse at 50% 25%, var(--sky), transparent 75%), #0a393e;
+  border-color: var(--glint); box-shadow: 0 0 20px #5feec92a, inset 0 0 0 3px #092125, inset 0 0 0 4px #ffda924d;
+}
+.dragon-skies button span { font-size: .96rem; }
+.dragon-skies button i { top: 1.25rem; }
+.dragon-skies button small { color: var(--gold); }
+.dragon-skies button:disabled { filter: saturate(.35); }
+@media (prefers-reduced-motion: no-preference) {
+  .dragon-skies i { transition: transform .32s ease; }
+  .dragon-skies button:not(:disabled):is(:focus, :hover) i { transform: translateY(-4px) scale(1.05); }
+}
+@media (max-width: 560px) {
+  .dragon-skies button { min-height: 9.25rem; padding-right: 43%; border-radius: .4rem 4rem 4rem .4rem; }
+  .dragon-skies button i { top: 50%; }
+}

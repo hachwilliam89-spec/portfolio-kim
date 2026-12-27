@@ -1,3 +1,4 @@
+import { nacre } from './gilding';
 import { dryArc, seeded } from '@/lib/ink/ink-brush';
 import { MOON, SUN } from '@/lib/ink/ink-sky';
 import { smooth } from './simulation';
@@ -7,7 +8,7 @@ import type { Flight } from './flight';
 export const FINALE_MS = 3480;
 
 /** L'astre de la victoire et l'anneau d'or que le dragon trace autour. */
-export function paintFinale(g: CanvasRenderingContext2D, { orbit }: Flight, victory: ReturnType<typeof victoryArt>, age: number, night: number) {
+export function paintFinale(g: CanvasRenderingContext2D, { orbit, eaten }: Flight, victory: ReturnType<typeof victoryArt>, age: number, night: number) {
     g.save();
     g.translate(orbit.x, orbit.y);
     g.globalAlpha = smooth(age / 470);
@@ -30,6 +31,19 @@ export function paintFinale(g: CanvasRenderingContext2D, { orbit }: Flight, vict
     g.restore();
     // À la dissolution, les derniers grains d’or s’éloignent puis s’éteignent sans revenir.
     const release = smooth((age - 2320) / 1150);
+    // Les douze perles gagnées reprennent leur place autour de la lune avant de s'y fondre.
+    for (let i=0;i<eaten;i++) {
+        const open = smooth((age-290-i*94)/410);
+        const angle = i*2*Math.PI/eaten+age*.00039;
+        const radius = (169-48*open)*(1-release);
+        g.globalAlpha = open*(1-release);
+        const x = radius*Math.cos(angle), y = radius*Math.sin(angle);
+        g.fillStyle = '#ffe3a3';
+        g.beginPath();
+        g.arc(x,y,5.6,0,2*Math.PI);
+        g.fill();
+        nacre(g,x,y,5.6,false,angle);
+    }
     g.fillStyle = night > .5 ? '#ffda8e' : '#ae602d';
     for (let k = 0; k < 26; k++) {
         const angle = k * 2.4 + age * .00058 + .28 * release;

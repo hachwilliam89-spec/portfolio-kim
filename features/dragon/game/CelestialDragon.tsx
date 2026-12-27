@@ -15,7 +15,7 @@ import { LINE_OF, Spectator, useSpectator } from './Spectator';
 import { DRAGON_GOAL, type Dragon, type Honour } from './useDragon';
 import { FLIGHT_RULES } from './rules';
 import type { SkyName } from './skies';
-import { readFlights, recordFlight, saveFlightChoice, useFlights } from './storage';
+import { readFlights, recordFlight, recordScore, saveFlightChoice, useFlights } from './storage';
 import { WORDS } from './words';
 
 /**
@@ -30,7 +30,10 @@ const COUNT = 3;
 const COUNT_MS = 550;
 /** Le temps de savourer la spirale avant le menu de victoire. */
 const FINALE_MS = 3600;
-const EMPTY_HUD: Hud = { pearls: 0, lives: 0, spirit: 0, time: 0, night: 0 };
+const EMPTY_HUD: Hud = {
+    arcade: false, score: 0, combo: 0, comboLeft: 0, grazes: 0, grazeLeft: 0,
+    pearls: 0, lives: 0, spirit: 0, time: 0, night: 0, helpBelow: false,
+};
 const isStill = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const wait = (ms: number) => new Promise(resolve => window.setTimeout(resolve, ms));
 
@@ -69,7 +72,9 @@ export default function CelestialDragon({ game, words, progress, onQuit }: Props
     });
     const onEvent = useEffectEvent((event: DragonEvent) => {
         // Une note de koto qui monte à chaque perle, accord clair pour la perle dorée, souffle grave au choc.
-        if (event === 'pearl') sfx('pearl', hudRef.current.pearls / DRAGON_GOAL);
+        const { arcade, score, pearls } = hudRef.current;
+        if (arcade && (event === 'pearl' || event === 'close-call' || event === 'gold')) recordScore(score, flown);
+        if (event === 'pearl') sfx('pearl', (arcade ? (pearls - 1) % DRAGON_GOAL + 1 : pearls) / DRAGON_GOAL);
         else if (event === 'gold') sfx('golden');
         else if (event === 'golden-pearl') sfx('bell');
         else if (event === 'omen') sfx('turn');
@@ -148,15 +153,15 @@ export default function CelestialDragon({ game, words, progress, onQuit }: Props
         };
     }, [game.open]);
 
-    const play = (sky: SkyName = log.sky) => {
+    const play = (sky: SkyName = log.sky, arcade = false) => {
         if (leaving.current || !engine.current) return;
         nightSaid.current = false;
         setHonour(null);
         setStage('play');
         if (sky !== log.sky) saveFlightChoice({ sky });
-        const { mode } = readFlights();
-        setFlown({ ...log, sky, mode });
-        engine.current.play(sky, mode);
+        const choice = readFlights();
+        setFlown(choice);
+        engine.current.play(sky, choice.mode, arcade);
         restartDragonMusic();
         air.current?.focus({ preventScroll: true });
         speak('start', true);
@@ -239,9 +244,9 @@ export default function CelestialDragon({ game, words, progress, onQuit }: Props
             <canvas ref={ground} className="dragon-layer" aria-hidden="true" />
             <canvas ref={flesh} className="dragon-layer" aria-hidden="true" />
             <canvas ref={air} className="dragon-layer dragon-air" tabIndex={-1} aria-label={d.controls} />
-            {flying && <DragonHud hud={hud} breaths={FLIGHT_RULES[flown.mode].lives} clock={seconds(hud.time)} title={words.sumi.defis.dragon} words={d} onPause={stage === 'play' ? pause : undefined} />}
+            {flying && <DragonHud hud={hud} lang={lang} breaths={FLIGHT_RULES[flown.mode].lives} clock={seconds(hud.time)} title={words.sumi.defis.dragon} words={d} onPause={stage === 'play' ? pause : undefined} />}
             {stage === 'play' && hud.time < 4000 && hud.pearls === 0 && (
-                <p className="dragon-help">{flown.sky === 'moon' ? d.goal(DRAGON_GOAL) : WORDS[lang].sky[flown.sky][1]}
+                <p className="dragon-help" data-below={hud.helpBelow || undefined}>{hud.arcade ? WORDS[lang].chase : flown.sky === 'moon' ? d.goal(DRAGON_GOAL) : WORDS[lang].sky[flown.sky][1]}
                     <small className="dragon-pointer">{d.steer}</small>
                     <small className="dragon-touch">{d.glide}</small>
                 </p>
@@ -251,7 +256,7 @@ export default function CelestialDragon({ game, words, progress, onQuit }: Props
             {stage === 'finale' && <div className="dragon-end">
                 <p><span className="ink-game-seal" aria-hidden="true">龍</span>{d.won}<br /><small>{seconds(hud.time)}</small></p>
             </div>}
-            {isMenu(stage) && <DragonMenu {...{ stage, lang, words, progress, log, hud, seconds, honour, play, resume, quit }} />}
+            {isMenu(stage) && <DragonMenu {...{ stage, lang, words, progress, log, flown, hud, seconds, honour, play, resume, quit }} />}
             <canvas ref={veil} className="dragon-veil" aria-hidden="true" />
         </dialog>,
         document.body,

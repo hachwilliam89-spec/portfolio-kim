@@ -10,11 +10,14 @@ export const FLIGHT_RULES: Record<Mode, { lives: number; pace: number }> = {
     hard: { lives: 2, pace: 1.18 },
 };
 
+type Records = Partial<Record<SkyName, Partial<Record<Mode, number>>>>;
 export type FlightLog = {
     mode: Mode;
     sky: SkyName;
     /** Meilleur temps (ms) par ciel et par difficulté. */
-    best: Partial<Record<SkyName, Partial<Record<Mode, number>>>>;
+    best: Records;
+    /** Points par ciel et difficulté. Seul un temps de défi peut ouvrir un ciel. */
+    scores?: Records;
 };
 export const EMPTY_LOG: FlightLog = { mode: 'normal', sky: 'moon', best: {} };
 
@@ -36,13 +39,21 @@ export function logVictory(log: FlightLog, time: number): FlightLog {
     return { ...log, best: { ...best, [sky]: { ...best[sky], [mode]: Math.min(time, best[sky]?.[mode] ?? time) } } };
 }
 
+export function logScore(log: FlightLog, { sky, mode }: Pick<FlightLog, 'sky' | 'mode'>, score: number): FlightLog {
+    const scores = log.scores;
+    if (!Number.isSafeInteger(score) || score <= (scores?.[sky]?.[mode] ?? 0)) return log;
+    return { ...log, scores: { ...scores, [sky]: { ...scores?.[sky], [mode]: score } } };
+}
+
 /** Une sauvegarde abîmée garde ce qui reste lisible. */
 export function parseLog(raw: string | null, sealed: boolean): FlightLog {
     let saved: Partial<FlightLog> | null = null;
     try { saved = JSON.parse(raw ?? 'null'); } catch { /* illisible : on repart d'un carnet vide */ }
     if (!saved || typeof saved !== 'object') return EMPTY_LOG;
-    const log: FlightLog = { ...EMPTY_LOG, mode: parseMode(saved.mode ?? null), best: {} };
+    let log: FlightLog = { ...EMPTY_LOG, mode: parseMode(saved.mode ?? null), best: {} };
     for (const sky of SKY_NAMES) for (const mode of MODES) {
+        const score = saved.scores?.[sky]?.[mode];
+        if (typeof score === 'number') log = logScore(log, { sky, mode }, score);
         const time = saved.best?.[sky]?.[mode];
         if (typeof time === 'number' && Number.isFinite(time) && time > 0) log.best[sky] = { ...log.best[sky], [mode]: time };
     }

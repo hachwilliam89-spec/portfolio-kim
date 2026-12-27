@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type Po
 import { cycleSoundMode, setMusicScene, getServerSoundMode, getSoundMode, sfx, subscribeSound, type Sfx } from '@/lib/sound';
 import type { Hud, NightEngine } from './game/engine';
 import { recordWins, useWardrobe } from '@/features/pip/Outfit';
+import { GameTitle } from '@/components/game-menu/MenuArt';
 import type { Action } from '@/components/game-menu/GameMenu';
 import { Menu } from './menu/Menu';
 import { trialName } from './menu/RegionMap';
@@ -283,10 +284,12 @@ export default function NightGame({ lang, root = '', home }: { lang: 'fr' | 'en'
                     </details>}
                     {hud.wounds === 0 && <strong>✦ {words.perfect}</strong>}
                     <p className="game-menu-score">{words.time} <b>{time(hud.time + rush)}</b> · {words.pearls} <b>{hud.pearls}/3</b> · {words.falls} <b>{hud.faints}</b></p>
+                </> : paused ? <>
+                    <div className="game-menu-kicker">{NAMES[lang][chapter]}</div>
+                    <h1>{words.pause}</h1>
+                    <p className="game-menu-tip">{hud.foe !== null ? words.hints[level.boss] : tale.guide}</p>
                 </> : <>
-                    <div className="game-menu-kicker">{paused ? NAMES[lang][chapter] : words.subtitle}</div>
-                    <h1>{paused ? words.pause : words.title}</h1>
-                    {paused ? <p className="game-menu-tip">{hud.foe !== null ? words.hints[level.boss] : tale.guide}</p> : <p className="game-menu-pitch">{words.intro}</p>}
+                    <GameTitle name={words.title} subtitle={words.subtitle} seal="筆" />
                     {stage === 'failed' && <p role="alert">{words.failed}</p>}
                 </>}
             </Menu>}

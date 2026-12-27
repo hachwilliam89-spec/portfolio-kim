@@ -35,7 +35,7 @@ export function Menu({ children, main, more = [], leave, tips, heard, home, root
         { name: 'options', label: words.menu.options, note: words.modes[mode][0], content: <Options words={words} mode={mode} /> },
     ];
     // Seule la pause offre une sortie par Échap.
-    return <GameMenu words={words.menu} main={main} pages={pages} leave={leave} paused={!!leave}
+    return <GameMenu world="night" captions={!leave && !more.length ? words.captions : undefined} words={words.menu} main={main} pages={pages} leave={leave} paused={!!leave}
         more={home ? [...more, { label: words.quit, href: home }] : more}>{children}</GameMenu>;
 }
 
