@@ -3,7 +3,7 @@ import { paintMomiji } from './ink-momiji';
 
 /**
  * Décor de la page 404 : un passage. Un escalier de pierre au pinceau monte du bas de la page, se resserre en
- * s'éloignant et s'arrête sous un torii en lavis vermillon, les pieds dans la brume ; derrière, des crêtes de
+ * s'éloignant et s'arrête sous un paifang en lavis vermillon, les pieds dans la brume ; derrière, des crêtes de
  * montagnes se répètent en pâlissant jusqu'en haut, sans jamais finir.
  * viewBox 1440 × 900 ; le passage est décalé à droite (x 1000), le papier libre à gauche porte le texte.
  */
@@ -11,7 +11,7 @@ import { paintMomiji } from './ink-momiji';
 const random = seeded(4040404);
 const n = (value: number) => (Math.round(value * 10) / 10).toString();
 
-/** Haut de l'escalier : assez bas pour que le toit du torii et l'astre restent sous la barre de navigation. */
+/** Haut de l'escalier : assez bas pour que le toit du paifang et l'astre restent sous la barre de navigation. */
 export const PASSAGE = { x: 1000, top: 530 };
 
 /** Marches, de la plus proche (0) à la plus lointaine : la perspective les serre et les rétrécit en montant. */
@@ -82,7 +82,7 @@ export const STAIR_RISERS = STEPS.slice(1).map((step, index) => {
     return { d: face, lip, joints, depth: step.depth };
 });
 
-/** Bords de l'escalier : deux traits secs qui filent vers le torii, interrompus par endroits. */
+/** Bords de l'escalier : deux traits secs qui filent vers le paifang, interrompus par endroits. */
 export const STAIR_SIDES = [-1, 1].map(side => {
     const strokes: string[] = [];
     for (let index = 0; index < STEP_COUNT - 1; index++) {
@@ -114,59 +114,18 @@ export const STAIR_TUFTS = (() => {
     return tufts.join('');
 })();
 
-/**
- * Torii, d'après les références de Kim (style et composition seulement) : grand, il domine le haut des marches.
- * Deux piliers vermillon à peine effilés, chaussés de noir (nemaki) ; la traverse (nuki) qui dépasse des
- * piliers ; le petit montant central (gakuzuka) avec sa plaque sombre ; le linteau vermillon (shimaki) et, au-dessus,
- * le toit noir (kasagi) aux bouts relevés, dont on voit l'épaisseur. Lavis vermillon, bords mangés par le papier.
- */
-const T = { x: PASSAGE.x, foot: PASSAGE.top + 6, span: 78, height: 214 };
-export const TORII_TOP = T.foot - T.height - 44;
-const beam = (left: number, right: number, y: number, thick: number, lift: number, sag = 0) => {
-    const top: Point[] = [];
-    const bottom: Point[] = [];
-    for (let step = 0; step <= 32; step++) {
-        const s = step / 32;
-        const x = left + (right - left) * s;
-        const curl = lift * Math.pow(Math.abs(s - 0.5) * 2, 3) - sag * (1 - Math.pow((s - 0.5) * 2, 2));
-        top.push([x, y - curl + (random() - 0.5) * 0.9]);
-        bottom.unshift([x, y + thick - curl * 0.75 + (random() - 0.5) * 0.9]);
-    }
-    return { d: polygon([...top, ...bottom]), top, bottom: [...bottom].reverse() };
-};
-const pillar = (x: number) => polygon([
-    [x - 11, T.foot], [x - 9.8, T.foot - T.height * 0.5], [x - 8.6, T.foot - T.height],
-    [x + 8.6, T.foot - T.height], [x + 9.8, T.foot - T.height * 0.5], [x + 11, T.foot],
-]);
-/** Le pinceau vermillon a laissé des stries plus chargées le long des piliers. */
-const pillarStreaks = (x: number) => dryStroke(random, [x - 3, T.foot - 16], [x - 2, T.foot - T.height + 4], 15, 1.7).dense;
-const nemaki = (x: number) => polygon([[x - 12.5, T.foot + 1], [x - 11.6, T.foot - 15], [x + 11.6, T.foot - 15], [x + 12.5, T.foot + 1]]);
-const nukiY = T.foot - T.height + 46;
-const nuki = beam(T.x - T.span - 46, T.x + T.span + 46, nukiY, 11, 0);
-const shimaki = beam(T.x - T.span - 34, T.x + T.span + 34, T.foot - T.height - 6, 14, 6);
-const kasagi = beam(T.x - T.span - 70, T.x + T.span + 70, T.foot - T.height - 30, 20, 26, 3);
-const plaque = polygon([[T.x - 9, T.foot - T.height + 9], [T.x + 9, T.foot - T.height + 9], [T.x + 9, nukiY - 1], [T.x - 9, nukiY - 1]]);
-const strut = polygon([[T.x - 5, T.foot - T.height + 6], [T.x + 5, T.foot - T.height + 6], [T.x + 5, nukiY], [T.x - 5, nukiY]]);
+/** Le seuil et le cadrage du jeu restent fixes quelle que soit la hauteur des toitures. */
+export const TORII_TOP = PASSAGE.top - 252;
 export const TORII = {
-    foot: [T.x, T.foot] as Point,
-    body: [pillar(T.x - T.span), pillar(T.x + T.span), shimaki.d, nuki.d, strut].join(''),
-    streaks: pillarStreaks(T.x - T.span) + pillarStreaks(T.x + T.span)
-        + dryStroke(random, [T.x - T.span - 40, nukiY + 4], [T.x + T.span + 40, nukiY + 5], 7, 1.5).dense
-        + dryStroke(random, [T.x - T.span - 28, T.foot - T.height + 1], [T.x + T.span + 28, T.foot - T.height + 2], 9, 1.5).dense,
-    // Toit noir : le corps en lavis d'encre, une arête plus dense sur le dessus, le dessous plus clair (l'épaisseur).
-    roof: kasagi.d,
-    roofEdge: polygon([...kasagi.top.map(([x, y]) => [x, y - 1.5] as Point), ...[...kasagi.top].reverse().map(([x, y]) => [x, y + 5.5] as Point)]),
-    roofUnder: polygon([...kasagi.bottom.map(([x, y]) => [x, y - 6] as Point), ...[...kasagi.bottom].reverse().map(([x, y]) => [x, y] as Point)]),
-    roofDry: dryStroke(random, [T.x - T.span - 60, T.foot - T.height - 22], [T.x + T.span + 60, T.foot - T.height - 22], 8, 1.4).light,
-    dark: [plaque, nemaki(T.x - T.span), nemaki(T.x + T.span)].join(''),
-    // Ombre lavée au pied des piliers, là où ils entrent dans la brume.
-    feet: [T.x - T.span, T.x + T.span].map(x => `M${n(x - 22)} ${n(T.foot)}Q${n(x)} ${n(T.foot - 7)} ${n(x + 22)} ${n(T.foot)}Q${n(x)} ${n(T.foot + 4)} ${n(x - 22)} ${n(T.foot)}Z`).join(''),
-    /** Centre de l'astre, derrière le toit (le soleil le jour, la lune la nuit). */
-    sky: [T.x + 8, T.foot - T.height - 18] as Point,
+    foot: [PASSAGE.x, PASSAGE.top + 6] as Point,
+    sky: [PASSAGE.x + 8, PASSAGE.top - 226] as Point,
 };
 
+// Graine indépendante pour conserver les mêmes reliefs quand le dessin de la porte change.
+const landscapeRandom = seeded(1354053814);
+
 /**
- * Crêtes sans fin : du premier plan (à hauteur du pied du torii) jusqu'en haut de la page, chaque crête est plus
+ * Crêtes sans fin : du premier plan (à hauteur du pied du paifang) jusqu'en haut de la page, chaque crête est plus
  * basse en relief, plus serrée et plus pâle ; les plus lointaines ne sont plus qu'un souffle de lavis.
  * Lignes de crête en courbes (sommets arrondis par le lavis), bousculées à petite échelle comme un bord mouillé.
  */
@@ -187,13 +146,13 @@ export const RIDGES = Array.from({ length: 7 }, (_, index) => {
     const peaks: Point[] = [[-80, base - amplitude * 0.2]];
     let x = -80;
     while (x < 1520) {
-        x += 60 + random() * 140;
-        const rise = random();
+        x += 60 + landscapeRandom() * 140;
+        const rise = landscapeRandom();
         peaks.push([x, base - amplitude * (0.3 + 0.7 * rise * rise)]);
-        x += 30 + random() * 70;
-        peaks.push([x, base - amplitude * (0.12 + random() * 0.25)]);
+        x += 30 + landscapeRandom() * 70;
+        peaks.push([x, base - amplitude * (0.12 + landscapeRandom() * 0.25)]);
     }
-    // Le passage reste ouvert : les crêtes du premier plan s'abaissent derrière le torii.
+    // Le passage reste ouvert : les crêtes du premier plan s'abaissent derrière le paifang.
     const opened = peaks.map(([px, py]): Point => {
         const gap = Math.exp(-Math.pow((px - PASSAGE.x) / 170, 2)) * (index < 3 ? 0.6 : 0.2);
         return [px, py + (base - py) * gap];
@@ -203,7 +162,7 @@ export const RIDGES = Array.from({ length: 7 }, (_, index) => {
     opened.forEach((point, k) => {
         detailed.push(point);
         const next = opened[k + 1];
-        if (next) detailed.push([(point[0] + next[0]) / 2 + (random() - 0.5) * 10, (point[1] + next[1]) / 2 + (random() - 0.5) * 6 * (1 - far * 0.5)]);
+        if (next) detailed.push([(point[0] + next[0]) / 2 + (landscapeRandom() - 0.5) * 10, (point[1] + next[1]) / 2 + (landscapeRandom() - 0.5) * 6 * (1 - far * 0.5)]);
     });
     const crest = smooth(detailed);
     const under = smooth([...detailed].reverse().map(([px, py]) => [px, py + 3 + 7 * (1 - far)] as Point)).replace(/^M/, 'L');
@@ -216,7 +175,7 @@ export const RIDGES = Array.from({ length: 7 }, (_, index) => {
     };
 }).reverse();
 
-/** Bancs de brume couleur papier : ils séparent les crêtes et noient le pied du torii. */
+/** Bancs de brume couleur papier : ils séparent les crêtes et noient le pied du paifang. */
 export const MISTS: [x: number, y: number, rx: number, ry: number, opacity: number][] = [
     [1000, 540, 230, 26, 0.95], [700, 548, 260, 22, 0.7], [1310, 536, 200, 20, 0.7],
     [560, 478, 340, 18, 0.55], [1200, 438, 300, 16, 0.55], [820, 370, 380, 14, 0.5], [300, 310, 320, 14, 0.45],
@@ -228,7 +187,7 @@ export const MISTS: [x: number, y: number, rx: number, ry: number, opacity: numb
  */
 export const STAIR_BANKS = [-1, 1].map(side => {
     const edge = STEPS.map(step => [step.x + side * step.half * 1.04, step.y] as Point);
-    const outer = [...STEPS].reverse().map(step => [step.x + side * (step.half * 1.04 + 40 + 230 * step.depth) + (random() - 0.5) * 20 * step.depth, step.y + 6 * step.depth] as Point);
+    const outer = [...STEPS].reverse().map(step => [step.x + side * (step.half * 1.04 + 40 + 230 * step.depth) + (landscapeRandom() - 0.5) * 20 * step.depth, step.y + 6 * step.depth] as Point);
     return polygon([...edge, ...outer]);
 });
 
@@ -237,17 +196,17 @@ export const STAIR_BANKS = [-1, 1].map(side => {
  * du passage et dérive vers la gauche en tombant ; la page les rejoue en boucle, décalés.
  */
 export const PETALS = Array.from({ length: 9 }, () => {
-    const x = 880 + random() * 520;
-    const y = 200 + random() * 260;
-    const size = 3 + random() * 3;
-    const tilt = random() * Math.PI;
+    const x = 880 + landscapeRandom() * 520;
+    const y = 200 + landscapeRandom() * 260;
+    const size = 3 + landscapeRandom() * 3;
+    const tilt = landscapeRandom() * Math.PI;
     const point = (angle: number, radius: number): Point => [x + Math.cos(angle + tilt) * radius, y + Math.sin(angle + tilt) * radius * 0.55];
     return {
-        d: polygon(Array.from({ length: 10 }, (_, k) => point(k / 10 * Math.PI * 2, size * (k % 5 === 0 ? 1.25 : 0.9 + random() * 0.2)))),
-        dx: -(260 + random() * 360),
-        dy: 220 + random() * 260,
-        duration: 9 + random() * 7,
-        delay: -random() * 14,
+        d: polygon(Array.from({ length: 10 }, (_, k) => point(k / 10 * Math.PI * 2, size * (k % 5 === 0 ? 1.25 : 0.9 + landscapeRandom() * 0.2)))),
+        dx: -(260 + landscapeRandom() * 360),
+        dy: 220 + landscapeRandom() * 260,
+        duration: 9 + landscapeRandom() * 7,
+        delay: -landscapeRandom() * 14,
     };
 });
 

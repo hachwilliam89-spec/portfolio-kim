@@ -15,10 +15,6 @@ main:has(.ink-404-passage) ~ .ink-footer .ink-footer-seal { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { .ink-404-depth { transform: none; } }
 
-.ink-404-vermillon { fill: #c73e1d; fill-opacity: .96; }
-.ink-404-vermillon-dark { fill: #8a2410; fill-opacity: .28; }
-.dark .ink-404-vermillon { fill: #a8351a; fill-opacity: .92; }
-.dark .ink-404-vermillon-dark { fill-opacity: .35; }
 
 .ink-404-moon { opacity: 0; transition: opacity .6s ease; }
 .dark .ink-404-moon { opacity: .85; }
@@ -104,7 +100,7 @@ main:has(.ink-404-passage) ~ .ink-footer .ink-footer-seal { display: none; }
   50% { transform: translateY(-4px) scaleY(1.025); }
 }
 
-/* Le gardien traverse le ciel derrière le torii. Le bord du lavis se perd dans les crêtes. */
+/* Le gardien traverse le ciel derrière le paifang. Le bord du lavis se perd dans les crêtes. */
 .ink-404-dragon-flight {
   position: absolute; top: 0; left: 0; display: block; opacity: .96;
   visibility: hidden; pointer-events: none; transform-origin: 0 0;
@@ -207,11 +203,6 @@ main:has(.ink-404-passage) ~ .ink-footer .ink-footer-seal { display: none; }
   .ink-404-veil { display: none; }
 }
 
-/* Le toit du torii : encre du thème ; la nuit il garde une encre sombre, sinon il deviendrait blanc. */
-.ink-404-roof { fill: var(--color-ink); }
-.dark .ink-404-roof { fill: #050505; }
-.ink-404-roof-dry { fill: var(--color-washi); fill-opacity: .25; }
-.dark .ink-404-roof-dry { fill: #f0ede8; fill-opacity: .12; }
 .ink-404-sun { transition: opacity .6s ease; }
 .dark .ink-404-sun { opacity: 0; }
 

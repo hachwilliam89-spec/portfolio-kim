@@ -12,7 +12,7 @@ export const WORDS = {
             controls: 'Apprends à lire les courants et à éveiller l’esprit doré.',
             feats: 'Retrouve tes meilleurs temps et le trésor du gardien.',
             sound: 'Éveille les cordes et les cloches du ciel, ou vole en silence.',
-            home: 'Reviens sous le torii retrouver Sumi.',
+            home: 'Reviens sous le paifang retrouver Sumi.',
         },
         subtitle: 'Le défi du gardien',
         play: 'Jouer', restart: 'Recommencer', home: 'Retour chez Sumi', claim: 'Récupérer ma page',

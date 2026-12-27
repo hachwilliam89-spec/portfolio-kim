@@ -5,7 +5,7 @@ import { createPortal } from 'react-dom';
 import { decorStill } from '@/lib/decor-motion';
 import { useLanguage } from '@/lib/i18n';
 import { seeded, type Point } from '@/lib/ink/ink-brush';
-import { TORII, TORII_TOP } from './ink-torii';
+import Paifang from './Paifang';
 import PipToriiCrossing, { PIP_CROSSING_MS, notePipCrossing, pipCrossingPath, pipCrossingStill, type CrossingPath } from './TanukiReturn';
 import ToriiStairs from './ToriiStairs';
 import ToriiThreshold from './ToriiThreshold';
@@ -14,8 +14,8 @@ import { sfx } from '@/lib/sound';
 const DESTINATION = '/passage-du-tanuki?jeu=1';
 // Sur le versant de la dernière crête, entre le col (1345, 736) et la montée à droite.
 const FOOT: Point = [1351, 746];
-const SCALE = 0.116;
-const HEIGHT = (TORII.foot[1] - TORII_TOP + 10) * SCALE;
+const SCALE = 0.128;
+const HEIGHT = 287 * SCALE;
 
 const petals = (() => {
     const random = seeded(1351747);
@@ -29,23 +29,10 @@ const petals = (() => {
 })();
 
 function Paint({ id }: { id: string }) {
-    return (
-        <>
-            <defs>
-                <filter id={id} x="-5%" y="-8%" width="110%" height="116%">
-                    <feTurbulence type="fractalNoise" baseFrequency=".12" numOctaves="2" seed="7" result="papier" />
-                    <feDisplacementMap in="SourceGraphic" in2="papier" scale="4" />
-                </filter>
-            </defs>
-            <g transform={`translate(${TORII.foot.join(' ')})`}><ToriiThreshold id={id} /></g>
-            <g filter={`url(#${id})`}>
-                <path className="ink-secret-vermilion" d={TORII.body} />
-                <path fill="#672319" opacity=".4" d={TORII.streaks} />
-                <path className="ink-secret-roof" d={TORII.roof + TORII.roofEdge + TORII.dark} />
-                <path fill="#b9a489" opacity=".25" d={TORII.roofDry} />
-            </g>
-        </>
-    );
+    return <>
+        <ToriiThreshold id={id} />
+        <Paifang small id={id} />
+    </>;
 }
 
 export default function SecretTorii() {
@@ -154,7 +141,7 @@ export default function SecretTorii() {
     return (
         <>
             <ToriiStairs foot={FOOT} />
-            <g className="ink-secret-ridge-paint" transform={`translate(${FOOT.join(' ')}) scale(${SCALE}) translate(${-TORII.foot[0]} ${-TORII.foot[1]})`}>
+            <g className="ink-secret-ridge-paint" transform={`translate(${FOOT.join(' ')}) scale(${SCALE})`}>
                 <Paint id="ink-secret-paper" />
             </g>
             <defs>
@@ -195,14 +182,14 @@ export default function SecretTorii() {
                         event.preventDefault();
                         if (!event.repeat) event.currentTarget.click();
                     }}>
-                    <svg className="ink-secret-mobile-paint" viewBox="845 265 310 280" aria-hidden="true" focusable="false">
+                    <svg className="ink-secret-mobile-paint" viewBox="-191 -293 382 302" aria-hidden="true" focusable="false">
                         <Paint id="ink-secret-paper-mobile" />
                     </svg>
                 </a>,
                 host,
             )}
             {dive && <PipToriiCrossing path={dive} zoom={
-                <svg className="ink-secret-zoom" viewBox="845 264 310 380" focusable="false">
+                <svg className="ink-secret-zoom" viewBox="-191 -293 382 401" focusable="false">
                     <Paint id="ink-secret-paper-zoom" />
                 </svg>
             } /> }

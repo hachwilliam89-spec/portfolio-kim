@@ -1,6 +1,7 @@
 'use client';
 
-import { Valley, VotiveLights, Summit, StairGarden } from './Sanctuary';
+import Paifang from '@/features/torii/Paifang';
+import { Valley, Summit, StairGarden } from './Sanctuary';
 import { decorStill } from '@/lib/decor-motion';
 import GuardianDragon from '@/features/dragon/GuardianDragon';
 import ToriiThreshold, { ToriiBurst } from '@/features/torii/ToriiThreshold';
@@ -43,7 +44,7 @@ const STRIPS = [
 export const FRAME = [340, 360] as const;
 const FACES = 6;
 
-/** Sa place au repos (une marche en bas), et celle de la fin de partie (sous le torii). */
+/** Sa place au repos (une marche en bas), et celle de la fin de partie (sous le paifang). */
 const sitting = (step: number, side: number): Place => {
     const at = STEPS[step];
     return { x: at.x + side * at.half, y: at.y + 3, height: 172 * (0.14 + 0.86 * at.depth) };
@@ -274,7 +275,7 @@ const Maples = memo(function Maples({ view }: { view: View }) {
 function Scene({ view, preview, game, names, exit, kettles, climb }: PassageProps & { view: View }) {
     const framing = { viewBox: VIEWS[view], preserveAspectRatio: view === 'wide' ? 'xMidYMax slice' : 'xMidYMax meet' };
     const sceneClass = `ink-404-scene ink-404-${view}`;
-    // Safari et Firefox : les lavis fixes (torii, érables) deviennent des images ; sinon chaque pétale
+    // Safari et Firefox : les lavis fixes (paifang, érables) deviennent des images ; sinon chaque pétale
     // ou souffle du tanuki rejouait leurs filtres de turbulence à chaque image.
     const scene = useRef<SVGSVGElement>(null);
     useBakedInk(scene);
@@ -322,7 +323,7 @@ function Scene({ view, preview, game, names, exit, kettles, climb }: PassageProp
                 </filter>
             </defs>
 
-            {/* L'astre derrière le toit du torii : le soleil en lavis vermillon le jour, la lune la nuit. */}
+            {/* L'astre derrière le toit du paifang : le soleil en lavis vermillon le jour, la lune la nuit. */}
             <g className="ink-404-sun" transform={`translate(${TORII.sky[0]} ${TORII.sky[1]}) scale(1.35) translate(-1180 -230)`}>
                 <path d={SUN.disc} fill="#c73e1d" fillOpacity=".55" />
                 <g fill="#8a2410">
@@ -361,29 +362,17 @@ function Scene({ view, preview, game, names, exit, kettles, climb }: PassageProp
                 ))}
             </g>
 
-            {/* Le torii, en lavis vermillon, le toit à l'encre. */}
+            {/* Le paifang, en lavis vermillon, le toit à l'encre. */}
             <g className="ink-404-torii">
                 <Summit id={view} />
                 <g transform={`translate(${TORII.foot.join(' ')})`}>
                     <ToriiThreshold shrine id={`threshold-${view}`} />
+                    <Paifang id={view} small={false} />
                     {exit && <Link className="ink-threshold-exit" href={exit.home} aria-label={exit.label} onClick={exit.onClick}>
                         <rect x="-62" y="-159" width="124" height="159" fill="transparent" />
                     </Link>}
                     <rect data-tanuki-exit x="-1" y="-90" width="2" height="2" visibility="hidden" />
                 </g>
-                <path d={TORII.feet} fill="currentColor" fillOpacity=".14" />
-                <g data-bake-ink="" filter={`url(#ink-404-wash-${view})`}>
-                    <path d={TORII.body} className="ink-404-vermillon" />
-                    <path d={TORII.streaks} className="ink-404-vermillon-dark" />
-                    <g className="ink-404-roof">
-                        <path d={TORII.roof} fillOpacity=".78" />
-                        <path d={TORII.roofUnder} fillOpacity=".35" />
-                        <path d={TORII.roofEdge} fillOpacity=".9" />
-                        <path d={TORII.roofDry} className="ink-404-roof-dry" />
-                        <path d={TORII.dark} fillOpacity=".82" />
-                    </g>
-                </g>
-                <VotiveLights id={view} />
             </g>
 
             {/* L'escalier, qui pâlit en montant vers la brume. */}

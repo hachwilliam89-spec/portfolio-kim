@@ -16,31 +16,21 @@ const flecks = (() => {
 const lip = 'M0 -165C-6 -144 -36 -134 -39 -109L-37 -115Q-56 -90 -50 -54L-53 -62Q-53 -24 -34 -4L-44 0H44L34 -4Q54 -26 49 -68L53 -53C50 -103 32 -117 26 -125L31 -117Q20 -139 0 -165Z';
 const slivers = 'M-42 -35Q-57 -89 -28 -126Q-53 -94 -42 -35M-38 -118Q-17 -151 -5 -151L-31 -128M51 -72Q44 -116 20 -133L37 -112ZM40 -9L55 -53Q54 -24 40 -9ZM-37 -12L-55 -41L-47 -20Z';
 
-// De près, le fil d'or traverse un cercle de pinceau suspendu sous les papiers pliés.
+// De près, le fil d'or traverse un cercle de pinceau suspendu sous la plaque.
 const seal = dryArc(seeded(61437), [0, -82], -62, 263,
     t => 37 + Math.sin(6 * t) * 1.5, t => .6 + 4 * Math.sin(Math.PI * t) ** .65,
     { bristle: .75, dryness: t => .2 + t * .8, streaks: 1, steps: 42 });
 
 function Shrine({ id }: { id: string }) {
     return (
-        <>
-            <g className="ink-threshold-seam">
-                <circle cy="-82" r="44" fill={`url(#${id}-aura)`} opacity=".55" />
-                <g className="ink-threshold-seal">
-                    {seal.map(({ d, tone }, index) => <path key={index} d={d} opacity={tone} />)}
-                    <path d="M-21 -114l-1 -4 -2 2ZM32 -106l5 -5 -1 4ZM-27 -52l4 4 -1 -4Z" />
-                </g>
-                <path d="M0 -101Q2 -84 15 -83Q2 -82 0 -66Q-2 -82 -15 -83Q-2 -84 0 -101" />
+        <g className="ink-threshold-seam">
+            <circle cy="-82" r="44" fill={`url(#${id}-aura)`} opacity=".55" />
+            <g className="ink-threshold-seal">
+                {seal.map(({ d, tone }, index) => <path key={index} d={d} opacity={tone} />)}
+                <path d="M-21 -114l-1 -4 -2 2ZM32 -106l5 -5 -1 4ZM-27 -52l4 4 -1 -4Z" />
             </g>
-            <path d="M-70 -163Q0 -133 70 -163" stroke="#674229" strokeWidth="3" />
-            <path d="M-70 -163Q0 -133 70 -163" stroke="#f3c375" strokeWidth="1.6" strokeDasharray="2.4 1.6" />
-            {[-49, -24, 24, 49].map(x => (
-                <g key={x} transform={`translate(${x} ${-148 - 15 * (x / 70) ** 2}) rotate(${-x / 5})`}>
-                    <path d="M-3 -1H3V5H6L4 13H1L0 22L-6 20L-4 10H-1L0 8H-4Z" fill="#fff3d4" stroke="#95653d" strokeWidth=".5" />
-                    <path d="M-4 8L3 5H-3ZM-4 10L4 13H-4Z" fill="#bc9266" />
-                </g>
-            ))}
-        </>
+            <path d="M0 -101Q2 -84 15 -83Q2 -82 0 -66Q-2 -82 -15 -83Q-2 -84 0 -101" />
+        </g>
     );
 }
 

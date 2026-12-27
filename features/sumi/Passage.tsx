@@ -23,7 +23,7 @@ import { en } from '@/lib/i18n/en';
 import { useLanguage } from '@/lib/i18n';
 
 /**
- * Page 404 : un passage mystique. Un escalier de pierre monte dans la brume jusqu'à un torii vermillon,
+ * Page 404 : un passage mystique. Un escalier de pierre monte dans la brume jusqu'à un paifang vermillon,
  * des montagnes sans fin derrière ; le tanuki farceur, assis sur les marches, est celui qui a égaré la page.
  * C'est Sumi, le gardien des pages perdues (sa légende : lib/i18n, notFound.sumi) : il ne rend la page qu'en
  * échange d'un défi au choix : cache-cache (useTanukiGame), bonneteau des bouilloires (useBonneteau),
@@ -146,7 +146,7 @@ export default function NotFound() {
         };
     }, []);
 
-    // Le torii et Sumi indiquent le premier défi sans le lancer ni reprendre le focus au visiteur.
+    // Le paifang et Sumi indiquent le premier défi sans le lancer ni reprendre le focus au visiteur.
     const showMenu = useCallback(() => {
         const first = [...document.querySelectorAll<HTMLElement>('.sumi-defi')].find(node => node.getBoundingClientRect().width > 0);
         if (!first) return;

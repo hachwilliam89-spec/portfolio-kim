@@ -121,7 +121,7 @@ Compléter à la main selon ce qui change :
 | Domaine | À contrôler |
 |---|---|
 | Interface | 390, 768, 1024 et 1440 px selon les seuils touchés ; jour, nuit, FR, EN, clavier et mouvement réduit ; bas de page et absence de débordement horizontal |
-| Pip | Un défilement interrompt un réveil sans bâillement tardif ; arrivée du torii et retour |
+| Pip | Un défilement interrompt un réveil sans bâillement tardif ; arrivée du paifang et retour |
 | Sumi | Première victoire, score moins bon, record et rechargement ; quatre défis suffisent pour l’amitié, le dragon garde son sceau à part |
 | 404 | Adresse inconnue ; changement de largeur autour de 1024 px |
 | Chargement | `npm run budget` avant et après ; premier lancement du jeu et première ouverture de la modale |

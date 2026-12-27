@@ -29,7 +29,7 @@ export const WORDS = {
             notebook: 'Relis les rencontres et les secrets que Pip a notés en chemin.',
             controls: 'Apprends à manier le pinceau, à esquiver et à parer.',
             options: 'Règle le son et le rythme des combats.',
-            home: 'Reviens sous le torii retrouver Sumi.',
+            home: 'Reviens sous le paifang retrouver Sumi.',
         },
         intro: 'Le tigre a deux oreilles. Sur le dessin de Pip, il n’en a plus qu’une. Pip retourne la feuille. Rien. Dans la rivière, le reflet de la lune a disparu, lui aussi. Retrouve les neuf perles de lune avant l’aube.',
         hints: {

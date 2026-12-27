@@ -1,3 +1,24 @@
+.ink-paifang {
+  --pf-ink: #392d29;
+  --pf-tile: #473f39;
+  --pf-wash: #847869;
+  --pf-gold: #d6a461;
+  --pf-red: #b8472a;
+  --pf-scarlet: #d36036;
+  --pf-shade: #712e20;
+  --pf-stone: #a7957d;
+}
+.dark .ink-paifang {
+  --pf-ink: #25202a;
+  --pf-tile: #30303d;
+  --pf-wash: #646476;
+  --pf-gold: #cb9d65;
+  --pf-red: #8f372c;
+  --pf-scarlet: #b74a2e;
+  --pf-shade: #43252c;
+  --pf-stone: #514850;
+}
+
 /* Le papier se déchire autour d'un second paysage. Le masque seul s'écarte. */
 .ink-threshold { pointer-events: none; --opening: .12; --glow: .42; --dust: .24; --seam: 1; }
 .ink-threshold-open, .ink-threshold-floor { transform-origin: 0 0; transform: scaleX(var(--opening)); }

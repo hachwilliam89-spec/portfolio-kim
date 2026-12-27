@@ -710,12 +710,8 @@
 [data-ink-lite] .ink-landscape[data-gust] .ink-grove, [data-ink-lite] .ink-landscape[data-gust] .ink-spray,
 [data-ink-lite] .ink-spray[data-shiver] { animation: none !important; }
 
-/* Le petit torii dans la dernière crête, et le lavis du passage. */
-.ink-secret-vermilion { fill: #b94126; }
-.ink-secret-roof { fill: #221814; }
+/* Le petit paifang dans la dernière crête, et le lavis du passage. */
 .ink-secret-steps { opacity: .83; }
-.dark .ink-secret-vermilion { fill: #a8351a; }
-.dark .ink-secret-roof { fill: #050505; }
 .dark .ink-secret-steps { color: #141d25; }
 
 .ink-secret-link {
@@ -725,7 +721,7 @@
 .ink-secret-link[hidden] { display: none; }
 .ink-secret-mobile-paint { display: none; }
 @media (max-width: 767px) {
-  /* Les montagnes du mobile sont en filigrane. Le torii garde son encre à la même position. */
+  /* Les montagnes du mobile sont en filigrane. Le paifang garde son encre à la même position. */
   .ink-secret-ridge-paint { display: none; }
   .ink-secret-mobile-paint {
     display: block; position: absolute; width: 15px; height: auto; top: 50%; left: 50%;
