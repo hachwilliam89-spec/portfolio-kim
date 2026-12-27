@@ -1,6 +1,7 @@
 import { GROUND } from './level';
 import type { Player, World } from './simulation';
-import { arcBox } from './arts';
+import { brushArts } from './calligraphy';
+import { signature } from './signatures';
 import { SKIES } from './scenery';
 
 type Pen = CanvasRenderingContext2D;
@@ -79,84 +80,10 @@ export function river(c: Pen, world: World, start: number, end: number, t: numbe
 }
 
 export function techniques(c: Pen, world: World, t: number, route: number) {
-    const { player: p, art, marks } = world;
+    const p = world.player;
     c.save();
-    if (art.bridge) {
-        const b = art.bridge;
-        c.globalAlpha = Math.min(1,b.life*2);
-        glow(c,b.x+85,b.y,70,'#62f1d0');
-        c.fillStyle = '#acffec';
-        c.beginPath();
-        c.moveTo(b.x,b.y);
-        c.lineTo(b.x+b.w,b.y);
-        c.quadraticCurveTo(b.x+34,b.y+20,b.x,b.y);
-        c.fill();
-        c.globalAlpha = 1;
-    }
-    if (p.roll || art.diving) {
-        c.strokeStyle = hues[route]+'ad';
-        for (let i=0;i<4;i++) {
-            c.lineWidth = i+1;
-            c.beginPath();
-            c.moveTo(p.x,p.y-22-i*7);
-            c.lineTo(p.x-(art.diving ? i*6 : p.facing*(80+i*11)),p.y-(art.diving ? 160 : 35+i*4));
-            c.stroke();
-        }
-    }
-    if (art.imprint) {
-        const { x, y, kind, life } = art.imprint;
-        c.save();
-        c.globalAlpha = life / .22;
-        c.strokeStyle = '#d8fffb';
-        c.lineWidth = 5;
-        c.beginPath();
-        c.ellipse(x,y,(kind === 'seal' ? 330 : 90) * (1.22-life*3),kind === 'seal' ? 190 : 56,0,0,Math.PI*2);
-        c.stroke();
-        if (kind === 'seal') {
-            c.font = 'bold 160px serif';
-            c.fillStyle = '#fff2bb';
-            c.textAlign = 'center';
-            c.fillText('月',x,y+40);
-        }
-        c.restore();
-    }
-    if (art.arc) {
-        const a = art.arc, box = arcBox(a);
-        glow(c,a.x,a.y,box.w*.62+16,'#7effec');
-        c.strokeStyle = '#dcfff6';
-        c.lineWidth = 6;
-        c.beginPath();
-        c.ellipse(a.x,a.y,box.w/2,box.h/2,0,0,2*Math.PI);
-        c.stroke();
-        if (a.kind === 'seal') {
-            c.font = 'bold 180px serif';
-            c.textAlign = 'center';
-            c.fillStyle = '#fff2bb';
-            c.fillText('月',a.x,a.y+58);
-        }
-    }
-    for (const m of marks) {
-        const firing = m.left <= 0;
-        const color = { tiger: '#ffa34f', sumi: '#dd81ff', dragon: '#94dcff', batman: '#ff434d' }[world.foe.kind];
-        c.fillStyle = color + (firing ? 'bb' : '25');
-        c.fillRect(m.x-m.width/2,0,m.width,GROUND);
-        if (world.foe.kind === 'tiger' && firing) {
-            c.fillStyle = '#43261b';
-            for (let y=0;y<GROUND;y+=70) c.fillRect(m.x-m.width/2,y,m.width,5);
-        }
-        if (world.foe.kind === 'dragon' && firing) {
-            c.strokeStyle = '#efffff';
-            c.lineWidth = 6;
-            c.beginPath();
-            c.moveTo(m.x,0);
-            for (let y=40;y<=GROUND;y+=40) c.lineTo(m.x+16*Math.sin(y),y);
-            c.stroke();
-        }
-        c.fillStyle = firing ? '#fff7df' : color;
-        c.fillRect(m.x-1,0,firing ? 5 : 2,GROUND);
-        c.fillRect(m.x-m.width/2,GROUND-6,m.width,6);
-        if (!firing) c.fillRect(m.x-7,GROUND-175*Math.min(1,m.left),14,5);
-    }
+    brushArts(c,world,t,hues[route]);
+    for (const mark of world.marks) signature(c,mark,t);
     if (p.strike || p.charge === 2) glow(c,p.x,p.y-43,85+Math.cos(t*3)*6,p.gold ? '#ffc863' : hues[route]);
     c.restore();
 }

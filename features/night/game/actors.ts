@@ -1,5 +1,7 @@
+import { shine, wakeTrail } from './effects';
 import type { Outfit } from '@/lib/threads';
 import { silk } from './silk';
+import { GROUND } from './level';
 import { familiar, warning } from './familiars';
 import { dryArc, seeded } from '@/lib/ink/ink-brush';
 import { FEEL, type Blot, type Player } from './simulation';
@@ -44,36 +46,65 @@ function pipPose(p: Player, time: number, won: boolean, mime: Mime): [string, Pl
 }
 
 /** Le grand pinceau de Pip : dans son dos au repos, il suit l'arc pendant un coup. */
-function brush(c: Pen, angle: number, length: number) {
+const tuft = new Path2D('M0 -6 C9 -11 19 -8 33 0 Q23 1 17 6 Q11 9 0 6Z');
+const soaked = new Path2D('M9 -8 Q20 -7 33 0 Q23 1 14 7 L18 3 L9 6 L14 2 L7 1 L15 -2 L10 -3 L14 -4Z');
+const threads = new Path2D('M0 -5 Q9 -9 24 -3 Q9 -7 0 -3 M1 -2 L14 -1 L0 0 M2 4 Q10 6 22 3 Q13 7 2 5');
+const ribbon = new Path2D('M0 0 C-9 -6 -11 4 -24 -2 L-20 1 L-26 4 Q-14 7 -9 3 L-16 9 Q-6 7 0 0Z');
+const ferrule = new Path2D('M-16 -4 L-12 -6 L-9 -5 L-3 -7 L1 -7 L1 7 L-3 7 L-9 5 L-12 6 L-16 4Z');
+
+function brush(c: Pen, angle: number, length: number, charged: boolean, bend: number, flutter: number) {
     c.save();
     c.rotate(angle);
-    c.lineCap = 'round';
+    const brass = c.createLinearGradient(0,-7,0,7);
+    brass.addColorStop(0,'#844528');
+    brass.addColorStop(.28,'#fff2a1');
+    brass.addColorStop(.64,'#df8a3d');
+    brass.addColorStop(1,'#763126');
     c.strokeStyle = NIGHT.ink;
-    c.lineWidth = 8;
-    c.beginPath();
-    c.moveTo(0, 0);
-    c.lineTo(length - 20, 0);
-    c.stroke();
-    c.strokeStyle = '#b98a4e';
-    c.lineWidth = 5;
-    c.stroke();
+    c.lineWidth = 2;
+    c.lineJoin = 'round';
+    c.fillStyle = '#7b261c';
+    c.strokeRect(-4,-3.6,length-20,7.2);
+    c.fillRect(-4,-3.6,length-20,7.2);
+    c.fillStyle = '#ed7140';
+    c.fillRect(-3,-2,length-23,1.8);
+    c.fillStyle = brass;
+    for (const x of [-4,4,22,26,length-38]) c.fillRect(x,-4,2.4,8);
+    c.translate(length-18,0);
+    c.save();
+    c.translate(-14,3);
+    c.rotate(-.43+flutter);
     c.fillStyle = NIGHT.vermillon;
-    c.fillRect(length - 25, -5, 7, 10);
+    c.stroke(ribbon);
+    c.fill(ribbon);
+    c.fillStyle = '#ffae56';
+    c.fill(path('M-19 2 Q-6 -3 0 0 Q-8 -1 -19 2'));
+    c.restore();
+    c.save();
+    c.transform(1,bend,0,1,0,0);
     c.fillStyle = NIGHT.cream;
-    c.beginPath();
-    c.moveTo(length - 18, -6);
-    c.quadraticCurveTo(length - 2, -9, length + 12, 0);
-    c.quadraticCurveTo(length - 2, 9, length - 18, 6);
-    c.fill();
-    c.fillStyle = NIGHT.ink;
-    c.beginPath();
-    c.moveTo(length - 5, -6);
-    c.quadraticCurveTo(length + 5, -4, length + 13, 0);
-    c.quadraticCurveTo(length + 5, 4, length - 5, 6);
-    c.fill();
+    c.stroke(tuft);
+    c.fill(tuft);
+    c.fillStyle = charged ? '#ed9413' : '#102132';
+    c.fill(soaked);
+    c.fillStyle = '#b48454';
+    c.fill(threads);
+    c.fillStyle = charged ? '#fff7b1' : '#64d9c8';
+    c.fill(path('M13 -5 Q20 -6 29 -1 L21 -3 L22 -2 Z M18 3 Q22 0 31 0 L23 1Z'));
+    if (charged) shine(c,31,0,.91);
+    c.restore();
+    c.stroke(ferrule);
+    c.fillStyle = brass;
+    c.fill(ferrule);
+    c.fillStyle = '#2c1a28';
+    c.fillRect(-10,-5,6,10);
+    c.fillStyle = charged ? '#fff095' : '#69fff2';
+    c.fill(path('M-7 -4 L-4 0 L-7 4 L-10 0Z'));
     c.restore();
 }
 
+const edge = new Path2D('M42 -83 Q148 -3 39 85 Q133 -3 42 -83 M47 -69 Q116 -6 64 58 Q107 -9 47 -69');
+const hairline = new Path2D('M51 -97 Q167 -3 65 88 Q161 -2 51 -97 M43 -54 Q90 1 43 57 Q96 -1 43 -54');
 const SWEEP = 130;
 const slash = dryArc(seeded(2026), [0, 0], -SWEEP / 2, SWEEP / 2, s => 92 + 6 * Math.sin(s * Math.PI),
     s => 34 * Math.sin(Math.PI * s) ** 0.7, { bristle: 2.6, dryness: s => 0.1 + 0.7 * s, streaks: 3, splay: 0.15, steps: 40 });
@@ -90,7 +121,7 @@ export function drawPip(c: Pen, sprites: Sprites, p: Player, time: number, won: 
     c.save();
     c.translate(p.x - p.facing * 14, p.y - 26);
     const seated = p.eating > 0 || mime.waiting > 5 || mime.dazed > 0 && p.grounded;
-    if (swing < 0 && p.roll === 0 && !seated) brush(c, p.facing > 0 ? -2.25 : -0.9, 78);
+    if (swing < 0 && p.roll === 0 && !seated) brush(c, p.facing > 0 ? -2.25 : -0.9, 78, p.charge === 2, 0, still ? 0 : .18*Math.sin(time*5));
     c.restore();
     const moving = pose.startsWith('run');
     const tucked = pose.startsWith('roll') || pose.startsWith('dizzy');
@@ -103,18 +134,7 @@ export function drawPip(c: Pen, sprites: Sprites, p: Player, time: number, won: 
     put(c, sprites.get(pose, outfit.game ? outfit.mask : 'off'), p.x, p.y + 3, placing, /^(roll|dizzy|climb)/.test(pose) ? (p.facing > 0 ? -1 : 1) : p.facing, 0, stretch);
     cape(false);
     c.globalAlpha = 1;
-    if (swing < 0) {
-        if (p.charge === 2) {
-            c.save();
-            c.translate(p.x - p.facing * 65, p.y - 90);
-            c.fillStyle = '#fff5ba';
-            c.shadowColor = NIGHT.gold;
-            c.shadowBlur = 12;
-            c.fill(path('M0 -14 Q2 -2 10 0 Q2 2 0 14 Q-2 2 -10 0 Q-2 -2 0 -14'));
-            c.restore();
-        }
-        return;
-    }
+    if (swing < 0) return;
     const direction = p.backhand ? -p.facing : p.facing;
     const turn = direction * (Math.min(1, swing * 1.7) - 0.5) * SWEEP * Math.PI / 180;
     c.save();
@@ -124,22 +144,32 @@ export function drawPip(c: Pen, sprites: Sprites, p: Player, time: number, won: 
         c.shadowBlur = 12;
         c.shadowColor = NIGHT.gold;
     }
-    brush(c, heading + turn, 82);
+    const flex = still ? 0 : direction*Math.sin(Math.min(1,swing*1.7)*Math.PI);
+    brush(c, heading + turn, 82, p.gold, -.31*flex, .6*flex);
+    c.shadowBlur = 0;
     c.rotate(heading);
     c.scale(1, direction);
     slashPaths ??= slash.map(bristle => new Path2D(bristle.d));
     c.globalAlpha = Math.min(1, 2.4 * (1 - swing));
-    c.fillStyle = p.gold ? '#ffdb75' : NIGHT.cream;
+    const pigment = c.createLinearGradient(0,-82,0,88);
+    pigment.addColorStop(0,p.gold ? '#d74c22' : '#359ea8');
+    pigment.addColorStop(.54,p.gold ? '#ffbc38' : '#98fff1');
+    pigment.addColorStop(1,'#fffbea');
+    c.fillStyle = pigment;
     // Le trait se découvre dans le sens du geste.
     c.beginPath();
     c.moveTo(0, 0);
     c.arc(0, 0, 140, -SWEEP / 2 * Math.PI / 180, (-SWEEP / 2 + SWEEP * Math.min(1, 0.28 + swing * 1.65)) * Math.PI / 180);
     c.clip();
     for (const path of slashPaths) c.fill(path);
-    if (p.gold) {
-        c.scale(0.82, 0.82);
-        c.fillStyle = NIGHT.cream;
-        for (const path of slashPaths) c.fill(path);
+    c.fillStyle = '#fffce1';
+    c.fill(edge);
+    c.fillStyle = p.gold ? '#ffe485' : '#d8fffe';
+    c.fill(hairline);
+    for (let i=0;i<12;i++) {
+        const angle = -1.02+i*.18;
+        const radius = 111+9*Math.sin(i*37)+(still ? 0 : swing*14);
+        shine(c,Math.cos(angle)*radius,Math.sin(angle)*radius,i%3 ? .18 : .49);
     }
     c.restore();
 }
@@ -152,6 +182,7 @@ export function drawBlot(c: Pen, blot: Blot, time: number, seed: number) {
     c.save();
     c.translate(blot.x, blot.y + 3);
     if (blot.mood === 'windup') warning(c, blot);
+    if (blot.mood === 'lunge') wakeTrail(c,0,-20,Math.atan2(blot.y-GROUND,blot.vx),'#ff835d',.87);
     c.scale(wide * blot.facing, squash);
     if (blot.kind !== 'drop') {
         familiar(c, blot, time + seed);

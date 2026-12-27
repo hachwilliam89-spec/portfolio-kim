@@ -1,3 +1,4 @@
+import { alertFan, wakeTrail, shine } from './effects';
 import { GROUND } from './level';
 import { NIGHT } from './scenery';
 import { put, type Sprites } from './sprites';
@@ -38,26 +39,16 @@ export function drawTiger(c: CanvasRenderingContext2D, sprites: Sprites, t: Tige
         c.ellipse(t.x, GROUND + 3, 70 - (GROUND - t.y) * 0.15, 7, 0, 0, Math.PI * 2);
         c.fill();
     }
+    if (t.mood === 'charge' || t.mood === 'leap') {
+        wakeTrail(c,t.x,t.y-50,Math.atan2(t.vy,t.vx),'#ffb663',2.2);
+        wakeTrail(c,t.x,t.y-24,Math.atan2(t.vy,t.vx),'#ffe3bd',1.8);
+    }
     c.globalAlpha = t.flash > 0 ? 0.45 : 1;
     put(c, sprites.get(poseOf(t, clock)), t.x + tremble, t.y + 4, { scale: SCALE, foot: FOOT }, t.facing, 0, t.mood === 'crouch' ? 0.95 : breath);
     c.globalAlpha = 1;
-    if (ready) drawOmen(c, t, angry);
+    if (ready) alertFan(c,t.x+t.facing*74,t.y-112,angry,still ? 0 : clock);
     if (t.mood === 'roar' || (t.mood === 'wake' && t.time > 0.8)) drawCry(c, t, clock);
-    for (const wave of t.waves) drawWave(c, wave, clock);
-}
-
-/** Le signe avant l'attaque : trois traits au-dessus de la tête, vermillon quand il est en colère. */
-function drawOmen(c: CanvasRenderingContext2D, t: Tiger, angry: boolean) {
-    const x = t.x + t.facing * 74, y = t.y - 112;
-    c.strokeStyle = angry ? NIGHT.vermillon : NIGHT.gold;
-    c.lineWidth = 4;
-    c.lineCap = 'round';
-    c.beginPath();
-    for (const lean of [-0.6, 0, 0.6]) {
-        c.moveTo(x + Math.sin(lean) * 10, y - Math.cos(lean) * 10);
-        c.lineTo(x + Math.sin(lean) * 25, y - Math.cos(lean) * 25);
-    }
-    c.stroke();
+    for (const wave of t.waves) drawWave(c, wave, still ? 0 : clock);
 }
 
 function drawCry(c: CanvasRenderingContext2D, t: Tiger, clock: number) {
@@ -74,16 +65,23 @@ function drawCry(c: CanvasRenderingContext2D, t: Tiger, clock: number) {
     c.globalAlpha = 1;
 }
 
-/** Une vague d'encre et de poussière, haute comme ce qu'il faut sauter. */
+const crest = new Path2D('M-54 0 Q-30 -6 -20 -25 C-9 -50 24 -52 17 -24 Q11 -35 6 -27 C1 -19 20 -13 26 0Z');
+const curl = new Path2D('M-40 -2 Q-25 -9 -15 -25 Q-8 -38 4 -37 Q-8 -34 -9 -21 Q-12 -7 -40 -2 M-16 -2 Q0 -10 0 -21 Q1 -6 15 -2Z');
 function drawWave(c: CanvasRenderingContext2D, { x, dir }: Wave, clock: number) {
     c.save();
-    c.translate(x, GROUND + 4);
-    c.scale(dir, 1 + Math.sin(clock * 18) * 0.06);
-    c.fillStyle = NIGHT.ink;
+    c.translate(x,GROUND+2);
+    c.scale(dir,1+.05*Math.sin(clock*18));
+    wakeTrail(c,-9,-8,0,'#ffb24c');
+    c.fillStyle = '#351827';
     c.strokeStyle = NIGHT.cream;
     c.lineWidth = 2.5;
-    const crest = new Path2D('M-44 0C-24-4-20-30 0-42C13-46 23-36 18-27C12-32 5-28 9-18C12-8 18-2 26 0Z');
-    c.fill(crest);
     c.stroke(crest);
+    c.fill(crest);
+    c.fillStyle = '#ffae4c';
+    c.fill(curl);
+    for (let i=0;i<5;i++) {
+        const f = (clock*2+i/5)%1;
+        shine(c,12-70*f,-34-19*Math.sin(f*3)+23*f,.42*(1-f),'#ffe29e');
+    }
     c.restore();
 }

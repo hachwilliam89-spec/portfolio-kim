@@ -1,6 +1,9 @@
+import { storm } from './signatures';
+import { crossing, gateDetails, glazes, portalFrame } from './thresholds';
+import { impacts } from './effects';
 import { initialWardrobe, type Outfit } from '@/lib/threads';
 import { silk } from './silk';
-import { marker } from './relief';
+import { bank, landmark } from './landmarks';
 import type { Scene } from '../story';
 import { controller } from './controller';
 import { canBloom } from './orchard';
@@ -58,6 +61,7 @@ export async function nightEngine(canvas: HTMLCanvasElement, { root, still, line
     let paintGround = drawn(level);
 
     let world = createWorld(level);
+    let entering = false;
     let portal: number | null = null;
     let route = 0, trial: Trial = 'story', trace: Ghost = [], ghost: Ghost = [];
     const visits = new Map<number, { world: typeof world; trace: Ghost }>();
@@ -66,6 +70,7 @@ export async function nightEngine(canvas: HTMLCanvasElement, { root, still, line
     const camera = { x: 0, y: 0, lead: 0 };
     const held = { x: 0, y: 0, jump: false, strike: false };
     const tapped = { jump: false, roll: false, strike: false, paint: false, eat: false };
+    const hits = impacts();
     let drops: Drop[] = [];
     let stains: { x: number; r: number }[] = [];
     const butterfly = { x: 200, y: 460, facing: 1 as 1 | -1 };
@@ -117,6 +122,7 @@ export async function nightEngine(canvas: HTMLCanvasElement, { root, still, line
 
     function react(event: GameEvent) {
         const { type, x, y } = event;
+        if (!still) hits.add(event,clock);
         if (type === 'wake' || type === 'beaten') cinema = type === 'wake' ? 1.4 : 1.8;
         if (!still && (type === 'claw' || type === 'hurt' || type === 'splash')) pad.pulse(type === 'hurt');
         if (type === 'bloom') splash(x,y,still ? 6 : 38,'#ffb1c2',235);
@@ -136,7 +142,7 @@ export async function nightEngine(canvas: HTMLCanvasElement, { root, still, line
         else if (type === 'pound') { splash(x, y, 16, 'rgba(201,211,204,.6)', 170); shake = 8; }
         else if (type === 'roar' || type === 'wake') shake = 10;
         else if (type === 'rage') { splash(x, y - 50, 40, NIGHT.vermillon, 330); shake = 14; }
-        else if (type === 'poof') splash(x, y, 26, '#8fae5c', 200);
+        else if (type === 'poof') splash(x, y, 26, world.foe.kind === 'sumi' ? '#ffd0be' : '#8fae5c', 200);
         else if (type === 'drip') { splash(x, y - 6, 12, NIGHT.ink, 190); shake = Math.max(shake, 2); }
         else if (type === 'sink') splash(x, y - 20, 24, NIGHT.ink, 200);
         else if (type === 'spring') { splash(x, y - 10, 34, NIGHT.ink, 330); shake = 7; }
@@ -164,6 +170,7 @@ export async function nightEngine(canvas: HTMLCanvasElement, { root, still, line
             if (trial === 'flawless' && world.art.wounds) {
                 conversation = -1;
                 world = expedition(route, world.mode, trial, world.art.charms);
+                hits.reset();
                 drops = [];
                 stains = [];
                 seal = 1;
@@ -259,23 +266,9 @@ export async function nightEngine(canvas: HTMLCanvasElement, { root, still, line
 
     function drawCast() {
         const door = passage(route,world,trial);
-        if (door) {
-            c.save();
-            c.translate(door.x,GROUND-55);
-            c.lineWidth = 3;
-            c.strokeStyle = '#adffde';
-            c.shadowBlur = 12;
-            c.shadowColor = '#69ffd4';
-            c.fillStyle = '#19353195';
-            c.beginPath();
-            c.ellipse(0,0,29,53,0,0,Math.PI*2);
-            c.fill();
-            c.stroke();
-            c.fillStyle = '#dcffec';
-            c.font = '26px serif';
-            c.textAlign = 'center';
-            c.fillText('夢',0,8);
-            c.restore();
+        const right = camera.x + view().w;
+        if (door && door.x > camera.x-110 && door.x < right+110) {
+            portalFrame(c,door.x,door.to,paper.preview(door.to),portal !== null,still ? 0 : clock);
         }
         const p = world.player;
         const near = (x: number, reach: number) => Math.abs(p.x - x) < reach;
@@ -290,7 +283,10 @@ export async function nightEngine(canvas: HTMLCanvasElement, { root, still, line
             put(c, sprites.get(cat, catSilk.game ? catSilk.mask : 'off'), batman.x, GROUND + 4, { scale: 0.27, foot: 378 });
             if (catSilk.game) silk(c,'cat',false,batman.x,GROUND-15,-1,.58,0,true);
         }
-        paintGate(c, gate.x, seal, still ? 0 : clock, '封');
+        if (gate.x > camera.x-140 && gate.x < right+140) {
+            paintGate(c, gate.x, seal, still ? 0 : clock, '封');
+            gateDetails(c,gate.x,still ? 0 : clock,glazes[route],seal);
+        }
         if (lair.x < camera.x - 240 || lair.x > camera.x + view().w + 240) return;
         if (level.boss === 'tiger') paintLair(c, lair.x);
         else if (level.boss === 'dragon') paintAltar(c, lair.x, clock, still);
@@ -333,9 +329,9 @@ export async function nightEngine(canvas: HTMLCanvasElement, { root, still, line
         }
         if (visiting) {
             const reply = world.time - conversation >= Math.max(3.2, scene.host.length * .06);
-            bubble(reply ? scene.reply : scene.host, reply ? p.x : host.x, GROUND - (level.boss === 'sumi' ? 112 : 146));
+            bubble(reply ? scene.reply : scene.host, reply ? p.x : host.x, GROUND - (level.detour ? 170 : level.boss === 'sumi' ? 112 : 146));
         }
-        else if (world.rested && Math.abs(p.x - level.batman.x) < 130) bubble(scene.rest, level.batman.x, GROUND - 124);
+        else if (world.rested && Math.abs(p.x - level.batman.x) < 130) bubble(scene.rest, level.batman.x, GROUND - 170);
         else if (!world.tree.bloomed && bannerCrane === 1 && Math.abs(p.x - level.crane.from) < 260 && p.x < level.crane.from) bubble(lines.crane, world.crane.x, world.crane.y - 128);
     }
 
@@ -375,14 +371,21 @@ export async function nightEngine(canvas: HTMLCanvasElement, { root, still, line
                 c.fillRect(0,0,w,h);
             }
         }
+        storm(c,world.marks[0],w,h,camera.x,still);
         const jolt = still ? 0 : shake;
         c.translate(-camera.x + (Math.random() - 0.5) * jolt, -camera.y + (Math.random() - 0.5) * jolt);
         for (const wind of level.winds ?? []) drawWind(c, wind, blowing(world.time), clock, still);
         for (const pole of level.poles) drawPole(c, pole.x, pole.top);
         river(c,world,camera.x-20,camera.x+w+20,still ? 0 : clock,route);
         orchard(c,world,camera.x,camera.x+w);
-        for (const x of [44, level.gate.x-196]) {
-            if (x > camera.x-110 && x < camera.x+w+145) marker(c,x,route,clock,still);
+        for (const x of [56, level.gate.x-196]) {
+            if (x > camera.x-110 && x < camera.x+w+145) landmark(c,x,route,still ? 0 : clock);
+        }
+        for (const solid of level.solids) {
+            const edge = solid.x + solid.w;
+            if (solid.y===GROUND && edge<level.width && edge>camera.x-170 && edge<camera.x+w+140) {
+                bank(c,solid,route,still ? 0 : clock);
+            }
         }
         drawCast();
         drawCrane();
@@ -394,7 +397,7 @@ export async function nightEngine(canvas: HTMLCanvasElement, { root, still, line
             c.ellipse(x, GROUND + 3, r, 6, 0, 0, Math.PI * 2);
             c.fill();
         }
-        level.solids.forEach((solid, i) => { if (solid.trick) drawTrick(c, solid, world.tricks[i], clock, still); });
+        level.solids.forEach((solid, i) => { if (solid.trick) drawTrick(c, solid, world.tricks[i], clock, still, route); });
         for (const shoot of world.shoots) if (!shoot.taken) drawShoot(c, shoot.x, GROUND, still ? 0 : clock);
         level.pearls.forEach((pearl, i) => { if (!world.pearls[i]) drawPearl(c, pearl.x, pearl.y, still ? 0 : clock); });
         techniques(c,world,still ? 0 : clock,route);
@@ -412,6 +415,7 @@ export async function nightEngine(canvas: HTMLCanvasElement, { root, still, line
         else drawSumi(c, sprites, foe, angry(foe), clock, still);
         drawPip(c, sprites, world.player, clock, world.won, mime, pipSilk, still);
         drawEyes(w);
+        hits.draw(c,clock);
         for (const d of drops) {
             c.fillStyle = d.color;
             c.globalAlpha = Math.min(1, d.life * 3);
@@ -430,6 +434,9 @@ export async function nightEngine(canvas: HTMLCanvasElement, { root, still, line
         }
         if (!still) canopy(c,w,h,camera.x,clock,route,veil);
         c.translate(-camera.x, -camera.y);
+        if (entering && clock < .54 && !still) {
+            crossing(c,world.player.x,world.player.y-50,Math.max(w,h),glazes[route],clock);
+        }
         if (!paused) drawTalk();
         if (cinema > 0 && !still) {
             const bars = Math.min(1,cinema*3) * h * 0.054;
@@ -485,6 +492,7 @@ export async function nightEngine(canvas: HTMLCanvasElement, { root, still, line
             const saved = travel && challenge === 'story' ? visits.get(index) : undefined;
             visits.delete(index);
             conversation = -1;
+            entering = travel && portal === index;
             portal = null;
             route = index;
             trial = challenge;
@@ -503,6 +511,7 @@ export async function nightEngine(canvas: HTMLCanvasElement, { root, still, line
             changeMode(world, mode);
             trace = saved?.trace ?? [];
             ghost = record;
+            hits.reset();
             drops = [];
             stains = [];
             mime = { waiting: 0, dazed: 0 };

@@ -7,13 +7,14 @@ import { RULES } from './mode.ts';
 
 export const CHARMS = ['wing', 'claw', 'bamboo', 'moon', 'leaf', 'cheese'] as const;
 export type Charm = typeof CHARMS[number];
+export type Arc = { x: number; y: number; dir: number; life: number; kind: 'seal' | 'slam' | 'echo' | 'wave' };
 export type Art = ReturnType<typeof newArt>;
 export function newArt() {
     return {
         charms: ['wing', 'moon'] as Charm[], hops: 1, ink: 0, hits: 0, wounds: 0,
         bridge: null as (Solid & { life: number }) | null, cooldown: 0, diving: false,
-        imprint: null as { x: number; y: number; life: number; kind: 'seal' | 'slam' | 'echo' | 'wave' } | null,
-        arc: null as { x: number; y: number; dir: number; life: number; kind: 'wave' | 'slam' | 'seal' | 'echo' } | null,
+        imprint: null as Arc | null,
+        arc: null as Arc | null,
     };
 }
 
@@ -48,7 +49,7 @@ export function paint(world: World, input: Input, dt: number, events: GameEvent[
     events.push({ type: seal ? 'seal' : 'paint', x: p.x, y: p.y - 40 });
 }
 
-export function arcBox(arc: NonNullable<Art['arc']>) {
+export function arcBox(arc: Arc) {
     const w = { wave: 48, slam: 320, seal: 660, echo: 130 }[arc.kind];
     const h = arc.kind === 'seal' ? 380 : 100;
     return { x: arc.x - w / 2, y: arc.y - h / 2, w, h };

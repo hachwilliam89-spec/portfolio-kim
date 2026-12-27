@@ -1,3 +1,5 @@
+import { alertFan, wakeTrail } from './effects';
+import { groundRing } from './signatures';
 import type { Outfit } from '@/lib/threads';
 import { silk } from './silk';
 import { BATMAN, dozing, type Cat, type Cheese } from './cat';
@@ -7,6 +9,7 @@ import { put, type Sprites } from './sprites';
 
 /** Batman, son carton, son fromage et son ombre. */
 const PLACING = { scale: 0.33, foot: 378 };
+const facet = new Path2D('M-15 -3 L6 -13 Q13 -11 17 -1 L-16 1 Z');
 const WEDGE = new Path2D('M-17 7L-15-3L6-13Q17-9 17-1V9Z');
 
 function poseOf(b: Cat, angry: boolean, clock: number) {
@@ -32,7 +35,7 @@ function poseOf(b: Cat, angry: boolean, clock: number) {
 }
 
 export function drawCat(c: CanvasRenderingContext2D, sprites: Sprites, b: Cat, angry: boolean, clock: number, still: boolean, outfit: Outfit) {
-    for (const piece of b.cheese) drawTarget(c, piece.goal);
+    for (const piece of b.cheese) groundRing(c,piece.goal,24);
     if (b.mood === 'shade') drawShade(c, b, angry, clock, still);
     else {
         const ready = b.mood === 'duck' || b.mood === 'type' || b.mood === 'wink';
@@ -48,14 +51,23 @@ export function drawCat(c: CanvasRenderingContext2D, sprites: Sprites, b: Cat, a
             if (outfit.game) silk(c,'cat',back,b.x+tremble+(walking ? b.facing*19 : 0),b.y-(box ? 19 : 42)*squash,
                 b.facing,box ? .78 : walking ? .49 : .63,still ? 0 : .07*Math.sin(clock*6),box);
         };
+        if (b.mood==='slide') wakeTrail(c,b.x,b.y-20,b.facing>0 ? 0 : Math.PI,'#f398ff',1.95);
+        if (b.mood==='burst') wakeTrail(c,b.x,b.y-29,-Math.PI/2,'#d798ff',1.6);
         cape(true);
         put(c, sprites.get(pose, outfit.game ? outfit.mask : 'off'), b.x + tremble, b.y + 4, PLACING, b.facing, b.mood === 'slide' && !still ? Math.sin(clock * 40) * 0.03 : 0, squash);
         cape(false);
         c.globalAlpha = 1;
-        if (ready || fuming) drawOmen(c, b.x, b.y - 136, angry || fuming);
+        if (ready || fuming) alertFan(c,b.x,b.y-136,angry || fuming,still ? 0 : clock);
         if (b.mood === 'beaten' && b.time >= 2) drawDoze(c, b, still ? 0 : clock);
         if (b.mood === 'type' || b.mood === 'lob') {
             c.save();
+            c.fillStyle = '#100f20e8';
+            c.strokeStyle = '#a4ebc9';
+            c.lineWidth = 1;
+            c.beginPath();
+            c.roundRect(b.x-68,b.y-202,136,26,6);
+            c.fill();
+            c.stroke();
             c.fillStyle = '#bdfada';
             c.font = 'bold 16px monospace';
             c.textAlign = 'center';
@@ -64,7 +76,7 @@ export function drawCat(c: CanvasRenderingContext2D, sprites: Sprites, b: Cat, a
         }
         if (dozing(b) && b.mood === 'yawn') drawDoze(c, b, clock);
     }
-    for (const piece of b.cheese) drawCheese(c, piece, clock);
+    for (const piece of b.cheese) drawCheese(c, piece, still ? 0 : clock);
 }
 
 function drawPuddle(c: CanvasRenderingContext2D, x: number, half: number) {
@@ -81,7 +93,7 @@ function drawPuddle(c: CanvasRenderingContext2D, x: number, half: number) {
 function drawShade(c: CanvasRenderingContext2D, b: Cat, angry: boolean, clock: number, still: boolean) {
     const locked = b.time > BATMAN.shade;
     drawPuddle(c, b.x, locked ? 58 : 46 + (still ? 0 : Math.sin(clock * 9) * 4));
-    if (locked) { drawOmen(c, b.x, GROUND - 40, angry); return; }
+    if (locked) { alertFan(c,b.x,GROUND-40,angry,still ? 0 : clock); return; }
     c.fillStyle = '#05070a';
     c.fill(new Path2D(`M${b.x - 26} ${GROUND + 2}L${b.x - 22} ${GROUND - 24}L${b.x - 8} ${GROUND - 13}H${b.x + 8}L${b.x + 22} ${GROUND - 24}L${b.x + 26} ${GROUND + 2}Z`));
     c.fillStyle = angry ? NIGHT.vermillon : NIGHT.gold;
@@ -92,29 +104,10 @@ function drawShade(c: CanvasRenderingContext2D, b: Cat, angry: boolean, clock: n
     }
 }
 
-function drawOmen(c: CanvasRenderingContext2D, x: number, y: number, angry: boolean) {
-    c.strokeStyle = angry ? NIGHT.vermillon : NIGHT.gold;
-    c.lineWidth = 4;
-    c.lineCap = 'round';
-    c.beginPath();
-    for (const lean of [-0.6, 0, 0.6]) {
-        c.moveTo(x + Math.sin(lean) * 8, y - Math.cos(lean) * 8);
-        c.lineTo(x + Math.sin(lean) * 23, y - Math.cos(lean) * 23);
-    }
-    c.stroke();
-}
-
-function drawTarget(c: CanvasRenderingContext2D, x: number) {
-    c.strokeStyle = NIGHT.vermillon;
-    c.lineWidth = 2.5;
-    c.beginPath();
-    c.ellipse(x, GROUND + 2, 24, 6, 0, 0, Math.PI * 2);
-    c.stroke();
-}
-
 function drawCheese(c: CanvasRenderingContext2D, piece: Cheese, clock: number) {
     c.save();
     c.translate(piece.x, piece.y);
+    wakeTrail(c,0,0,Math.atan2(piece.vy,piece.vx),'#ffc350');
     c.rotate(clock * 7 * (Math.sign(piece.vx) || 1));
     c.lineJoin = 'round';
     c.lineWidth = 4;
@@ -122,7 +115,9 @@ function drawCheese(c: CanvasRenderingContext2D, piece: Cheese, clock: number) {
     c.stroke(WEDGE);
     c.fillStyle = '#f0c14b';
     c.fill(WEDGE);
-    c.fillStyle = '#c48e22';
+    c.fillStyle = '#ffe797';
+    c.fill(facet);
+    c.fillStyle = '#ab5923';
     for (const [x, y, r] of [[-5, 2, 2.6], [5, -4, 3.2], [9, 4, 2.2]]) {
         c.beginPath();
         c.arc(x, y, r, 0, Math.PI * 2);

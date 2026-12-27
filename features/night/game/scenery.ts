@@ -1,3 +1,4 @@
+import { glazes } from './thresholds';
 import { strata } from './relief';
 import { leaf, seeded, stalk, type Point } from '@/lib/ink/ink-brush';
 import { GROUND, type Solid, type Boss } from './level';
@@ -123,9 +124,11 @@ function groundArt(s: Solid, seed: number): GroundArt {
 }
 
 /** Une passerelle : trois chaumes couchés, liés aux bouts. */
-export function raft(c: CanvasRenderingContext2D, s: Solid) {
+export function raft(c: CanvasRenderingContext2D, s: Solid, route: number) {
+    const light = glazes[route];
+    const wood = ['#68836a','#ad5340','#556982','#775444','#8d4151','#32666a','#54426d'][route];
     c.lineCap = 'round';
-    for (const [dy, inset, tone] of [[13, 10, '#3f5146'], [5, 0, '#6d8068']] as const) {
+    for (const [dy, inset, tone] of [[13, 10, '#292233'], [5, 0, wood]] as const) {
         c.strokeStyle = NIGHT.ink;
         c.lineWidth = 13;
         c.beginPath();
@@ -135,6 +138,18 @@ export function raft(c: CanvasRenderingContext2D, s: Solid) {
         c.strokeStyle = tone;
         c.lineWidth = 9;
         c.stroke();
+    }
+    c.fillStyle = light;
+    c.fillRect(s.x+3,s.y+1,s.w-6,2);
+    c.fillStyle = '#ffffff52';
+    for (let i=0;i<6;i++) c.fillRect(s.x+s.w*(.06+i*.14),s.y+5+i%3,s.w*.09,1);
+    c.fillStyle = light;
+    for (let i=-2;i<=2;i++) {
+        c.save();
+        c.translate(s.x+s.w/2+i*9,s.y+14);
+        c.rotate(Math.PI/4);
+        c.fillRect(-1.6,-1.6,3.2,3.2);
+        c.restore();
     }
     c.fillStyle = NIGHT.ink;
     for (const at of [0.12, 0.36, 0.62, 0.88]) c.fillRect(s.x + s.w * at, s.y - 1, at > 0.2 && at < 0.8 ? 2 : 6, 13);
@@ -191,7 +206,7 @@ export function groundPainter(solids: Solid[], route: number) {
             c.lineWidth = 2;
             c.stroke(art.edge);
         }
-        for (const s of rafts) if (seen(s)) raft(c, s);
+        for (const s of rafts) if (seen(s)) raft(c, s, route);
     };
 }
 

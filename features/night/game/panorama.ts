@@ -5,18 +5,28 @@ const sheets = ['bamboo','lanterns','peaks','attic','shrine','lake','abyss'];
  * Aucun décalage indépendant, même au zoom de l'arène. */
 export function panorama(root: string) {
     let current = -1;
-    let painting: HTMLImageElement | undefined;
+    // Le miroir et la salle partagent le décodage. On ne garde que les deux rives.
+    const pictures = new Map<number, HTMLImageElement>();
+    function preview(index: number) {
+        let image = pictures.get(index);
+        if (!image) {
+            image = new Image();
+            image.src = root + '/night/' + sheets[index] + '.webp';
+            pictures.set(index,image);
+        }
+        return image.complete && image.naturalWidth ? image : undefined;
+    }
     function load(route: number) {
         current = route;
-        painting = undefined;
-        const image = new Image();
-        image.src = root + '/night/' + sheets[route] + '.webp';
-        return image.decode().then(() => {
-            if (route === current) painting = image;
-        }).catch(() => { /* Le ciel procédural reste jouable hors connexion. */ });
+        for (const key of pictures.keys()) {
+            if (key !== route && Math.abs(key-route) !== 4) pictures.delete(key);
+        }
+        preview(route);
+        return pictures.get(route)!.decode().catch(() => { /* Ciel procédural hors connexion. */ });
     }
 
     function draw(c: CanvasRenderingContext2D, w: number, h: number, progress: number, still: boolean, t: number) {
+        const painting = preview(current);
         if (!painting) return false;
         // Préserver le rapport du papier. En portrait, garder les silhouettes principales dans le cadre.
         const { naturalWidth: width, naturalHeight: height } = painting;
@@ -44,7 +54,7 @@ export function panorama(root: string) {
         c.fillRect(0,0,w,edge);
         return true;
     }
-    return { load, draw };
+    return { load, draw, preview };
 }
 
 

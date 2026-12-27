@@ -83,7 +83,7 @@ export type World = {
     level: Level; mode: Mode; time: number; freeze: number;
     player: Player; blots: Blot[]; crane: Crane; pearls: boolean[]; shoots: Shoot[];
     checkpoint: { x: number; y: number }; rested: boolean; open: boolean; won: boolean; faints: number; duels: number;
-    tree: ReturnType<typeof grove>; marks: Omen[]; omenTime: number; art: Art; foe: Foe;
+    tree: ReturnType<typeof grove>; marks: Omen[]; omenTurn: number; omenTime: number; art: Art; foe: Foe;
     /** Passerelles piégées par Sumi, au même rang que `level.solids` : temps depuis que Pip y a posé le pied (0 : intacte). */
     tricks: number[];
 };
@@ -105,7 +105,7 @@ export function createWorld(level: Level = FOREST, mode: Mode = 'normal'): World
         pearls: level.pearls.map(() => false),
         shoots: level.shoots.map(x => ({ x, taken: false })),
         checkpoint: { ...level.start }, rested: false, open: false, won: false, faints: 0, duels: 0,
-        tree: grove(level), marks: [], omenTime: 2, art: newArt(), foe: createFoe(level.boss, level.arena.foe), tricks: level.solids.map(() => 0),
+        tree: grove(level), marks: [], omenTurn: 0, omenTime: 2, art: newArt(), foe: createFoe(level.boss, level.arena.foe), tricks: level.solids.map(() => 0),
     };
 }
 
@@ -577,6 +577,7 @@ function calmArena(world: World) {
     const { gate, arena } = world.level;
     const { hp } = world.foe;
     world.foe = createFoe(world.level.boss, arena.foe);
+    world.marks = [];
     world.foe.hp = hp;
     world.checkpoint = { x: gate.x - 180, y: GROUND };
     world.shoots = world.shoots.filter(({ x }) => x < arena.from);

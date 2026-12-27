@@ -1,3 +1,4 @@
+import { alertFan, wakeTrail } from './effects';
 import { GROUND, type Solid } from './level';
 import { NIGHT, raft } from './scenery';
 import { isGone, TRICK } from './simulation';
@@ -6,8 +7,8 @@ import { SUMI, type Leaf, type Trickster } from './trickster';
 
 /** Sumi, ses doubles, ses feuilles et ses fausses passerelles. */
 const PLACING = { scale: 0.37, foot: 352 };
-const LEAF = new Path2D('M-14 0C-8-9 5-10 15-1C6 9-7 9-14 0Z');
-const VEIN = new Path2D('M-19 1L10-1');
+const LEAF = new Path2D('M-14 0 Q-9 -10 0 -8 L-2 -5 Q6 -8 16 -1 Q10 6 3 6 L5 3 Q-5 10 -14 0Z');
+const VEIN = new Path2D('M-19 1L11 -1 M-6 0 L-3 -5 M0 0 L6 -4 M-6 0 L0 4 M2 0 L7 2');
 
 function poseOf(s: Trickster, angry: boolean, clock: number) {
     const t = s.time, beat = (rate: number) => Math.floor(clock * rate) % 2;
@@ -45,9 +46,9 @@ export function drawSumi(c: CanvasRenderingContext2D, sprites: Sprites, s: Trick
         // Ses dessins sont de face : seul le regard en coin change de côté.
         put(c, sprites.get(poseOf(s, angry, clock)), s.x + tremble, s.y + 4, PLACING, s.facing, 0, squash);
         c.globalAlpha = 1;
-        if (ready) omen(c, s.x, s.y - 142, angry);
+        if (ready) alertFan(c,s.x,s.y-142,angry,still ? 0 : clock);
     }
-    for (const leaf of s.leaves) drawLeaf(c, leaf, clock);
+    for (const leaf of s.leaves) drawLeaf(c, leaf, still ? 0 : clock);
 }
 
 function shadow(c: CanvasRenderingContext2D, x: number) {
@@ -57,22 +58,10 @@ function shadow(c: CanvasRenderingContext2D, x: number) {
     c.fill();
 }
 
-/** Même signe que le tigre : trois traits, vermillon une fois en colère. */
-function omen(c: CanvasRenderingContext2D, x: number, y: number, angry: boolean) {
-    c.strokeStyle = angry ? NIGHT.vermillon : NIGHT.gold;
-    c.lineWidth = 4;
-    c.lineCap = 'round';
-    c.beginPath();
-    for (const lean of [-0.6, 0, 0.6]) {
-        c.moveTo(x + Math.sin(lean) * 8, y - Math.cos(lean) * 8);
-        c.lineTo(x + Math.sin(lean) * 23, y - Math.cos(lean) * 23);
-    }
-    c.stroke();
-}
-
 function drawLeaf(c: CanvasRenderingContext2D, leaf: Leaf, clock: number) {
     c.save();
     c.translate(leaf.x, leaf.y);
+    wakeTrail(c,0,0,Math.atan2(leaf.vy,leaf.vx),'#bfff92');
     c.rotate(clock * 13 + leaf.vx);
     paintLeaf(c, 1.25);
     c.restore();
@@ -83,7 +72,11 @@ function paintLeaf(c: CanvasRenderingContext2D, scale: number) {
     c.lineWidth = 4;
     c.strokeStyle = NIGHT.cream;
     c.stroke(LEAF);
-    c.fillStyle = '#6f9a3c';
+    const jade = c.createLinearGradient(0,-8,0,8);
+    jade.addColorStop(0,'#fff59d');
+    jade.addColorStop(.5,'#b5df53');
+    jade.addColorStop(1,'#37946b');
+    c.fillStyle = jade;
     c.fill(LEAF);
     c.lineWidth = 1.6;
     c.strokeStyle = '#26351a';
@@ -91,13 +84,13 @@ function paintLeaf(c: CanvasRenderingContext2D, scale: number) {
 }
 
 /** Une fausse passerelle porte une feuille de Sumi ; elle tremble avant de s'évanouir, et revient en transparence. */
-export function drawTrick(c: CanvasRenderingContext2D, s: Solid, trick: number, clock: number, still: boolean) {
+export function drawTrick(c: CanvasRenderingContext2D, s: Solid, trick: number, clock: number, still: boolean, route: number) {
     const back = TRICK.hold + TRICK.gone - trick;
     if (isGone(trick) && back > 0.5) return;
     c.save();
     c.globalAlpha = isGone(trick) ? 0.35 : 1;
     if (trick > 0 && !isGone(trick) && !still) c.translate(Math.sin(clock * 70) * 2.5, 0);
-    raft(c, s);
+    raft(c, s, route);
     c.translate(s.x + s.w - 20, s.y - 5);
     c.rotate(-0.35 + (still ? 0 : Math.sin(clock * 2 + s.x) * 0.12));
     paintLeaf(c, 0.95);

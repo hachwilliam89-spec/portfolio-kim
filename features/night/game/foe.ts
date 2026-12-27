@@ -23,6 +23,8 @@ export function moveFoe(world: World, elapsed: number, events: GameEvent[]) {
     const dt = elapsed * RULES[world.mode].pace;
     const { foe, player: p, level } = world;
     foe.flash = Math.max(0, foe.flash - dt);
+    // Les signatures laissent finir la récupération, puis retardent la préparation suivante.
+    if (world.marks.length && (foe.mood === 'prowl' || foe.mood === 'stroll' || foe.mood === 'glide' || foe.mood === 'stalk')) foe.time = 0;
     if (foe.mood === 'asleep' && world.open && p.x > level.arena.from + 90) {
         Object.assign(foe, { mood: 'wake', time: 0, facing: p.x < foe.x ? -1 : 1 });
         world.duels++;
