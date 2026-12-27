@@ -1,7 +1,7 @@
 import { offerings } from './offerings';
 import { paintFlock, paintLamps, paintWater, paintWeather, paintWinds } from './ambiance';
 import type { Wind } from './hazards';
-import { choosePeaks, layLakes, MARGIN, paintClouds, paintPeaks, paintSea, type Painted, type Paintings } from './landscape';
+import { blend, choosePeaks, easel, layLakes, MARGIN, paintClouds, paintPeaks, paintSea, stampOf, type Painted, type Paintings, type Stamps } from './landscape';
 import { PAGODA_WINDOWS, PEAKS } from './peaks-atlas';
 import type { Lens } from './perspective';
 import { WORLD_H, WORLD_W, type Mountain, type Random } from './simulation';
@@ -10,8 +10,13 @@ import { SKIES, type SkyName } from './skies';
 type Pen = CanvasRenderingContext2D;
 /** Les nuages passent plus près de l'œil que le dragon : ils glissent plus vite. */
 const VEIL_DEPTH = 1.25;
-/** Le sol de biais se pose par bandes de quelques pixels : assez fines pour que l'œil n'y voie qu'une pente continue. */
-const BAND = 5;
+/**
+ * Le sol de biais se pose par bandes, assez fines pour que l'œil n'y voie qu'une pente continue. Le décalage d'une bande
+ * à l'autre grandit avec la largeur : un écran étroit se contente de bandes plus hautes, donc de moins de dessins.
+ */
+const bandOf = (width: number, height: number) => Math.round(Math.max(4, Math.min(14, 8 * height / width)));
+/** Le mélange du jour et de la nuit se refait par pas : le ciel ne change qu'à chaque perle. */
+const DUSK_STEPS = 50;
 /** Les cimes se dressent au-dessus du plan du vol : leur dessin remonte un peu sur le disque des chocs. */
 const LIFT = .16;
 
@@ -30,51 +35,63 @@ export function createCountry(name: SkyName, peaks: Mountain[], paintings: Paint
         x: random() * WORLD_W, y: random() * WORLD_H, w: 420 + random() * 360, drift: 7 + random() * 12, kind: random() < .75 ? 0 : 1,
     }));
     const light = (dark: number) => dark > .5 ? sky.night : sky.day;
-    /** Le jour dessous, la nuit par-dessus : à midi et à minuit, une seule des deux se dessine. */
-    const layers = (dark: number) => [[day, dark < 1 ? 1 : 0] as const, [night, dark] as const].filter(([, share]) => share > 0);
+    /** Le pays à l'heure qu'il est, mélangé une fois plutôt qu'à chaque image. À midi et à minuit, rien à mélanger. */
+    let dusk: { step: number; sea: HTMLCanvasElement; peaks: Stamps } | null = null;
+    function hour(dark: number) {
+        const step = Math.round(dark * DUSK_STEPS);
+        if (step <= 0) return day;
+        if (step >= DUSK_STEPS) return night;
+        if (dusk?.step === step) return dusk;
+        const share = step / DUSK_STEPS;
+        const before = dusk;
+        dusk = {
+            step, sea: blend(day.sea, night.sea, share, before?.sea),
+            peaks: new Map([...day.peaks].map(([key, stamp]) => [key, { ...stamp, art: blend(stamp.art, night.peaks.get(key)!.art, share, before?.peaks.get(key)?.art) }])),
+        };
+        return dusk;
+    }
+    /** La brume du lointain, préparée pour cette hauteur de vue et cette lumière. */
+    let far: { key: string; art: HTMLCanvasElement } | null = null;
+    function farMist(lens: Lens, mist: string) {
+        const key = `${mist}${lens.h}`;
+        if (far?.key === key) return far.art;
+        const p = easel(4, 128);
+        const air = p.createLinearGradient(0, 0, 0, 128);
+        for (let i = 0; i <= 4; i++) {
+            const alpha = Math.round(haze(i / 4 * lens.h * .42, lens) * 255);
+            air.addColorStop(i / 4, mist + alpha.toString(16).padStart(2, '0'));
+        }
+        p.fillStyle = air;
+        p.fillRect(0, 0, 4, 128);
+        far = { key, art: p.canvas };
+        return far.art;
+    }
 
     function paintGround(g: Pen, lens: Lens, dark: number) {
         const { width, height } = g.canvas;
         const ratio = width / lens.w;
         g.fillStyle = light(dark).mist;
         g.fillRect(0, 0, width, height);
-        for (const [{ sea }, share] of layers(dark)) {
-            g.globalAlpha = share;
-            for (let row = 0; row < height; row += BAND) {
-                const from = lens.find(0, row / ratio), to = lens.find(lens.w, (row + BAND) / ratio);
-                g.drawImage(sea, (from.x + MARGIN) * scale, (from.y + MARGIN) * scale, (to.x - from.x) * scale, (to.y - from.y) * scale, 0, row, width, BAND);
-            }
+        const { sea } = hour(dark);
+        const band = bandOf(width, height);
+        for (let row = 0; row < height; row += band) {
+            const from = lens.find(0, row / ratio), to = lens.find(lens.w, (row + band) / ratio);
+            g.drawImage(sea, (from.x + MARGIN) * scale, (from.y + MARGIN) * scale, (to.x - from.x) * scale, (to.y - from.y) * scale, 0, row, width, band);
         }
-        g.globalAlpha = 1;
     }
 
-    /** Où se dresse une montagne dans la vue, ou null si elle est hors champ. */
-    function stand({ m, name: art, k }: Painted, lens: Lens) {
+    /** Où se dresse le centre d'une roche dans la vue, et l'échelle de son dessin. */
+    function stand({ m, k }: Painted, lens: Lens) {
         const { x, y, depth } = lens.see(m.cx, m.cy);
-        const [, , w, h, cx, cy] = PEAKS[art];
-        const size = k * depth, top = y - LIFT * m.cr * depth;
-        if (x + w * size < 0 || x - w * size > lens.w || top + h * size < 0 || top - h * size > lens.h) return null;
-        return { x, y: top, size, depth, w, h, cx, cy };
+        return { x, y: y - LIFT * m.cr * depth, size: k * depth };
     }
 
-    function paintPeak(c: Pen, item: Painted, lens: Lens, dark: number) {
-        const at = stand(item, lens);
-        if (!at) return;
-        const { x, y, size, w, h, cx, cy } = at;
-        const r = item.m.cr * at.depth;
-        const strength = c.globalAlpha;
-        for (const [{ peaks: { arts, shade, veil, curl } }, share] of layers(dark)) {
-            c.globalAlpha = strength * share;
-            c.drawImage(shade, x - r * 1.5, y + r * .35, r * 3.4, r * 1.1);
-            c.save();
-            c.translate(x, y);
-            c.scale(item.flip * size, size);
-            c.drawImage(arts.get(item.name)!, -cx, -cy, w, h);
-            c.restore();
-            c.drawImage(veil, x - r * 2.1, y + r * .62, r * 4.2, r);
-            c.drawImage(curl, x - r * (1.3 + item.flip * .4), y + r * .8, r * 2.6, r * .5);
-        }
-        c.globalAlpha = strength;
+    function paintPeak(c: Pen, item: Painted, lens: Lens, peaks: Stamps) {
+        const { x, y, size } = stand(item, lens);
+        const { art, left, top } = peaks.get(stampOf(item.name, item.flip))!;
+        const from = x + left * size, high = y + top * size, w = art.width * size, h = art.height * size;
+        if (from + w < 0 || from > lens.w || high + h < 0 || high > lens.h) return;
+        c.drawImage(art, from, high, w, h);
     }
 
     /** L'air épaissit avec la distance : le haut de l'écran pâlit vers la couleur de la brume. */
@@ -91,20 +108,16 @@ export function createCountry(name: SkyName, peaks: Mountain[], paintings: Paint
             paintWater(g, lens, lakes, beat, dark, paintings?.sheet);
             offerings(g,lens,lakes,name,beat,dark);
             g.globalAlpha = strength;
+            const { peaks: stamps } = hour(dark);
             for (const item of painted) {
-                paintPeak(g, item, lens, dark);
-                const at = item.name === 'pagoda' && stand(item, lens);
-                if (at) paintLamps(g, PAGODA_WINDOWS.map(([x, y]) => ({ x: at.x + (x - at.cx) * at.size, y: at.y + (y - at.cy) * at.size })), beat, dark);
+                paintPeak(g, item, lens, stamps);
+                if (item.name !== 'pagoda') continue;
+                const at = stand(item, lens);
+                const [, , , , cx, cy] = PEAKS.pagoda;
+                paintLamps(g, PAGODA_WINDOWS.map(([x, y]) => ({ x: at.x + (x - cx) * at.size, y: at.y + (y - cy) * at.size })), beat, dark);
             }
             g.globalAlpha = 1;
-            const mist = light(dark).mist;
-            const air = g.createLinearGradient(0, 0, 0, lens.h * .42);
-            for (let i = 0; i <= 4; i++) {
-                const alpha = Math.round(haze(i / 4 * lens.h * .42, lens) * 255);
-                air.addColorStop(i / 4, mist + alpha.toString(16).padStart(2, '0'));
-            }
-            g.fillStyle = air;
-            g.fillRect(0, 0, lens.w, lens.h * .42);
+            g.drawImage(farMist(lens, light(dark).mist), 0, 0, lens.w, lens.h * .42);
             paintWinds(g, lens, winds, clock, dark, beat);
             if (beat) paintFlock(g, lens, beat, WORLD_W, WORLD_H, dark);
         },
@@ -123,7 +136,7 @@ export function createCountry(name: SkyName, peaks: Mountain[], paintings: Paint
                 if (!behind || before) continue;
                 a.save();
                 a.globalAlpha *= 1 - haze(lens.see(m.cx, m.cy).y, lens);
-                paintPeak(a, item, lens, dark);
+                paintPeak(a, item, lens, hour(dark).peaks);
                 a.restore();
             }
         },

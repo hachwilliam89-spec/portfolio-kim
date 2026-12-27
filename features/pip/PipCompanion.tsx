@@ -11,6 +11,7 @@ import { landPip, TOUCHDOWN_MS, type Landing } from './animation/pip-landing';
 import { isFriend } from '@/features/sumi/progress';
 import { useSumi } from '@/features/sumi/storage';
 import { emitScene, MIRROR_EVENT } from '@/lib/scene-events';
+import { useSceneRest } from '@/lib/scene-rest';
 import SumiNightVisit from '@/features/sumi/SumiNightVisit';
 import PipTreasures from './PipTreasures';
 import {
@@ -88,7 +89,12 @@ function InkTrail({ left }: { left: boolean }) {
     );
 }
 
+/** Pip quitte la page quand un jeu la couvre, et y revient à la fin. */
 export default function PipCompanion() {
+    return useSceneRest() ? null : <Pip />;
+}
+
+function Pip() {
     const { theme } = useTheme();
     const sumi = useSumi();
     const { lang } = useLanguage();

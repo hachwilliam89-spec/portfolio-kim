@@ -4,6 +4,7 @@ import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react'
 import { createPortal } from 'react-dom';
 import type { SumiProgress } from '@/features/sumi/progress';
 import { emitScene, DIVE_EVENT, type DiveDetail } from '@/lib/scene-events';
+import { restScene } from '@/lib/scene-rest';
 import type { Translations } from '@/lib/i18n/fr';
 import { useLanguage } from '@/lib/i18n';
 import { finishDragonMusic, pauseDragonMusic, restartDragonMusic, sfx } from '@/lib/sound';
@@ -94,6 +95,13 @@ export default function CelestialDragon({ game, words, progress, onQuit }: Props
             setStage('finale');
         }
     });
+
+    // Dès que le pays couvre l'écran, la page dessous s'endort ; elle se réveille sous l'encre de sortie.
+    const covered = game.open && stage !== 'intro' && stage !== 'outro';
+    useEffect(() => {
+        restScene(covered);
+        return () => restScene(false);
+    }, [covered]);
 
     const pause = useCallback(() => {
         engine.current?.pause(true);

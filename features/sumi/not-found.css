@@ -666,6 +666,9 @@ main:has(.ink-404-passage) ~ .ink-footer .ink-footer-seal { display: none; }
 
 /* Le Dragon céleste (CelestialDragon.tsx) : le jeu prend tout l'écran, au-dessus de la 404. */
 body:has(.dragon-game[open]) { overflow: hidden; }
+/* Sous le jeu, la page ne se voit plus mais Safari continue de la repeindre : elle s'arrête le temps du vol (lib/scene-rest.ts). */
+[data-scene-rest] body > :not(.dragon-game),
+[data-scene-rest] body > :not(.dragon-game) * { visibility: hidden !important; animation-play-state: paused !important; }
 .dragon-game::backdrop { background: transparent; }
 .dragon-game { margin: 0; padding: 0; border: 0; background: transparent; width: 100%; height: 100%; max-height: none; max-width: none; position: fixed; inset: 0; z-index: 70; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; color: #2a211b; }
 .dragon-game[data-night] { color: #efe6d4; }

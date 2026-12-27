@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import type { Phase } from './games/useTanukiGame';
 import type { Defi } from './progress';
+import { useSceneRest } from '@/lib/scene-rest';
 
 // Les gestes gardent leur numéro même quand le dessin change de planche (TanukiPassage).
 // Il épie sous le chapeau, marque une pause, puis laisse échapper un rire.
@@ -26,13 +27,14 @@ function useAntics(phase: Phase) {
     if (pose.phase !== phase) setPose({ phase, index: 0 });
     const index = pose.phase === phase ? pose.index : 0;
     const sequence = antics[phase];
+    const resting = useSceneRest();
     useEffect(() => {
-        if (!sequence.length || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        if (resting || !sequence.length || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
         const next = (index + 1) % sequence.length;
         if (!next && phase !== 'idle' && phase !== 'lost') return;
         const timer = window.setTimeout(() => setPose({ phase, index: next }), sequence[index][1]);
         return () => window.clearTimeout(timer);
-    }, [phase, sequence, index]);
+    }, [phase, sequence, index, resting]);
     return sequence[index]?.[0] ?? 0;
 }
 

@@ -9,7 +9,7 @@ import { autopilot } from './pilot';
 import { flightControls } from './controls';
 import { FINALE_MS, paintFinale, victoryArt } from './finale';
 import { rider } from './rider';
-import { mix, mixInk, css, loadPaintings, type Paintings } from './landscape';
+import { mix, mixInk, css, easel, loadPaintings, type Paintings } from './landscape';
 import { createCountry } from './country';
 import { createLens, lookWithin } from './perspective';
 import { createVision, seeDrops } from './vision';
@@ -212,6 +212,22 @@ export function celestialDragon(
         return options.dark ? 1 - t * 0.72 : t;
     }
 
+    /** La lumière du bord de l'écran, préparée au huitième : elle ne change qu'avec l'heure ou la taille de l'écran. */
+    let rim: { key: string; art: HTMLCanvasElement } | null = null;
+    function vignette(W: number, H: number, color: string) {
+        const key = `${W}×${H} ${color}`;
+        if (rim?.key === key) return rim.art;
+        const p = easel(W / 8, H / 8);
+        const { width: w, height: h } = p.canvas;
+        const light = p.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.3, w / 2, h / 2, Math.hypot(w, h) * 0.6);
+        light.addColorStop(0, 'rgba(0,0,0,0)');
+        light.addColorStop(1, color);
+        p.fillStyle = light;
+        p.fillRect(0, 0, w, h);
+        rim = { key, art: p.canvas };
+        return rim.art;
+    }
+
     function render(dt = 0) {
         const { clock, state, spin, roll } = flight;
         const n = cycle();
@@ -319,18 +335,14 @@ export function celestialDragon(
         // L'esprit doré traverse la roche : lui seul reste toujours devant.
         if (visible && !spirit && !finale) country.paintFront(a, lens, flight.spineX, flight.spineY, night);
         rockWarning(a,flight,peaks,lens);
-        paintParticles(a, seeDrops(drops, lens), flies.map(fly => ({ ...fly, ...lens.see(fly.x, fly.y) })), beat, night, inkTone);
+        paintParticles(a, seeDrops(drops, lens), flies.map(fly => ({ ...fly, ...lens.see(fly.x, fly.y) })), beat, night, inkTone, lens);
         paintBolts(a, lens, flight, reduced.matches);
         country.paintAir(a, look, R, dpr, beat, night);
         // Lumière : vignette chaude au crépuscule, froide la nuit.
         a.setTransform(1, 0, 0, 1, 0, 0);
         const W = air.width, H = air.height;
-        const light = a.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.3, W / 2, H / 2, Math.hypot(W, H) * 0.6);
         const dusk = Math.max(0, 1 - Math.abs(n - 0.5) * 3);
-        light.addColorStop(0, 'rgba(0,0,0,0)');
-        light.addColorStop(1, night > 0.5 ? `rgba(4,6,18,${0.5 * night})` : `rgba(${Math.round(120 + 80 * dusk)},${Math.round(60 + 20 * dusk)},40,${0.12 + 0.18 * dusk})`);
-        a.fillStyle = light;
-        a.fillRect(0, 0, W, H);
+        a.drawImage(vignette(W, H, night > 0.5 ? `rgba(4,6,18,${(0.5 * night).toFixed(3)})` : `rgba(${Math.round(120 + 80 * dusk)},${Math.round(60 + 20 * dusk)},40,${(0.12 + 0.18 * dusk).toFixed(3)})`), 0, 0, W, H);
 
         // Une perle et deux traits de pinceau indiquent la cible la plus proche hors champ.
         if (!flight.stroll && (state === 'flying' || state === 'reforming')) {
