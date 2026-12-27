@@ -51,7 +51,7 @@ export function paintPearls(
 
 export function paintParticles(
     a: CanvasRenderingContext2D, drops: Drop[], flies: (Point & { phase: number })[],
-    clock: number, night: number, inkTone: readonly number[],
+    clock: number, night: number, inkTone: readonly number[], view: { w: number; h: number },
 ) {
     // Gouttelettes d'encre.
     for (const d of drops) {
@@ -67,6 +67,7 @@ export function paintParticles(
     // Lucioles, la nuit.
     if (night > 0.05) {
         for (const fly of flies) {
+            if (fly.x < -40 || fly.y < -40 || fly.x > view.w + 40 || fly.y > view.h + 40) continue;
             const t = clock / 1000 + fly.phase;
             const x = fly.x + Math.sin(t * 0.6) * 30, y = fly.y + Math.cos(t * 0.43) * 24;
             const glow = (0.5 + 0.5 * Math.sin(t * 2.1)) * night;

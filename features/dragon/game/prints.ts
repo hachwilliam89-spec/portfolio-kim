@@ -1,5 +1,5 @@
 import { dryStroke, seeded } from '@/lib/ink/ink-brush';
-import { wash } from './landscape';
+import { easel, wash } from './landscape';
 
 type Pen = CanvasRenderingContext2D;
 const ink = '#232638', ivory = '#fff2d6', red = '#b33826';
@@ -33,9 +33,9 @@ function speck(c: Pen, x: number, y: number, r: number, color: string) {
 }
 
 /** Une onde parcourt le tissu de la bouche à la queue. Les motifs suivent la tangente locale. */
-export function carp(c: Pen, t: number, index: number) {
+function carp(c: Pen, t: number, index: number) {
     const [back,body,trim] = palette[index];
-    const bend = (d: number) => .0026*d*d*sin(d*.078-t*3.1);
+    const bend = (d: number) => .0026*d*d*sin(d*.078-t*3);
     const tangent = (d: number) => Math.atan((bend(d-1)-bend(d+1))*.5);
     const width = (d: number) => 4+8*sin(Math.PI*(.17+d/100));
     c.save();
@@ -128,6 +128,22 @@ export function carp(c: Pen, t: number, index: number) {
     c.fillStyle = ink;
     c.fill();
     c.restore();
+}
+
+/** La nage boucle : ses poses se peignent au fil de la première boucle, puis chaque carpe n'est plus qu'une image. */
+const POSES = 48, SWIM = tau/3;
+const CARP = { left: -118, top: -44, w: 132, h: 88 };
+const poses: HTMLCanvasElement[] = [];
+export function swim(c: Pen, t: number, index: number) {
+    const pose = Math.floor(((t%SWIM+SWIM)%SWIM)/SWIM*POSES);
+    const key = index*POSES+pose;
+    if (!poses[key]) {
+        const p = easel(CARP.w,CARP.h);
+        p.translate(-CARP.left,-CARP.top);
+        carp(p,pose/POSES*SWIM,index);
+        poses[key] = p.canvas;
+    }
+    c.drawImage(poses[key],CARP.left,CARP.top);
 }
 
 const hull = new Path2D('M-55 -8 Q-6 -1 37 -9 L59 -16 Q51 -9 36 4 Q0 8 -40 4Z');

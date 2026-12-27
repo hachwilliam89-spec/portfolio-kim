@@ -1,4 +1,4 @@
-import { carp, skiff } from './prints';
+import { skiff, swim } from './prints';
 import { wash, type Lake } from './landscape';
 import type { Lens } from './perspective';
 import type { SkyName } from './skies';
@@ -44,7 +44,9 @@ export function offerings(c: Pen, lens: Lens, lakes: Lake[], sky: SkyName, beat:
     lakes.forEach((lake,index)=>{
         const t = beat/1000+index*17;
         const at = lens.see(lake.x,lake.y);
-        if (at.x < -350 || at.y < -300 || at.x > lens.w+350 || at.y > lens.h+300) return;
+        // La scène reste dans sa trouée : hors champ, elle ne se dessine pas.
+        const wide = (lake.rx*.6+90)*at.depth, high = 130*at.depth;
+        if (at.x < -wide || at.y < -high || at.x > lens.w+wide || at.y > lens.h+high) return;
         c.save();
         c.translate(at.x,at.y);
         c.scale(at.depth,at.depth);
@@ -76,7 +78,7 @@ export function offerings(c: Pen, lens: Lens, lakes: Lake[], sky: SkyName, beat:
                 c.rotate(.05*Math.cos(phase));
                 const size = (.49-j*.081)*Math.min(1,lake.rx/190);
                 c.scale(size,size);
-                carp(c,t+j*1.2,(j+index)%3);
+                swim(c,t+j*1.2,(j+index)%3);
                 c.restore();
             }
         } else {

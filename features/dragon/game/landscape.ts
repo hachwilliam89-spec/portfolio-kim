@@ -22,7 +22,7 @@ export async function loadPaintings(): Promise<Paintings> {
     return { sheet, mist };
 }
 
-function easel(w: number, h: number) {
+export function easel(w: number, h: number) {
     const canvas = document.createElement('canvas');
     canvas.width = Math.ceil(w);
     canvas.height = Math.ceil(h);
@@ -40,8 +40,8 @@ function glazed(sheet: HTMLImageElement, [x, y, w, h]: Frame, color: string, str
     return p.canvas;
 }
 
-/** Tache ronde et douce, étirée en ellipse. `color` est un hexadécimal à six chiffres. */
-export function wash(p: CanvasRenderingContext2D, x: number, y: number, rx: number, ry: number, color: string, alpha: number) {
+/** Tache ronde et douce, étirée en ellipse, pour les dessins préparés une fois. `color` est un hexadécimal à six chiffres. */
+function stain(p: CanvasRenderingContext2D, x: number, y: number, rx: number, ry: number, color: string, alpha: number) {
     p.save();
     p.translate(x, y);
     p.scale(1, ry / rx);
@@ -53,6 +53,23 @@ export function wash(p: CanvasRenderingContext2D, x: number, y: number, rx: numb
     p.fillStyle = g;
     p.fillRect(-rx, -rx, rx * 2, rx * 2);
     p.restore();
+}
+
+const HALO = 64;
+const halos = new Map<string, HTMLCanvasElement>();
+/** La même tache, à chaque image du jeu : un dégradé neuf coûte cher à Safari, un petit dessin gardé par couleur ne coûte rien. */
+export function wash(p: CanvasRenderingContext2D, x: number, y: number, rx: number, ry: number, color: string, alpha: number) {
+    let halo = halos.get(color);
+    if (!halo) {
+        const h = easel(HALO * 2, HALO * 2);
+        stain(h, HALO, HALO, HALO, HALO, color, 1);
+        halo = h.canvas;
+        halos.set(color, halo);
+    }
+    const before = p.globalAlpha;
+    p.globalAlpha = before * Math.min(1, alpha);
+    p.drawImage(halo, x - rx, y - ry, rx * 2, ry * 2);
+    p.globalAlpha = before;
 }
 
 /** Les trouées dans la mer de nuages : de l'eau tout en bas, où la lumière vient jouer. */
@@ -81,10 +98,10 @@ export function paintSea(light: Light, lakes: readonly Lake[], paintings: Painti
     p.translate(MARGIN, MARGIN);
     p.fillStyle = light.mist;
     p.fillRect(-MARGIN, -MARGIN, SEA_W, SEA_H);
-    for (let i = 0; i < 14; i++) wash(p, random() * SEA_W - MARGIN, random() * SEA_H - MARGIN, 300 + random() * 300, 130 + random() * 120, light.deep, .3);
+    for (let i = 0; i < 14; i++) stain(p, random() * SEA_W - MARGIN, random() * SEA_H - MARGIN, 300 + random() * 300, 130 + random() * 120, light.deep, .3);
     for (const { x, y, rx, ry } of lakes) {
-        wash(p, x, y, rx * 1.5, ry * 1.6, light.deep, .95);
-        wash(p, x, y + ry * .1, rx, ry, light.deep, .9);
+        stain(p, x, y, rx * 1.5, ry * 1.6, light.deep, .95);
+        stain(p, x, y + ry * .1, rx, ry, light.deep, .9);
     }
     if (!paintings) return p.canvas;
     const { sheet, mist } = paintings;
@@ -122,6 +139,8 @@ export function paintSea(light: Light, lakes: readonly Lake[], paintings: Painti
 
 /** La peinture déborde un peu du disque des chocs : un frôlement sur l'encre ne blesse pas. */
 const COVER = 1.12;
+/** La pagode est plus large que son rocher. */
+const coverOf = (name: keyof typeof PEAKS) => name === 'pagoda' ? 1.3 : COVER;
 /** Une montagne prête à dessiner : son dessin, son pied dans le plan du vol, son échelle. */
 export type Painted = { m: Mountain; name: keyof typeof PEAKS; flip: number; k: number };
 
@@ -153,22 +172,55 @@ export function choosePeaks(peaks: readonly Mountain[], sky: Sky, random: Random
         const sharp = sky.peaks.filter(name => m.cr * COVER / PEAKS[name][6] < 1.4);
         const names = sharp.length ? sharp : ['cliff'] as const;
         const name = m === holy ? 'pagoda' : names[Math.floor(draw() * names.length)];
-        return { m, name, flip: draw() < .5 && m !== holy ? -1 : 1, k: m.cr * (m === holy ? 1.3 : COVER) / PEAKS[name][6] };
+        return { m, name, flip: draw() < .5 && m !== holy ? -1 : 1, k: m.cr * coverOf(name) / PEAKS[name][6] };
     }).sort((a, b) => a.m.cy - b.m.cy);
 }
 
-/** Les montagnes d'un ciel dans une lumière, et la brume qui mange leur pied, préparées une fois. */
-export function paintPeaks(sky: Sky, light: Light, paintings: Paintings | null) {
+export type Stamp = { art: HTMLCanvasElement; left: number; top: number };
+export type Stamps = Map<string, Stamp>;
+export const stampOf = (name: string, flip: number) => `${name}${flip}`;
+
+/**
+ * Les montagnes d'un ciel dans une lumière, chacune avec son ombre et la brume qui mange son pied, en un seul dessin
+ * par sens. `left` et `top` : le coin du dessin, vu du centre de la roche, en pixels de la planche.
+ */
+export function paintPeaks(sky: Sky, light: Light, paintings: Paintings | null): Stamps {
     const names = [...new Set([...sky.peaks, 'cliff', ...(sky.shrine ? ['pagoda'] : [])])] as (keyof typeof PEAKS)[];
-    const arts = new Map(names.map(name => [name, paintings
-        ? glazed(paintings.sheet, PEAKS[name], light.glaze, name === 'pagoda' ? light.strength * .6 : light.strength)
-        : plainPeak(name, light)]));
-    const puff = (color: string, alpha: number) => {
-        const p = easel(128, 32);
-        wash(p, 64, 16, 64, 16, color, alpha);
-        return p.canvas;
-    };
-    return { arts, shade: puff(light.deep, .5), veil: puff(light.mist, .6), curl: puff(light.cloud, .22) };
+    const stamps: Stamps = new Map();
+    for (const name of names) {
+        const [, , w, h, cx, cy, rock] = PEAKS[name];
+        const art = paintings
+            ? glazed(paintings.sheet, PEAKS[name], light.glaze, name === 'pagoda' ? light.strength * .6 : light.strength)
+            : plainPeak(name, light);
+        const r = rock / coverOf(name);
+        for (const flip of [1, -1]) {
+            const left = Math.floor(Math.min(-2.1 * r, flip > 0 ? -cx : cx - w));
+            const right = Math.max(2.1 * r, flip > 0 ? w - cx : cx);
+            const top = -Math.ceil(cy);
+            const p = easel(right - left, Math.max(h - cy, 1.62 * r) - top);
+            p.translate(-left, -top);
+            stain(p, r * .2, r * .9, r * 1.7, r * .55, light.deep, .5);
+            p.save();
+            p.scale(flip, 1);
+            p.drawImage(art, -cx, -cy, w, h);
+            p.restore();
+            stain(p, 0, r * 1.12, r * 2.1, r * .5, light.mist, .6);
+            stain(p, -flip * .4 * r, r * 1.05, r * 1.3, r * .25, light.cloud, .22);
+            stamps.set(stampOf(name, flip), { art: p.canvas, left, top });
+        }
+    }
+    return stamps;
+}
+
+/** Le crépuscule : le jour, puis la nuit par-dessus. `into` reprend la toile du mélange précédent. */
+export function blend(day: HTMLCanvasElement, night: HTMLCanvasElement, dark: number, into?: HTMLCanvasElement) {
+    const p = into?.getContext('2d') ?? easel(day.width, day.height);
+    p.globalAlpha = 1;
+    p.clearRect(0, 0, day.width, day.height);
+    p.drawImage(day, 0, 0);
+    p.globalAlpha = dark;
+    p.drawImage(night, 0, 0);
+    return p.canvas;
 }
 
 /** Le lavis de secours, si la planche peinte n'a pas pu se charger : la crête reste lisible. */

@@ -163,18 +163,18 @@ export function paintWeather(c: Pen, kind: Sky['weather'], w: number, h: number,
     c.save();
     c.strokeStyle = night > .5 ? '#dce6ffa0' : '#5f5a78a0';
     c.fillStyle = kind === 'petals' ? '#ffc2c8' : night > .5 ? '#ffdf9a' : '#fffaf0';
+    const depthOf = (i: number) => .35 + (i % 5) * .17;
+    /** Les gouttes d'une même profondeur partagent un seul trait. */
+    const showers: Path2D[] = [];
     for (let i = 0; i < count; i++) {
-        const depth = .35 + (i % 5) * .17;
+        const depth = depthOf(i);
         const wrap = (value: number, size: number) => ((value % size) + size) % size - 30;
         const x = wrap(i * 179 + sin(i * 12) * 80 + t * (rain ? -150 : 26) * depth - cam.x * depth * 1.2 + (rain ? 0 : 18 * sin(i + t)), w + 60);
         const y = wrap(i * 113 + t * (rain ? 720 : 28) * depth - cam.y * depth * 1.2, h + 60);
         if (rain) {
-            c.globalAlpha = .35 + depth * .4;
-            c.lineWidth = depth * 1.4;
-            c.beginPath();
-            c.moveTo(x, y);
-            c.lineTo(x - 4 * depth, y + 20 * depth);
-            c.stroke();
+            const drops = showers[i % 5] ??= new Path2D();
+            drops.moveTo(x, y);
+            drops.lineTo(x - 4 * depth, y + 20 * depth);
             continue;
         }
         const petal = kind === 'petals';
@@ -189,5 +189,10 @@ export function paintWeather(c: Pen, kind: Sky['weather'], w: number, h: number,
             c.restore();
         } else sparkle(c,x,y,depth*.53);
     }
+    showers.forEach((drops, i) => {
+        c.globalAlpha = .35 + depthOf(i) * .4;
+        c.lineWidth = depthOf(i) * 1.4;
+        c.stroke(drops);
+    });
     c.restore();
 }
