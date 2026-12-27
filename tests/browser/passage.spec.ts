@@ -7,9 +7,12 @@ test('La vraie 404 reste visible et les flèches suivent les défis après redim
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(/404.*Page introuvable/);
     const first = page.locator('[data-defi="cache"]');
     const second = page.locator('[data-defi="bonneteau"]');
-    await first.focus();
-    await page.keyboard.press('ArrowDown');
-    await expect(second).toBeFocused();
+    // Le menu est visible avant que React écoute le clavier : réessayer jusqu'à ce qu'il réponde.
+    await expect(async () => {
+        await first.focus();
+        await page.keyboard.press('ArrowDown');
+        await expect(second).toBeFocused({ timeout: 500 });
+    }).toPass({ timeout: 15_000 });
     await page.setViewportSize({ width: 390, height: 844 });
     await page.keyboard.press('ArrowLeft');
     await expect(first).toBeFocused();
