@@ -44,7 +44,7 @@ test('la fiche se prépare au survol, se partage et rend le focus', async ({ pag
             value: { writeText: async (value: string) => sessionStorage.setItem('copie', value) },
         });
     });
-    await page.goto('/');
+    await openCalm(page, '/');
     await page.getByRole('button', { name: 'Switch to English' }).click();
     await expect(page.locator('html')).toHaveAttribute('lang', 'en');
     // Pip n'apparaît qu'une fois React actif : avant, le survol de la carte serait perdu.
