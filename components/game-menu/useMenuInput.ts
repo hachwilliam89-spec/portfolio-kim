@@ -40,14 +40,16 @@ function move(panel: HTMLElement, way: Way, wrap: boolean) {
 }
 
 /** Flèches et manette pilotent le menu. Entrée, Espace et Tab gardent leur rôle habituel dans le navigateur. */
-export function useMenuInput(panel: RefObject<HTMLElement | null>, { wrap, back, start }: { wrap: boolean; back: () => void; start: () => void }) {
+export function useMenuInput(panel: RefObject<HTMLElement | null>, { wrap, back, start, scoped = false }: { scoped?: boolean; wrap: boolean; back: () => void; start: () => void }) {
+    // Le passage partage son clavier avec la navigation du site et le rouleau de Sumi.
+    const listening = useEffectEvent(() => !scoped || panel.current?.contains(document.activeElement));
     const go = useEffectEvent((way: Way) => { if (panel.current) move(panel.current, way, wrap); });
     const onBack = useEffectEvent(back);
     const onStart = useEffectEvent(start);
 
     useEffect(() => {
         const press = (event: KeyboardEvent) => {
-            if (event.ctrlKey || event.altKey || event.metaKey || event.shiftKey) return;
+            if (!listening() || event.ctrlKey || event.altKey || event.metaKey || event.shiftKey) return;
             const way = KEYS[event.key];
             if (way) {
                 event.preventDefault();
@@ -63,7 +65,7 @@ export function useMenuInput(panel: RefObject<HTMLElement | null>, { wrap, back,
         let before: Set<number> | null = null;
         let held: Way | null = null, due = 0;
         const id = window.setInterval(() => {
-            if (document.hidden) return;
+            if (document.hidden || !listening()) { before = null; return; }
             let pad: Gamepad | null | undefined;
             try { pad = Array.from(navigator.getGamepads?.() ?? []).find(p => p?.mapping === 'standard'); } catch { window.clearInterval(id); }
             if (!pad) return;

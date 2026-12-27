@@ -1,5 +1,7 @@
 'use client';
 
+import { Valley, VotiveLights, Summit, StairGarden } from './Sanctuary';
+import { decorStill } from '@/lib/decor-motion';
 import GuardianDragon from '@/features/dragon/GuardianDragon';
 import ToriiThreshold, { ToriiBurst } from '@/features/torii/ToriiThreshold';
 import Link from 'next/link';
@@ -51,7 +53,7 @@ export const TANUKI_SUMMIT = sitting(9, -0.35);
 
 const VIEWS = {
     wide: '0 0 1440 900',
-    narrow: `${PASSAGE.x - 260} ${TORII_TOP - 50} 520 ${900 - TORII_TOP + 50}`,
+    narrow: `${PASSAGE.x - 260} ${TORII_TOP - 101} 520 ${900 - TORII_TOP + 101}`,
 } as const;
 
 type View = keyof typeof VIEWS;
@@ -238,16 +240,29 @@ const Maples = memo(function Maples({ view }: { view: View }) {
                 <g key={index} className="ink-404-momiji">
                     <g data-bake-ink="" filter={`url(#ink-404-wash-${view})`}><path d={tree.wash} className="ink-momiji-bark-wash" /></g>
                     <g data-bake-ink="" filter={`url(#ink-404-cloud-${view})`} className="ink-momiji-cloud">{tree.clouds.flatMap((c, k) => c.wash.map((d, j) => <path key={`${k}-${j}`} d={d} />))}</g>
-                    {tree.clouds.map((c, k) => <path key={`l${k}`} d={c.light} className="ink-momiji-light" />)}
-                    <g className="ink-momiji-ink">
-                        <path d={tree.dense} />
-                        <path d={tree.light} opacity=".5" />
-                        <path d={tree.twigs} opacity=".9" />
+                    {/* Les lavis restent fixes. Seules les pointes des rameaux et les feuilles prennent le vent. */}
+                    <g className="sumi-bough" style={{ '--gust-delay': index * .42 + 's' } as CSSProperties}>
+                        <g className="sumi-crown" style={{ '--sway': (6.2 + index * .83) + 's' } as CSSProperties}>
+                            {tree.clouds.map((c, k) => <path key={k} d={c.light} className="ink-momiji-light" />)}
+                            <g className="ink-momiji-ink">
+                                <path d={tree.dense} />
+                                <path d={tree.light} opacity=".5" />
+                                <path d={tree.twigs} opacity=".9" />
+                            </g>
+                            <g className="sumi-foliage">
+                                {tree.clouds.map((c, k) => (
+                                    <g key={k}>
+                                        <path d={c.mid} className="ink-momiji-mid" />
+                                        <path d={c.dark} className="ink-momiji-dark" />
+                                    </g>
+                                ))}
+                            </g>
+                        </g>
                     </g>
-                    {tree.clouds.map((c, k) => (
-                        <g key={`m${k}`}>
-                            <path d={c.mid} className="ink-momiji-mid" />
-                            <path d={c.dark} className="ink-momiji-dark" />
+                    {tree.clouds.slice(0, 4).map(({ at }, i) => (
+                        <g key={i} transform={`translate(${at.join(' ')}) scale(${index ? .62 : 1})`}>
+                            <path className="sumi-loose-leaf" d="M0 6-7 2-4 1-7-5-2-3 0-10 2-3 7-6 5 1 8 2 1 5 0 10Z"
+                                style={{ '--lag': (.25 + index * .42 + i * .15) + 's', '--drift': (-124 - i * 36) + 'px' } as CSSProperties} />
                         </g>
                     ))}
                 </g>
@@ -272,9 +287,9 @@ function Scene({ view, preview, game, names, exit, kettles, climb }: PassageProp
                     <stop offset=".55" stopColor="currentColor" stopOpacity="0" />
                 </linearGradient>
                 <radialGradient id={`ink-404-mist-${view}`}>
-                    <stop style={{ stopColor: 'var(--color-washi)', stopOpacity: 1 }} />
-                    <stop offset=".55" style={{ stopColor: 'var(--color-washi)', stopOpacity: 0.6 }} />
-                    <stop offset="1" style={{ stopColor: 'var(--color-washi)', stopOpacity: 0 }} />
+                    <stop style={{ stopColor: 'var(--sumi-mist)', stopOpacity: 1 }} />
+                    <stop offset=".55" style={{ stopColor: 'var(--sumi-mist)', stopOpacity: 0.6 }} />
+                    <stop offset="1" style={{ stopColor: 'var(--sumi-mist)', stopOpacity: 0 }} />
                 </radialGradient>
                 {/* L'escalier se perd dans la brume en montant : fondu de l'encre vers le haut. */}
                 <radialGradient id={`ink-404-bank-${view}`} gradientUnits="userSpaceOnUse" cx={PASSAGE.x} cy="900" r="520">
@@ -332,20 +347,23 @@ function Scene({ view, preview, game, names, exit, kettles, climb }: PassageProp
                 </g>
             ))}
 
+            <Valley id={view} />
             <RestingDragon view={view} />
         </svg>
         {view === 'wide' && <GuardianDragon />}
         <svg ref={scene} className={sceneClass} {...framing} fill="none" focusable="false" aria-hidden={false}>
 
-            {/* Brume entre les crêtes et au pied du torii (le jour seulement : la nuit, elle faisait des auréoles). */}
             <g className="ink-404-mist">
-                {MISTS.map(([cx, cy, rx, ry, opacity]) => (
-                    <ellipse key={`${cx}-${cy}`} cx={cx} cy={cy} rx={rx} ry={ry} fill={`url(#ink-404-mist-${view})`} opacity={opacity} />
+                {MISTS.map(([cx, cy, rx, ry, opacity], i) => (
+                    <g key={cx} className="sumi-fog" style={{ '--lag': -i * 3.2 + 's', '--duration': (16 + i * 1.8) + 's' } as CSSProperties}>
+                        <ellipse cx={cx} cy={cy} rx={rx} ry={ry} fill={`url(#ink-404-mist-${view})`} opacity={opacity} />
+                    </g>
                 ))}
             </g>
 
             {/* Le torii, en lavis vermillon, le toit à l'encre. */}
             <g className="ink-404-torii">
+                <Summit id={view} />
                 <g transform={`translate(${TORII.foot.join(' ')})`}>
                     <ToriiThreshold shrine id={`threshold-${view}`} />
                     {exit && <Link className="ink-threshold-exit" href={exit.home} aria-label={exit.label} onClick={exit.onClick}>
@@ -365,6 +383,7 @@ function Scene({ view, preview, game, names, exit, kettles, climb }: PassageProp
                         <path d={TORII.dark} fillOpacity=".82" />
                     </g>
                 </g>
+                <VotiveLights id={view} />
             </g>
 
             {/* L'escalier, qui pâlit en montant vers la brume. */}
@@ -382,6 +401,7 @@ function Scene({ view, preview, game, names, exit, kettles, climb }: PassageProp
                 <path d={STAIR_TUFTS} fillOpacity=".6" />
             </g>
 
+            <StairGarden id={view} />
             <g className="ink-404-threshold-echo" transform={`translate(${TORII.foot.join(' ')})`} aria-hidden="true">
                 <svg x="-138" y="-146" width="276" height="276" overflow="visible">
                     <ToriiBurst className="ink-threshold-echo-burst" />
@@ -438,7 +458,10 @@ export default function TanukiPassage(props: PassageProps) {
     // Relief : les crêtes glissent un peu avec la souris, les lointaines moins que les proches.
     useEffect(() => {
         const node = root.current;
-        if (!node || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        if (!node) return;
+        const still = decorStill();
+        const observer = new IntersectionObserver(([entry]) => node.toggleAttribute('data-still', !entry.isIntersecting));
+        observer.observe(node);
         const ridges = [...node.querySelectorAll<SVGGElement>('.ink-404-depth')]
             .map(ridge => ({ node: ridge, depth: Number.parseFloat(ridge.style.getPropertyValue('--depth')) || 0 }));
         let frame = 0;
@@ -455,13 +478,22 @@ export default function TanukiPassage(props: PassageProps) {
             frame = Math.abs(target.x - current.x) + Math.abs(target.y - current.y) > 0.001 ? requestAnimationFrame(tick) : 0;
         };
         const onMove = (event: PointerEvent) => {
-            if (event.pointerType === 'touch') return;
+            if (still.matches || event.pointerType === 'touch') return;
             target.x = event.clientX / window.innerWidth * 2 - 1;
             target.y = event.clientY / window.innerHeight * 2 - 1;
             if (!frame) frame = requestAnimationFrame(tick);
         };
+        const reset = () => {
+            cancelAnimationFrame(frame);
+            frame = 0;
+            current.x = current.y = 0;
+            for (const ridge of ridges) ridge.node.style.removeProperty('transform');
+        };
+        still.addEventListener('change', reset);
         window.addEventListener('pointermove', onMove, { passive: true });
         return () => {
+            observer.disconnect();
+            still.removeEventListener('change', reset);
             window.removeEventListener('pointermove', onMove);
             cancelAnimationFrame(frame);
         };

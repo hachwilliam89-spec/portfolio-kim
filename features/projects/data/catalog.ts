@@ -566,7 +566,7 @@ export const projects: Project[] = [
             '- **Traduction automatique** des données de l\'API Ghibli.\n' +
             '- **Sécurité renforcée** : validation Zod, sanitisation XSS, headers HTTP stricts.\n' +
             '- **Design poétique immersif**, déployé sur Vercel avec Neon PostgreSQL.',
-        tech: ['Next.js', 'React', 'Tailwind CSS', 'Prisma', 'PostgreSQL', 'Javascript'],
+        tech: ['Next.js', 'React', 'Tailwind CSS', 'Prisma', 'PostgreSQL', 'JavaScript', 'TypeScript'],
         image: '/images/miyazaki-garden-v2.jpg',
         links: {
             demo: 'https://miyazaki-garden-nextjs.vercel.app',

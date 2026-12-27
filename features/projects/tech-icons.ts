@@ -12,6 +12,7 @@ type TechIconMap = Record<string, IconType | null>;
 
 export const techIcons: TechIconMap = {
     'Javascript': SiJavascript,
+    'JavaScript': SiJavascript,
     'PHP': SiPhp,
     'HTML': SiHtml5,
     'CSS': FaCss3Alt,

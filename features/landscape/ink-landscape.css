@@ -60,17 +60,38 @@
 .ink-foot { position: absolute; inset: 0;
   -webkit-mask-image: linear-gradient(to bottom, #000 86.667%, transparent);
   mask-image: linear-gradient(to bottom, #000 86.667%, transparent); }
-/* Valeurs d'encre, mêmes gris pour le bambou et les montagnes : quelques touches sombres devant,
-   une tige moyenne, un feuillage dilué derrière. En sombre, l'encre claire ressort davantage : on l'atténue. */
-.ink-grove-front { opacity: .82; }
-.ink-grove-mid { opacity: .46; }
-.ink-grove-back { opacity: .26; }
-.ink-grove-far { opacity: .13; }
-/* Forêt en clair : encre teintée d'un vert-gris très dilué, plus marqué au fond, comme un lavis d'affiche.
-   Les tiges de devant restent presque noires. */
-.ink-bamboo { color: color-mix(in oklab, var(--color-ink) 58%, #5f7a55); }
-.ink-grove-front { color: color-mix(in oklab, var(--color-ink) 80%, #5f7a55); }
-.dark .ink-bamboo, .dark .ink-grove-front { color: inherit; }
+/* Le ciel se perd dans le papier avant la section des projets. */
+.ink-landscape::before {
+  content: ''; position: absolute; inset: 0;
+  background: radial-gradient(ellipse 32% 53% at 82% 32%, #ffb4786e, transparent),
+              radial-gradient(ellipse 66% 94% at 101% 8%, #83a8aa8a, transparent 77%),
+              radial-gradient(ellipse 30% 54% at 0% 57%, #77947752, transparent);
+  mask-image: linear-gradient(black 80%, transparent);
+}
+.dark .ink-landscape::before {
+  background: radial-gradient(ellipse 26% 47% at 82% 33%, #92565d6e, transparent),
+              radial-gradient(ellipse 65% 99% at 100% 20%, #28445e, transparent 80%),
+              radial-gradient(ellipse 30% 54% at 0% 57%, #36545375, transparent);
+}
+.ink-landscape { --ridge-light: #fff8df; --mountain: #406465; }
+.dark .ink-landscape { --ridge-light: #abc3ca; --mountain: #6e91a4; }
+.ink-foot, #ink-mountain { color: var(--mountain); }
+.ink-snowline { mask-image: linear-gradient(90deg, transparent, #0004 46%, black 61%); }
+.ink-hill-temple { color: #35504e; }
+.dark .ink-hill-temple { color: #92acb2; }
+.ink-hill-maple { color: #422f29; }
+.dark .ink-hill-maple { color: #c1a68b; }
+.ink-hill-maple, .ink-hill-temple { fill: currentColor; }
+/* Tiges à l'encre, feuilles de jade et lavis plus dilué dans le lointain. */
+.ink-grove-front { opacity: .84; color: #15291f; }
+.ink-grove-mid { opacity: .52; }
+.ink-grove-back { opacity: .3; }
+.ink-grove-far { opacity: .16; }
+.ink-bamboo { color: #326853; }
+.ink-grove-front .ink-spray { fill: #24553f; }
+.dark .ink-bamboo { color: #78b99e; }
+.dark .ink-grove-front { color: #9dbbb0; }
+.dark .ink-grove-front .ink-spray { fill: #6cb294; }
 .ink-touch { opacity: .5; }
 .dark .ink-grove-front { opacity: .62; }
 .dark .ink-grove-mid { opacity: .34; }
@@ -102,7 +123,9 @@
    chaud et doux : la lune reste le point le plus lumineux du ciel. */
 .ink-bird-narrow { display: none; }
 @media (max-width: 1023px) { .ink-bird-wide { display: none; } .ink-bird-narrow { display: inline; } }
-.dark .ink-birds, .dark .ink-birds-far { color: #9a8f80; }
+.ink-birds { color: #302720; }
+.dark .ink-birds { color: #ffebbb; }
+.dark .ink-birds-far { color: #9a8f80; }
 .ink-mist { animation: ink-drift 18s ease-in-out infinite alternate; }
 .ink-moon-edge { opacity: 0; }
 .dark .ink-moon-edge { opacity: 1; }
@@ -200,13 +223,24 @@
 @keyframes ink-sway { from { transform: rotate(-.6deg); } to { transform: rotate(.8deg); } }
 @keyframes ink-flight { from { transform: translate(0, 0); } to { transform: translate(-14px, -8px); } }
 @keyframes ink-drift { from { transform: translateX(-20px); } to { transform: translateX(30px); } }
+/* Réserver la pente au chemin du torii, sous les technologies jusque sur téléphone. */
+@media (min-width: 1024px) and (max-width: 1399px) {
+  .ink-hero { min-height: min(100svh, 70vw); padding-bottom: 22.5vw; }
+  .ink-layer-right { height: min(100%, 56vw); }
+}
+@media (min-width: 768px) and (max-width: 1023px) {
+  .ink-hero { min-height: min(840px, 100svh); padding-bottom: 25vw; }
+  .ink-bamboo { mask-image: linear-gradient(transparent, black 8% 86%, transparent 99%); }
+}
 @media (max-width: 767px) {
-  .ink-hero { min-height: auto; padding: 108px 0 28px; }
-  /* Mobile : paysage en filigrane au pied du hero, sans soleil (aucune place libre à côté du texte). */
-  .ink-landscape { opacity: .35; }
+  .ink-hero { min-height: auto; padding: 108px 0 31vw; }
+  .ink-landscape::before { opacity: .48; }
   .ink-layer { height: min(100%, 95vw); }
   .ink-layer-sky { display: none; }
-  .hero-content { background: radial-gradient(ellipse, var(--color-washi) 25%, transparent 74%); }
+  .ink-layer-right { height: min(100%, 74vw); mask-image: linear-gradient(transparent 46%, black 70%); }
+  .ink-bamboo { mask-image: linear-gradient(transparent, black 17% 86%, transparent 99%); opacity: .53; }
+  .ink-landscape { opacity: .57; }
+  .hero-content { background: radial-gradient(ellipse, var(--color-washi) 28%, transparent 75%); }
 }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto !important; }
@@ -679,10 +713,10 @@
 /* Le petit torii dans la dernière crête, et le lavis du passage. */
 .ink-secret-vermilion { fill: #b94126; }
 .ink-secret-roof { fill: #221814; }
-.ink-secret-steps { opacity: .43; }
+.ink-secret-steps { opacity: .83; }
 .dark .ink-secret-vermilion { fill: #a8351a; }
 .dark .ink-secret-roof { fill: #050505; }
-.dark .ink-secret-steps { opacity: .26; }
+.dark .ink-secret-steps { color: #141d25; }
 
 .ink-secret-link {
   position: absolute; z-index: 20; width: 44px; height: 44px;

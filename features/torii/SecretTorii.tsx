@@ -4,9 +4,10 @@ import { useEffect, useRef, useState, type CSSProperties, type MouseEvent } from
 import { createPortal } from 'react-dom';
 import { decorStill } from '@/lib/decor-motion';
 import { useLanguage } from '@/lib/i18n';
-import { dryStroke, seeded, type Point } from '@/lib/ink/ink-brush';
+import { seeded, type Point } from '@/lib/ink/ink-brush';
 import { TORII, TORII_TOP } from './ink-torii';
 import PipToriiCrossing, { PIP_CROSSING_MS, notePipCrossing, pipCrossingPath, pipCrossingStill, type CrossingPath } from './TanukiReturn';
+import ToriiStairs from './ToriiStairs';
 import ToriiThreshold from './ToriiThreshold';
 import { sfx } from '@/lib/sound';
 
@@ -15,17 +16,6 @@ const DESTINATION = '/passage-du-tanuki?jeu=1';
 const FOOT: Point = [1351, 746];
 const SCALE = 0.116;
 const HEIGHT = (TORII.foot[1] - TORII_TOP + 10) * SCALE;
-
-const steps = (() => {
-    const random = seeded(1351746);
-    return Array.from({ length: 10 }, (_, step) => {
-        const y = FOOT[1] + 4 + step * 3.9;
-        const x = FOOT[0] - step * 2.45 + Math.sin(step * .48) * 2.4;
-        const half = 3.6 + step * .41;
-        const { dense, light } = dryStroke(random, [x - half, y], [x + half, y - .8], 1.15, 1.35);
-        return dense + light;
-    }).join('');
-})();
 
 const petals = (() => {
     const random = seeded(1351747);
@@ -163,7 +153,7 @@ export default function SecretTorii() {
 
     return (
         <>
-            <path className="ink-secret-steps" d={steps} fill="currentColor" />
+            <ToriiStairs foot={FOOT} />
             <g className="ink-secret-ridge-paint" transform={`translate(${FOOT.join(' ')}) scale(${SCALE}) translate(${-TORII.foot[0]} ${-TORII.foot[1]})`}>
                 <Paint id="ink-secret-paper" />
             </g>

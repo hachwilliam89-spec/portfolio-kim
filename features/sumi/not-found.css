@@ -22,8 +22,72 @@ main:has(.ink-404-passage) ~ .ink-footer .ink-footer-seal { display: none; }
 
 .ink-404-moon { opacity: 0; transition: opacity .6s ease; }
 .dark .ink-404-moon { opacity: .85; }
-/* La nuit, pas de brume en lavis (elle faisait des auréoles sur le papier sombre) : les crêtes pâlissent seules. */
-.dark .ink-404-mist { display: none; }
+/* Le mouvement de fond et la rafale du gardien ont chacun leur articulation.
+   La rafale ne remet ni les ailes ni le trajet à zéro. */
+.ink-404-passage { --sumi-mist: var(--color-washi); }
+.dark .ink-404-passage { --sumi-mist: #a7bdd3; }
+.dark .ink-404-mist { opacity: .31; }
+.sumi-loose-leaf { opacity: 0; fill: #d34b26; }
+@media (min-width: 768px) and (prefers-reduced-motion: no-preference) {
+  .sumi-flock { animation: sumi-crossing 32s linear var(--start) infinite; }
+  .sumi-glide { animation: sumi-glide var(--beat) ease-in-out var(--lag) infinite; }
+  .sumi-wing {
+    transform-origin: 0 4px;
+    animation: sumi-wing var(--beat) ease-in-out var(--lag) infinite;
+  }
+  .sumi-far-wing { animation-delay: calc(var(--lag) - .07s); }
+  .sumi-fog { animation: sumi-drift var(--duration) ease-in-out var(--lag) infinite alternate; }
+  .sumi-crown, .sumi-bough { transform-box: fill-box; transform-origin: 50% 100%; }
+  .sumi-crown { animation: sumi-sway var(--sway) ease-in-out infinite; }
+  .sumi-foliage { animation: sumi-quiver calc(var(--sway) * .55) ease-in-out infinite; }
+  [data-dragon-wake] .sumi-lift { animation: sumi-rise 3.2s ease-in-out calc(var(--beat) - 3.7s) both; }
+  [data-dragon-wake] .ink-404-mist { animation: sumi-wake 3.8s ease-in-out; }
+  [data-dragon-wake] .sumi-bough { animation: sumi-bend 3.1s ease-in-out var(--gust-delay); }
+  [data-dragon-wake] .sumi-loose-leaf {
+    transform-box: fill-box; transform-origin: center;
+    animation: sumi-scatter 2.8s linear var(--lag) both;
+  }
+  .ink-404-passage[data-still] :is(.sumi-flock, .sumi-glide, .sumi-wing, .sumi-fog, .sumi-crown, .sumi-foliage, .sumi-lantern, .sumi-light, .ink-404-petals path) {
+    animation-play-state: paused;
+  }
+}
+@keyframes sumi-crossing {
+  from { transform: translateX(var(--from)); opacity: 0; }
+  13%, 88% { opacity: 1; }
+  to { transform: translateX(calc(var(--from) + 1024px)); opacity: 0; }
+}
+@keyframes sumi-glide {
+  0%, 100% { transform: translateY(3px) rotate(3deg); }
+  16% { transform: translateY(-2px) rotate(-5deg); }
+  33% { transform: translateY(-9px) rotate(-3deg); }
+  64% { transform: translateY(-6px) rotate(1deg); }
+}
+@keyframes sumi-wing {
+  0%, 34%, 100% { transform: scale(1, .52); }
+  6%, 21% { transform: scale(.85, 1.13) skewX(5deg); }
+  12%, 27% { transform: scale(.94, -.69) skewX(-8deg); }
+  61% { transform: scale(1.05, .28); }
+}
+@keyframes sumi-drift { from { transform: translate(57px, 6px); } to { transform: translate(-84px, -7px); } }
+@keyframes sumi-sway { 32% { transform: skewX(.6deg); } 78% { transform: skewX(-.32deg); } }
+@keyframes sumi-quiver { 27% { transform: translate(-2px, -1px); } 66% { transform: translate(1px, 1px); } }
+@keyframes sumi-rise {
+  30% { transform: translate(8px, -21px) rotate(-9deg); }
+  62% { transform: translate(14px, -15px) rotate(3deg); }
+}
+@keyframes sumi-wake { 45% { transform: translate(-71px, -13px); } }
+@keyframes sumi-bend {
+  22% { transform: skewX(1.8deg); }
+  49% { transform: skewX(-.56deg); }
+  76% { transform: skewX(.32deg); }
+}
+@keyframes sumi-scatter {
+  0% { opacity: 0; transform: translate(0, 0); }
+  11% { opacity: .92; transform: translate(-14px, -13px) rotate(45deg); }
+  38% { transform: translate(calc(var(--drift) * .56), -21px) rotate(145deg) scaleY(.5); }
+  74% { opacity: .7; transform: translate(var(--drift), 24px) rotate(330deg); }
+  100% { opacity: 0; transform: translate(calc(var(--drift) * 1.08), 91px) rotate(462deg) scaleY(.45); }
+}
 
 /* Le dragon sommeille à flanc de montagne, entre les crêtes et la brume. */
 /* Même dégagement du titre pour la silhouette fixe, y compris en mouvement réduit. */
@@ -92,11 +156,55 @@ main:has(.ink-404-passage) ~ .ink-footer .ink-footer-seal { display: none; }
    repassait sur les chiffres à chaque image du décor (24 img/s dans Safari, 60 sans le filtre). */
 [data-ink-lite] .ink-404-title { will-change: transform; }
 
-/* Un voile de papier derrière le texte : les crêtes s'y perdent, le texte reste lisible. */
-.ink-404-veil { position: absolute; z-index: -1; inset: -4rem -6rem; pointer-events: none;
-  /* Plus étroit près des chiffres pour laisser passer le museau du gardien. */
-  background: radial-gradient(15rem 11rem at 13rem 9rem, var(--color-washi) 55%, transparent),
-              radial-gradient(closest-side at 50% 72%, var(--color-washi) 55%, transparent);
+/* Le lavis s'efface à gauche pour retrouver le papier du portfolio. */
+.ink-404-passage {
+  --dawn: #f3c19a; --sky: #98b3b0; --foot: #bfb9a4;
+  background:
+    linear-gradient(90deg, var(--color-washi), transparent 55%),
+    radial-gradient(ellipse at 70% 40%, var(--dawn), transparent 49%),
+    linear-gradient(175deg, var(--sky), transparent 44% 64%, var(--foot));
+}
+.dark .ink-404-passage { --dawn: #624654; --sky: #172c41; --foot: #1d2732; }
+.ink-404-veil {
+  position: absolute; z-index: -1; inset: -10rem -6rem -10rem -12rem; pointer-events: none;
+  background: linear-gradient(90deg, var(--color-washi) 42%, transparent 98%), radial-gradient(ellipse 52% 52% at 49% 53%, var(--color-washi) 52%, transparent);
+  mask-image: linear-gradient(transparent, black 13% 87%, transparent);
+}
+.ink-404-sky { color: #355a5d; }
+.sumi-sill { stop-color: #e1d3bb; }
+.dark .sumi-sill { stop-color: #4d4850; }
+.sumi-page:has([data-playing]) .sumi-stone { opacity: .38; }
+@media (min-width: 1024px) {
+  /* Garder le faîte sous la navigation et toutes les marches dans le cadre. */
+  .ink-404-wide { max-width: 174svh; max-height: 73vw; left: auto; right: 0; }
+  .sumi-page .sumi-panel { max-width: min(28rem, 40vw); margin-inline-start: max(0px, (100vw - 200svh) * .32); }
+}
+.dark .ink-404-sky { color: #7c93a2; }
+.sumi-stars { display: none; }
+.dark .sumi-stars { display: inline; }
+.sumi-peaks { color: #426465; }
+.dark .sumi-peaks { color: #263f54; }
+.sumi-cranes { color: #443531; }
+.dark .sumi-cranes { color: #f5dec2; }
+.sumi-bank { color: #575d4b; }
+.sumi-bank, .sumi-peaks { --ridge-light: #fff3da; }
+.dark :is(.sumi-bank, .sumi-peaks) { --ridge-light: #adbcca; }
+.dark .sumi-bank { color: #060d18; }
+.sumi-light { opacity: .48; }
+.dark .sumi-light { opacity: .94; }
+.ink-404-sun > path { fill-opacity: .78; }
+@media (min-width: 768px) and (prefers-reduced-motion: no-preference) {
+  .sumi-lantern { animation: sumi-swing 5.7s ease-in-out infinite alternate; }
+  .sumi-lantern .sumi-light { animation: sumi-ember 3s ease-in-out infinite alternate; }
+}
+@keyframes sumi-swing { from { transform: rotate(-4deg); } to { transform: rotate(5deg); } }
+@keyframes sumi-ember { to { opacity: .34; } }
+@media (max-width: 1023px) {
+  .ink-404-passage {
+    background: linear-gradient(var(--color-washi), transparent 36%), radial-gradient(ellipse at 50% 30%, var(--dawn), transparent 60%), linear-gradient(var(--sky), transparent 69%, var(--foot));
+  }
+  .ink-404-sky { mask-image: linear-gradient(transparent, black 10%); }
+  .ink-404-veil { display: none; }
 }
 
 /* Le toit du torii : encre du thème ; la nuit il garde une encre sombre, sinon il deviendrait blanc. */
@@ -108,7 +216,7 @@ main:has(.ink-404-passage) ~ .ink-footer .ink-footer-seal { display: none; }
 .dark .ink-404-sun { opacity: 0; }
 
 .ink-404-petals path { fill: #c73e1d; opacity: 0; }
-@media (prefers-reduced-motion: no-preference) {
+@media (min-width: 768px) and (prefers-reduced-motion: no-preference) {
   .ink-404-petals path { animation: ink-404-petal var(--t) linear var(--delay) infinite; transform-box: fill-box; transform-origin: center; }
 }
 .dark .ink-404-petals path { fill: #b5391c; }
@@ -286,25 +394,112 @@ main:has(.ink-404-passage) ~ .ink-footer .ink-footer-seal { display: none; }
 
 /* ——— Sumi, gardien des pages perdues : défis, rouleau de la légende, bonneteau, grue de papier ——— */
 
-/* Quatre vignettes du carnet, chacune marquée de son sceau après la victoire. */
-.sumi-panel { pointer-events: none; }
+/* Le carnet ouvert sur la page perdue. */
+.sumi-panel { pointer-events: none; --rubric: #a43519; --gilt: #a88042; --line: #b4894f73; --row: clamp(3.2rem, 7.3svh, 4.1rem); }
+.dark .sumi-panel { --rubric: #ff9a76; --gilt: #e0b571; }
 .sumi-panel :is(button, a) { pointer-events: auto; }
-.sumi-choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; margin-block: .6rem; }
+.sumi-panel .ink-404-title { width: min(66%, 34svh); color: var(--color-ink); }
+.sumi-panel h1 { font-size: clamp(1.45rem, 3.5svh, 2rem); margin-top: .25rem; line-height: 1.12; }
+.sumi-invite { margin-top: .45rem; color: var(--color-ink); font-size: .94rem; font-style: italic; opacity: .86; }
+.sumi-panel[data-playing] .ink-404-title { width: 10rem; }
+.sumi-menu-heading { margin: clamp(.85rem, 2.6svh, 2rem) 0 .45rem; display: flex; align-items: center; gap: .75rem; color: var(--rubric); font-size: 1.35rem; font-weight: bold; }
+.sumi-menu-heading::before { content: ''; order: 1; height: 7px; flex: 1; background: var(--gilt); clip-path: polygon(0 46%, 92% 38%, 96% 0, 100% 50%, 96% 100%, 92% 62%, 0 57%); }
+.sumi-menu-heading span { order: 2; font: 600 .68rem var(--font-sans, sans-serif); letter-spacing: .12em; text-transform: uppercase; }
+.sumi-choices { display: grid; gap: .4rem; }
 .sumi-defi {
-  position: relative; display: flex; align-items: center; gap: .45rem; padding: .65rem .55rem;
-  text-align: left; cursor: pointer; color: var(--color-ink);
-  border: 1px solid color-mix(in srgb, currentColor 19%, transparent); border-radius: .4rem;
-  background: linear-gradient(115deg, rgb(192 131 66 / .12), transparent 65%), color-mix(in srgb, var(--color-washi) 88%, transparent);
+  --paint: linear-gradient(100deg, #e6c79778, #d0a5781c 80%, #b9976933);
+  display: flex; align-items: center; position: relative; isolation: isolate; min-height: var(--row); gap: .75rem; padding: 0 2.8rem 0 1.5rem;
+  text-align: left; cursor: pointer; color: var(--color-ink); scroll-margin-top: 6rem;
 }
-.sumi-defi strong { display: block; font-size: 1.05rem; line-height: 1.3; }
-.sumi-portrait { width: 3.25rem; flex: none; }
-.sumi-objective { display: block; margin-top: .2rem; opacity: .76; font-size: .81rem; line-height: 1.3; }
-.sumi-defi:is(:hover, :focus-visible) { border-color: #c73e1d; background-color: rgb(199 62 29 / .08); }
-.sumi-defi:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.dark .sumi-defi { --paint: linear-gradient(100deg, #80512a96, #241f1bee 70%, #392c28); }
+.sumi-defi::before {
+  content: ''; position: absolute; inset: -2px -1rem; z-index: -1;
+  background: var(--paint); mask: url('../../components/game-menu/stroke.svg') center / 100% 100% no-repeat;
+}
+.sumi-defi::after {
+  content: ''; position: absolute; left: .3rem; width: .92rem; height: 1.35rem;
+  background: #ffe192; clip-path: polygon(0 0, 100% 50%, 0 100%, 26% 50%); opacity: 0;
+}
+.sumi-defi strong { display: block; font-size: 1.12rem; line-height: 1.18; }
+.sumi-portrait { width: calc(var(--row) * .87); flex: none; }
+.sumi-objective { display: block; margin-top: .15rem; opacity: .84; font-size: .82rem; line-height: 1.26; }
+.sumi-defi-arcade, .dark .sumi-defi-arcade {
+  grid-column: 1 / -1; color: #fff5dd; min-height: calc(var(--row) + .75rem); margin-top: .28rem; padding-left: 1rem; gap: .35rem;
+  --paint: radial-gradient(circle at 16% 32%, #db8d3e80, transparent 17%), linear-gradient(110deg, #542820, #321d16 62%, #a34a24);
+}
+.sumi-defi-night, .dark .sumi-defi-night {
+  --paint: radial-gradient(circle at 16% 44%, #7cb7b785, transparent 18%), linear-gradient(105deg, #133637, #102637 60%, #416266);
+}
+.sumi-cloud-edge { position: absolute; z-index: -1; right: 0; top: 10%; height: 80%; color: #fed98b; opacity: .48; mask-image: linear-gradient(90deg, transparent, black 62%, transparent 98%); }
+.sumi-defi-arcade .sumi-portrait { width: calc(var(--row) * 1.55); color: #ffe2a3; }
+.sumi-arcade-tag { display: inline-block; margin-left: .5rem; font-size: .61rem; letter-spacing: .13em; text-transform: uppercase; vertical-align: .18em; color: #ffd383; }
+.sumi-menu .sumi-seal-small { right: 1rem; top: 50%; translate: 0 -50%; width: 1.72rem; height: 1.72rem; font-size: 1rem; }
+.sumi-defi .sumi-seal-small:not([data-won]) { color: color-mix(in srgb, var(--color-ink) 70%, transparent); }
+.sumi-defi-arcade .sumi-objective { font-size: .79rem; text-shadow: 0 1px 3px #120e09; }
+.sumi-defi:not(.sumi-defi-arcade):is(:hover, :focus-visible) { --paint: linear-gradient(110deg, #ae2d12, #8b260f 72%, #bd4521); color: #fff9e7; }
+.sumi-defi:is(:hover, :focus-visible)::after { opacity: 1; }
+.sumi-defi-arcade:is(:hover, :focus-visible)::before { filter: brightness(1.35); }
+.sumi-defi-arcade .sumi-seal-small:not([data-won]), .sumi-defi:is(:hover, :focus-visible) .sumi-seal-small:not([data-won]) { color: #ffe5b6; border-color: #efc6899c; }
+.sumi-defi:focus-visible { outline: 2px solid transparent; }
+.sumi-defi-arcade:focus-visible::before { box-shadow: inset 0 0 0 8px #f7bd65; }
+@media (forced-colors: active) { .sumi-defi:focus-visible { outline-color: Highlight; } }
+.sumi-menu-footer { margin-top: .4rem; border-top: 1px solid var(--line); }
 @media (prefers-reduced-motion: no-preference) {
-  .sumi-portrait { transition: transform .26s cubic-bezier(.2, 1.6, .5, 1); }
-  .sumi-defi:is(:hover, :focus-visible) .sumi-portrait { transform: translateY(-3px) rotate(-7deg) scale(1.09); }
+  .sumi-portrait { transition: transform .24s cubic-bezier(.2, 1.6, .5, 1); }
+  .sumi-defi:is(:hover, :focus-visible) .sumi-portrait { transform: translateY(-3px) rotate(-5deg) scale(1.08); }
   .sumi-defi:active .sumi-portrait { transform: scale(.94); }
+  .sumi-defi:focus-visible::after { animation: sumi-pointer .8s ease-in-out 4 alternate; }
+  @keyframes sumi-pointer { to { transform: translateX(-4px); } }
+}
+@media (min-width: 1024px) and (max-height: 800px) {
+  .sumi-page:has(.sumi-menu) { padding-block: 5.4rem 1rem; }
+  .sumi-panel .ink-404-title { width: 24svh; }
+  .sumi-menu-heading { margin: .55rem 0 .25rem; }
+  .sumi-defi-arcade { min-height: calc(var(--row) + .45rem); }
+}
+@media (max-width: 1023px) {
+  .sumi-panel { margin-inline: auto; --row: 3.35rem; }
+  .sumi-panel .ink-404-title { width: 9.5rem; }
+  .sumi-panel h1 { font-size: 1.38rem; }
+  .sumi-menu-heading { margin: .6rem 0 .35rem; font-size: 1.16rem; }
+  .sumi-menu-heading span { font-size: .6rem; }
+  .sumi-invite { font-size: .81rem; text-wrap: balance; }
+  .sumi-choices { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .4rem .75rem; }
+  .sumi-defi { padding: .2rem .25rem; gap: .22rem; }
+  .sumi-defi::before { inset: -3px -.5rem; }
+  .sumi-defi::after, .sumi-objective, .sumi-seal-small:not([data-won]) { display: none; }
+  .sumi-portrait { width: clamp(1.9rem, 10vw, 2.8rem); }
+  .sumi-defi strong { font-size: clamp(.78rem, 3.7vw, .98rem); }
+  .sumi-defi-arcade { padding: .1rem 1.25rem .1rem .5rem; gap: .6rem; min-height: 3.45rem; margin-top: 0; }
+  .sumi-defi-arcade .sumi-portrait { width: 4.8rem; }
+  .sumi-defi-arcade strong { font-size: 1rem; }
+  .sumi-menu .sumi-seal-small { top: 0; right: 0; translate: 15% -20%; width: 1.12rem; height: 1.12rem; font-size: .75rem; }
+  .sumi-menu-footer :is(a, button) { font-size: .81rem; }
+}
+@media (max-width: 430px) {
+  .sumi-arcade-tag { display: block; margin: .1rem 0 0; }
+}
+@media (max-width: 360px) {
+  .sumi-panel { --row: 3rem; }
+  .sumi-choices { column-gap: .4rem; }
+  .sumi-defi strong { font-size: .76rem; }
+  .sumi-defi-arcade strong { font-size: .91rem; }
+}
+
+@media (max-width: 1023px) and (max-height: 766px) {
+  .sumi-panel { --row: 2.8rem; }
+  .sumi-page:has(.sumi-menu) .ink-404-passage { flex-basis: 13.5rem; }
+  .sumi-menu-heading { margin: .25rem 0; }
+  .sumi-panel .ink-404-title { width: 7rem; }
+  .sumi-panel h1 { font-size: 1.2rem; }
+  .sumi-invite { display: none; }
+  .sumi-defi-arcade { min-height: 3rem; padding-block: 0; }
+  .sumi-defi-arcade .sumi-portrait { width: 4.3rem; }
+  .sumi-choices { row-gap: .2rem; }
+  .sumi-menu-footer { margin: 0; }
+}
+@media (min-width: 1024px) and (max-width: 1120px) {
+  .sumi-defi-arcade .sumi-portrait { width: 5.2rem; }
 }
 .sumi-seal {
   display: inline-grid; place-items: center; width: 2.6rem; height: 2.6rem; border-radius: .3rem;
@@ -440,21 +635,13 @@ main:has(.ink-404-passage) ~ .ink-footer .ink-footer-seal { display: none; }
 @media (max-width: 339px) { .sumi-mirror { grid-template-columns: repeat(3, auto); } }
 @media (max-width: 1023px) {
   /* La scène occupe la place libre sous les commandes, même si le texte revient à la ligne. */
-  main:has(.sumi-panel) { flex-direction: column; padding-bottom: 0; }
-  .ink-404-passage { position: relative; order: 1; flex: 1 0 17rem; margin: .5rem -1.5rem 0; }
+  .sumi-page { flex-direction: column; padding-bottom: 0; }
+  .ink-404-passage { position: relative; order: 1; flex: 1 0 17rem; margin: 0 -1.5rem; }
   .sumi-panel .ink-game-hud > p:first-of-type { min-height: 2.5rem; }
-  .sumi-panel .ink-404-title { font-size: 4rem; }
   .sumi-panel[data-playing] .ink-404-title { display: none; }
   .sumi-panel[data-playing] h1 { font-size: 1rem; line-height: 1.1; margin: 0; }
   .sumi-panel[data-playing] .ink-game-hud > p:not(:first-of-type) { min-height: 1.6rem; }
-  .sumi-panel:not([data-playing]) > p:not(.ink-404-title) { display: none; }
-  .sumi-panel .sumi-choices { gap: .4rem; }
-  .sumi-defi { padding: .38rem .3rem; min-height: 3.25rem; gap: .25rem; }
-  .sumi-defi strong { font-size: .9rem; }
-  .sumi-portrait { width: clamp(2rem, 10vw, 2.75rem); }
-  .sumi-objective { display: none; }
-  .sumi-seal-small { top: -.25rem; right: -.15rem; }
-  .sumi-seal-small:not([data-won]) { display: none; }
+
 }
 @media (prefers-reduced-motion: reduce) {
   .sumi-mirror-face, .ink-kettle-lift, .ink-game-sand span { transition: none; }
@@ -484,14 +671,6 @@ main:has(.ink-404-passage) ~ .ink-footer .ink-footer-seal { display: none; }
 @keyframes sumi-print { to { opacity: .45; } }
 
 /* Le Dragon céleste (CelestialDragon.tsx) : le jeu prend tout l'écran, au-dessus de la 404. */
-.sumi-defi-arcade { grid-column: 1 / -1; background: linear-gradient(100deg, rgb(20 17 14 / .9), rgb(20 17 14 / .72) 55%, rgb(199 62 29 / .55)); color: #f3ead8; border-color: rgb(20 17 14 / .6); overflow: hidden; }
-.sumi-defi-arcade .sumi-portrait { width: 7.5rem; }
-.sumi-defi-arcade .sumi-arcade-tag { display: inline-block; margin-left: .4rem; padding: 0 .35rem; border: 1px solid currentColor; border-radius: .2rem; font-size: .62rem; letter-spacing: .16em; text-transform: uppercase; vertical-align: .2em; color: #f0b35c; }
-.sumi-defi-arcade:is(:hover, :focus-visible) { background-color: transparent; border-color: #c73e1d; filter: brightness(1.12); }
-.dark .sumi-defi-arcade { background: linear-gradient(100deg, rgb(240 237 232 / .1), rgb(199 62 29 / .35)); color: var(--color-ink); border-color: rgb(240 237 232 / .25); }
-.sumi-defi-night, .dark .sumi-defi-night { background: linear-gradient(100deg, #0f1b22, #24404a 60%, #5d7a7c); color: #f3ead8; }
-@media (max-width: 639px) { .sumi-defi-arcade .sumi-portrait { width: 5.5rem; } }
-
 body:has(.dragon-game[open]) { overflow: hidden; }
 .dragon-game::backdrop { background: transparent; }
 .dragon-game { margin: 0; padding: 0; border: 0; background: transparent; width: 100%; height: 100%; max-height: none; max-width: none; position: fixed; inset: 0; z-index: 70; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; color: #2a211b; }
@@ -601,12 +780,6 @@ body:has(.dragon-game[open]) { overflow: hidden; }
 .dragon-hud { isolation: isolate; }
 .dragon-game[data-night] .dragon-hud::before { background: linear-gradient(#111015 15%, rgb(17 16 21 / .82) 52%, transparent); }
 .dragon-pearls span[data-on] { border-color: #9c743d; }
-.sumi-defi-arcade .sumi-seal-small { right: .35rem; top: .35rem; }
-.sumi-defi-arcade { padding-right: 1.65rem; }
-@media (max-width: 380px) {
-  .sumi-defi-arcade .sumi-arcade-tag { display: none; }
-}
-
 /* Le menu du vol (components/game-menu), sur le voile d'encre qui a couvert l'écran. */
 .dragon-game .game-menu { --veil: 20 17 14; }
 .dragon-flights { display: grid; }

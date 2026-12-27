@@ -1,10 +1,11 @@
 'use client';
 
 import BrushFill from '@/components/ui/BrushFill';
-import { Fragment, useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import { useProjectModal } from './useProjectModal';
 import type { ProjectCard as Card } from './data/presentation';
 import dynamic from 'next/dynamic';
+import { projectFilters } from './data/filters';
 import ProjectCard from './ProjectCard';
 import LanternHeading from './LanternHeading';
 import { useLanguage } from '@/lib/i18n';
@@ -14,39 +15,9 @@ import './tilt-card.css';
 
 const ProjectModal = dynamic(() => import('./modal/ProjectModal'));
 
-const FILTERS = [
-    { label: 'Tous', value: 'all' },
-    { label: 'Angular', value: 'Angular' },
-    { label: 'Mobile', value: 'React Native' },
-    { label: 'Next.js', value: 'Next.js' },
-    { label: 'TypeScript', value: 'TypeScript' },
-    { label: 'Spring Boot', value: 'Spring Boot' },
-    { label: 'NestJS', value: 'NestJS' },
-    { label: 'IA', value: 'OpenAI' },
-    { label: 'Docker', value: 'Docker' },
-];
-
-function ProjectFilters({ active, onChange }: { active: string; onChange: (value: string) => void }) {
-    const { lang, t } = useLanguage();
-    return (
-        <div className="flex flex-wrap gap-2 justify-center mb-10">
-            {FILTERS.map((f) => (
-                <button
-                    key={f.value}
-                    onClick={() => onChange(f.value)}
-                    aria-pressed={active === f.value}
-                    className="project-filter relative isolate px-4 text-sm font-semibold"
-                >
-                    {active === f.value && <BrushFill />}
-                    {f.value === 'all' ? t.projects.filterAll : f.value === 'OpenAI' && lang === 'en' ? 'AI' : f.label}
-                </button>
-            ))}
-        </div>
-    );
-}
-
 export default function ProjectGrid({ currentProjects, children }: { currentProjects: Card[]; children: ReactNode }) {
-    const { t } = useLanguage();
+    const { t, lang } = useLanguage();
+    const filters = useMemo(() => projectFilters(currentProjects), [currentProjects]);
     const modal = useProjectModal();
     const [activeFilter, setActiveFilter] = useState('all');
     // Mobile : les autres réalisations restent repliées derrière un bouton, sauf quand un filtre est actif.
@@ -98,15 +69,23 @@ export default function ProjectGrid({ currentProjects, children }: { currentProj
     };
 
     const featuredIds = [10, 9, 8];
-    const matchesFilter = (project: Card) => activeFilter === 'all'
-        || project.tech.some(tech => tech.includes(activeFilter));
-    const featured = featuredIds.flatMap(id => currentProjects.filter(project => project.id === id && matchesFilter(project)));
-    const others = currentProjects.filter(project => !featuredIds.includes(project.id) && matchesFilter(project));
-    const groups = [
+    const buttons = [
+        { id: 'all', text: t.projects.filterAll, tags: undefined, items: currentProjects },
+        ...filters.map(filter => ({ ...filter, text: lang === 'en' ? filter.en : filter.id })),
+    ];
+    const selected = buttons.find(button => button.id === activeFilter) ?? buttons[0];
+    const filtered = selected.id !== 'all';
+    const featured = featuredIds.flatMap(id => currentProjects.filter(project => project.id === id));
+    const others = currentProjects.filter(project => !featuredIds.includes(project.id));
+    const count = selected.items.length;
+    const result = count + (lang === 'en' ? ' project' : ' projet') + (count > 1 ? 's' : '');
+    const groups = filtered ? [
+        { title: selected.text + ' · ' + result, items: selected.items, featured: true },
+    ] : [
         { title: t.projects.featured, items: featured, featured: true },
         { title: t.projects.moreProjects, items: others, featured: false },
     ].filter(group => group.items.length > 0);
-    const othersFolded = activeFilter === 'all' && !showOthers;
+    const othersFolded = !filtered && !showOthers;
     /** Grille de 6 colonnes (4 sur tablette), deux par carte : une dernière rangée incomplète se centre. */
     const centering = (index: number, count: number) => {
         const md = count % 2 === 1 && index === count - 1 ? 'md:col-start-2' : '';
@@ -119,7 +98,18 @@ export default function ProjectGrid({ currentProjects, children }: { currentProj
             <section ref={sectionRef} id="projects" className="max-w-6xl mx-auto px-4 pt-10 pb-16">
                 {children}
 
-                <ProjectFilters active={activeFilter} onChange={setActiveFilter} />
+                <div role="group" aria-label={lang === 'en' ? 'Filter projects' : 'Filtrer les projets'}
+                    className="flex flex-wrap justify-center gap-x-1 gap-y-0.5 mb-6 md:mb-10">
+                    {buttons.map(filter => (
+                        <button key={filter.id} type="button" onClick={() => setActiveFilter(filter.id)}
+                            aria-pressed={selected.id === filter.id}
+                            className="project-filter relative isolate px-2.5 lg:px-3 text-sm font-semibold">
+                            {selected.id === filter.id && <BrushFill />}
+                            {filter.text}
+                        </button>
+                    ))}
+                </div>
+                <span className="sr-only" role="status">{selected.text} · {result}</span>
 
                 <div className="grid md:grid-cols-4 lg:grid-cols-6 gap-8 items-stretch">
                     {groups.map(group => (
@@ -134,7 +124,7 @@ export default function ProjectGrid({ currentProjects, children }: { currentProj
                             <LanternHeading featured={group.featured}
                                 className={!group.featured && othersFolded ? 'max-md:hidden' : ''}>{group.title}</LanternHeading>
                             {group.items.map((project, index) => (
-                                <ProjectCard key={project.id} project={project} index={index}
+                                <ProjectCard key={project.id} project={project} index={index} matching={selected.tags}
                                     center={centering(index, group.items.length)} featured={group.featured}
                                     folded={!group.featured && othersFolded} coversNear={coversNear}
                                     onPrepare={modal.prepare} onCancelPreparation={modal.cancelPreparation}
@@ -143,7 +133,7 @@ export default function ProjectGrid({ currentProjects, children }: { currentProj
                             ))}
                         </Fragment>
                     ))}
-                    {others.length > 0 && (
+                    {!filtered && others.length > 0 && (
                         <a href="https://github.com/hachwilliam89-spec?tab=repositories" target="_blank" rel="noopener noreferrer"
                             className={`col-span-full justify-self-center -mt-2 inline-flex items-center gap-2 text-sm text-ink/70 underline decoration-gold/60 underline-offset-4 hover:text-vermillon dark:hover:text-[#e98c70] transition-colors ${othersFolded ? 'max-md:hidden' : ''}`}>
                             <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2C6.48 2 2 6.48 2 12c0 4.42 2.87 8.17 6.84 9.5.5.09.68-.22.68-.48v-1.7c-2.78.6-3.37-1.34-3.37-1.34-.45-1.16-1.11-1.47-1.11-1.47-.91-.62.07-.6.07-.6 1 .07 1.53 1.03 1.53 1.03.89 1.53 2.34 1.09 2.91.83.09-.65.35-1.09.64-1.34-2.22-.25-4.56-1.11-4.56-4.95 0-1.09.39-1.99 1.03-2.69-.1-.25-.45-1.27.1-2.65 0 0 .84-.27 2.75 1.03A9.56 9.56 0 0 1 12 6.84c.85 0 1.71.11 2.5.34 1.91-1.3 2.75-1.03 2.75-1.03.55 1.38.2 2.4.1 2.65.64.7 1.03 1.6 1.03 2.69 0 3.85-2.34 4.7-4.57 4.94.36.31.68.92.68 1.86v2.75c0 .27.18.58.69.48A10 10 0 0 0 22 12c0-5.52-4.48-10-10-10z"/></svg>

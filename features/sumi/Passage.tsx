@@ -4,7 +4,6 @@ import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState, type MouseEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { decorStill } from '@/lib/decor-motion';
-import BrushRule from '@/components/ui/BrushRule';
 import TanukiPassage, { TANUKI_HOME, TANUKI_SUMMIT } from './TanukiPassage';
 import TanukiHud from './games/TanukiHud';
 import PipToriiCrossing, { PIP_CROSSING_MS, notePipCrossing, pipCrossingStill, tanukiReturnPath, type CrossingPath } from '@/features/torii/TanukiReturn';
@@ -147,8 +146,7 @@ export default function NotFound() {
         };
     }, []);
 
-    // Arrivée par le torii secret (?jeu=1) ou clic sur Sumi au repos : on ne lance aucun défi d'office,
-    // on désigne le rouleau « Choisis ton défi » (le visiteur choisit).
+    // Le torii et Sumi indiquent le premier défi sans le lancer ni reprendre le focus au visiteur.
     const showMenu = useCallback(() => {
         const first = [...document.querySelectorAll<HTMLElement>('.sumi-defi')].find(node => node.getBoundingClientRect().width > 0);
         if (!first) return;
@@ -161,7 +159,7 @@ export default function NotFound() {
         if (startedFromPassage.current || new URLSearchParams(window.location.search).get('jeu') !== '1') return;
         const arrival = window.setTimeout(() => {
             startedFromPassage.current = true;
-            showMenu();
+            if (document.activeElement === document.body) showMenu();
         }, 400);
         return () => window.clearTimeout(arrival);
     }, [showMenu]);
@@ -194,7 +192,7 @@ export default function NotFound() {
 
     function renderPanel() {
         if (game.phase === 'idle') {
-            return <SumiMenu words={t} trick={t.trick} progress={progress} onPick={pick}
+            return <SumiMenu words={t} progress={progress} onPick={pick}
                 onPreview={setPreview} onLegend={() => setScrollOpen(true)} back={backLink} />;
         }
         const controls = { back: backLink, extra: endExtra };
@@ -213,13 +211,13 @@ export default function NotFound() {
     }
 
     return (
-        <main data-threshold-arrival={arriving || undefined} data-threshold-victory={game.phase === 'won' || undefined} data-threshold-departing={!!returnPath || undefined} className="relative isolate flex min-h-svh overflow-hidden px-6 pt-24 pb-10 lg:items-center lg:px-[6vw]">
+        <section data-threshold-arrival={arriving || undefined} data-threshold-victory={game.phase === 'won' || undefined} data-threshold-departing={!!returnPath || undefined} className="sumi-page relative isolate flex min-h-svh overflow-hidden px-6 pt-24 pb-10 lg:items-center lg:px-[6vw]">
             <svg width="0" height="0" className="absolute" aria-hidden="true" focusable="false">
                 <filter id="ink-404-brush" x="-5%" y="-10%" width="110%" height="120%">
                     <feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="3" result="grain" />
                     <feDisplacementMap in="SourceGraphic" in2="grain" scale="3.5" result="edge" />
-                    <feTurbulence type="fractalNoise" baseFrequency=".06 .35" numOctaves="2" seed="11" result="streak" />
-                    <feColorMatrix in="streak" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -1.6 1.62" result="dry" />
+                    <feTurbulence type="fractalNoise" baseFrequency=".075 .52" numOctaves="2" seed="11" result="streak" />
+                    <feColorMatrix in="streak" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -1.45 1.66" result="dry" />
                     <feComposite in="edge" in2="dry" operator="in" />
                 </filter>
             </svg>
@@ -231,12 +229,26 @@ export default function NotFound() {
             {/* self-start : sur téléphone, la colonne ne s’étire pas jusqu’en bas (elle couvrait le tanuki et les objets). */}
             <div className="relative z-10 w-full max-w-md self-start lg:self-center sumi-panel" data-playing={playing || undefined}>
                 <div className="ink-404-veil" aria-hidden="true" />
-                <p className="ink-404-title font-display text-[5.5rem] leading-none font-bold text-ink md:text-[10rem]" aria-hidden="true">404</p>
-                <h1 className="mt-2 font-display md:mt-4 text-2xl font-bold text-ink md:text-3xl">{t.title}</h1>
-                <BrushRule className="mt-3" />
+                <svg className="ink-404-title" viewBox="0 0 300 110" aria-hidden="true">
+                    <defs>
+                        <path id="sumi-four" d="M66 4 83 11 76 60 95 59 91 62 96 65 93 71 75 71 74 97 70 95 70 104 68 100 59 106 54 100 50 102 53 73 10 77 3 65 58 8 22 58ZM55 61 61 23 24 65ZM45 20 5 61 29 32ZM48 94 51 77 49 99ZM84 21 79 56 80 38Z" fillRule="evenodd"/>
+                    </defs>
+                    <g fill="currentColor">
+                        <use href="#sumi-four" />
+                        <use href="#sumi-four" transform="translate(207 1) rotate(-3 50 55)" />
+                    </g>
+                    <g fill="#cc3e20">
+                        <path d="M164 14C117 4 107 93 145 93 182 93 188 23 150 17 200 18 201 95 151 102 85 115 83 8 143 5 172 2 194 19 196 48 191 23 174 14 164 14Z"/>
+                        <path d="M178 26Q210 77 154 104C189 102 211 54 178 26M114 94Q89 66 109 26Q84 65 114 94M122 62Q122 23 150 17Q119 18 122 62"/>
+                        <circle cx="192" cy="85" r="2.8"/><circle cx="199" cy="79" r="1.6"/>
+                    </g>
+                    <path fill="currentColor" d="M124 47 146 55 162 33 155 59 177 47 154 69 143 68ZM124 44 131 39 140 52 130 43ZM145 70 152 71 147 78Z"/>
+                    <path fill="#d9a14a" d="M124 47 155 59 145 62ZM145 62 162 33 147 56Z"/>
+                </svg>
+                <h1 className="font-display font-bold text-ink"><span className="sr-only">404 · </span>{t.title}</h1>
                 {playing
                     ? <h2 tabIndex={-1} className="mt-3 font-display text-xl font-bold text-ink outline-none">{t.sumi.defis[defi]}</h2>
-                    : <p className="mt-4 text-ink/75 md:mt-5 max-sm:hidden">{t.text}</p>}
+                    : <p className="sumi-invite">{t.text}</p>}
                 {/* À la fin d'une partie : la légende (avec ses nouveaux fragments) et le retour au choix des défis. */}
                 {game.phase === 'won' && award && (
                     <div className="sumi-honour" role="status">
@@ -249,6 +261,6 @@ export default function NotFound() {
             <SumiScroll open={scrollOpen} onClose={() => setScrollOpen(false)} progress={progress} fresh={fresh} words={t.sumi} lang={lang} score={score} />
             <PaperCrane run={crane} />
             <CelestialDragon game={dragon} words={t} progress={progress} onQuit={toMenu} />
-        </main>
+        </section>
     );
 }

@@ -57,6 +57,7 @@ function onTiltLeave(event: PointerEvent<HTMLElement>) {
 
 type CardProps = {
     project: Card;
+    matching?: string[];
     index: number;
     center: string;
     featured: boolean;
@@ -70,11 +71,15 @@ type CardProps = {
     onLeave: () => void;
 };
 
-export default function ProjectCard({ project, index, center, featured, folded, coversNear, cameo, onPrepare, onCancelPreparation, onOpen, onRead, onLeave }: CardProps) {
+export default function ProjectCard({ project, matching, index, center, featured, folded, coversNear, cameo, onPrepare, onCancelPreparation, onOpen, onRead, onLeave }: CardProps) {
     const { lang, t } = useLanguage();
     const card = useRef<HTMLElement>(null);
     const entered = useInView(card, { once: true });
     const visibleTech = featured ? 6 : 4;
+    // Montrer pourquoi la carte apparaît, même si la techno était derrière le « + ».
+    const tags = matching
+        ? [...project.tech.filter(tag => matching.includes(tag)), ...project.tech.filter(tag => !matching.includes(tag))]
+        : project.tech;
     const href = localizedPath('/projets/' + project.slug, lang);
     return (
         <article
@@ -132,7 +137,7 @@ export default function ProjectCard({ project, index, center, featured, folded, 
                         {project.shortDescription}
                     </p>
                     <div className="tilt-pop tilt-pop-tags row-start-4 self-start flex flex-wrap gap-2 mb-5">
-                        {project.tech.slice(0, visibleTech).map((tech) => {
+                        {tags.slice(0, visibleTech).map((tech) => {
                             const Icon = techIcons[tech];
                             return (
                                 <span

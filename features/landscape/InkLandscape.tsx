@@ -3,6 +3,7 @@
 import { Fragment, useEffect, useRef, useSyncExternalStore, type CSSProperties, type ReactNode, type RefObject } from 'react';
 import { BAMBOO, BAMBOO_FOOT, BAMBOO_TAIL, FOREST_FADE, FOREST_MIST, PIP_BAMBOO_REST, PIP_LEAF_START, type BambooPlane } from './bamboo/ink-bamboo';
 import { useInkWind } from './bamboo/ink-wind';
+import { MountainDetails } from './MountainDetails';
 import { RIDGE_ART } from '@/lib/ink/ink-ridges';
 import { MOON, SUN } from '@/lib/ink/ink-sky';
 import { FAR_BIRD, SKY_BIRDS, SKY_WING_FRAMES, type SkyBird } from './birds/ink-birds';
@@ -416,8 +417,8 @@ function MountainLayer() {
                         </linearGradient>
                         <linearGradient id="ink-mountain" x2="0" y2="1">
                             {/* Lavis : dense sous l'arête, il s'éclaircit vite puis se perd dans le papier. */}
-                            <stop stopColor="currentColor" stopOpacity=".32" />
-                            <stop offset=".35" stopColor="currentColor" stopOpacity=".16" />
+                            <stop stopColor="currentColor" stopOpacity=".69" />
+                            <stop offset=".35" stopColor="currentColor" stopOpacity=".32" />
                             <stop offset="1" stopColor="currentColor" stopOpacity="0" />
                         </linearGradient>
                         {/* Brume couleur du papier, dense au centre : la crête s'y perd. */}
@@ -441,7 +442,7 @@ function MountainLayer() {
                                 </Plane>
                             )}
                             <Plane view={RIGHT_VIEW} depth={ridge.depth}>
-                                <g opacity={ridge.opacity} fill="currentColor">
+                                <g opacity={ridge.opacity} fill="currentColor" className={index === 0 ? 'ink-snowline' : undefined}>
                                     <path fill="url(#ink-mountain)" d={ridge.art.outline} />
                                     {/* Bord humide : le pigment s'accumule le long de la crête en séchant. */}
                                     {ridge.art.wetEdges.map(edge => <path key={edge.slice(-24)} d={edge} fillOpacity=".06" />)}
@@ -449,6 +450,7 @@ function MountainLayer() {
                                     <path d={ridge.art.crest} fillOpacity=".32" />
                                     <path className="ink-moon-edge" d={ridge.art.crest} fill="url(#ink-moon-wash)" />
                                     <path className="ink-touch" d={ridge.art.touches} />
+                                    <MountainDetails ridge={index} />
                                 </g>
                                 {ridge.art.lost.map(([cx, cy, rx, ry]) => <ellipse key={`${cx}-${cy}`} cx={cx} cy={cy} rx={rx} ry={ry} fill="url(#ink-haze)" />)}
                                 {index === RIDGES.length - 1 && <SecretTorii />}

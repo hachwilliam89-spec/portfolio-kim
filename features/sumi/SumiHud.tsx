@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react';
+import { useMenuInput } from '@/components/game-menu/useMenuInput';
 import BrushFill from '@/components/ui/BrushFill';
 import { MISSES, WINS, type Bonneteau } from './games/useBonneteau';
 import { GRIMACE_MISSES, GRIMACE_ROUNDS, type Grimaces } from './games/useGrimaces';
@@ -13,7 +14,7 @@ import { localizedPath } from '@/lib/i18n/routes';
 import type { Translations } from '@/lib/i18n/fr';
 
 /**
- * Sous le texte de la 404 : le rouleau d'accueil de Sumi (« Choisis ton défi »), le tableau du bonneteau,
+ * Sous le texte de la 404 : le menu des défis de Sumi, le tableau du bonneteau,
  * et la grue de papier qui rapporte la page au visiteur quand il gagne.
  */
 type NotFoundWords = Translations['notFound'];
@@ -47,14 +48,26 @@ function Portrait({ defi }: { defi: Defi }) {
     );
 }
 
+/** Les deux grandes entrées reprennent les nuages gravés du col. */
+function CloudBorder() {
+    return (
+        <svg className="sumi-cloud-edge" viewBox="0 0 145 60" aria-hidden="true">
+            <path d="M22 51h60m-26-4h39q13 0 10-7t-11-3q-2-12-14-10t-9 10q5 5 9 0t-4-4M83 42h-44m77-10h22m-44-11h36m-57-4h40M32 54h-23" stroke="currentColor" fill="none"/>
+            <path d="M59 19l2 6 5 2-5 1-2 7-1-7-6-1 6-2ZM21 34l1 4 5 1-5 1-1 5-1-5-4-1 4-1ZM90 6l1 4 4 1-4 1-1 4-1-4-4-1 4-1Z" fill="currentColor"/>
+        </svg>
+    );
+}
+
 /** L'aventure de Pip a sa propre page : un lien, et non un défi de Sumi avec son sceau. */
 function NightEntry({ words }: { words: NotFoundWords['sumi']['night'] }) {
     const { lang } = useLanguage();
     return (
         <a href={localizedPath(NIGHT_PATH, lang)} className="sumi-defi sumi-defi-arcade sumi-defi-night" aria-label={`${words.title}. ${words.hint}`}>
-            <svg className="sumi-portrait" viewBox="0 0 384 200" overflow="hidden" aria-hidden="true">
-                <circle cx="236" cy="92" r="74" fill="#f3ead8" fillOpacity=".9" />
-                <image href="/pip-ink/kim/00.webp" x="10" y="8" width="230" height="230" />
+            <CloudBorder />
+            <svg className="sumi-portrait" viewBox="0 0 300 200" overflow="hidden" aria-hidden="true">
+                <circle cx="166" cy="105" r="88" fill="#f3ead8" fillOpacity=".9" />
+                <image href="/pip-ink/kim/00.webp" x="24" y="7" width="232" height="232" />
+                <image href="/pip-ink/odori-fox.svg" x="155" y="-2" width="94" height="104" transform="rotate(25 202 50)" />
             </svg>
             <span>
                 <strong className="font-display">{words.title}<span className="sumi-arcade-tag">{words.tag}</span></strong>
@@ -64,21 +77,31 @@ function NightEntry({ words }: { words: NotFoundWords['sumi']['night'] }) {
     );
 }
 
-export function SumiMenu({ words, trick, progress, onPick, onPreview, onLegend, back }: {
+export function SumiMenu({ words, progress, onPick, onPreview, onLegend, back }: {
     words: NotFoundWords; onPreview: (name: Defi | null) => void;
-    trick: string; progress: SumiProgress; onPick: (defi: Defi) => void; onLegend: () => void; back: ReactNode;
+    progress: SumiProgress; onPick: (defi: Defi) => void; onLegend: () => void; back: ReactNode;
 }) {
     const { sumi } = words;
+    const menu = useRef<HTMLDivElement>(null);
+    useMenuInput(menu, {
+        scoped: true, wrap: true,
+        back: () => menu.current?.querySelector<HTMLElement>('.ink-404-back')?.focus(),
+        start: () => { if (document.activeElement instanceof HTMLElement) document.activeElement.click(); },
+    });
+    const won = DEFIS.filter(defi => progress.seals[defi] !== undefined).length;
     return (
-        <div className="mt-1">
-            <p className="text-ink/60 text-sm italic">{trick} <span className="max-sm:hidden">{sumi.intro}</span></p>
-            <p className="mt-3 text-xs font-semibold uppercase tracking-[.18em] text-ink/55 md:mt-4">{sumi.choose}</p>
+        <div className="sumi-menu" ref={menu}>
+            <h2 className="sumi-menu-heading font-display">
+                {sumi.menuTitle}
+                <span>{sumi.seals} {won} / {DEFIS.length}</span>
+            </h2>
             <div className="sumi-choices">
                 {DEFIS.map(defi => (
                     <button key={defi} data-defi={defi} type="button" onPointerEnter={event => { if (event.pointerType === 'mouse') onPreview(defi); }}
                         onPointerLeave={() => onPreview(null)} onFocus={() => onPreview(defi)} onBlur={() => onPreview(null)}
                         onClick={() => onPick(defi)} className={defi === 'dragon' ? 'sumi-defi sumi-defi-arcade' : 'sumi-defi'}
                         aria-label={`${sumi.defis[defi]}. ${sumi.defiHints[defi]}${progress.seals[defi] !== undefined ? ' ✓' : ''}`}>
+                        {defi === 'dragon' && <CloudBorder />}
                         <Portrait defi={defi} />
                         <span>
                             <strong className="font-display">{sumi.defisShort[defi]}{defi === 'dragon' && <span className="sumi-arcade-tag">{words.dragon.arcade}</span>}</strong>
@@ -90,7 +113,7 @@ export function SumiMenu({ words, trick, progress, onPick, onPreview, onLegend, 
                 <NightEntry words={sumi.night} />
             </div>
             {/* Sur grand écran, Pip est assis dans ce coin : la ligne lui laisse sa place. */}
-            <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 lg:pl-14">
+            <div className="sumi-menu-footer flex flex-wrap items-center justify-between lg:pl-14">
                 <button type="button" onClick={onLegend} className="sumi-legend-link">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h12a2 2 0 0 1 0 4H7M5 4a2 2 0 0 0 0 4h2v10a2 2 0 0 0 2 2h10a2 2 0 0 0 0-4h-2V8" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
                     {sumi.legend} {progress.fragments.length}/{FRAGMENTS}

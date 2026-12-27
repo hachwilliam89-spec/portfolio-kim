@@ -146,6 +146,7 @@ export default function GuardianDragon() {
             cancelAnimationFrame(frame);
             scene.removeAttribute('data-dragon-flight');
             scene.removeAttribute('data-dragon-ready');
+            scene.removeAttribute('data-dragon-wake');
             release();
         }
 
@@ -186,6 +187,13 @@ export default function GuardianDragon() {
                 if (now - lastPaint >= 1000 / 30 - 2) {
                     lastPaint = now;
                     drawAt(guardian, elapsed);
+                    // Le souffle suit le vol réel, au déploiement puis quand le
+                    // museau franchit la crête de droite. Le plongeon vers le jeu
+                    // réutilise le dessin sans déclencher de troisième rafale.
+                    const wake = elapsed < DURATION
+                        ? elapsed < 4700
+                        : last.x < 1420 && last.x > 470;
+                    scene.toggleAttribute('data-dragon-wake', wake);
                     if (elapsed >= DURATION + SETTLE_MS) {
                         scene.removeAttribute('data-dragon-flight');
                         // Au repos le dessin reste en cache, sans rendu WebGL continu.

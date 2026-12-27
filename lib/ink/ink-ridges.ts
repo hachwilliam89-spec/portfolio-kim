@@ -133,6 +133,17 @@ function dot(center: Point) {
     return `M${points.join('L')}Z`;
 }
 
+// Position sur la crête peinte, irrégularités de l'encre comprises.
+// La pente est échantillonnée une fois, dans le même plan de parallaxe que les arbres.
+function ground(points: Point[], x: number) {
+    const i = points.findIndex(point => point[0] >= x);
+    if (i < 0) return points[points.length - 1][1];
+    if (!i) return points[0][1];
+    const [left, y] = points[i - 1];
+    const [right, end] = points[i];
+    return y + (end - y) * (x - left) / (right - left);
+}
+
 export const RIDGE_ART = LINES.map(line => {
     const painted = roughen(line.points);
     // Une ride = un geste appuyé-levé, comme une feuille très fine : appui sous le sommet, pointe en bas de pente.
@@ -140,6 +151,7 @@ export const RIDGE_ART = LINES.map(line => {
     const dots = line.dots.flatMap(([x, y, count, spread]) =>
         Array.from({ length: count }, () => dot([x + (random() - 0.5) * spread, y + (random() - 0.5) * spread * 0.35])));
     return {
+        altitude: (x: number) => ground(painted, x),
         outline: outline(painted),
         wetEdges: wetEdge(painted, 4, 22),
         crest: crest(painted),
