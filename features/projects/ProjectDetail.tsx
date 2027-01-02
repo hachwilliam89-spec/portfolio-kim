@@ -6,6 +6,7 @@ import { dictionary } from '@/lib/i18n/dictionary';
 import { localizedPath, type Lang } from '@/lib/i18n/routes';
 import RichText, { renderInline } from '@/components/ui/RichText';
 import ProjectCover from './ProjectCover';
+import ProjectTrailer from './ProjectTrailer';
 import ScreenshotGallery from './ScreenshotGallery';
 import BrushRule from '@/components/ui/BrushRule';
 
@@ -136,7 +137,9 @@ export default function ProjectDetail({ project, versions, others, lang }: {
                 {accessNote && <p className="mt-3 max-w-xl text-meta text-ink/75">{accessNote}</p>}
                 {project.links?.apk && <p className="mt-3 max-w-xl text-meta opacity-80">{t.projects.apkHint}</p>}
             </header>
-            <div className={`relative mb-12 overflow-hidden rounded-lg border border-gold/30 ${coverSize[project.imageKind ?? 'logo'] || 'h-52 sm:h-80'}`}><ProjectCover project={project} detail /></div>
+            {project.trailer
+                ? <ProjectTrailer trailer={project.trailer} english={english} />
+                : <div className={`relative mb-12 overflow-hidden rounded-lg border border-gold/30 ${coverSize[project.imageKind ?? 'logo'] || 'h-52 sm:h-80'}`}><ProjectCover project={project} detail /></div>}
             {study && <div className="mb-10 space-y-10">
                 <div className="grid gap-x-10 gap-y-5 md:grid-cols-2">
                     {section(t.projects.caseNeed, study.need)}

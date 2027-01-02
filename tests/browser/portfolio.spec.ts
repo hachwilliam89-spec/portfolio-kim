@@ -545,3 +545,22 @@ test('les trois fiches de War Seasons restent liées dans les deux langues', asy
         }
     }
 });
+
+test('le trailer de War Seasons ne se charge qu’à la lecture, au clavier comme à la souris', async ({ page }) => {
+    const videos: string[] = [];
+    page.on('request', request => { if (request.url().includes('/videos/')) videos.push(request.url()); });
+    for (const [prefix, label] of [['', 'Lire le trailer'], ['/en', 'Play the trailer']]) {
+        videos.length = 0;
+        await page.goto(prefix + '/projets/kcd-formes', { waitUntil: 'load' });
+        const play = page.getByRole('button', { name: label });
+        await play.scrollIntoViewIfNeeded();
+        await expect(page.locator('#trailer video')).toHaveAttribute('preload', 'none');
+        expect(videos).toEqual([]);
+
+        await play.focus();
+        await page.keyboard.press('Enter');
+        await expect(play).toHaveCount(0);
+        await expect(page.locator('#trailer video')).toBeFocused();
+        await expect.poll(() => videos.length).toBeGreaterThan(0);
+    }
+});
