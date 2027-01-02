@@ -14,6 +14,11 @@ updates:
       dependances-portfolio:
         patterns: ["*"]
         update-types: [minor, patch]
+    # typescript-eslint, fourni par eslint-config-next, refuse TypeScript 7.
+    # À retirer quand eslint-config-next l'acceptera.
+    ignore:
+      - dependency-name: typescript
+        versions: [">=7"]
 
   - package-ecosystem: github-actions
     directory: "/"
