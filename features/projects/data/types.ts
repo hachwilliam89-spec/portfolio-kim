@@ -53,6 +53,19 @@ export interface AnnotatedShot {
     marks: ShotMark[];
 }
 
+/** Trailer affiché à la place de la couverture ; les formats vont du plus léger au plus compatible. */
+export interface ProjectTrailerData {
+    poster: string;
+    sources: { url: string; type: string }[];
+    title: string;
+    titleEn: string;
+    caption: string;
+    captionEn: string;
+    /** Textes à l'écran, dans l'ordre, pour qui ne voit pas la vidéo ou ne lit pas le français. */
+    transcript: string[];
+    transcriptEn: string[];
+}
+
 export interface Project {
     id: number;
     slug: string;
@@ -72,6 +85,7 @@ export interface Project {
     image: string;
     imageKind?: 'logo' | 'screenshot' | 'widescreen' | 'brand';
     video?: string;
+    trailer?: ProjectTrailerData;
     /** La démonstration s'ouvre sans compte : le lien invite à l'essayer. */
     visitorDemo?: boolean;
     /** Précision affichée près des liens (accès, inscriptions). */

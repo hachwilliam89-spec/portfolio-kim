@@ -32,6 +32,19 @@ test('Chaque capture a un titre et une légende en anglais', () => {
     }
 });
 
+test('Un trailer a ses fichiers, son affiche et ses textes dans les deux langues', () => {
+    const withTrailer = projects.filter(project => project.trailer);
+    assert.ok(withTrailer.length);
+    for (const { slug, trailer } of withTrailer) {
+        for (const path of [trailer.poster, ...trailer.sources.map(source => source.url)]) {
+            assert.ok(existsSync(new URL(`../public${path}`, import.meta.url)), `${slug} : ${path}`);
+        }
+        // Le MP4 ferme la liste : les navigateurs sans AV1 doivent toujours trouver un format lisible.
+        assert.equal(trailer.sources.at(-1).type, 'video/mp4');
+        assert.equal(trailer.transcript.length, trailer.transcriptEn.length);
+    }
+});
+
 test('Chaque fiche a son image de partage', () => {
     for (const project of publicProjects) {
         assert.ok(existsSync(new URL(`../public${projectShareImage(project)}`, import.meta.url)), `${project.slug} : lancer scripts/partage-projets.mjs`);
