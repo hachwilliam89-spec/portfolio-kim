@@ -288,13 +288,13 @@ export const projects: Project[] = [
             need: 'Je voulais donner du relief aux quatre duchés et rendre les combats plus lisibles sur grand écran, sans demander aux joueurs sur mobile d’attendre la fin du portage.',
             role: 'J’ai conçu le client Godot 4 en GDScript, de la sélection du duché en 3D aux animations de combat. Le site Next.js continue de servir le client Phaser. J’ai raccordé le solo, la coopération et le duel au serveur Java de la V2.',
             result: 'Sur ordinateur, le navigateur ouvre Godot par défaut. Sur téléphone, tablette ou sans WebGL 2, il garde Phaser. En coopération, une tour posée depuis un client apparaît chez l’autre et les deux joueurs voient le même solde d’or.',
-            challenge: 'La V3 a mis à l’épreuve mon choix d’**architecture hexagonale** en V2. J’ai réécrit le rendu et les commandes, tout en conservant la simulation. Le domaine Java décide si la case est libre et si le joueur peut payer. Aucune de ces décisions ne dépend du moteur qui dessine la tour.',
+            challenge: 'La V3 a mis à l’épreuve mon choix d’**architecture hexagonale** en V2. J’ai réécrit le rendu et les commandes, tout en conservant la simulation. Le serveur Java décide si la case est libre et si le joueur peut payer. Aucune de ces décisions ne dépend du moteur qui dessine la tour.',
         },
         caseStudyEn: {
             need: 'I wanted to give the four duchies depth and make battles easier to read on large screens while keeping the game playable on mobile throughout the migration.',
             role: 'I built the Godot 4 client in GDScript, from the 3D duchy selection screen to combat animations. The Next.js site still serves the Phaser client. I connected solo, co-op and versus play to the Java server from V2.',
             result: 'Desktop browsers default to Godot. Phones, tablets and browsers without WebGL 2 keep Phaser. In co-op, a tower placed in one client appears in the other, and both players see the same gold balance.',
-            challenge: 'V3 put the **hexagonal architecture** I chose for V2 to the test. I rewrote rendering and controls while keeping the simulation. The Java domain decides whether a tile is free and the player can afford the tower, independently of the engine drawing it.',
+            challenge: 'V3 put the **hexagonal architecture** I chose for V2 to the test. I rewrote rendering and controls while keeping the simulation. The Java server decides whether a tile is free and the player can afford the tower, independently of the engine drawing it.',
         },
         highlight: { value: '2', label: 'clients, une simulation', note: 'J’ai vérifié la coopération dans les deux sens en créant une partie avec Godot puis avec Phaser et en la rejoignant depuis l’autre client.' },
         highlightEn: { value: '2', label: 'clients, one simulation', note: 'I tested co-op in both directions by hosting a game in Godot and then in Phaser, joining each time from the other client.' },
@@ -314,38 +314,38 @@ export const projects: Project[] = [
         },
         screenshots: [
             { url: '/images/war-seasons-v3-accueil.webp', title: 'Accueil', description: 'Le château flotte au-dessus des quatre saisons, chacune marquée par un portail.', titleEn: 'Title screen', descriptionEn: 'The castle floats above four seasons, each marked by a portal.' },
-            { url: '/images/war-seasons-v3-duches.webp', title: 'Choix du duché', description: 'Le plateau en 3D présente le relief, le gardien et les particularités de chaque territoire.', titleEn: 'Choose a duchy', descriptionEn: 'The 3D map shows the terrain, guardian and distinctive features of each territory.' },
-            { url: '/images/war-seasons-v3-solo.webp', title: 'Survie solo', description: 'À Solkar, les gobelins sortent du vortex. Le bestiaire les présente sans interrompre la vague.', titleEn: 'Solo survival', descriptionEn: 'Goblins emerge from the vortex in Solkar. The bestiary introduces them without pausing the wave.' },
+            { url: '/images/war-seasons-v3-duches.webp', title: 'Choix du duché', description: 'Akagane, duché de l’Automne écarlate. Le plateau en 3D présente le relief, le gardien et les particularités de chaque duché.', titleEn: 'Choose a duchy', descriptionEn: 'Akagane, Duchy of Scarlet Autumn. The 3D map shows the terrain, guardian and distinctive features of each duchy.' },
+            { url: '/images/war-seasons-v3-solo.webp', title: 'Survie solo', description: 'À Solkar, duché de l’Été ardent, les gobelins sortent du vortex. Le bestiaire les présente sans interrompre la vague.', titleEn: 'Solo survival', descriptionEn: 'Goblins emerge from the vortex in Solkar, Duchy of Blazing Summer. The bestiary introduces them without pausing the wave.' },
             { url: '/images/war-seasons-v3-arsenal.webp', title: 'Arsenal', description: 'Les trois évolutions de la tour d’archers au printemps, avec leurs coûts, dégâts et portées.', titleEn: 'Armory', descriptionEn: 'Three archer tower levels in spring, with their costs, damage and range.' },
             { url: '/images/war-seasons-v3-coop.webp', title: 'Coopération', description: 'Deux joueurs se retrouvent avec un code pour défendre le même château et partager leur or.', titleEn: 'Co-op lobby', descriptionEn: 'Two players use a room code to defend one castle with a shared gold reserve.' },
-            { url: '/images/war-seasons-v3-versus.webp', title: 'Duel en hiver', description: 'Avant le duel, La Fourche dévoile ses trois chemins et la Veilleuse des glaces.', titleEn: 'Winter duel', descriptionEn: 'Before the duel, the winter map reveals its three paths and ice guardian.' },
-            { url: '/images/war-seasons-v3-classement.webp', title: 'Classement', description: 'Le classement de La Fourche compare la dernière vague atteinte par chaque joueur. Les pseudos sont masqués.', titleEn: 'Leaderboard', descriptionEn: 'The winter leaderboard compares the last wave reached by each player. Usernames are hidden.' },
-            { url: '/images/war-seasons-v3-printemps.webp', title: 'Les Jardins éveillés', description: 'Au printemps, les deux ponts du château ouvrent autant de fronts à défendre.', titleEn: 'Spring gardens', descriptionEn: 'The two bridges leading to the spring castle create two fronts to defend.' },
+            { url: '/images/war-seasons-v3-versus.webp', title: 'Duel à Nordheim', description: 'Avant le duel, Nordheim, duché de l’Hiver éternel, dévoile ses trois chemins et la Veilleuse des glaces.', titleEn: 'Duel in Nordheim', descriptionEn: 'Before the duel, Nordheim, Duchy of Endless Winter, reveals its three paths and ice guardian.' },
+            { url: '/images/war-seasons-v3-classement.webp', title: 'Classement', description: 'Le classement de Nordheim compare la dernière vague atteinte par chaque joueur. Les pseudos sont masqués.', titleEn: 'Leaderboard', descriptionEn: 'The Nordheim leaderboard compares the last wave reached by each player. Usernames are hidden.' },
+            { url: '/images/war-seasons-v3-printemps.webp', title: 'Valfleur au printemps', description: 'À Valfleur, duché du Printemps sylvestre, les deux ponts du château ouvrent autant de fronts à défendre.', titleEn: 'Valfleur in spring', descriptionEn: 'In Valfleur, Duchy of Sylvan Spring, the two bridges leading to the castle create two fronts to defend.' },
         ],
     },
     {
         id: 8,
         slug: 'kcd-formes-v2',
-        highlight: { value: '100+', label: 'tests automatisés', note: 'Une architecture hexagonale tenue jusqu’au bout : multijoueur et simulation serveur branchés sans toucher au cœur du jeu.' },
-        highlightEn: { value: '100+', label: 'automated tests', note: 'A hexagonal architecture kept to the end: multiplayer and server simulation plugged in without touching the game core.' },
+        highlight: { value: '100+', label: 'tests automatisés', note: 'Les règles de combat se testent seules, sans interface, sans Spring et sans base de données.' },
+        highlightEn: { value: '100+', label: 'automated tests', note: 'Combat rules are tested on their own, with no interface, no Spring and no database.' },
         annotatedShot: {
             url: '/images/war-seasons-printemps.jpg', width: 1600, height: 1000,
-            alt: 'Une partie de War Seasons sur la carte du printemps : tours, vagues d’ennemis et panneau d’évolution des tours.',
-            caption: 'Une partie en solo sur la carte du printemps.',
+            alt: 'Une partie de War Seasons à Valfleur, au printemps : tours, vagues d’ennemis et panneau d’évolution des tours.',
+            caption: 'Une partie en solo à Valfleur, au printemps.',
             marks: [
                 { x: 75, y: 10.4, label: 'Solo, coop et duel 1v1 en temps réel.' },
                 { x: 83.4, y: 29, label: 'Cinq tours qui évoluent, avec leurs dégâts, leur portée et leur cadence.' },
-                { x: 10.6, y: 19, label: 'Décor et météo de saison, propres à chaque carte.' },
+                { x: 10.6, y: 19, label: 'Décor et météo de saison, propres à chaque duché.' },
             ],
         },
         annotatedShotEn: {
             url: '/images/war-seasons-printemps.jpg', width: 1600, height: 1000,
-            alt: 'A War Seasons game on the spring map: towers, enemy waves and the tower upgrade panel.',
-            caption: 'A solo game on the spring map.',
+            alt: 'A War Seasons game in Valfleur, in spring: towers, enemy waves and the tower upgrade panel.',
+            caption: 'A solo game in Valfleur, in spring.',
             marks: [
                 { x: 75, y: 10.4, label: 'Solo, co-op and real-time 1v1.' },
                 { x: 83.4, y: 29, label: 'Five towers that upgrade, each with its damage, range and rate of fire.' },
-                { x: 10.6, y: 19, label: 'Seasonal scenery and weather, specific to each map.' },
+                { x: 10.6, y: 19, label: 'Seasonal scenery and weather, specific to each duchy.' },
             ],
         },
         previousVersionId: 1,
@@ -353,35 +353,35 @@ export const projects: Project[] = [
         caseStudy: {
             need: 'Faire passer mon projet fil rouge d’un prototype d’école à un vrai jeu en ligne : robuste, maintenable et avec sa propre identité visuelle.',
             role: 'Seul sur tout le projet, de l’architecture au déploiement, jusqu’à la direction artistique.',
-            result: 'Jeu en ligne sur **kcd-formes.fr** : solo, duel 1v1 et coop en temps réel sur quatre cartes saisonnières, déployé automatiquement à chaque push.',
-            challenge: 'Ma première **architecture hexagonale**, tenue jusqu’au bout : multijoueur, simulation serveur et **100+ tests** branchés sans toucher au cœur du jeu. Puis des **règles saisonnières** (crues, grêle, boue, brume) écrites une seule fois dans le domaine et partagées par le solo et le moteur temps réel.',
+            result: 'Jeu en ligne sur **kcd-formes.fr** : solo, duel 1v1 et coop en temps réel dans quatre duchés, un par saison. Chaque mise à jour est déployée automatiquement une fois les tests passés.',
+            challenge: 'Ma première **architecture hexagonale** : isoler les règles du jeu dans un domaine en Java pur, couvert par **100+ tests**, puis y raccorder le solo et le multijoueur. Ensuite, des **règles saisonnières** (crues, grêle, boue, brume) écrites une seule fois dans le domaine et partagées par le solo et le moteur temps réel.',
         },
         caseStudyEn: {
             need: 'Turn my capstone project from a school prototype into a real online game: robust, maintainable and with its own visual identity.',
             role: 'Solo on the whole project, from architecture to deployment, all the way to the art direction.',
-            result: 'Live at **kcd-formes.fr**: solo, real-time 1v1 duel and co-op on four seasonal maps, deployed automatically on every push.',
-            challenge: 'My first **hexagonal architecture**, kept clean to the end: multiplayer, server-side simulation and **100+ tests** plugged in without touching the game core. Then **seasonal rules** (floods, hail, mud, fog) written once in the domain and shared by solo play and the real-time engine.',
+            result: 'Live at **kcd-formes.fr**: solo, real-time 1v1 duel and co-op across four duchies, one per season. Every update is deployed automatically once the tests pass.',
+            challenge: 'My first **hexagonal architecture**: isolating the game rules in a pure Java domain covered by **100+ tests**, then connecting solo and multiplayer to it. Then **seasonal rules** (floods, hail, mud, fog) written once in the domain and shared by solo play and the real-time engine.',
         },
-        shortDescription: 'Mon fil rouge devenu un vrai jeu : tower defense en architecture hexagonale, quatre cartes saisonnières, multijoueur temps réel, en production sur mon VPS.',
-        shortDescriptionEn: 'My capstone turned into a real game: a hexagonal-architecture tower defense with four seasonal maps and real-time multiplayer, in production on my own VPS.',
-        description: 'Reprise de mon **projet fil rouge de 2ᵉ année** (anciennement KCD Formes), entièrement réarchitecturée puis devenue **War Seasons** : un tower defense médiéval-fantasy en ligne.\n\n' +
+        shortDescription: 'Mon fil rouge devenu un vrai jeu : tower defense en architecture hexagonale, quatre duchés saisonniers, multijoueur temps réel, en production sur mon VPS.',
+        shortDescriptionEn: 'My capstone turned into a real game: a hexagonal-architecture tower defense with four seasonal duchies and real-time multiplayer, in production on my own VPS.',
+        description: 'Reprise de mon **projet fil rouge de Licence Pro** (anciennement KCD Formes), entièrement réarchitecturée puis devenue **War Seasons** : un tower defense médiéval-fantasy en ligne.\n\n' +
             '- **Architecture hexagonale** (ports & adapters) : le domaine métier (tours, ennemis, vagues, économie, terrain saisonnier) est isolé des détails techniques (JPA/PostgreSQL, REST, WebSocket).\n' +
-            '- **Quatre cartes, quatre saisons** : au printemps, le château est au milieu d\'un lac et des **crues** neutralisent les tours d\'une berge ; la **grêle** rend les ennemis plus vulnérables. En automne, la **boue** ralentit les ennemis (sauf les géants) et la **brume** réduit la portée des tours ; toutes deux changent de place à chaque vague.\n' +
+            '- **Quatre duchés, quatre saisons** : à Valfleur, au printemps, le château est au milieu d\'un lac et des **crues** neutralisent les tours d\'une berge ; la **grêle** rend les ennemis plus vulnérables. À Akagane, en automne, la **boue** ralentit les ennemis (sauf les géants) et la **brume** réduit la portée des tours ; toutes deux changent de place à chaque vague.\n' +
             '- **Simulation côté serveur** : les vagues sont résolues sur le serveur puis rejouées à l\'écran ; les règles saisonnières sont partagées par le solo et le moteur temps réel. **100+ tests** unitaires et un **harnais d\'équilibrage multi-graines**.\n' +
             '- **Multijoueur temps réel (WebSocket/STOMP)** : **Versus 1v1** (envoi d\'ennemis chez l\'adversaire, aperçu live de sa grille) et **Coop** ; chat de match et tutoriel contextuel.\n' +
-            '- **Frontend Next.js / TypeScript + Phaser** : 5 tours avec évolution et modes de ciblage, boss à capacités, paliers de bonus, classement par carte ; météo animée (pluie, grêle, crues, brume) et décor de saison trié en profondeur.\n' +
+            '- **Frontend Next.js / TypeScript + Phaser** : 5 tours avec évolution et modes de ciblage, boss à capacités, paliers de bonus, classement par duché ; météo animée (pluie, grêle, crues, brume) et décor de saison trié en profondeur.\n' +
             '- **Direction artistique** : accueil animé en Canvas (ennemis en marche, tirs des tours, catapultes, météo de chaque saison), connexion sur un étendard qui se déroule, blason et charte unifiée sur tout le jeu.\n' +
-            '- **DevOps** : Docker multi-stage, reverse-proxy Caddy, HTTPS Let\'s Encrypt auto-renouvelé, **CI/CD GitHub Actions** (déploiement auto sur mon VPS OVH à chaque push) et **banc de performance** de la scène de jeu.\n\n' +
-            'Cette version Phaser reste jouable sur téléphone et tablette. Sur ordinateur, le lien ouvre la version classique.',
-        descriptionEn: 'A full re-architecture of my **2nd-year capstone game** (formerly KCD Formes), now **War Seasons**: an online medieval-fantasy tower defense.\n\n' +
+            '- **DevOps** : Docker multi-stage, reverse-proxy Traefik partagé entre mes projets, HTTPS Let\'s Encrypt auto-renouvelé, **CI/CD GitHub Actions** (déploiement automatique sur mon VPS OVH une fois les tests passés) et **banc de performance** de la scène de jeu.\n\n' +
+            'Cette version Phaser reste jouable sur téléphone et tablette. Sur ordinateur, le lien ouvre la version classique. Les captures datent de décembre 2026 : les menus et les décors ont changé depuis, et chaque carte porte maintenant le nom de son duché.',
+        descriptionEn: 'A full re-architecture of my **Licence Pro capstone game** (formerly KCD Formes), now **War Seasons**: an online medieval-fantasy tower defense.\n\n' +
             '- **Hexagonal architecture** (ports & adapters): the business domain (towers, enemies, waves, economy, seasonal terrain) is isolated from technical details (JPA/PostgreSQL, REST, WebSocket).\n' +
-            '- **Four maps, four seasons**: in spring, the castle stands in the middle of a lake and **floods** disable the towers on one bank; **hail** makes enemies more vulnerable. In autumn, **mud** slows enemies (except giants) and **fog** cuts tower range; both move every wave.\n' +
+            '- **Four duchies, four seasons**: in Valfleur, in spring, the castle stands in the middle of a lake and **floods** disable the towers on one bank; **hail** makes enemies more vulnerable. In Akagane, in autumn, **mud** slows enemies (except giants) and **fog** cuts tower range; both move every wave.\n' +
             '- **Server-side simulation**: waves are resolved on the server then replayed on screen; seasonal rules are shared by solo play and the real-time engine. **100+ unit tests** and a **multi-seed balancing harness**.\n' +
             '- **Real-time multiplayer (WebSocket/STOMP)**: **Versus 1v1** (send enemies to your opponent, live view of their grid) and **Co-op**; in-match chat and contextual tutorial.\n' +
-            '- **Next.js / TypeScript + Phaser frontend**: 5 towers with upgrades and targeting modes, boss abilities, bonus milestones, per-map leaderboard; animated weather (rain, hail, floods, fog) and depth-sorted seasonal scenery.\n' +
+            '- **Next.js / TypeScript + Phaser frontend**: 5 towers with upgrades and targeting modes, boss abilities, bonus milestones, per-duchy leaderboard; animated weather (rain, hail, floods, fog) and depth-sorted seasonal scenery.\n' +
             '- **Art direction**: animated Canvas homepage (marching enemies, tower shots, catapults, weather for each season), login on a banner that unrolls, a crest and one visual system across the whole game.\n' +
-            '- **DevOps**: multi-stage Docker, Caddy reverse-proxy, auto-renewed Let\'s Encrypt HTTPS, **GitHub Actions CI/CD** (auto-deploy to my OVH VPS on every push) and a **performance bench** for the game scene.\n\n' +
-            'This Phaser version remains playable on phones and tablets. On desktop, the link opens the classic version.',
+            '- **DevOps**: multi-stage Docker, a Traefik reverse proxy shared by my projects, auto-renewed Let\'s Encrypt HTTPS, **GitHub Actions CI/CD** (automatic deployment to my OVH VPS once the tests pass) and a **performance bench** for the game scene.\n\n' +
+            'This Phaser version remains playable on phones and tablets. On desktop, the link opens the classic version. The screenshots date from December 2026: menus and scenery have changed since, and each map now carries the name of its duchy.',
         tech: ['Next.js', 'TypeScript', 'Phaser', 'Spring Boot', 'Java', 'WebSocket', 'PostgreSQL', 'Docker', 'CI/CD', 'Architecture hexagonale', 'Canvas'],
         image: '/images/war-seasons-accueil.jpg',
         links: {
@@ -390,11 +390,11 @@ export const projects: Project[] = [
         },
         screenshots: [
             { url: '/images/war-seasons-accueil.jpg', title: 'Accueil', description: 'Carte de guerre animée en Canvas : ennemis en marche sur les routes, tirs des tours, catapultes et météo de chaque saison. La connexion se déroule sur un étendard.', titleEn: 'Homepage', descriptionEn: 'Animated Canvas war map: enemies marching on the roads, tower shots, catapults and weather for each season. Login unrolls on a banner.' },
-            { url: '/images/war-seasons-cartes.jpg', title: 'Choix du royaume', description: 'Quatre cartes saisonnières, chacune avec un aperçu réel du champ de bataille, une phrase et un niveau de difficulté.', titleEn: 'Choose your kingdom', descriptionEn: 'Four seasonal maps, each with a real preview of the battlefield, one sentence and a difficulty level.' },
-            { url: '/images/war-seasons-printemps.jpg', title: 'Printemps : Les Jardins éveillés', description: 'Château au milieu du lac, attaqué par quatre voies qui convergent sur deux ponts, ici sous la grêle qui rend les ennemis plus vulnérables. Toutes les trois vagues, une crue noie une berge et neutralise ses tours.', titleEn: 'Spring: The Awakened Gardens', descriptionEn: 'A castle in the middle of a lake, attacked by four lanes converging on two bridges, here under hail that makes enemies more vulnerable. Every three waves, a flood submerges one bank and disables its towers.' },
-            { url: '/images/war-seasons-automne.jpg', title: 'Automne : Le Val des feuilles', description: 'Serpentin coupé par un raccourci. La boue ralentit les ennemis (sauf les géants) et la brume réduit la portée des tours ; elles changent de place à chaque vague.', titleEn: 'Autumn: The Valley of Leaves', descriptionEn: 'A serpentine path cut by a shortcut. Mud slows enemies (except giants) and fog cuts tower range; both move every wave.' },
-            { url: '/images/war-seasons-hiver.jpg', title: 'Hiver : La Fourche', description: 'La route se divise en trois branches qui rejoignent le château par des angles différents : la défense doit couvrir chaque voie.', titleEn: 'Winter: The Fork', descriptionEn: 'The road splits into three branches reaching the castle from different angles: the defense has to cover every lane.' },
-            { url: '/images/war-seasons-coop.jpg', title: 'Salon coop', description: 'Créer une partie à deux et partager son code, ou rejoindre un ami, sur la carte de son choix.', titleEn: 'Co-op lobby', descriptionEn: 'Create a two-player game and share its code, or join a friend, on the map of your choice.' },
+            { url: '/images/war-seasons-cartes.jpg', title: 'Choix du duché', description: 'Quatre duchés, un par saison, chacun avec un aperçu réel du champ de bataille, une phrase et un niveau de difficulté.', titleEn: 'Choose a duchy', descriptionEn: 'Four duchies, one per season, each with a real preview of the battlefield, one sentence and a difficulty level.' },
+            { url: '/images/war-seasons-printemps.jpg', title: 'Valfleur, duché du Printemps sylvestre', description: 'Château au milieu du lac, attaqué par quatre voies qui convergent sur deux ponts, ici sous la grêle qui rend les ennemis plus vulnérables. Toutes les trois vagues, une crue noie une berge et neutralise ses tours.', titleEn: 'Valfleur, Duchy of Sylvan Spring', descriptionEn: 'A castle in the middle of a lake, attacked by four lanes converging on two bridges, here under hail that makes enemies more vulnerable. Every three waves, a flood submerges one bank and disables its towers.' },
+            { url: '/images/war-seasons-automne.jpg', title: 'Akagane, duché de l’Automne écarlate', description: 'Serpentin coupé par un raccourci. La boue ralentit les ennemis (sauf les géants) et la brume réduit la portée des tours ; elles changent de place à chaque vague.', titleEn: 'Akagane, Duchy of Scarlet Autumn', descriptionEn: 'A serpentine path cut by a shortcut. Mud slows enemies (except giants) and fog cuts tower range; both move every wave.' },
+            { url: '/images/war-seasons-hiver.jpg', title: 'Nordheim, duché de l’Hiver éternel', description: 'La route se divise en trois branches qui rejoignent le château par des angles différents : la défense doit couvrir chaque voie.', titleEn: 'Nordheim, Duchy of Endless Winter', descriptionEn: 'The road splits into three branches reaching the castle from different angles: the defense has to cover every lane.' },
+            { url: '/images/war-seasons-coop.jpg', title: 'Salon coop', description: 'Créer une partie à deux et partager son code, ou rejoindre un ami, dans le duché de son choix.', titleEn: 'Co-op lobby', descriptionEn: 'Create a two-player game and share its code, or join a friend, in the duchy of your choice.' },
         ],
     },
     {
