@@ -70,7 +70,7 @@ export interface Project {
     annotatedShotEn?: AnnotatedShot;
     tech: string[];
     image: string;
-    imageKind?: 'logo' | 'screenshot' | 'brand';
+    imageKind?: 'logo' | 'screenshot' | 'widescreen' | 'brand';
     video?: string;
     /** La démonstration s'ouvre sans compte : le lien invite à l'essayer. */
     visitorDemo?: boolean;

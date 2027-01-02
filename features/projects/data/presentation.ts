@@ -1,10 +1,10 @@
 import type { Project } from './types';
-import { currentProjects, projects } from './catalog.ts';
+import { currentProjects, projectVersions } from './catalog.ts';
 
 const previews: Record<string, { file: string; gesture: string }> = {
     trame: { file: 'trame-planning-semaine.webp', gesture: 'brush' },
     equilibre: { file: 'equilibre-journal.jpg', gesture: 'drop' },
-    'kcd-formes': { file: 'war-seasons-printemps.jpg', gesture: 'dry' },
+    'kcd-formes': { file: 'war-seasons-v3-duches.webp', gesture: 'dry' },
 };
 
 // Liste explicite : ajouter une rubrique au catalogue ne doit pas alourdir l'accueil.
@@ -28,5 +28,6 @@ export type ProjectCard = ReturnType<typeof projectCard>;
 export function projectPair(slug: string) {
     const project = currentProjects.find(item => item.slug === slug);
     if (!project) return;
-    return { project, relatedProject: projects.find(item => item.id === project.previousVersionId) };
+    const [, relatedProject, ...archives] = projectVersions(project);
+    return { project, relatedProject, archives };
 }
