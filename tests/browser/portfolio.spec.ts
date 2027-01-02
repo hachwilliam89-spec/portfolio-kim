@@ -219,6 +219,8 @@ test('le partage de la première version pointe vers la fiche publiée', async (
     await page.addInitScript(() => Object.defineProperty(navigator, 'clipboard', { value: undefined }));
     await page.goto('/');
     await page.locator('.paper-project-link[href="/projets/kcd-formes"]').click();
+    await page.getByRole('button', { name: /V2 · Phaser/ }).click();
+    await expect(page.getByRole('button', { name: /V3 · Godot/ })).toBeVisible();
     await page.getByRole('button', { name: 'Découvrir la première version' }).click();
     await expect(page.getByRole('button', { name: 'Revenir à la version actuelle' })).toBeVisible();
     await page.getByRole('button', { name: 'Copier le lien' }).click();
@@ -530,4 +532,16 @@ test('le paysage du titre vit sans avancer la partie et se fige avec la préfér
     const reduced = await sky();
     await page.waitForTimeout(300);
     expect((await sky()).equals(reduced)).toBe(true);
+});
+
+
+test('les trois fiches de War Seasons restent liées dans les deux langues', async ({ page }) => {
+    for (const prefix of ['', '/en']) {
+        await page.goto(prefix + '/projets/kcd-formes');
+        for (const [name, slug] of [['V1', 'kcd-formes-v1'], ['V2 · Phaser', 'kcd-formes-v2'], ['V3 · Godot', 'kcd-formes']]) {
+            await page.locator('article header nav').getByRole('link', { name: new RegExp(name) }).click();
+            await expect(page).toHaveURL(prefix + '/projets/' + slug);
+            await expect(page.locator('h1')).toContainText(name);
+        }
+    }
 });

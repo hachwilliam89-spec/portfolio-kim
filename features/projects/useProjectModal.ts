@@ -2,14 +2,16 @@ import { useEffect, useRef, useState, type MouseEvent } from 'react';
 import type { Project } from './data/types';
 import type { ProjectCard } from './data/presentation';
 
-type Selection = { project: Project; relatedProject?: Project; initialShot: number };
+type Selection = { project: Project; versions: Project[]; initialShot: number };
 
 async function readProject(card: ProjectCard, signal: AbortSignal): Promise<Omit<Selection, 'initialShot'>> {
     const response = await fetch(`/api/projects/${card.slug}`, { signal });
     if (!response.ok) throw new Error('Fiche indisponible');
     const data = await response.json();
     if (data?.project?.id !== card.id) throw new Error('Fiche obsolète');
-    return data;
+    const versions = [data.project];
+    if (data.relatedProject) versions.push(data.relatedProject, ...(data.archives ?? []));
+    return { project: data.project, versions };
 }
 
 function request(card: ProjectCard) {
@@ -90,5 +92,5 @@ export function useProjectModal() {
 
     return { selection, open, prepare, cancelPreparation: () => cancelIdle.current?.(),
         close: () => select(null), switchVersion: (project: Project) =>
-        select(previous => previous && { project, relatedProject: previous.project, initialShot: 0 }) };
+        select(previous => previous && { ...previous, project, initialShot: 0 }) };
 }

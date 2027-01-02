@@ -68,7 +68,7 @@ export default function ProjectGrid({ currentProjects, children }: { currentProj
         void modal.open(event, project);
     };
 
-    const featuredIds = [10, 9, 8];
+    const featuredIds = [10, 9, 12];
     const buttons = [
         { id: 'all', text: t.projects.filterAll, tags: undefined, items: currentProjects },
         ...filters.map(filter => ({ ...filter, text: lang === 'en' ? filter.en : filter.id })),

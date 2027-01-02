@@ -1,7 +1,7 @@
 import { alternates, localizedPath, type Lang } from '@/lib/i18n/routes';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { currentProjects, projectPath, projectShareImage } from '@/features/projects/data/catalog';
+import { currentProjects, publicProjects, projectVersions, projectPath, projectShareImage } from '@/features/projects/data/catalog';
 import { SITE_NAME, SITE_URL, person } from '@/lib/seo';
 import ProjectDetail from '@/features/projects/ProjectDetail';
 import StructuredData from '@/components/ui/StructuredData';
@@ -9,12 +9,12 @@ import StructuredData from '@/components/ui/StructuredData';
 export type Props = { params: Promise<{ slug: string }> };
 
 export function generateStaticParams() {
-    return currentProjects.map(project => ({ slug: project.slug }));
+    return publicProjects.map(project => ({ slug: project.slug }));
 }
 
 export async function projectMetadata({ params }: Props, lang: Lang): Promise<Metadata> {
     const { slug } = await params;
-    const project = currentProjects.find(item => item.slug === slug);
+    const project = publicProjects.find(item => item.slug === slug);
     if (!project) return {};
     const path = projectPath(project);
     const shareImage = projectShareImage(project);
@@ -37,8 +37,10 @@ export async function projectMetadata({ params }: Props, lang: Lang): Promise<Me
 
 export default async function ProjectPage({ params, lang }: Props & { lang: Lang }) {
     const { slug } = await params;
-    const project = currentProjects.find(item => item.slug === slug);
+    const project = publicProjects.find(item => item.slug === slug);
     if (!project) notFound();
+    const current = currentProjects.find(item => projectVersions(item).includes(project)) ?? project;
+    const versions = projectVersions(current).filter(item => publicProjects.includes(item));
     const url = `${SITE_URL}${localizedPath(projectPath(project), lang)}`;
     return <>
         <StructuredData data={{
@@ -55,6 +57,6 @@ export default async function ProjectPage({ params, lang }: Props & { lang: Lang
                 ],
             }],
         }} />
-        <ProjectDetail lang={lang} project={project} others={currentProjects.filter(item => item.id !== project.id).map(item => ({ title: item.title, href: localizedPath(projectPath(item), lang) }))} />
+        <ProjectDetail lang={lang} project={project} versions={versions} others={currentProjects.filter(item => item.id !== current.id).map(item => ({ title: item.title, href: localizedPath(projectPath(item), lang) }))} />
     </>;
 }

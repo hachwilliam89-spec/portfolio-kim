@@ -28,11 +28,11 @@ interface ProjectModalProps {
     project: Project | null;
     initialShot: number;
     onClose: () => void;
-    relatedProject?: Project;
+    versions: Project[];
     onSelectProject?: (project: Project) => void;
 }
 
-export default function ProjectModal({ project, initialShot, onClose, relatedProject, onSelectProject }: ProjectModalProps) {
+export default function ProjectModal({ project, initialShot, onClose, versions, onSelectProject }: ProjectModalProps) {
     const { lang, t } = useLanguage();
     const [currentIndex, setCurrentIndex] = useState(0);
     const [zoomed, setZoomed] = useState(false);
@@ -317,10 +317,7 @@ export default function ProjectModal({ project, initialShot, onClose, relatedPro
     }, [project, handleNext, handlePrevious, zoomed]);
 
     if (!project) return null;
-    // Seule la version actuelle possède une page publique.
-    const publicSlug = relatedProject?.previousVersionId === project.id ? relatedProject.slug : project.slug;
-
-
+    const publicSlug = versions[0].slug;
     const caseStudy = lang === 'en' ? (project.caseStudyEn ?? project.caseStudy) : project.caseStudy;
     const description = lang === 'en' && project.descriptionEn ? project.descriptionEn : project.description;
     const accessNote = lang === 'en' ? project.accessNoteEn ?? project.accessNote : project.accessNote;
@@ -446,14 +443,21 @@ export default function ProjectModal({ project, initialShot, onClose, relatedPro
                             )}
 
 
-                            {relatedProject && onSelectProject && (
-                                <button
-                                    type="button"
-                                    onClick={() => onSelectProject(relatedProject)}
-                                    className="self-start mb-6 text-sm font-semibold text-vermillon dark:text-[#e98c70] underline underline-offset-4"
-                                >
-                                    {project.previousVersionId ? t.projects.previousVersion : t.projects.currentVersion}
-                                </button>
+                            {versions.length > 1 && onSelectProject && (
+                                <nav aria-label={lang === 'en' ? 'Versions' : 'Versions du projet'} className="mb-6 flex flex-wrap gap-4">
+                                    {versions.map((item, index) => {
+                                        if (item.id === project.id) return null;
+                                        const label = index === 0 ? t.projects.currentVersion : t.projects.previousVersion;
+                                        return (
+                                            <button type="button" key={item.id} onClick={() => onSelectProject(item)}
+                                                className="text-sm font-semibold text-vermillon dark:text-[#e98c70] underline underline-offset-4">
+                                                {versions.length === 2 ? label : item.title}
+                                                {versions.length > 2 && (index === 0 || index === versions.length - 1) &&
+                                                    <span className="sr-only"> · {label}</span>}
+                                            </button>
+                                        );
+                                    })}
+                                </nav>
                             )}
 
                             {project.video && (

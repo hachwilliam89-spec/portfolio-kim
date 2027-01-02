@@ -8,7 +8,7 @@
  */
 import { mkdir } from 'node:fs/promises';
 import { chromium } from '@playwright/test';
-import { currentProjects } from '../features/projects/data/catalog.ts';
+import { publicProjects } from '../features/projects/data/catalog.ts';
 
 const SITE = process.env.SITE ?? 'http://localhost:3175';
 const OUTPUT = new URL('../public/partage/', import.meta.url);
@@ -66,7 +66,7 @@ function compose({ title, tech, shot }) {
 }
 
 const wanted = process.argv.slice(2);
-const projects = currentProjects.filter(project => !wanted.length || wanted.includes(project.slug));
+const projects = publicProjects.filter(project => !wanted.length || wanted.includes(project.slug));
 await mkdir(OUTPUT, { recursive: true });
 const browser = await chromium.launch();
 const page = await browser.newPage({ viewport: { width: 1200, height: 630 }, colorScheme: 'light', reducedMotion: 'reduce' });

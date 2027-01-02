@@ -5,7 +5,7 @@ import type { Project } from './data/types';
  * eager : les images des cartes partent dès que la section des projets approche (Projects.tsx). En « lazy » seul,
  * Safari n'attend que l'image soit presque à l'écran pour la télécharger : on voyait les cartes se remplir.
  */
-export default function ProjectCover({ project, eager = false }: { project: Pick<Project, 'image' | 'imageKind' | 'title'>; eager?: boolean }) {
+export default function ProjectCover({ project, eager = false, detail = false }: { project: Pick<Project, 'image' | 'imageKind' | 'title'>; eager?: boolean; detail?: boolean }) {
     const loading = eager ? 'eager' as const : undefined;
     if (project.imageKind === 'brand') {
         // Fond « encre » de la charte du projet, sur lequel son logo clair a été dessiné.
@@ -39,7 +39,7 @@ export default function ProjectCover({ project, eager = false }: { project: Pick
             alt={project.title}
             loading={loading}
             fill
-            sizes="(max-width: 767px) 100vw, (max-width: 1023px) 50vw, 33vw"
+            sizes={detail ? '(max-width: 1024px) 100vw, 976px' : '(max-width: 767px) 100vw, (max-width: 1023px) 50vw, 33vw'}
             className={`object-cover ${project.imageKind === 'screenshot' ? 'object-top' : ''}`}
         />
     ) : (

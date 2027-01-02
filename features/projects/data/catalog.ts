@@ -277,8 +277,55 @@ export const projects: Project[] = [
         ],
     },
     {
-        id: 8,
+        id: 12,
         slug: 'kcd-formes',
+        imageKind: 'widescreen',
+        previousVersionId: 8,
+        title: 'War Seasons — V3 · Godot',
+        shortDescription: 'Un même jeu, deux moteurs graphiques. Sur ordinateur, j’ai choisi Godot pour le rendu pixel art en 2.5D de War Seasons. Sur téléphone et tablette, j’ai conservé Phaser.',
+        shortDescriptionEn: 'One game, two rendering engines. I used Godot to bring 2.5D pixel art to War Seasons on desktop browsers while keeping Phaser on phones and tablets.',
+        caseStudy: {
+            need: 'Je voulais donner du relief aux quatre duchés et rendre les combats plus lisibles sur grand écran, sans demander aux joueurs sur mobile d’attendre la fin du portage.',
+            role: 'J’ai conçu le client Godot 4 en GDScript, de la sélection du duché en 3D aux animations de combat. Le site Next.js continue de servir le client Phaser. J’ai raccordé le solo, la coopération et le duel au serveur Java de la V2.',
+            result: 'Sur ordinateur, le navigateur ouvre Godot par défaut. Sur téléphone, tablette ou sans WebGL 2, il garde Phaser. En coopération, une tour posée depuis un client apparaît chez l’autre et les deux joueurs voient le même solde d’or.',
+            challenge: 'La V3 a mis à l’épreuve mon choix d’**architecture hexagonale** en V2. J’ai réécrit le rendu et les commandes, tout en conservant la simulation. Le domaine Java décide si la case est libre et si le joueur peut payer. Aucune de ces décisions ne dépend du moteur qui dessine la tour.',
+        },
+        caseStudyEn: {
+            need: 'I wanted to give the four duchies depth and make battles easier to read on large screens while keeping the game playable on mobile throughout the migration.',
+            role: 'I built the Godot 4 client in GDScript, from the 3D duchy selection screen to combat animations. The Next.js site still serves the Phaser client. I connected solo, co-op and versus play to the Java server from V2.',
+            result: 'Desktop browsers default to Godot. Phones, tablets and browsers without WebGL 2 keep Phaser. In co-op, a tower placed in one client appears in the other, and both players see the same gold balance.',
+            challenge: 'V3 put the **hexagonal architecture** I chose for V2 to the test. I rewrote rendering and controls while keeping the simulation. The Java domain decides whether a tile is free and the player can afford the tower, independently of the engine drawing it.',
+        },
+        highlight: { value: '2', label: 'clients, une simulation', note: 'J’ai vérifié la coopération dans les deux sens en créant une partie avec Godot puis avec Phaser et en la rejoignant depuis l’autre client.' },
+        highlightEn: { value: '2', label: 'clients, one simulation', note: 'I tested co-op in both directions by hosting a game in Godot and then in Phaser, joining each time from the other client.' },
+        description: 'En V1, les propriétés des formes géométriques déterminaient la puissance des unités. En V2, j’ai isolé les règles de combat dans un domaine Java indépendant. En V3, cette séparation m’a permis de changer de moteur sur ordinateur pendant que la V2 restait jouable sur mobile.\n\n' +
+            '**Du clic à la tour** Le client envoie une demande de construction. Le serveur valide la position et le coût, débite l’or puis renvoie l’état de la partie. Les adaptateurs REST et WebSocket relient les deux interfaces aux mêmes cas d’usage. Des tests ArchUnit vérifient que le domaine reste indépendant de Spring et de la base de données.\n\n' +
+            '**Du serveur à l’image** En solo, le serveur calcule une vague et le client en rejoue les étapes. En coopération et en duel, il diffuse l’état toutes les 120 ms via STOMP. Godot anime les déplacements entre deux mises à jour. La fin d’une animation ne décide jamais des dégâts.\n\n' +
+            '**Du pixel au relief** J’ai placé les personnages en pixel art sur des terrains en 3D. La lumière, les ombres et les effets de météo donnent de la profondeur aux duchés. Les chemins et les emplacements de tours restent alignés sur la grille du serveur.',
+        descriptionEn: 'In V1, geometric properties determined unit strength. In V2, I isolated combat rules in an independent Java domain. In V3, this separation let me switch engines on desktop while V2 stayed playable on mobile.\n\n' +
+            '**From click to tower** The client requests a tower. The server checks its position and cost, deducts the gold and returns the game state. REST and WebSocket adapters connect both interfaces to the same use cases. ArchUnit tests keep the domain independent of Spring and the database.\n\n' +
+            '**From server to screen** In solo play, the server computes a wave and the client replays it. In co-op and versus, the server broadcasts state every 120 ms via STOMP. Godot animates movement between updates. Animation timing never determines damage.\n\n' +
+            '**From pixels to depth** I placed pixel art characters on 3D terrain. Lighting, shadows and weather give each duchy depth while roads and tower positions stay aligned with the server grid.',
+        tech: ['Godot 4', 'GDScript', 'Java', 'Spring Boot', 'Next.js', 'TypeScript', 'Phaser', 'WebSocket', 'PostgreSQL', 'Docker', 'GitHub Actions'],
+        image: '/images/war-seasons-v3-accueil.webp',
+        links: {
+            demo: 'https://kcd-formes.fr/?version=godot',
+            github: 'https://github.com/hachwilliam89-spec/kcd-formes-v2',
+        },
+        screenshots: [
+            { url: '/images/war-seasons-v3-accueil.webp', title: 'Accueil', description: 'Le château flotte au-dessus des quatre saisons, chacune marquée par un portail.', titleEn: 'Title screen', descriptionEn: 'The castle floats above four seasons, each marked by a portal.' },
+            { url: '/images/war-seasons-v3-duches.webp', title: 'Choix du duché', description: 'Le plateau en 3D présente le relief, le gardien et les particularités de chaque territoire.', titleEn: 'Choose a duchy', descriptionEn: 'The 3D map shows the terrain, guardian and distinctive features of each territory.' },
+            { url: '/images/war-seasons-v3-solo.webp', title: 'Survie solo', description: 'À Solkar, les gobelins sortent du vortex. Le bestiaire les présente sans interrompre la vague.', titleEn: 'Solo survival', descriptionEn: 'Goblins emerge from the vortex in Solkar. The bestiary introduces them without pausing the wave.' },
+            { url: '/images/war-seasons-v3-arsenal.webp', title: 'Arsenal', description: 'Les trois évolutions de la tour d’archers au printemps, avec leurs coûts, dégâts et portées.', titleEn: 'Armory', descriptionEn: 'Three archer tower levels in spring, with their costs, damage and range.' },
+            { url: '/images/war-seasons-v3-coop.webp', title: 'Coopération', description: 'Deux joueurs se retrouvent avec un code pour défendre le même château et partager leur or.', titleEn: 'Co-op lobby', descriptionEn: 'Two players use a room code to defend one castle with a shared gold reserve.' },
+            { url: '/images/war-seasons-v3-versus.webp', title: 'Duel en hiver', description: 'Avant le duel, La Fourche dévoile ses trois chemins et la Veilleuse des glaces.', titleEn: 'Winter duel', descriptionEn: 'Before the duel, the winter map reveals its three paths and ice guardian.' },
+            { url: '/images/war-seasons-v3-classement.webp', title: 'Classement', description: 'Le classement de La Fourche compare la dernière vague atteinte par chaque joueur. Les pseudos sont masqués.', titleEn: 'Leaderboard', descriptionEn: 'The winter leaderboard compares the last wave reached by each player. Usernames are hidden.' },
+            { url: '/images/war-seasons-v3-printemps.webp', title: 'Les Jardins éveillés', description: 'Au printemps, les deux ponts du château ouvrent autant de fronts à défendre.', titleEn: 'Spring gardens', descriptionEn: 'The two bridges leading to the spring castle create two fronts to defend.' },
+        ],
+    },
+    {
+        id: 8,
+        slug: 'kcd-formes-v2',
         highlight: { value: '100+', label: 'tests automatisés', note: 'Une architecture hexagonale tenue jusqu’au bout : multijoueur et simulation serveur branchés sans toucher au cœur du jeu.' },
         highlightEn: { value: '100+', label: 'automated tests', note: 'A hexagonal architecture kept to the end: multiplayer and server simulation plugged in without touching the game core.' },
         annotatedShot: {
@@ -302,7 +349,7 @@ export const projects: Project[] = [
             ],
         },
         previousVersionId: 1,
-        title: 'War Seasons',
+        title: 'War Seasons — V2 · Phaser',
         caseStudy: {
             need: 'Faire passer mon projet fil rouge d’un prototype d’école à un vrai jeu en ligne : robuste, maintenable et avec sa propre identité visuelle.',
             role: 'Seul sur tout le projet, de l’architecture au déploiement, jusqu’à la direction artistique.',
@@ -325,8 +372,7 @@ export const projects: Project[] = [
             '- **Frontend Next.js / TypeScript + Phaser** : 5 tours avec évolution et modes de ciblage, boss à capacités, paliers de bonus, classement par carte ; météo animée (pluie, grêle, crues, brume) et décor de saison trié en profondeur.\n' +
             '- **Direction artistique** : accueil animé en Canvas (ennemis en marche, tirs des tours, catapultes, météo de chaque saison), connexion sur un étendard qui se déroule, blason et charte unifiée sur tout le jeu.\n' +
             '- **DevOps** : Docker multi-stage, reverse-proxy Caddy, HTTPS Let\'s Encrypt auto-renouvelé, **CI/CD GitHub Actions** (déploiement auto sur mon VPS OVH à chaque push) et **banc de performance** de la scène de jeu.\n\n' +
-            'En ligne sur **kcd-formes.fr**.\n\n' +
-            '**En cours** : une **version mobile**.',
+            'Cette version Phaser reste jouable sur téléphone et tablette. Sur ordinateur, le lien ouvre la version classique.',
         descriptionEn: 'A full re-architecture of my **2nd-year capstone game** (formerly KCD Formes), now **War Seasons**: an online medieval-fantasy tower defense.\n\n' +
             '- **Hexagonal architecture** (ports & adapters): the business domain (towers, enemies, waves, economy, seasonal terrain) is isolated from technical details (JPA/PostgreSQL, REST, WebSocket).\n' +
             '- **Four maps, four seasons**: in spring, the castle stands in the middle of a lake and **floods** disable the towers on one bank; **hail** makes enemies more vulnerable. In autumn, **mud** slows enemies (except giants) and **fog** cuts tower range; both move every wave.\n' +
@@ -335,12 +381,11 @@ export const projects: Project[] = [
             '- **Next.js / TypeScript + Phaser frontend**: 5 towers with upgrades and targeting modes, boss abilities, bonus milestones, per-map leaderboard; animated weather (rain, hail, floods, fog) and depth-sorted seasonal scenery.\n' +
             '- **Art direction**: animated Canvas homepage (marching enemies, tower shots, catapults, weather for each season), login on a banner that unrolls, a crest and one visual system across the whole game.\n' +
             '- **DevOps**: multi-stage Docker, Caddy reverse-proxy, auto-renewed Let\'s Encrypt HTTPS, **GitHub Actions CI/CD** (auto-deploy to my OVH VPS on every push) and a **performance bench** for the game scene.\n\n' +
-            'Live at **kcd-formes.fr**.\n\n' +
-            '**In progress**: a **mobile version**.',
+            'This Phaser version remains playable on phones and tablets. On desktop, the link opens the classic version.',
         tech: ['Next.js', 'TypeScript', 'Phaser', 'Spring Boot', 'Java', 'WebSocket', 'PostgreSQL', 'Docker', 'CI/CD', 'Architecture hexagonale', 'Canvas'],
         image: '/images/war-seasons-accueil.jpg',
         links: {
-            demo: 'https://kcd-formes.fr',
+            demo: 'https://kcd-formes.fr/?version=phaser',
             github: 'https://github.com/hachwilliam89-spec/kcd-formes-v2',
         },
         screenshots: [
@@ -418,7 +463,7 @@ export const projects: Project[] = [
     {
         id: 1,
         slug: 'kcd-formes-v1',
-        title: 'KCD Formes',
+        title: 'KCD Formes — V1',
         shortDescription: 'Jeu de tower defense médiéval en pixel art avec mode multijoueur asymétrique temps réel.',
         shortDescriptionEn: 'Medieval pixel art tower defense game with real-time asymmetric multiplayer, developed solo as the Licence Pro capstone project.',
         descriptionEn: '**Licence Pro capstone project**, designed and developed **entirely solo**. Geometric shapes govern every mechanic: area sets damage and HP, perimeter sets range and speed.\n\n' +
@@ -677,9 +722,22 @@ export const projects: Project[] = [
 const previousIds = new Set(projects.map(project => project.previousVersionId));
 export const currentProjects = projects.filter(project => !previousIds.has(project.id));
 
+/** La grille affiche une carte par projet. Les trois étapes du jeu ont chacune une URL. */
+export const publicProjects = projects.filter(project =>
+    currentProjects.includes(project) || project.slug.startsWith('kcd-formes-v'));
+
+export function projectVersions(project: Project) {
+    const versions = [project];
+    while (true) {
+        const previous = projects.find(item => item.id === versions.at(-1)?.previousVersionId);
+        if (!previous || versions.includes(previous)) return versions;
+        versions.push(previous);
+    }
+}
+
 export function projectPath(project: Project) {
-    const current = currentProjects.find(item => item.previousVersionId === project.id) ?? project;
-    return `/projets/${current.slug}`;
+    const page = publicProjects.includes(project) ? project : currentProjects.find(item => projectVersions(item).includes(project));
+    return `/projets/${page?.slug ?? project.slug}`;
 }
 
 /** Aperçu de la fiche sur les réseaux, généré par scripts/partage-projets.mjs. */

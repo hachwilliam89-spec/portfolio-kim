@@ -82,9 +82,10 @@ function AnnotatedFigure({ shot }: { shot: AnnotatedShot }) {
     );
 }
 
-export default function ProjectDetail({ project, others, lang }: {
+export default function ProjectDetail({ project, versions, others, lang }: {
     lang: Lang;
     project: Project;
+    versions: Project[];
     others: { title: string; href: string }[];
 }) {
     const home = localizedPath('/', lang);
@@ -94,6 +95,7 @@ export default function ProjectDetail({ project, others, lang }: {
     const accessNote = english ? project.accessNoteEn ?? project.accessNote : project.accessNote;
     const highlight = english ? project.highlightEn ?? project.highlight : project.highlight;
     const shot = english ? project.annotatedShotEn ?? project.annotatedShot : project.annotatedShot;
+    const coverSize = { screenshot: 'aspect-[1440/1000]', widescreen: 'aspect-video', logo: '', brand: '' };
     const section = (label: string, text: string) => (
         <section key={label}>
             <Heading accent>{label}</Heading>
@@ -113,6 +115,14 @@ export default function ProjectDetail({ project, others, lang }: {
                 <BrushRule className="mt-3 w-44" />
                 <p className="mt-5 max-w-3xl font-reading text-[max(16px,1.125rem)] leading-relaxed">{english ? project.shortDescriptionEn ?? project.shortDescription : project.shortDescription}</p>
                 {project.status === 'development' && <p className="mt-4 text-sm text-vermillon dark:text-[#e98c70]">{t.projects.inDevelopment}</p>}
+                {versions.length > 1 && (
+                    <nav aria-label={english ? 'Project history' : 'Évolution du projet'} className="mt-5 flex flex-wrap gap-x-5 gap-y-3 text-sm font-semibold">
+                        {versions.toReversed().map(item => item === project
+                            ? <span key={item.id} aria-current="page">{item.title}</span>
+                            : <Link key={item.id} className="text-vermillon underline underline-offset-4 dark:text-[#e98c70]"
+                                href={localizedPath('/projets/' + item.slug, lang)}>{item.title}</Link>)}
+                    </nav>
+                )}
                 <ul aria-label={t.projects.technologies} className="mt-6 flex flex-wrap gap-2">
                     {project.tech.map(tech => <li key={tech} className="rounded-full border border-gold/30 bg-gold/15 px-3 py-1.5 text-xs">{tech}</li>)}
                 </ul>
@@ -126,7 +136,7 @@ export default function ProjectDetail({ project, others, lang }: {
                 {accessNote && <p className="mt-3 max-w-xl text-meta text-ink/75">{accessNote}</p>}
                 {project.links?.apk && <p className="mt-3 max-w-xl text-meta opacity-80">{t.projects.apkHint}</p>}
             </header>
-            <div className={`relative mb-12 overflow-hidden rounded-lg border border-gold/30 ${project.imageKind === 'screenshot' ? 'aspect-[1440/1000]' : 'h-52 sm:h-80'}`}><ProjectCover project={project} /></div>
+            <div className={`relative mb-12 overflow-hidden rounded-lg border border-gold/30 ${coverSize[project.imageKind ?? 'logo'] || 'h-52 sm:h-80'}`}><ProjectCover project={project} detail /></div>
             {study && <div className="mb-10 space-y-10">
                 <div className="grid gap-x-10 gap-y-5 md:grid-cols-2">
                     {section(t.projects.caseNeed, study.need)}
