@@ -282,8 +282,8 @@ export const projects: Project[] = [
         imageKind: 'widescreen',
         previousVersionId: 8,
         title: 'War Seasons — V3 · Godot',
-        shortDescription: 'Un même jeu, deux moteurs graphiques. J’ai porté War Seasons en 2D HD sous Godot sur ordinateur, tout en gardant Phaser sur téléphone et tablette.',
-        shortDescriptionEn: 'One game, two rendering engines. I brought War Seasons to desktop browsers in HD-2D with Godot while keeping Phaser on phones and tablets.',
+        shortDescription: 'Un même jeu, deux moteurs graphiques. Sur ordinateur, j’ai choisi Godot pour le rendu pixel art en 2.5D de War Seasons. Sur téléphone et tablette, j’ai conservé Phaser.',
+        shortDescriptionEn: 'One game, two rendering engines. I used Godot to bring 2.5D pixel art to War Seasons on desktop browsers while keeping Phaser on phones and tablets.',
         caseStudy: {
             need: 'Je voulais donner du relief aux quatre duchés et rendre les combats plus lisibles sur grand écran, sans demander aux joueurs sur mobile d’attendre la fin du portage.',
             role: 'J’ai conçu le client Godot 4 en GDScript, de la sélection du duché en 3D aux animations de combat. Le site Next.js continue de servir le client Phaser. J’ai raccordé le solo, la coopération et le duel au serveur Java de la V2.',
