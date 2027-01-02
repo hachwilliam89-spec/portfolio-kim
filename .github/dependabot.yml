@@ -1,0 +1,29 @@
+# Une PR groupée par écosystème pour les correctifs et les versions mineures.
+# Les versions majeures restent séparées pour faciliter leur vérification.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: "/"
+    schedule:
+      interval: weekly
+      day: monday
+      time: "09:00"
+      timezone: Europe/Paris
+    open-pull-requests-limit: 2
+    groups:
+      dependances-portfolio:
+        patterns: ["*"]
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: weekly
+      day: monday
+      time: "09:00"
+      timezone: Europe/Paris
+    open-pull-requests-limit: 2
+    groups:
+      actions-github:
+        patterns: ["*"]
+        update-types: [minor, patch]
