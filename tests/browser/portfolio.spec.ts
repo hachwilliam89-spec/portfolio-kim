@@ -546,21 +546,26 @@ test('les trois fiches de War Seasons restent liées dans les deux langues', asy
     }
 });
 
-test('le trailer de War Seasons ne se charge qu’à la lecture, au clavier comme à la souris', async ({ page }) => {
-    const videos: string[] = [];
-    page.on('request', request => { if (request.url().includes('/videos/')) videos.push(request.url()); });
-    for (const [prefix, label] of [['', 'Lire le trailer'], ['/en', 'Play the trailer']]) {
-        videos.length = 0;
+test('le trailer de War Seasons ne se charge qu’à la lecture, au clavier comme à la souris', async ({ context }) => {
+    for (const [prefix, label, trigger] of [['', 'Lire le trailer', 'keyboard'], ['/en', 'Play the trailer', 'mouse']]) {
+        // Une page neuve par langue : la lecture précédente ne doit pas compter dans les requêtes de la suivante.
+        const page = await context.newPage();
+        const videos: string[] = [];
+        page.on('request', request => { if (request.url().includes('/videos/')) videos.push(request.url()); });
         await page.goto(prefix + '/projets/kcd-formes', { waitUntil: 'load' });
         const play = page.getByRole('button', { name: label });
         await play.scrollIntoViewIfNeeded();
-        await expect(page.locator('#trailer video')).toHaveAttribute('preload', 'none');
         expect(videos).toEqual([]);
 
-        await play.focus();
-        await page.keyboard.press('Enter');
+        if (trigger === 'keyboard') {
+            await play.focus();
+            await page.keyboard.press('Enter');
+        } else {
+            await play.click();
+        }
         await expect(play).toHaveCount(0);
         await expect(page.locator('#trailer video')).toBeFocused();
         await expect.poll(() => videos.length).toBeGreaterThan(0);
+        await page.close();
     }
 });

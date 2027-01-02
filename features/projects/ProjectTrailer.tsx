@@ -1,11 +1,12 @@
 'use client';
 
 import { useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import type { ProjectTrailerData } from './data/types';
 
 /**
- * Trailer à la place de la couverture. Rien n'est téléchargé avant la lecture, hormis l'affiche.
- * Le bouton central s'ajoute aux commandes du navigateur, peu visibles sur ordinateur, et s'efface au départ.
+ * Trailer à la place de la couverture. Les sources et les commandes n'arrivent qu'au clic : `preload="none"`
+ * n'est qu'une indication, qu'un navigateur peut ignorer, et la vidéo pèse plusieurs dizaines de Mo.
  */
 export default function ProjectTrailer({ trailer, english }: { trailer: ProjectTrailerData; english: boolean }) {
     const videoRef = useRef<HTMLVideoElement>(null);
@@ -15,7 +16,8 @@ export default function ProjectTrailer({ trailer, english }: { trailer: ProjectT
     const play = () => {
         const video = videoRef.current;
         if (!video) return;
-        setStarted(true);
+        // Rendu immédiat : la lecture doit partir pendant le clic, sinon le navigateur bloque le son.
+        flushSync(() => setStarted(true));
         video.focus();
         // Un refus du navigateur laisse ses propres commandes et son message d'erreur à l'écran.
         video.play().catch(() => undefined);
@@ -24,10 +26,10 @@ export default function ProjectTrailer({ trailer, english }: { trailer: ProjectT
     return (
         <figure id="trailer" className="mb-12 scroll-mt-28">
             <div className="relative aspect-video overflow-hidden rounded-lg border border-gold/30 bg-black">
-                <video ref={videoRef} controls playsInline preload="none" poster={trailer.poster} tabIndex={0}
-                    onPlay={() => setStarted(true)} aria-label={title}
+                <video ref={videoRef} controls={started} playsInline preload="none" poster={trailer.poster} tabIndex={started ? 0 : -1}
+                    aria-label={title}
                     className="h-full w-full object-contain focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-vermillon">
-                    {trailer.sources.map(source => <source key={source.url} src={source.url} type={source.type} />)}
+                    {started && trailer.sources.map(source => <source key={source.url} src={source.url} type={source.type} />)}
                 </video>
                 {!started && <button type="button" onClick={play}
                     className="absolute left-1/2 top-1/2 flex -translate-x-1/2 -translate-y-1/2 items-center gap-3 whitespace-nowrap rounded-full bg-vermillon px-5 py-3 text-sm font-semibold text-white shadow-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:px-7 sm:py-4 sm:text-base">
