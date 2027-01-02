@@ -50,3 +50,9 @@ test('War Seasons présente Godot et permet de remonter à Phaser puis au projet
     assert.equal(archives[0].id, relatedProject.previousVersionId);
     assert.deepEqual(currentProjects.filter(item => item.slug.startsWith('kcd-formes')), [project]);
 });
+
+test('Chaque duché de War Seasons garde un seul nom, dans les deux langues', () => {
+    const sheets = JSON.stringify(publicProjects.filter(item => item.slug.startsWith('kcd-formes')));
+    assert.doesNotMatch(sheets, /Terres désolées|La Fourche|The Fork|Jardins éveillés|Awakened Gardens|Val des feuilles|Valley of Leaves/);
+    for (const duchy of ['Valfleur', 'Solkar', 'Akagane', 'Nordheim']) assert.ok(sheets.includes(duchy), duchy);
+});
