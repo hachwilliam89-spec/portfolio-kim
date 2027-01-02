@@ -19,6 +19,9 @@ updates:
     ignore:
       - dependency-name: typescript
         versions: [">=7"]
+      # Les types suivent la version de Node utilisée par la CI (24).
+      - dependency-name: "@types/node"
+        versions: [">=25"]
 
   - package-ecosystem: github-actions
     directory: "/"
